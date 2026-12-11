@@ -18,3 +18,5 @@ Set up the project's foundational structure: the site, its tests and CI, so ever
 ## Specs in this epic
 - [[spec-01-01-file-architecture]]
 - [[spec-01-02-ci-pipeline]]
+
+Next: [[epic-02]].

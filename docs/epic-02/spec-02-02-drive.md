@@ -1,0 +1,43 @@
+---
+type: spec
+status: Specified
+epic: "02"
+updated: 2026-12-11
+---
+# Spec 02-02: drive the car
+
+**Status:** Specified — 2026-12-11
+**Epic:** [[epic-02]]
+
+## Outcome
+On a phone held in landscape, the player drives one toy car around a built-in track with left, right, gas and brake, seen from close above. This replaces the starter game.
+
+## Out of scope
+Timing, laps, finishing ([[spec-02-03-race]]). The builder. The final look: plain shapes are enough ([[spec-02-05-breakfast-table]]).
+
+## Business rules
+- **Screen:** landscape only. In portrait the game pauses and shows "Turn your phone"; turning back resumes it.
+- **Controls:** four on-screen buttons, each at least 44 by 44 CSS pixels: left and right in the bottom-left corner, brake and gas in the bottom-right, inside the safe area. Any combination can be held at once with several fingers. Keyboard too: left and right arrows steer, up arrow or Z is gas, down arrow or X is brake.
+- **Handling (arcade, top-down):** gas accelerates to a top speed and never past it. Letting go coasts down to a stop. Steering turns the car only while it moves, and turns it less at very low speed. Some sideways slide at speed, which grip removes over time. Brake slows the car; held at a stop, it reverses slowly, at no more than a third of top speed.
+- **Surface:** the road is the drivable part of each tile, a lane down its middle. Off the road the top speed is 40% of normal. The outer edge of the grid is a wall: the car stops moving into it but can steer away.
+- **Camera:** follows the car, north always up, showing about four tiles from top to bottom whatever the screen size.
+- **Start:** the car starts on the start tile, facing the race direction, at rest.
+- The car and handling are data (top speed, acceleration, grip, turn rate), so later cars only add data.
+- Handling lives in `src/game/`, on the fixed 60-steps-per-second clock: the same inputs always give the same drive.
+
+## Acceptance scenarios
+- **Top speed.** Given the car at rest, when gas is held for ten seconds, then its speed reaches top speed and never exceeds it.
+- **Coast.** Given the car at top speed, when everything is let go, then it slows to a stop without reversing.
+- **No turn at rest.** Given the car at rest, when left is held, then its heading does not change.
+- **Reverse.** Given the car at rest, when brake is held, then it moves backwards, no faster than a third of top speed.
+- **Off road.** Given the car off the road, when gas is held, then its speed stays at or under 40% of top speed.
+- **Wall.** Given the car driving at the grid edge, when gas is held, then it stays inside the grid.
+- **Replay.** Given the same sequence of inputs twice, when driven, then the car ends in exactly the same place.
+- **Phone.** Given the game on a phone in landscape, when gas and right are held, then the car moves and turns clockwise (browser test).
+- **Portrait.** Given the game in portrait, when it loads, then it shows "Turn your phone" and the car does not move (browser test).
+- **Keyboard.** Given a desktop browser, when the up arrow is held, then the car moves (browser test).
+
+## Definition of done
+- [ ] Each scenario is a test (unit for handling, browser for screen and controls), written first and seen failing
+- [ ] The starter game and its tests are gone; the architecture gate still passes
+- [ ] `make check` passes on both phones
