@@ -41,4 +41,8 @@ check: docs-check rules-check guard-check secrets-scan lint format types unit bu
 start:
 	npm start
 
-.PHONY: setup lint format types unit build budget e2e deps-scan check start
+# The owner's command: build and commit the site to gh-pages for GitHub Pages.
+publish:
+	bash scripts/publish.sh
+
+.PHONY: setup lint format types unit build budget e2e deps-scan check start publish

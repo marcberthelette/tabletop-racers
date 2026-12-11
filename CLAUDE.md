@@ -5,6 +5,7 @@
 ## Commands
 - `make setup` once, then `make check`: every check. It must pass before a task is done.
 - `make start`: build and serve the game at http://localhost:8080.
+- `make publish`: the owner's command; puts the built game on GitHub Pages. Run it only when the owner asks.
 - `make unit`, `make e2e E2E_ARGS=--project=pixel`: one kind of test.
 - `python3 docs/shared/docs_check.py docs`: links and status in the docs.
 

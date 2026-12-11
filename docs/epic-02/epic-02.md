@@ -31,7 +31,7 @@ Each spec replaces part of the starter game ("walk to the targets"); the archite
 | 5 | Look | Drawn in code, no image files; one world (breakfast table) and one car in this epic; more worlds and cars later, as data |
 | 6 | Opponents | None: race the clock. A ghost of the best run is a later spec |
 | 7 | Saving | On the phone only: own tracks and best times, plus 2 to 3 built-in tracks. Sharing later |
-| 8 | Publishing | Not in this epic; the owner plays with `make start` and chooses hosting later |
+| 8 | Publishing | Public repository. `make publish` (the owner's command) commits the built game to the `gh-pages` branch, served by GitHub Pages. Nothing publishes on merge |
 
 ## Out of scope
-Computer opponents, ghosts, multiplayer, sharing tracks, accounts or any server, sound, more worlds or cars, crossings and junctions, publishing.
+Computer opponents, ghosts, multiplayer, sharing tracks, accounts or any server, sound, more worlds or cars, crossings and junctions, publishing on merge.
