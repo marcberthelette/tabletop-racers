@@ -1,0 +1,44 @@
+# `make setup` once, then `make check` decides whether a change is mergeable.
+include scripts/common.mk
+
+# Locally `make check E2E_ARGS=--project=pixel` runs one phone; CI sets PW_INSTALL to add system libraries.
+E2E_ARGS ?=
+PW_INSTALL ?= npx playwright install
+PW_BROWSERS ?= chromium webkit
+
+setup:
+	bash scripts/install-tools.sh gitleaks
+	npm ci
+	$(PW_INSTALL) $(PW_BROWSERS)
+
+lint:
+	npx eslint .
+
+format:
+	npx prettier --check .
+
+types:
+	npx tsc
+
+unit:
+	node --test --experimental-test-coverage --test-coverage-include='src/game/**' \
+		--test-coverage-lines=90 --test-coverage-branches=80 'tests/**/*.test.js'
+
+build:
+	node scripts/build.mjs
+
+budget: build
+	node scripts/budget.mjs
+
+e2e: build
+	npx playwright test $(E2E_ARGS)
+
+deps-scan:
+	npm audit --audit-level=high
+
+check: docs-check rules-check guard-check secrets-scan lint format types unit budget e2e deps-scan
+
+start:
+	npm start
+
+.PHONY: setup lint format types unit build budget e2e deps-scan check start

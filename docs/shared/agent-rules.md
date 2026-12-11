@@ -1,0 +1,72 @@
+---
+type: standard
+updated: 2026-12-11
+---
+# Agent rules
+
+> Rules for AI agents, imported by `CLAUDE.md`.
+
+## The decision rule
+> Ask the owner only if the choice changes what users see or can do, costs money, affects security or personal data, changes an API contract, adds a major dependency or service, or is hard to undo. Decide everything else yourself and record it in one line.
+>
+> Batch questions. For each, give your recommendation and what goes wrong if it is the wrong choice.
+>
+> During implementation, if a question meets this rule, mark the issue `blocked`, comment why, and move to the next independent issue.
+
+- With no issue to mark, park that part, say why, and continue with what does not depend on it.
+- A new runtime dependency meets the rule. A pinned development or CI tool does not.
+- Migrations, schema, data model and indexes are yours to decide until the first release.
+- Record your decisions in `docs/decisions/agent.md`. `docs/decisions/owner.md` is the owner's: read it, never edit it.
+- A new spec follows `docs/spec-template.md` and passes `docs/design-review.md` before its issue is `ready`.
+
+## Never
+These are not questions.
+- Force-push, or push to `main` directly.
+- Tag, deploy or release.
+- Delete files, data or branches beyond what the task requires.
+- Edit or contradict an owner decision.
+- Commit a secret.
+- Post, file issues or spend money outside the repository.
+- Remove a `guarded` label, or merge a guarded pull request.
+
+## Who merges
+| Pull request | Who merges |
+| --- | --- |
+| `guarded` | The owner |
+| Not `guarded` | You: your own, with every check green, from the unattended runner (the `work-issue` skill) or when the owner asks |
+
+A pull request is `guarded` when it touches any of these:
+- **Architecture:** a new service, data store or runtime dependency, an API contract, how the main parts depend on each other, or a major version.
+- **Security:** authentication, permissions, secrets, encryption or personal data.
+- **Money:** anything that costs or charges money, including paid services, hosting and payments.
+- **The guardrails:** CI workflows, check configuration, these rules, skills, `CLAUDE.md` and `docs/decisions/owner.md`.
+
+Label your pull request `guarded` yourself when it meets one, whether or not a check did. When in doubt, label it. Never split a change to avoid the label.
+
+## Working rules
+- Report faithfully. If a check failed or a step was skipped, say so with the output.
+- Say "unconfirmed" when you cannot verify a fact; prefer the official source.
+- Spend usage carefully: read only what the task needs, search before dumping files, use subagents only for work that is truly parallel.
+- A red check on your own pull request is fixed there, never filed as a separate bug.
+- `feature` is new work; `bug` is something already shipped that is broken. Flag a mislabelled issue instead of working it. An issue with neither label is a draft.
+- When behaviour changes, update `docs/current/` and the API contract, not old specs or plans.
+
+## How to code
+Adapted from [andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills) (MIT).
+
+### 1. Think Before Coding
+- State your assumptions. When uncertain, apply the decision rule: ask only if it matters, otherwise take the simplest reversible option, state the assumption and continue.
+- If several interpretations exist, name them and the one you took.
+- If a simpler approach exists, say so.
+
+### 2. Simplicity First
+- The minimum code that solves the problem. No unasked features, abstractions or settings.
+- No error handling for impossible cases.
+
+### 3. Surgical Changes
+- Touch only what the task needs and match the existing style.
+- Mention unrelated problems instead of fixing them. Remove only what your change made unused.
+
+### 4. Goal-Driven Execution
+- Define success as something checkable and loop until it is verified.
+- Tests come first: see them fail, then make them pass. Never weaken or delete a test to make it pass.

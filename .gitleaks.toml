@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "file hashes of the copied template files, not secrets"
+paths = ['''^\.claude/template-manifest\.json$''']

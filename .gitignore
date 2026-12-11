@@ -1,0 +1,7 @@
+.obsidian/
+__pycache__/
+.tools/
+.venv/
+node_modules/
+*.egg-info/
+.env
