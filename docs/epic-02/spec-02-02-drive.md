@@ -16,7 +16,7 @@ On a phone held in landscape, the player drives one toy car around a built-in tr
 Timing, laps, finishing ([[spec-02-03-race]]). The builder. The final look: plain shapes are enough ([[spec-02-05-breakfast-table]]).
 
 ## Business rules
-- **Screen:** landscape only. In portrait the game pauses and shows "Turn your phone"; turning back resumes it.
+- **Screen:** landscape only. In portrait the game pauses and shows "Turn your phone"; a hidden tab pauses it too. Coming back never resumes by itself: the game stays paused until the player taps to go on. In a race, that is the pause menu of [[spec-02-03-race]].
 - **Controls:** four on-screen buttons, each at least 44 by 44 CSS pixels: left and right in the bottom-left corner, brake and gas in the bottom-right, inside the safe area. Any combination can be held at once with several fingers. Keyboard too: left and right arrows steer, up arrow or Z is gas, down arrow or X is brake.
 - **Handling (arcade, top-down):** gas accelerates to a top speed and never past it. Letting go coasts down to a stop. Steering turns the car only while it moves, and turns it less at very low speed. Some sideways slide at speed, which grip removes over time. Brake slows the car; held at a stop, it reverses slowly, at no more than a third of top speed.
 - **Surface:** the road is the drivable part of each tile, a lane down its middle. Off the road the top speed is 40% of normal. The outer edge of the grid is a wall: the car stops moving into it but can steer away.
@@ -30,6 +30,7 @@ Timing, laps, finishing ([[spec-02-03-race]]). The builder. The final look: plai
 | --- | --- | --- |
 | 1 | Letterbox or fill the screen while driving? | Fill the screen: about four tiles high, the width follows the phone. The style guide matches |
 | 2 | Same drive on every phone and browser, or only on the same one? | Same phone and browser only. Nothing is shared or compared in this epic |
+| 3 | Coming back from portrait or a hidden tab: carry on or wait? | Wait: the game stays paused until the player taps to go on (asked in the review of spec 02-03) |
 
 ## Acceptance scenarios
 - **Top speed.** Given the car at rest, when gas is held for ten seconds, then its speed reaches top speed and never exceeds it.
@@ -41,6 +42,7 @@ Timing, laps, finishing ([[spec-02-03-race]]). The builder. The final look: plai
 - **Replay.** Given the same sequence of inputs twice, when driven, then the car ends in exactly the same place.
 - **Phone.** Given the game on a phone in landscape, when gas and right are held, then the car moves and turns clockwise (browser test).
 - **Portrait.** Given the game in portrait, when it loads, then it shows "Turn your phone" and the car does not move (browser test).
+- **Back to landscape.** Given the game paused in portrait with gas held, when the phone turns back to landscape, then the car stays put until the player taps to go on (browser test).
 - **Keyboard.** Given a desktop browser, when the up arrow is held, then the car moves (browser test).
 
 ## Definition of done
