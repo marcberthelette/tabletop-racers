@@ -8,6 +8,7 @@
     />
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./src/style.css" />
     <script type="importmap">
       { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs" } }
@@ -15,6 +16,15 @@
   </head>
   <body>
     <div id="app"></div>
+    <div class="pad pad-left">
+      <button type="button" data-control="left" aria-label="Left">◀</button>
+      <button type="button" data-control="right" aria-label="Right">▶</button>
+    </div>
+    <div class="pad pad-right">
+      <button type="button" data-control="brake" aria-label="Brake">▼</button>
+      <button type="button" data-control="gas" aria-label="Gas">▲</button>
+    </div>
+    <div id="notice" hidden></div>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

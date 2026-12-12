@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "02"
 updated: 2026-12-12
 ---
 # Spec 02-02: drive the car
 
-**Status:** Specified — 2026-12-12
+**Status:** Complete — 2026-12-12
 **Epic:** [[epic-02]]
 
 ## Outcome
@@ -24,6 +24,17 @@ Timing, laps, finishing ([[spec-02-03-race]]). The builder. The final look: plai
 - **Start:** the car starts on the start tile, facing the race direction, at rest.
 - The car and handling are data (top speed, acceleration, grip, turn rate), so later cars only add data.
 - Handling lives in `src/game/`, on the fixed 60-steps-per-second clock: the same inputs always give the same drive on the same phone and browser. The same drive across browser engines (Android Chromium and iPhone WebKit) is not required in this epic.
+
+## Decided by the agent
+- The toy car (`src/game/cars.js`), in tiles and seconds: top speed 3, acceleration 3, braking 6, coasting 1.5, turn rate 3 radians a second, grip 8. Reverse is a third of top speed.
+- Steering reaches full strength at a third of top speed and fades to nothing at rest.
+- The road lane is half a tile wide. Leaving the road at speed slows the car as hard as braking, down to 40%.
+- At the grid edge the car stops moving into the wall but keeps its speed, so it can steer away.
+- The built-in track for now is "Short loop" (`src/game/tracks.js`): an 8 by 5 rectangle, raced clockwise from the bottom edge.
+- The camera shows exactly 4 tiles from top to bottom.
+- The buttons are 64 CSS pixel circles, 16 pixels inside the safe area, left and right at bottom left, brake then gas at bottom right.
+- A control held through a pause stays held: after the tap, the car goes on with whatever is still pressed.
+- Until the race of [[spec-02-03-race]] exists, coming back shows "Tap to go on" over the game.
 
 ## Answered by the owner (2026-12-12)
 | # | Question | Answer |
@@ -46,6 +57,6 @@ Timing, laps, finishing ([[spec-02-03-race]]). The builder. The final look: plai
 - **Keyboard.** Given a desktop browser, when the up arrow is held, then the car moves (browser test).
 
 ## Definition of done
-- [ ] Each scenario is a test (unit for handling, browser for screen and controls), written first and seen failing
-- [ ] The starter game and its tests are gone; the architecture gate still passes
-- [ ] `make check` passes on both phones
+- [x] Each scenario is a test (unit for handling, browser for screen and controls), written first and seen failing
+- [x] The starter game and its tests are gone; the architecture gate still passes
+- [x] `make check` passes on both phones
