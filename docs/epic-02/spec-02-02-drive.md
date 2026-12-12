@@ -2,11 +2,11 @@
 type: spec
 status: Specified
 epic: "02"
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 # Spec 02-02: drive the car
 
-**Status:** Specified — 2026-12-11
+**Status:** Specified — 2026-12-12
 **Epic:** [[epic-02]]
 
 ## Outcome
@@ -20,10 +20,16 @@ Timing, laps, finishing ([[spec-02-03-race]]). The builder. The final look: plai
 - **Controls:** four on-screen buttons, each at least 44 by 44 CSS pixels: left and right in the bottom-left corner, brake and gas in the bottom-right, inside the safe area. Any combination can be held at once with several fingers. Keyboard too: left and right arrows steer, up arrow or Z is gas, down arrow or X is brake.
 - **Handling (arcade, top-down):** gas accelerates to a top speed and never past it. Letting go coasts down to a stop. Steering turns the car only while it moves, and turns it less at very low speed. Some sideways slide at speed, which grip removes over time. Brake slows the car; held at a stop, it reverses slowly, at no more than a third of top speed.
 - **Surface:** the road is the drivable part of each tile, a lane down its middle. Off the road the top speed is 40% of normal. The outer edge of the grid is a wall: the car stops moving into it but can steer away.
-- **Camera:** follows the car, north always up, showing about four tiles from top to bottom whatever the screen size.
+- **Camera:** follows the car, north always up, and fills the whole screen with no letterbox: about four tiles from top to bottom, and the width follows the phone's shape, so a wider phone sees a little further to the sides.
 - **Start:** the car starts on the start tile, facing the race direction, at rest.
 - The car and handling are data (top speed, acceleration, grip, turn rate), so later cars only add data.
-- Handling lives in `src/game/`, on the fixed 60-steps-per-second clock: the same inputs always give the same drive.
+- Handling lives in `src/game/`, on the fixed 60-steps-per-second clock: the same inputs always give the same drive on the same phone and browser. The same drive across browser engines (Android Chromium and iPhone WebKit) is not required in this epic.
+
+## Answered by the owner (2026-12-12)
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Letterbox or fill the screen while driving? | Fill the screen: about four tiles high, the width follows the phone. The style guide matches |
+| 2 | Same drive on every phone and browser, or only on the same one? | Same phone and browser only. Nothing is shared or compared in this epic |
 
 ## Acceptance scenarios
 - **Top speed.** Given the car at rest, when gas is held for ten seconds, then its speed reaches top speed and never exceeds it.
