@@ -2,7 +2,7 @@
 type: epic
 status: Specified
 epic: "02"
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 # Epic 02: race your own tile track
 
@@ -18,6 +18,7 @@ On a phone in landscape, a player builds a track from tiles, then races one toy 
 3. [[spec-02-03-race]]: race modes, countdown, timer, best times, built-in tracks.
 4. [[spec-02-04-builder]]: build, check, save and race your own track.
 5. [[spec-02-05-breakfast-table]]: the breakfast-table look, with worlds and cars as data.
+6. [[spec-02-06-go-live]]: the game at `tabletop-racers.marcberthelette.com`, over HTTPS, before any publish that saves times. Mostly owner steps; can run alongside 02-03.
 
 Each spec replaces part of the starter game ("walk to the targets"); the architecture gate stays.
 

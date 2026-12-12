@@ -24,10 +24,10 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 - **Laps:** the race ends after the chosen number of laps. Show total time and best lap.
 - **During a race:** next to the timer, a lap race shows the lap, such as "Lap 2/3". Crossing the start/finish with a tile missed shows "Missed a tile" for about 2 seconds, and the lap count does not go up.
 - **A to B:** the race ends on reaching the finish tile with every tile passed.
-- **Pause button:** a small pause button, at least 44 by 44 CSS pixels, in a top corner inside the safe area, away from the driving controls. It stops the race and the timer and offers Resume, Restart and Menu. Restart goes back to the countdown; Menu goes back to the menu. A race quit or restarted this way saves nothing.
+- **Pause button:** a small pause button, at least 44 by 44 CSS pixels, in a top corner inside the safe area, away from the driving controls. It stops the race and the timer and offers Resume, Restart and Menu. Resume carries on straight away, with no countdown. Restart goes back to the countdown; Menu goes back to the menu. A race quit or restarted this way saves nothing.
 - **Coming back:** after the tab was hidden or the phone turned to portrait, the race waits on the pause menu (Resume, Restart, Menu). It never carries on by itself.
 - **Finish screen:** time, best lap for laps, the best time so far, and "New best!" when beaten; buttons to race again or go back to the menu.
-- **Best times:** saved only on the player's own device, in the browser, never sent anywhere; per track, mode and number of laps, through one storage module outside `src/game/`. Missing, broken or unavailable storage means no best time yet, never an error. Every storage key starts with `tabletop-racers:`, because while the game is on github.io all of the owner's GitHub Pages sites share one web address and so one storage. The game's final address is `tabletop-racers.marcberthelette.com` (the project name, for now), set up before the first `make publish`, since moving it later loses every saved time and track. Setting up the address is the owner's step: the DNS record at Cloudflare, GitHub's domain check, and Enforce HTTPS in the repository's Pages settings once GitHub has issued the certificate. Browsers keep `http://` and `https://` saves apart, so HTTPS is enforced before the first `make publish`. The site stays on GitHub Pages' free hosting. Because `make publish` replaces everything on `gh-pages`, the domain file goes in `public/CNAME`, which the build copies. This spec opens that change as its own `guarded` pull request, with the owner's three steps as a checklist; the owner merges it only once all three are done.
+- **Best times:** saved only on the player's own device, in the browser, never sent anywhere; per track, mode and number of laps, through one storage module outside `src/game/`. Missing, broken or unavailable storage means no best time yet, never an error. Every storage key starts with `tabletop-racers:`, because while the game is on github.io all of the owner's GitHub Pages sites share one web address and so one storage. The game moves to its own address, `tabletop-racers.marcberthelette.com`, before any `make publish` that includes saving, since moving it later loses every saved time and track: see [[spec-02-06-go-live]].
 - Progress and timing live in `src/game/` and are deterministic.
 
 ## Answered by the owner (2026-12-12)
@@ -37,10 +37,11 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 | 2 | Where does saved data live while the game is on github.io? | Prefix every storage key with `tabletop-racers:`. Settle the final address before the first release |
 | 3 | Coming back from a hidden tab or portrait: carry on or wait? | Wait on the pause menu in both cases. Spec 02-02 matches |
 | 4 | Is the first `make publish` the first release, by which the address is settled? | Yes. The address will be `tabletop-racers.marcberthelette.com`. Saving stays on the player's own device |
-| 5 | Who sets up the address, and how does it survive a second publish? | The owner sets it up. The domain file goes in `public/CNAME`, in its own `guarded` pull request. Name: the project name for now |
+| 5 | Who sets up the address, and how does it survive a second publish? | The owner sets it up. The domain file goes in `public/CNAME`, in its own `guarded` pull request. Name: the project name for now (moved to spec 02-06) |
 | 6 | What shows during a race, and when a lap doesn't count? | "Lap 2/3" next to the timer; "Missed a tile" for about 2 seconds when the line is crossed with a tile missed |
-| 7 | Is the `public/CNAME` pull request part of this spec? | Yes: opened `guarded`, with DNS and GitHub's domain check as a checklist. The owner merges it after both |
-| 8 | Is Enforce HTTPS a third step before the first publish? | Yes. DNS is at Cloudflare, hosting is GitHub Pages (free) |
+| 7 | Is the `public/CNAME` pull request part of this spec? | No longer: going live is its own spec, [[spec-02-06-go-live]] |
+| 8 | Is Enforce HTTPS a third step before the first publish? | Yes. DNS is at Cloudflare, hosting is GitHub Pages (free) (moved to spec 02-06) |
+| 9 | After Resume, straight on or a short countdown? | Straight on. Revisit when times are shared or ghosts arrive |
 
 ## Acceptance scenarios
 - **Countdown.** Given a race starting, when gas is held during the countdown, then the car stays put until Go.
@@ -62,5 +63,4 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 ## Definition of done
 - [ ] Each scenario is a test, written first and seen failing
 - [ ] The three built-in tracks are valid for their mode (unit test)
-- [ ] A `guarded` pull request adds `public/CNAME` with `tabletop-racers.marcberthelette.com`, with the owner's three steps as a checklist (Cloudflare DNS record, GitHub's domain check, Enforce HTTPS); the owner merges it
 - [ ] `make check` passes on both phones
