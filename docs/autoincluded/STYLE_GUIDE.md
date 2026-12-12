@@ -10,7 +10,7 @@ updated: 2026-12-12
 
 ## 1. Screen
 - Landscape only, locked (owner answer #2 in `docs/epic-02/epic-02.md`). In portrait the game pauses and shows "Turn your phone"; turning back resumes it.
-- The field keeps its proportions (letterboxed) on any landscape screen.
+- While driving, the view fills the whole screen with no letterbox: about four tiles high, and the width follows the phone (owner answer #1 in `docs/epic-02/spec-02-02-drive.md`). Nothing is ever stretched.
 - Respect the notch and home bar: keep controls inside `env(safe-area-inset-*)`.
 - Page never scrolls, zooms or pull-to-refreshes during play.
 
