@@ -13,7 +13,7 @@ updated: 2026-12-12
 The player builds a track from tiles on their phone, sees what is wrong until it connects, saves it, and races it like a built-in track.
 
 ## Out of scope
-Sharing tracks, undo history, choosing the grid size, crossings and junctions. Recovering unsaved work after the phone closes the tab (owner answer #9).
+Sharing tracks, undo history, choosing the grid size, crossings and junctions. Recovering unsaved work after the phone closes the tab (owner answer #9). Keeping saved tracks when the browser clears the site's storage, such as iPhone Safari after about 7 days without a visit (unconfirmed; owner answer #10).
 
 ## Business rules
 - **Grid:** the builder shows the whole 12 by 8 grid at once. On small phones grid cells shrink to fit, about 40 CSS pixels and smaller on very short screens, never scrolling; the palette and buttons stay at 44 or more. This is the one exception to the style guide's 44-pixel rule.
@@ -22,7 +22,7 @@ Sharing tracks, undo history, choosing the grid size, crossings and junctions. R
 - **Saving:** only when the player taps Save; leaving the builder with unsaved changes asks "Discard changes?". Tracks have a name (1 to 30 characters) and are saved on the phone, invalid ones too, so work is not lost. Names are unique, ignoring case and outer spaces; a taken name says "That name is taken". Up to 50 tracks; past that, saving says the list is full. Tracks can be renamed and deleted (with a confirmation).
 - **Built-in tracks** cannot be changed, but can be copied into a new track.
 - **Racing:** a valid saved track appears in the race menu and races as in [[spec-02-03-race]], with its own best times. Saving a track whose tiles differ from its saved version clears its best times, after a warning before the save; renaming keeps them.
-- Storage goes through the module from [[spec-02-03-race]]. A broken saved entry is skipped in the list, kept in storage, not counted toward the 50, and reported with a short notice once per load that offers "Delete it", with a confirmation; it never crashes the list.
+- Storage goes through the module from [[spec-02-03-race]]. A broken saved entry is skipped in the list, kept in storage, not counted toward the 50, and reported with a short notice once per load that offers "Delete it", with a confirmation; it never crashes the list. An entry saved by a newer version of the game is not broken: it is skipped and kept the same way, but its notice says "Saved by a newer version: reload" and offers no Delete.
 
 ## Answered by the owner (2026-12-12)
 | # | Question | Answer |
@@ -36,6 +36,8 @@ Sharing tracks, undo history, choosing the grid size, crossings and junctions. R
 | 7 | Screens too short for 40 px cells? | Cells shrink further to fit; no scrolling; palette and buttons stay at 44 px or more |
 | 8 | Can a broken saved track be removed? | Yes: its notice offers "Delete it", with a confirmation |
 | 9 | Unsaved work lost if the phone closes the tab? | Accepted for now; a recovery draft only if players ask |
+| 10 | The browser may clear saved tracks, such as iPhone Safari after about 7 days unvisited (unconfirmed)? | Accepted for now; written in `docs/current/`; revisit with sharing or export |
+| 11 | A track saved by a newer version, seen from an older tab: offer "Delete it"? | No: "Saved by a newer version: reload", no Delete; Delete only for entries that cannot be read |
 
 ## Acceptance scenarios
 - **Place and turn.** Given an empty grid, when a curve is dragged onto a cell and tapped twice, then that cell holds a curve turned 180 degrees.
@@ -51,9 +53,11 @@ Sharing tracks, undo history, choosing the grid size, crossings and junctions. R
 - **Copy built-in.** Given a built-in track, when copied, then a new editable track with the same tiles exists and the built-in one is unchanged.
 - **Race it.** Given a valid saved track, when raced on a phone, then the race runs and the finish screen shows a time (browser test).
 - **Broken save.** Given one corrupted saved track, when the list opens, then the other tracks show, a notice says one track could not be read, the entry stays in storage, and the game does not crash; when "Delete it" is tapped and confirmed, the entry is gone and the notice no longer shows.
+- **Newer save.** Given a saved track written by a newer format version, when the list opens, then the other tracks show, the notice says "Saved by a newer version: reload", no "Delete it" is offered, and the entry stays in storage.
 - **Small phone.** Given the smallest emulated phone in landscape, when the builder opens, then the whole grid shows and the palette and buttons are at least 44 by 44 CSS pixels (browser test).
 
 ## Definition of done
 - [ ] Each scenario is a test, written first and seen failing
 - [ ] Placing, turning and removing work by touch on both phones (browser tests)
 - [ ] `make check` passes on both phones
+- [ ] `docs/current/` says saved tracks live only in this browser on this phone and may be cleared by the browser (owner answer #10)
