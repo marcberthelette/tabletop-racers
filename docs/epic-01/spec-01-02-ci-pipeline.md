@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "01"
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 # Spec 01-02: CI Pipeline
 
-**Status:** Specified
+**Status:** Complete — 2026-12-12
 **Epic:** [[epic-01]]
 
 ## Outcome
@@ -24,6 +24,6 @@ Hosting and deployment: nothing deploys on merge.
 - **Too big.** Given the site over the gzip budget, when `make check` runs, then it fails.
 
 ## Definition of done
-- [ ] `make check` passes on a new scaffold, locally and in CI
-- [ ] It runs lint, format, types, unit tests with coverage, the size budget, Playwright, the secret and dependency scans, and the docs checks
-- [ ] A pull request touching the Makefile, scripts or `package.json` gets the `guarded` label
+- [x] `make check` passes on a new scaffold, locally and in CI
+- [x] It runs lint, format, types, unit tests with coverage, the size budget, Playwright, the secret and dependency scans, and the docs checks
+- [x] A pull request touching the Makefile, scripts or `package.json` gets the `guarded` label
