@@ -26,7 +26,7 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 - **Pause button:** a small pause button, at least 44 by 44 CSS pixels, in a top corner inside the safe area, away from the driving controls. It stops the race and the timer and offers Resume, Restart and Menu. Restart goes back to the countdown; Menu goes back to the menu. A race quit or restarted this way saves nothing.
 - **Coming back:** after the tab was hidden or the phone turned to portrait, the race waits on the pause menu (Resume, Restart, Menu). It never carries on by itself.
 - **Finish screen:** time, best lap for laps, the best time so far, and "New best!" when beaten; buttons to race again or go back to the menu.
-- **Best times:** saved only on the player's own device, in the browser, never sent anywhere; per track, mode and number of laps, through one storage module outside `src/game/`. Missing, broken or unavailable storage means no best time yet, never an error. Every storage key starts with `tabletop-racers:`, because while the game is on github.io all of the owner's GitHub Pages sites share one web address and so one storage. The game's final address is a subdomain of the owner's domain, `<game name>.marcberthelette.com`, and is set up before the first `make publish`, since moving it later loses every saved time and track.
+- **Best times:** saved only on the player's own device, in the browser, never sent anywhere; per track, mode and number of laps, through one storage module outside `src/game/`. Missing, broken or unavailable storage means no best time yet, never an error. Every storage key starts with `tabletop-racers:`, because while the game is on github.io all of the owner's GitHub Pages sites share one web address and so one storage. The game's final address is `tabletop-racers.marcberthelette.com` (the project name, for now), set up before the first `make publish`, since moving it later loses every saved time and track. Setting up the address is the owner's step, outside this spec. Because `make publish` replaces everything on `gh-pages`, the domain file goes in `public/CNAME`, which the build copies, in its own `guarded` pull request.
 - Progress and timing live in `src/game/` and are deterministic.
 
 ## Answered by the owner (2026-12-12)
@@ -35,7 +35,8 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 | 1 | Can the player quit or restart a race halfway? | Yes: a small pause button with Resume, Restart and Menu. A quit race saves nothing |
 | 2 | Where does saved data live while the game is on github.io? | Prefix every storage key with `tabletop-racers:`. Settle the final address before the first release |
 | 3 | Coming back from a hidden tab or portrait: carry on or wait? | Wait on the pause menu in both cases. Spec 02-02 matches |
-| 4 | Is the first `make publish` the first release, by which the address is settled? | Yes. The address will be `<game name>.marcberthelette.com`. Saving stays on the player's own device |
+| 4 | Is the first `make publish` the first release, by which the address is settled? | Yes. The address will be `tabletop-racers.marcberthelette.com`. Saving stays on the player's own device |
+| 5 | Who sets up the address, and how does it survive a second publish? | The owner sets it up, outside this spec. The domain file goes in `public/CNAME`, in its own `guarded` pull request. Name: the project name for now |
 
 ## Acceptance scenarios
 - **Countdown.** Given a race starting, when gas is held during the countdown, then the car stays put until Go.
