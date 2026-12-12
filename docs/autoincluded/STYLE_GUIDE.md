@@ -1,6 +1,6 @@
 ---
 type: standard
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 # Screen and Touch Guide
 
@@ -9,7 +9,8 @@ updated: 2026-12-11
 ## Status: Starting point. Edit as the game grows.
 
 ## 1. Screen
-- Portrait first. The field keeps its proportions (letterboxed) on any screen and after a turn.
+- Landscape only, locked (owner answer #2 in `docs/epic-02/epic-02.md`). In portrait the game pauses and shows "Turn your phone"; turning back resumes it.
+- The field keeps its proportions (letterboxed) on any landscape screen.
 - Respect the notch and home bar: keep controls inside `env(safe-area-inset-*)`.
 - Page never scrolls, zooms or pull-to-refreshes during play.
 
