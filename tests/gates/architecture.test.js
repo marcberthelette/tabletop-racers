@@ -44,17 +44,14 @@ test("src/game uses no browser, clock, chance or engine, and imports only itself
 });
 
 test("only src/render imports the engine", () => {
+  // Every folder of src but render, so a new folder is covered without editing this gate.
   const found = [];
-  for (const dir of ["game", "input", "."]) {
-    for (const { name, text } of files(dir).filter(
-      (f) => dir !== "." || !f.name.includes("/", 2),
-    )) {
-      found.push(
-        ...imports(text)
-          .filter((p) => ENGINES.test(p))
-          .map((p) => `${name}: ${p}`),
-      );
-    }
+  for (const { name, text } of files(".").filter((f) => !f.name.startsWith("./render/"))) {
+    found.push(
+      ...imports(text)
+        .filter((p) => ENGINES.test(p))
+        .map((p) => `${name}: ${p}`),
+    );
   }
   assert.deepEqual(found, []);
 });
