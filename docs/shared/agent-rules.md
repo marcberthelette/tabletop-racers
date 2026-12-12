@@ -1,13 +1,19 @@
 ---
 type: standard
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 # Agent rules
 
 > Rules for AI agents, imported by `CLAUDE.md`.
 
 ## The decision rule
-> Ask the owner only if the choice changes what users see or can do, costs money, affects security or personal data, changes an API contract, adds a major dependency or service, or is hard to undo. Decide everything else yourself and record it in one line.
+Every spec names its pass. **First:** it builds something not shipped yet (shipped means merged to `main`); the goal is to get it out, try it and give feedback. **Later:** it changes something already shipped. A spec that names none is a first pass.
+
+> Always ask the owner if the choice costs money, affects security or personal data, changes the architecture (a new service, data store or host, an API contract, how the main parts depend on each other), adds a major dependency, or is hard to undo (a public address, saved data that cannot be moved, a rewrite of what exists).
+>
+> In a later pass, also ask if the choice changes what users see or can do.
+>
+> Decide everything else yourself and record it in one line. In a first pass that includes how the feature behaves: take what the field's best practice recommends, and list it under the spec's `Decided by the agent`, so the owner can correct it after trying it.
 >
 > Batch questions. For each, give your recommendation and what goes wrong if it is the wrong choice.
 >
@@ -52,7 +58,7 @@ Label your pull request `guarded` yourself when it meets one, whether or not a c
 - When behaviour changes, update `docs/current/` and the API contract, not old specs or plans.
 
 ## How to code
-Adapted from [andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills) (MIT).
+Rules 1 to 4 adapted from [andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills) (MIT). Follow the field's best practice and plain engineering patterns (keep it simple, do not repeat yourself) throughout.
 
 ### 1. Think Before Coding
 - State your assumptions. When uncertain, apply the decision rule: ask only if it matters, otherwise take the simplest reversible option, state the assumption and continue.
@@ -70,3 +76,9 @@ Adapted from [andrej-karpathy-skills](https://github.com/forrestchang/andrej-kar
 ### 4. Goal-Driven Execution
 - Define success as something checkable and loop until it is verified.
 - Tests come first: see them fail, then make them pass. Never weaken or delete a test to make it pass.
+
+### 5. Performance
+- Efficient by default: choose the approach that scales when it is no more complex. Stream instead of loading everything, no repeated work in loops, no query per row.
+- No complexity for speed nobody measured.
+- When speed is part of the outcome, the spec states a number (a frame rate, a load time, a run time for a given size) and a test or check holds it. In a first pass, set the number the field expects yourself and list it under `Decided by the agent`.
+- Too slow is a later pass with a number to reach.

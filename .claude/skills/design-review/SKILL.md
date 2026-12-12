@@ -1,31 +1,47 @@
 ---
 name: design-review
-description: "Review a draft spec in a fresh agent with no context, then file a `feature` + `ready` GitHub issue if nothing that meets the decision rule is open. Manual only; run with /design-review <spec path>."
+description: "Review a draft spec in rounds: a fresh agent with no context asks, the owner answers, the answers go into the spec, and a new fresh agent reviews again until nothing is open. Then one pull request, merged unless `guarded`, and a `feature` + `ready` GitHub issue. Manual only; run with /design-review <spec path>."
 argument-hint: "<path to the draft spec>"
 disable-model-invocation: true
 ---
 
 # Design review
 
-The rules in `docs/shared/agent-rules.md` apply. `$ARGUMENTS` is the path of the draft spec.
+The rules in `docs/shared/agent-rules.md` apply, "Who merges" included. `$ARGUMENTS` is the path of the draft spec. Use `gh api` (REST) for GitHub.
 
-## 1. Find the prompt
-Confirm the file exists and has `type: spec`. Take the fenced prompt from `docs/design-review.md`; do not reword it.
+This session runs the rounds and writes down the answers. It never reviews the spec itself: every review is a new fresh agent, so each one reads the spec as it now stands, with no memory of earlier rounds.
 
-## 2. Review in a fresh agent
-Start one agent with the Agent tool, `subagent_type: general-purpose` (never `fork`, which inherits this conversation). Its prompt is the fenced prompt with `<path>` filled in and nothing else.
+## 1. Start
+1. Confirm the file exists and has `type: spec`. Take the fenced prompt from `docs/design-review.md`; do not reword it.
+2. If branch `design/<spec file name without .md>` exists, locally or on the remote, check it out and continue from it. Otherwise create it from the latest default branch. Uncommitted changes to the spec, its epic and `docs/decisions/agent.md` (what `/design-spec` leaves) come along and are its first commit; any other uncommitted change: stop and say so.
 
-If you cannot start one, stop and tell the owner to paste the prompt into a new session. Never review the spec in this session.
+## 2. Round
+1. **Review.** Start one new agent with the Agent tool, `subagent_type: general-purpose`. Never `fork`, which inherits this conversation, and never continue an earlier reviewer. Its prompt is the fenced prompt with `<path>` filled in and nothing else. If you cannot start one, stop and tell the owner to paste the prompt into a new session. Never review the spec in this session.
+2. **Nothing open:** go to step 3.
+3. **Ask.** Give the owner the agent's answer as it came, headed with the round number. Then wait for the owner's answers.
+4. **Write down.** Put each answer into the spec where it belongs (business rules, scenarios, out of scope) and add a row for it to the spec's `## Answered by the owner` table (number, question, answer), creating the table above `## Acceptance scenarios` if there is none. A question the owner leaves unanswered stays open. Add what the reviewer would decide itself, and the owner did not change, under the spec's `## Decided by the agent`, so the next reviewer reads it as decided. Record any other choice of your own in `docs/decisions/agent.md`. Update the spec's `updated:` date. Run `python3 docs/shared/docs_check.py docs`.
+5. **Commit** on the branch, so a later session can continue. Push nothing yet.
+6. Start the next round.
 
-## 3. Report
-Give the owner the agent's answer as it came. Edit nothing. If the count is above zero, say the answers go into the spec and `/design-review` runs again. File nothing and stop.
+The owner ends the loop by saying so: go to step 3, and file no issue.
 
-## 4. Nothing open: file the issue
-Use `gh api` (REST).
+## 3. Land
+Skip to step 4 if the branch has no commits.
+1. Run `python3 .github/guard.py`. Push the branch and open one pull request to the default branch: `gh api -X POST repos/{owner}/{repo}/pulls`. Body: the spec, the number of rounds, and the questions answered.
+2. If it meets "Who merges" and the guard cannot see it (architecture, money, personal data), add the label yourself: `gh api repos/{owner}/{repo}/issues/{n}/labels -f "labels[]=guarded"`, and say why.
+3. Wait for the `check` and `guard` runs of the head commit to finish: `gh api repos/{owner}/{repo}/commits/{sha}/check-runs`, and if `guard` is not listed there, `gh api "repos/{owner}/{repo}/actions/runs?event=pull_request_target"`. A run that is missing is not green.
+4. Merge only when both are green and there is no `guarded` label, read after they finished. Running this skill is the owner asking. Squash: `gh api -X PUT repos/{owner}/{repo}/pulls/{n}/merge -f merge_method=squash -f sha={sha}`.
+5. Otherwise leave it open, say why, and stop: the issue waits until the owner merges and runs `/design-review` again.
+
+If the owner ended the loop with questions still open, stop here.
+
+## 4. File the issue
 1. The repository is the one from `git remote get-url origin`.
 2. One issue per spec: `gh api -X GET search/issues -f q='repo:{owner}/{repo} is:issue "<spec file name>"'`. If one exists, open or closed, link it and file nothing.
-3. Title: the spec's heading without "Spec NN-MM:". Body: a link to the spec on the default branch if `git ls-tree origin/<default> -- <path>` shows the same content there, otherwise the spec's full text. Labels: `feature` and `ready`.
+3. Title: the spec's heading without "Spec NN-MM:". Body: a link to the spec on the default branch. Labels: `feature` and `ready`.
 4. Create it with `gh api -X POST repos/{owner}/{repo}/issues --input <file>` and report its link.
 
+Finish with the number of rounds, the pull request and whether it merged, and the issue.
+
 ## Never
-Edit any file, file while a question is open, or file outside this repository.
+Review the spec in this session; edit any file but the spec and `docs/decisions/agent.md`; file while a question is open; merge a `guarded` pull request; file outside this repository.

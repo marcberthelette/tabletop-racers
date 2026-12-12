@@ -1,6 +1,6 @@
 ---
 type: standard
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 # Spec template
 
@@ -17,6 +17,7 @@ updated: YYYY-MM-DD
 
 **Status:** Specified — YYYY-MM-DD
 **Epic:** [[epic-NN]]
+**Pass:** <first: builds something not shipped yet; later: changes something shipped>
 
 ## Outcome
 <What someone can do or see afterwards that they cannot today. Not how.>
@@ -26,6 +27,9 @@ updated: YYYY-MM-DD
 
 ## Business rules
 <What must always hold, whatever the input or order of events.>
+
+## Decided by the agent
+<One line per choice the agent made that the owner may want to change after trying it: behaviour in a first pass, numbers it set.>
 
 ## Acceptance scenarios
 - **<name>.** Given <state>, when <action>, then <observable result>.
