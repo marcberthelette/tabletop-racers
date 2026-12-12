@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "02"
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 # Spec 02-01: tile track model
 
-**Status:** Specified — 2026-12-11
+**Status:** Complete — 2026-12-12
 **Epic:** [[epic-02]]
 
 ## Outcome
@@ -30,6 +30,14 @@ Drawing the track, driving, the builder screen, saving to the phone. Crossings, 
 - Tracks become plain JSON with a format version, and read back unchanged. Unknown versions, bad types or rotations and out-of-range sizes are rejected with a problem, never thrown.
 - All of this lives in `src/game/` and is deterministic.
 
+## Decided by the agent
+- The module is `src/game/track.js`: `checkTrack(track, "laps" | "aToB")`, `writeTrack(track)` and `readTrack(text)`.
+- Cells are `x` (column, from the left) and `y` (row, from the top); north is `y - 1`.
+- The JSON is `{ "version": 1, "cols", "rows", "tiles": [{ "x", "y", "type", "rotation" }] }`, with only those fields.
+- A problem about the whole track, such as a missing start, has `cell: null`; every other problem names its cell.
+- Connection and start-piece problems are reported first; the path, and tiles not on it, are worked out only once those are fixed.
+- The path is the list of tiles themselves, starting at the start tile, without repeating it at the end of a lap.
+
 ## Acceptance scenarios
 - **Smallest loop.** Given a 2 by 3 loop of four curves, one `startFinish` and one straight, when checked for laps, then it is valid and the path lists all six tiles in race order from the `startFinish`.
 - **Direction.** Given the same loop with the `startFinish` turned 180 degrees, when checked, then the path runs the other way round.
@@ -44,5 +52,5 @@ Drawing the track, driving, the builder screen, saving to the phone. Crossings, 
 - **Bad JSON.** Given JSON with an unknown version or tile type, when read, then a problem is returned and nothing throws.
 
 ## Definition of done
-- [ ] Each scenario is a unit test, written first and seen failing
-- [ ] `make check` passes, including coverage on `src/game/`
+- [x] Each scenario is a unit test, written first and seen failing
+- [x] `make check` passes, including coverage on `src/game/`
