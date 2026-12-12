@@ -23,7 +23,7 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 - **Progress:** a lap or an A to B run counts only after the car has passed every tile of the path in order. Skipping a tile (a shortcut) means the lap or run does not count until the skipped tile is passed.
 - **Laps:** the race ends after the chosen number of laps. Show total time and best lap.
 - **During a race:** next to the timer, a lap race shows the lap, such as "Lap 2/3". Crossing the start/finish with a tile missed shows "Missed a tile" for about 2 seconds, and the lap count does not go up.
-- **A to B:** the race ends on reaching the finish tile with every tile passed.
+- **A to B:** the race ends on reaching the finish tile with every tile passed. Reaching the finish with a tile missed shows "Missed a tile" for about 2 seconds, as for laps, and the race goes on.
 - **Pause button:** a small pause button, at least 44 by 44 CSS pixels, in a top corner inside the safe area, away from the driving controls. It stops the race and the timer and offers Resume, Restart and Menu. Resume carries on straight away, with no countdown. Restart goes back to the countdown; Menu goes back to the menu. A race quit or restarted this way saves nothing.
 - **Coming back:** after the tab was hidden or the phone turned to portrait, the race waits on the pause menu (Resume, Restart, Menu). It never carries on by itself.
 - **Finish screen:** time, best lap for laps, the best time so far, and "New best!" when beaten; buttons to race again or go back to the menu.
@@ -42,6 +42,7 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 | 7 | Is the `public/CNAME` pull request part of this spec? | No longer: going live is its own spec, [[spec-02-06-go-live]] |
 | 8 | Is Enforce HTTPS a third step before the first publish? | Yes. DNS is at Cloudflare, hosting is GitHub Pages (free) (moved to spec 02-06) |
 | 9 | After Resume, straight on or a short countdown? | Straight on. Revisit when times are shared or ghosts arrive |
+| 10 | A to B: what shows on reaching the finish with a tile missed? | "Missed a tile" for about 2 seconds, as for laps |
 
 ## Acceptance scenarios
 - **Countdown.** Given a race starting, when gas is held during the countdown, then the car stays put until Go.
@@ -50,6 +51,7 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 - **Lap shown.** Given a 3-lap race, when the first lap counts, then "Lap 2/3" shows next to the timer.
 - **Laps end.** Given a 3-lap race, when the third lap counts, then the race ends and shows total time and best lap.
 - **A to B end.** Given an A to B race, when the car reaches the finish having passed every tile, then the race ends with its time.
+- **A to B missed.** Given an A to B race, when the car reaches the finish with a tile missed, then "Missed a tile" shows and the race goes on.
 - **Pause.** Given a race running, when the page is hidden for five seconds and shown again, then the timer shows the same time as before and the pause menu is open.
 - **Portrait pause.** Given a race running, when the phone turns to portrait and back, then the pause menu is open and the timer has not moved.
 - **Quit.** Given a race running, when the player taps pause and then Menu, then the menu shows and no best time is saved.
