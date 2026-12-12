@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "01"
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 # Spec 01-01: File Architecture
 
-**Status:** Specified
+**Status:** Complete — 2026-12-12
 **Epic:** [[epic-01]]
 
 ## Outcome
@@ -25,8 +25,8 @@ Sound, saving progress, menus.
 - **Boundary.** Given `src/game/` using `Math.random`, when `make check` runs, then it fails.
 
 ## Definition of done
-- [ ] The tree below exists after scaffolding
-- [ ] The architecture gate fails on a banned import or global in `src/game/`
+- [x] The tree below exists after scaffolding
+- [x] The architecture gate fails on a banned import or global in `src/game/`
 
 ## Layout
 ```
@@ -41,6 +41,5 @@ tests/unit/          node:test, rules
 tests/gates/         architecture
 e2e/                 Playwright on Pixel 7 and iPhone 14
 scripts/             serve, build, budget, vendor
-api/                 not used: there is no server
 docs/                the usual hierarchy
 ```
