@@ -3,6 +3,7 @@
 # The owner's command: agents run it only when the owner asks.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+[ -s public/CNAME ] || { echo "public/CNAME is missing: publishing would drop the custom domain" >&2; exit 1; }
 git diff --quiet HEAD || { echo "commit your changes first" >&2; exit 1; }
 node scripts/build.mjs
 sha=$(git rev-parse --short HEAD)
