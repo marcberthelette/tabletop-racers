@@ -40,7 +40,7 @@ const ROTATIONS = [0, 90, 180, 270];
  * @param {Tile} tile
  * @returns {number[]}
  */
-function edges(tile) {
+export function edges(tile) {
   return EDGES[tile.type].map((d) => (d + tile.rotation / 90) % 4);
 }
 

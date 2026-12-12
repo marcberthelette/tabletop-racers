@@ -1,0 +1,131 @@
+// Driving one car on a tile track: arcade handling on a fixed clock. Pure rules: no browser,
+// clock or chance, so the same inputs always give the same drive.
+import { checkTrack, edges } from "./track.js";
+
+export const STEP = 1 / 60;
+/** Off the road the top speed is this share of normal (A-002). */
+export const OFF_ROAD = 0.4;
+/** Half the width of the road lane, in tiles. */
+const LANE = 0.25;
+
+/**
+ * @typedef {import("./track.js").Track} Track
+ * @typedef {import("./track.js").Mode} Mode
+ * @typedef {import("./cars.js").Car} Car
+ * @typedef {{ x: number, y: number, heading: number }} Pose heading in radians, 0 north, clockwise
+ * @typedef {{ left: boolean, right: boolean, gas: boolean, brake: boolean }} Controls
+ * @typedef {Pose & { tick: number, speed: number, vx: number, vy: number }} DriveState
+ */
+
+// Edge midpoints of a tile, north, east, south, west, from its top-left corner.
+const MID = [
+  [0.5, 0],
+  [1, 0.5],
+  [0.5, 1],
+  [0, 0.5],
+];
+
+/**
+ * Whether (x, y), in tiles, is on the road: a lane down the middle of a tile, round its curves.
+ * @param {Track} track
+ * @param {number} x
+ * @param {number} y
+ */
+export function onRoad(track, x, y) {
+  const tx = Math.floor(x);
+  const ty = Math.floor(y);
+  const tile = track.tiles.find((t) => t.x === tx && t.y === ty);
+  if (!tile) return false;
+  const u = x - tx;
+  const v = y - ty;
+  const open = edges(tile);
+  if (tile.type === "curve") {
+    // The lane is a quarter circle round the corner between the two open edges.
+    const cx = open.includes(1) ? 1 : 0;
+    const cy = open.includes(2) ? 1 : 0;
+    return Math.abs(Math.hypot(u - cx, v - cy) - 0.5) <= LANE;
+  }
+  // Otherwise a lane from the middle of the tile to each open edge.
+  return open.some((d) => {
+    const [ex, ey] = MID[d];
+    const t = Math.max(0, Math.min(1, ((u - 0.5) * (ex - 0.5) + (v - 0.5) * (ey - 0.5)) / 0.25));
+    return Math.hypot(u - (0.5 + t * (ex - 0.5)), v - (0.5 + t * (ey - 0.5))) <= LANE;
+  });
+}
+
+/**
+ * The car's place at the start: the middle of the start tile, facing the race direction.
+ * @param {Track} track a track that is valid for `mode`
+ * @param {Mode} mode
+ * @returns {Pose}
+ */
+export function startPose(track, mode) {
+  const result = checkTrack(track, mode);
+  if (!result.ok) throw new Error("startPose needs a valid track");
+  const [first, next] = result.path;
+  return {
+    x: first.x + 0.5,
+    y: first.y + 0.5,
+    heading: Math.atan2(next.x - first.x, first.y - next.y),
+  };
+}
+
+/**
+ * @param {{ track: Track, car: Car, start: Pose }} setup
+ * @returns {{ state: DriveState, step: (controls: Controls) => void }}
+ */
+export function createDrive({ track, car, start }) {
+  /** @type {DriveState} */
+  const state = { tick: 0, ...start, speed: 0, vx: 0, vy: 0 };
+  const reverse = -car.topSpeed / 3;
+  const radius = car.length / 2;
+  /** @param {number} value @param {number} target @param {number} by */
+  const towards = (value, target, by) =>
+    value < target ? Math.min(target, value + by) : Math.max(target, value - by);
+
+  return {
+    state,
+    /** Advance one step of the fixed clock. */
+    step({ left, right, gas, brake }) {
+      const dt = STEP;
+      state.tick += 1;
+      const limit = onRoad(track, state.x, state.y) ? car.topSpeed : OFF_ROAD * car.topSpeed;
+
+      if (gas && !brake) state.speed = Math.min(limit, state.speed + car.acceleration * dt);
+      else if (brake && !gas && state.speed > 0)
+        state.speed = Math.max(0, state.speed - car.braking * dt);
+      else if (brake && !gas) state.speed = Math.max(reverse, state.speed - car.acceleration * dt);
+      else state.speed = towards(state.speed, 0, car.coasting * dt);
+      // Too fast for the ground under it (it just left the road): slow down as hard as a brake.
+      if (state.speed > limit) state.speed = Math.max(limit, state.speed - car.braking * dt);
+
+      // Steering turns the car only while it moves, less at very low speed, and backwards in reverse.
+      const steer = (right ? 1 : 0) - (left ? 1 : 0);
+      const grip = Math.min(1, Math.abs(state.speed) / (car.topSpeed / 3));
+      state.heading += steer * car.turnRate * grip * Math.sign(state.speed) * dt;
+
+      // The car's movement lags behind where it points: that lag is the slide, and grip removes it.
+      const wantX = Math.sin(state.heading) * state.speed;
+      const wantY = -Math.cos(state.heading) * state.speed;
+      const keep = Math.min(1, car.grip * dt);
+      state.vx += (wantX - state.vx) * keep;
+      state.vy += (wantY - state.vy) * keep;
+      if (Math.hypot(wantX - state.vx, wantY - state.vy) < 1e-6) {
+        state.vx = wantX;
+        state.vy = wantY;
+      }
+
+      // The grid edge is a wall: the car stops moving into it but keeps its speed to steer away.
+      state.x += state.vx * dt;
+      state.y += state.vy * dt;
+      if (state.x < radius || state.x > track.cols - radius) {
+        state.x = Math.max(radius, Math.min(track.cols - radius, state.x));
+        state.vx = 0;
+      }
+      if (state.y < radius || state.y > track.rows - radius) {
+        state.y = Math.max(radius, Math.min(track.rows - radius, state.y));
+        state.vy = 0;
+      }
+    },
+  };
+}
