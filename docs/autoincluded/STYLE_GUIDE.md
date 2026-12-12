@@ -15,7 +15,7 @@ updated: 2026-12-12
 - Page never scrolls, zooms or pull-to-refreshes during play.
 
 ## 2. Touch
-- Touch targets are at least 44 by 44 CSS pixels. One exception: the builder's grid cells may shrink to about 40 on small phones, so the whole grid stays visible ([[spec-02-04-builder]]).
+- Touch targets are at least 44 by 44 CSS pixels. One exception: the builder's grid cells may shrink to about 40 on small phones, and smaller on very short screens, so the whole grid stays visible ([[spec-02-04-builder]]).
 - The game reacts on `pointerdown`, not after the finger lifts. One exception: in the builder a tap turns a tile on release, so a drag never turns it; the tile still lights up on `pointerdown` ([[spec-02-04-builder]]).
 - No feature needs hover, a keyboard or a right click.
 
