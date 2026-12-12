@@ -13,12 +13,12 @@ The rules in `docs/shared/agent-rules.md` apply, the decision rule first. `$ARGU
 `docs/spec-template.md`, `docs/product_overview.md`, `docs/current/` for the area touched, `docs/decisions/`, and the epic file if there is one. Read code only as far as a question needs it.
 
 ## 2. Ask once
-Open with the count. Put every question that meets the decision rule in one table: number, question in plain words, recommendation, what goes wrong if it is the wrong choice. Under it, one line each for what you will decide yourself. Then wait.
+Choose the pass: first if the spec builds something not shipped yet, later if it changes something shipped. It decides which questions meet the rule. Open with the count. Put every question that meets the decision rule in one table: number, question in plain words, recommendation, what goes wrong if it is the wrong choice. Under it, one line each for what you will decide yourself. Then wait.
 
 ## 3. Write
-- One spec per `docs/spec-template.md`, with the owner's answers inside it.
+- One spec per `docs/spec-template.md`, with its pass, the owner's answers inside it, and your choices about the feature itself under `Decided by the agent`.
 - A new epic: `docs/epic-NN/epic-NN.md` at the next free number, following `docs/shared/docs-convention.md`.
-- Your own choices go in `docs/decisions/agent.md`. Never edit `docs/decisions/owner.md`.
+- Your other choices go in `docs/decisions/agent.md`. Never edit `docs/decisions/owner.md`.
 - Run `python3 docs/shared/docs_check.py docs`.
 
 ## 4. End

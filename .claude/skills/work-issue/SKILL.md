@@ -26,7 +26,7 @@ Push only to your own branches (`auto/issue-NN-…`).
 5. Red, then green: write the failing test first and see it fail, then make it pass. For a bug, the test reproduces it.
 6. Commit and push often, so a new session can resume.
 7. Run `make check`. It must pass. Fix forward; never skip, loosen or delete a test or check.
-8. Update `docs/current/` and `api/openapi.json` where behaviour changed. Record your decisions in `docs/decisions/agent.md`.
+8. Update `docs/current/` and `api/openapi.json` where behaviour changed. Add choices about how the feature behaves, and numbers you set, to the spec's `Decided by the agent`; record your other decisions in `docs/decisions/agent.md`.
 9. Run `python3 .github/guard.py` to see whether the branch will be `guarded`.
 10. Open the pull request (`gh api -X POST repos/{owner}/{repo}/pulls`) to `main`. Body: `Closes #NN`, what changed, the decisions you took, anything you did not do.
 11. If the change meets "Who merges" and the guard cannot see it (architecture, money, personal data), add the label yourself: `gh api repos/{owner}/{repo}/issues/{n}/labels -f "labels[]=guarded"`, and say why.
