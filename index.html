@@ -2,6 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // On the real address, move to https before anything reads storage: browsers keep http and
+      // https saves apart (spec 02-06). Other addresses, such as localhost, are left alone.
+      if (
+        location.protocol === "http:" &&
+        location.hostname === "tabletop-racers.marcberthelette.com"
+      ) {
+        location.replace(
+          "https://" + location.host + location.pathname + location.search + location.hash,
+        );
+      }
+    </script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
