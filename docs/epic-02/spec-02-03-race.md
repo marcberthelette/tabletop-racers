@@ -2,11 +2,11 @@
 type: spec
 status: Specified
 epic: "02"
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 # Spec 02-03: race against the clock
 
-**Status:** Specified — 2026-12-11
+**Status:** Specified — 2026-12-12
 **Epic:** [[epic-02]]
 
 ## Outcome
@@ -23,9 +23,16 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 - **Progress:** a lap or an A to B run counts only after the car has passed every tile of the path in order. Skipping a tile (a shortcut) means the lap or run does not count until the skipped tile is passed.
 - **Laps:** the race ends after the chosen number of laps. Show total time and best lap.
 - **A to B:** the race ends on reaching the finish tile with every tile passed.
+- **Pause button:** a small pause button, at least 44 by 44 CSS pixels, in a top corner inside the safe area, away from the driving controls. It stops the race and the timer and offers Resume, Restart and Menu. Restart goes back to the countdown; Menu goes back to the menu. A race quit or restarted this way saves nothing.
 - **Finish screen:** time, best lap for laps, the best time so far, and "New best!" when beaten; buttons to race again or go back to the menu.
-- **Best times:** saved on the phone per track, mode and number of laps, through one storage module outside `src/game/`. Missing, broken or unavailable storage means no best time yet, never an error.
+- **Best times:** saved on the phone per track, mode and number of laps, through one storage module outside `src/game/`. Missing, broken or unavailable storage means no best time yet, never an error. Every storage key starts with `tabletop-racers:`, because all of the owner's GitHub Pages sites share one web address and so one storage. The game's final address is settled before the first release, since moving it later loses every saved time and track.
 - Progress and timing live in `src/game/` and are deterministic.
+
+## Answered by the owner (2026-12-12)
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Can the player quit or restart a race halfway? | Yes: a small pause button with Resume, Restart and Menu. A quit race saves nothing |
+| 2 | Where does saved data live while the game is on github.io? | Prefix every storage key with `tabletop-racers:`. Settle the final address before the first release |
 
 ## Acceptance scenarios
 - **Countdown.** Given a race starting, when gas is held during the countdown, then the car stays put until Go.
@@ -34,8 +41,11 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 - **Laps end.** Given a 3-lap race, when the third lap counts, then the race ends and shows total time and best lap.
 - **A to B end.** Given an A to B race, when the car reaches the finish having passed every tile, then the race ends with its time.
 - **Pause.** Given a race running, when the page is hidden for five seconds, then the timer shows the same time as before.
+- **Quit.** Given a race running, when the player taps pause and then Menu, then the menu shows and no best time is saved.
+- **Restart.** Given a race running, when the player taps pause and then Restart, then the countdown starts again with the timer at zero.
 - **New best.** Given a best time saved for this track, mode and laps, when a faster race finishes, then "New best!" shows and the new time is saved.
 - **Broken storage.** Given storage that throws or holds garbage, when a race finishes, then the finish screen shows with no best time and nothing breaks.
+- **Storage key.** Given a race that finishes, when its best time is saved, then the key starts with `tabletop-racers:`.
 - **Exact.** Given the same inputs twice, when raced, then the times are identical.
 - **Phone.** Given a phone, when the player picks a track and finishes a one-lap race, then the finish screen shows a time (browser test).
 
