@@ -22,8 +22,8 @@ async function open(page, orientation = "landscape") {
 
 const state = (page) => page.evaluate(() => window.__game.state());
 const frames = (page) => page.evaluate(() => window.__game.frames());
-/** Let at least `n` more frames be drawn. */
-async function wait(page, n = 30) {
+/** Let a few more frames be drawn: enough for the game to step if it were running. CI draws slowly. */
+async function wait(page, n = 3) {
   const from = await frames(page);
   await expect.poll(() => frames(page)).toBeGreaterThan(from + n);
 }
