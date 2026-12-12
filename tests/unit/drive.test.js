@@ -37,12 +37,17 @@ test("the built-in track is a valid lap track, and the car starts on its start t
   assert.equal(checkTrack(SHORT_LOOP, "laps").ok, true);
   const start = startPose(SHORT_LOOP, "laps");
   const tile = SHORT_LOOP.tiles.find((t) => t.type === "startFinish");
-  assert.deepEqual({ x: start.x, y: start.y }, { x: (tile?.x ?? 0) + 0.5, y: (tile?.y ?? 0) + 0.5 });
+  assert.deepEqual(
+    { x: start.x, y: start.y },
+    { x: (tile?.x ?? 0) + 0.5, y: (tile?.y ?? 0) + 0.5 },
+  );
   assert.ok(onRoad(SHORT_LOOP, start.x, start.y));
   const d = drive(SHORT_LOOP, start);
   assert.equal(d.state.speed, 0);
   hold(d, GAS, 30);
-  const path = /** @type {{ path: import("../../src/game/track.js").Tile[] }} */ (checkTrack(SHORT_LOOP, "laps")).path;
+  const path = /** @type {{ path: import("../../src/game/track.js").Tile[] }} */ (
+    checkTrack(SHORT_LOOP, "laps")
+  ).path;
   const towards = { x: path[1].x + 0.5 - start.x, y: path[1].y + 0.5 - start.y };
   assert.ok((d.state.x - start.x) * towards.x + (d.state.y - start.y) * towards.y > 0);
 });
@@ -140,7 +145,12 @@ test("replay: the same inputs twice end in exactly the same place", () => {
     const random = mulberry32(42);
     const d = drive(SHORT_LOOP, startPose(SHORT_LOOP, "laps"));
     for (let i = 0; i < 1200; i++) {
-      d.step({ left: random() < 0.2, right: random() < 0.3, gas: random() < 0.8, brake: random() < 0.1 });
+      d.step({
+        left: random() < 0.2,
+        right: random() < 0.3,
+        gas: random() < 0.8,
+        brake: random() < 0.1,
+      });
     }
     return JSON.stringify(d.state);
   };
@@ -168,7 +178,10 @@ test("the road is a lane down the middle of each tile, following curves", () => 
 test("camera: about four tiles from top to bottom, centred on the car, the width follows the phone", () => {
   const narrow = view(800, 400, 3, 2);
   assert.equal(narrow.scale, 100);
-  assert.deepEqual({ x: narrow.x + 3 * narrow.scale, y: narrow.y + 2 * narrow.scale }, { x: 400, y: 200 });
+  assert.deepEqual(
+    { x: narrow.x + 3 * narrow.scale, y: narrow.y + 2 * narrow.scale },
+    { x: 400, y: 200 },
+  );
   const wide = view(900, 400, 3, 2);
   assert.equal(wide.scale, narrow.scale);
   assert.ok(wide.x > narrow.x);
