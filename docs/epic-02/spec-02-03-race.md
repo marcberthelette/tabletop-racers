@@ -27,7 +27,7 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 - **Pause button:** a small pause button, at least 44 by 44 CSS pixels, in a top corner inside the safe area, away from the driving controls. It stops the race and the timer and offers Resume, Restart and Menu. Restart goes back to the countdown; Menu goes back to the menu. A race quit or restarted this way saves nothing.
 - **Coming back:** after the tab was hidden or the phone turned to portrait, the race waits on the pause menu (Resume, Restart, Menu). It never carries on by itself.
 - **Finish screen:** time, best lap for laps, the best time so far, and "New best!" when beaten; buttons to race again or go back to the menu.
-- **Best times:** saved only on the player's own device, in the browser, never sent anywhere; per track, mode and number of laps, through one storage module outside `src/game/`. Missing, broken or unavailable storage means no best time yet, never an error. Every storage key starts with `tabletop-racers:`, because while the game is on github.io all of the owner's GitHub Pages sites share one web address and so one storage. The game's final address is `tabletop-racers.marcberthelette.com` (the project name, for now), set up before the first `make publish`, since moving it later loses every saved time and track. Setting up the address (DNS and GitHub's domain check) is the owner's step. Because `make publish` replaces everything on `gh-pages`, the domain file goes in `public/CNAME`, which the build copies. This spec opens that change as its own `guarded` pull request, with the owner's two steps as a checklist; the owner merges it only once both are done.
+- **Best times:** saved only on the player's own device, in the browser, never sent anywhere; per track, mode and number of laps, through one storage module outside `src/game/`. Missing, broken or unavailable storage means no best time yet, never an error. Every storage key starts with `tabletop-racers:`, because while the game is on github.io all of the owner's GitHub Pages sites share one web address and so one storage. The game's final address is `tabletop-racers.marcberthelette.com` (the project name, for now), set up before the first `make publish`, since moving it later loses every saved time and track. Setting up the address is the owner's step: the DNS record at Cloudflare, GitHub's domain check, and Enforce HTTPS in the repository's Pages settings once GitHub has issued the certificate. Browsers keep `http://` and `https://` saves apart, so HTTPS is enforced before the first `make publish`. The site stays on GitHub Pages' free hosting. Because `make publish` replaces everything on `gh-pages`, the domain file goes in `public/CNAME`, which the build copies. This spec opens that change as its own `guarded` pull request, with the owner's three steps as a checklist; the owner merges it only once all three are done.
 - Progress and timing live in `src/game/` and are deterministic.
 
 ## Answered by the owner (2026-12-12)
@@ -40,6 +40,7 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 | 5 | Who sets up the address, and how does it survive a second publish? | The owner sets it up. The domain file goes in `public/CNAME`, in its own `guarded` pull request. Name: the project name for now |
 | 6 | What shows during a race, and when a lap doesn't count? | "Lap 2/3" next to the timer; "Missed a tile" for about 2 seconds when the line is crossed with a tile missed |
 | 7 | Is the `public/CNAME` pull request part of this spec? | Yes: opened `guarded`, with DNS and GitHub's domain check as a checklist. The owner merges it after both |
+| 8 | Is Enforce HTTPS a third step before the first publish? | Yes. DNS is at Cloudflare, hosting is GitHub Pages (free) |
 
 ## Acceptance scenarios
 - **Countdown.** Given a race starting, when gas is held during the countdown, then the car stays put until Go.
@@ -61,5 +62,5 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 ## Definition of done
 - [ ] Each scenario is a test, written first and seen failing
 - [ ] The three built-in tracks are valid for their mode (unit test)
-- [ ] A `guarded` pull request adds `public/CNAME` with `tabletop-racers.marcberthelette.com`, with the owner's DNS and domain-check steps as a checklist; the owner merges it
+- [ ] A `guarded` pull request adds `public/CNAME` with `tabletop-racers.marcberthelette.com`, with the owner's three steps as a checklist (Cloudflare DNS record, GitHub's domain check, Enforce HTTPS); the owner merges it
 - [ ] `make check` passes on both phones
