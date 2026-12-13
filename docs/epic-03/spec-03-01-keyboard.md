@@ -73,6 +73,7 @@ Remapping keys, gamepads, keyboard control of the builder or of its dialogs (onl
 - The builder's "Discard changes?" question keeps working as today; only the delete question answers to keys.
 - The one key-down handler that knows the screens lives in `src/main.js`; `src/input/controls.js` keeps the key map and the held keys.
 - Pausing over and over to steady a lap is allowed: best times stay on this device, with no leaderboard.
+- "Reached with Tab" is a focused button matching `:focus-visible` that was not the one last clicked or tapped, because Chromium makes any focused button match once a key is pressed.
 - Keys are matched by position, so on a German keyboard the key labelled Y gives gas and the one labelled Z does not; W is the main gas key, so this is accepted.
 
 ## Answered by the owner (2026-12-13)
