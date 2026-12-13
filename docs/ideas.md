@@ -13,6 +13,6 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Restyle the screens: the menu, pause and finish screens and the builder look as finished as the breakfast table (epic 03 did the Race button and settings).
 - New tile kinds: crossings, junctions, wide or chicane pieces, for more varied tracks; the track check must learn paths that cross.
 - Surfaces on the track: a spill of milk or juice that makes the car slide, or crumbs that slow it, for tracks that need more than steering.
-- Drifting: the car slides a little through turns, so cornering feels more like a toy racer.
 - Mirrored and reversed tracks: race any track mirrored or the other way round, for more tracks from the same tiles.
 - Leaderboard: best times from other players, and their ghosts to race; needs a server and names or accounts, and sends player data, so it is the owner's call (epic 04 leaves room for other players' ghosts).
+- Drift boost: a short burst of speed after a long drift, so drifting becomes a skill (epic 06 has no reward).
