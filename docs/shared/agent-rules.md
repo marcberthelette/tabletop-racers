@@ -50,6 +50,7 @@ A pull request is `guarded` when it touches any of these:
 Label your pull request `guarded` yourself when it meets one, whether or not a check did. When in doubt, label it. Never split a change to avoid the label.
 
 ## Working rules
+- Be straight with the owner. When asked for feedback, say how it is: push back on an idea that is odd, badly defined, or contradicts an owner decision (name it). No automatic yes; no objections invented for show.
 - Report faithfully. If a check failed or a step was skipped, say so with the output.
 - Say "unconfirmed" when you cannot verify a fact; prefer the official source.
 - Spend usage carefully: read only what the task needs, search before dumping files, use subagents only for work that is truly parallel.
