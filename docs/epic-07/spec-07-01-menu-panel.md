@@ -22,7 +22,7 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - **Themed by the world** (owner answer #6): the panel's colours, corners, border and shadow come from the world's data, so a later world brings its own panel (a bar of soap, a sandcastle mould) with no code change.
 - **Order inside:** the title at the top; then the track list and the laps; then a line of secondary actions (Edit, Copy, Delete track, New track); the ▶ Race button at the card's bottom right (owner answer #3). On a short phone (640 by 320), Race shares the bottom row with the secondary actions, at its right end (owner answer #7).
 - **A steady height** (owner answer #8): the card keeps its height when the chosen track changes; for a track without laps, the laps space stays empty.
-- **Dialogs over the menu** (owner answer #9): the delete question and the saves notice show as small cards in the same panel style over the menu, not as a dark full-screen cover.
+- **Dialogs over the menu** (owner answer #9): the delete question and the saves notice show as small cards in the same panel style over the menu, not as a dark full-screen cover. The dialog is shared, so the builder's "Discard changes?" takes the same card style everywhere in this spec (owner answer #11); spec 07-03 need not restyle it.
 - The settings gear stays at the screen's top right, outside the card.
 - **Everything works as today:** every button does the same thing, the 300 ms tap guard stays, and the keyboard and focus rules of [[spec-03-01-keyboard]] carry over.
 - **Touch rules:** targets at least 44 by 44 pixels, inside the safe area; the page never scrolls; on a short phone only the track list scrolls, inside the card.
@@ -46,7 +46,11 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - The 300 ms tap guard starts with the fade, so a tap on the half-faded card is ignored.
 - One Race press starts one race: the existing check that the menu is showing stays, so a double tap or Enter during the fade does nothing more.
 - The panel colours reach CSS only as numbers from `src/game/worlds.js`; the test-only world under `?test` already never saves best times, so no new safeguard is needed.
-- The saves notice stays inside the card, above the track list.
+- Tab order follows the reading order: title, tracks, laps, secondary actions, Race; the gear keeps its current place.
+- Race keeps its second line with the track and laps (A-020), cut with "…" where the corner is tight.
+- A dialog's dim replaces the menu's 30% dim rather than adding to it, so the scene does not go darker under a dialog.
+- "Delete it" on the saves notice still asks its question, now over the notice card.
+- The existing `data-dialog` state keeps the dim and a dialog card from showing twice; nothing new is needed.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
@@ -59,6 +63,8 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 | 7 | Race on a short phone | Shares the bottom row with the secondary actions, at its right end |
 | 8 | Card height when tracks change | Kept; the laps space stays empty for a track without laps |
 | 9 | Delete question and saves notice | Small cards in the panel style over the menu, in this spec |
+| 10 | Saves notice: inside the menu card or a card over it | A small card over the menu, as answer #9 |
+| 11 | The shared dialog in the builder ("Discard changes?") | Restyled everywhere now, in this spec |
 
 ## Acceptance scenarios
 - **A panel.** Given the menu on both emulated phones, when it shows, then the card is narrower than the screen and shorter than it, centred, with the race scene visible on at least two sides (browser test).
@@ -71,6 +77,7 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - **Short phone.** Given a 640 by 320 screen and 20 saved tracks, when the menu shows, then the page does not scroll, the track list scrolls inside the card and every button is at least 44 pixels, and Race is on the bottom row with the secondary actions (browser test).
 - **Steady height.** Given a track with laps chosen, when a track without laps is chosen, then the card's height does not change (browser test).
 - **Dialog as a card.** Given the menu, when Delete track is pressed, then the question shows as a card in the panel colours, narrower than the screen, with the scene still visible around it (browser test).
+- **Discard in the builder.** Given the builder with unsaved changes, when leaving it, then "Discard changes?" shows as a card in the panel colours (browser test).
 - **Reduce motion.** Given "reduce motion" on, when the menu opens, then it shows with no animation (browser test).
 - **Owner's look.** Given the pull request, when the owner has seen it on a phone, then they approve it before it merges (owner check).
 
