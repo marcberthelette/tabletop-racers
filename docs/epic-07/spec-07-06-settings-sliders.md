@@ -34,8 +34,16 @@ What a size or a tint does, the On-screen controls switch's choices, the button 
 - A change applies live while dragging: the button preview and the tint follow the handle.
 - Dragging applies live, but storage is written only when the handle is released (the `change` event), so the two-tab rule ("written from what is saved at that moment") still holds.
 - A saved Next tile value that is not 0 to 60 in steps of 10 reads as Off; an older copy of the game reads the new 10, 30 and 50 as Off, which is harmless.
-- The 300 ms tap guard after Settings appears also covers the sliders.
+- The 300 ms tap guard after Settings appears also covers the sliders: the touch is cancelled (`preventDefault`) and the handle put back, since stopping the event alone does not stop a native slider.
 - If the Settings panel does not fit at 640 by 320 with Extra large buttons, its rows scroll inside the panel, as today; the page never scrolls.
+- Arrow keys on a focused slider move only the slider, never the car, even when Settings opened from a paused race; a browser test holds it.
+- Each arrow-key step saves at once, since `change` fires on every key step.
+- A drag cancelled by the browser, or a page closed mid-drag, keeps the last saved value.
+- Below 700 pixels wide, each row's name takes the full width over its slider, as the rows do today.
+- Next tile's value reads "Off" at 0 and "10%" to "60%" otherwise; `aria-valuetext` matches, set as text.
+- Both sliders show tick marks at every stop, without number labels, as in the picture.
+- Button size keeps storing today's four values; only the control changes.
+- 10, 30 and 50 join the allowed Next tile steps in `src/storage.js`, with a unit test written first.
 - Existing browser tests that set a size or tint by their buttons are rewritten to set the sliders; what they check is not weakened.
 
 ## Acceptance scenarios
