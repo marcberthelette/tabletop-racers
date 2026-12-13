@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CONTROL_MODES, SIZES, createSettings } from "../../src/storage.js";
+import { CONTROL_MODES, NEXT_TILE_STEPS, SIZES, createSettings } from "../../src/storage.js";
 
 const KEY = "tabletop-racers:settings";
-const DEFAULTS = { size: "normal", controls: "auto" };
+const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0 };
 
 /** A stand-in for the browser's localStorage. */
 const memory = (/** @type {Record<string, string>} */ start = {}) => {
@@ -26,6 +26,7 @@ const broken = {
 test("the four sizes and three control choices, Normal and Auto first by default", () => {
   assert.deepEqual(SIZES, ["small", "normal", "large", "xlarge"]);
   assert.deepEqual(CONTROL_MODES, ["auto", "always", "never"]);
+  assert.deepEqual(NEXT_TILE_STEPS, [0, 20, 40, 60]);
   assert.deepEqual(createSettings(() => memory()).get(), DEFAULTS);
 });
 
@@ -34,20 +35,29 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
   const settings = createSettings(() => store);
   settings.set({ size: "large" });
   settings.set({ controls: "never" });
-  assert.deepEqual(settings.get(), { size: "large", controls: "never" });
+  assert.deepEqual(settings.get(), { size: "large", controls: "never", nextTile: 0 });
   assert.deepEqual([...store.items.keys()], [KEY]);
   assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
     v: 1,
     size: "large",
     controls: "never",
+    nextTile: 0,
   });
 });
 
 test("an unknown value falls back on its own and the other setting is kept", () => {
   const store = memory({ [KEY]: JSON.stringify({ v: 1, size: "huge", controls: "always" }) });
-  assert.deepEqual(createSettings(() => store).get(), { size: "normal", controls: "always" });
+  assert.deepEqual(createSettings(() => store).get(), {
+    size: "normal",
+    controls: "always",
+    nextTile: 0,
+  });
   const edited = memory({ [KEY]: JSON.stringify({ v: 1, size: "small", controls: 7 }) });
-  assert.deepEqual(createSettings(() => edited).get(), { size: "small", controls: "auto" });
+  assert.deepEqual(createSettings(() => edited).get(), {
+    size: "small",
+    controls: "auto",
+    nextTile: 0,
+  });
 });
 
 test("garbage, a wrong shape or no entry gives the defaults", () => {
@@ -74,7 +84,11 @@ test("a change reads what is saved first, so another tab's other setting is not 
   const second = createSettings(() => store);
   first.set({ size: "large" });
   second.set({ controls: "always" });
-  assert.deepEqual(createSettings(() => store).get(), { size: "large", controls: "always" });
+  assert.deepEqual(createSettings(() => store).get(), {
+    size: "large",
+    controls: "always",
+    nextTile: 0,
+  });
 });
 
 test("choosing the value already saved writes nothing", () => {
@@ -85,4 +99,45 @@ test("choosing the value already saved writes nothing", () => {
   const counting = { ...store, getItem: store.getItem, setItem: () => void (writes += 1) };
   createSettings(() => counting).set({ size: "large" });
   assert.equal(writes, 0);
+});
+
+test("Next tile: Off by default, 20, 40 and 60 kept, any other value reads Off, the rest kept", () => {
+  const store = memory();
+  const settings = createSettings(() => store);
+  settings.set({ nextTile: 40 });
+  assert.equal(createSettings(() => store).get().nextTile, 40);
+  settings.set({ nextTile: 60 });
+  assert.equal(createSettings(() => store).get().nextTile, 60);
+  assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
+    v: 1,
+    size: "normal",
+    controls: "auto",
+    nextTile: 60,
+  });
+  for (const bad of [35, 100, -20, "40", null, 20.5, undefined]) {
+    const edited = memory({
+      [KEY]: JSON.stringify({ v: 1, size: "large", controls: "never", nextTile: bad }),
+    });
+    assert.deepEqual(
+      createSettings(() => edited).get(),
+      { size: "large", controls: "never", nextTile: 0 },
+      String(bad),
+    );
+  }
+  const old = memory({ [KEY]: JSON.stringify({ v: 1, size: "small", controls: "always" }) });
+  assert.deepEqual(createSettings(() => old).get(), {
+    size: "small",
+    controls: "always",
+    nextTile: 0,
+  });
+});
+
+test("changing only the tint is saved", () => {
+  const store = memory();
+  const settings = createSettings(() => store);
+  settings.set({ size: "large" });
+  let writes = 0;
+  const counting = { ...store, getItem: store.getItem, setItem: () => void (writes += 1) };
+  createSettings(() => counting).set({ nextTile: 20 });
+  assert.equal(writes, 1);
 });

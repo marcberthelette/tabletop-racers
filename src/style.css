@@ -469,14 +469,22 @@ body[data-screen="builder"] #builder {
 }
 
 #settings {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 128px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 120px);
+}
+
+/* Back sits low in the middle, between the two preview pads, so the rows have the room. */
+#settings-back {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 #settings-rows {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: calc(100vh - 230px);
+  max-height: calc(100vh - 190px);
   overflow-y: auto;
   touch-action: pan-y;
 }

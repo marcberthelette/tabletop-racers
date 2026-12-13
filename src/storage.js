@@ -338,13 +338,15 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
 export const SIZES = /** @type {const} */ (["small", "normal", "large", "xlarge"]);
 /** When the driving buttons show: Auto follows the device (touch screen or not). */
 export const CONTROL_MODES = /** @type {const} */ (["auto", "always", "never"]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number] }} Settings */
+/** How strong the next-tile tint is, in percent: 0 is Off. */
+export const NEXT_TILE_STEPS = /** @type {const} */ ([0, 20, 40, 60]);
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number] }} Settings */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
-const DEFAULTS = { size: "normal", controls: "auto" };
+const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0 };
 
 /**
- * The player's settings: one entry, `{ v: 1, size, controls }`. A value that is not one of the
+ * The player's settings: one entry, `{ v: 1, size, controls, nextTile }`. A value that is not one of the
  * known choices falls back to its default on its own; storage that fails gives the defaults.
  * @param {() => Store} open gives the storage; it may throw
  * @returns {{ get: () => Settings, set: (patch: Partial<Settings>) => void }}
@@ -360,7 +362,12 @@ export function createSettings(open) {
     }
     const size = SIZES.find((s) => s === data?.size);
     const controls = CONTROL_MODES.find((c) => c === data?.controls);
-    return { size: size ?? DEFAULTS.size, controls: controls ?? DEFAULTS.controls };
+    const nextTile = NEXT_TILE_STEPS.find((n) => n === data?.nextTile);
+    return {
+      size: size ?? DEFAULTS.size,
+      controls: controls ?? DEFAULTS.controls,
+      nextTile: nextTile ?? DEFAULTS.nextTile,
+    };
   };
   return {
     get() {
@@ -376,9 +383,11 @@ export function createSettings(open) {
         const store = open();
         const now = read(store);
         const next = { ...now, ...patch };
-        if (next.size === now.size && next.controls === now.controls && store.getItem(SETTINGS)) {
-          return;
-        }
+        const same =
+          next.size === now.size &&
+          next.controls === now.controls &&
+          next.nextTile === now.nextTile;
+        if (same && store.getItem(SETTINGS)) return;
         store.setItem(SETTINGS, JSON.stringify({ v: 1, ...next }));
       } catch {
         // Storage is off or full: the choice still applies until the game closes.

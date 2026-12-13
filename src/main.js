@@ -4,7 +4,7 @@ import { RACE_BUTTON, TOY_CAR } from "./game/cars.js";
 import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
 import { createRecorder, poseAt } from "./game/ghost.js";
-import { createRace, formatTime, hud } from "./game/race.js";
+import { createRace, formatTime, hud, nextTile } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { TRACKS } from "./game/tracks.js";
 import { BREAKFAST } from "./game/worlds.js";
@@ -491,6 +491,8 @@ addEventListener("blur", keys.releaseKeys);
 
 /** @type {import("./game/ghost.js").GhostPose | null} */
 let ghostPose = null;
+/** @type {{ x: number, y: number, alpha: number } | null} */
+let tinted = null;
 let last = 0;
 let owed = 0;
 let frames = 0;
@@ -514,7 +516,10 @@ const frame = (now) => {
   }
   // The ghost plays from "Go" until its own finish, and is gone when this race is over.
   ghostPose = ghost && race?.state.phase === "racing" ? poseAt(ghost, race.state.time) : null;
-  scene.render(race ? race.state.car : pose, ghostPose);
+  // The next tile the race waits for, tinted as strongly as the player chose (0 is off).
+  const tile = race && settings.nextTile > 0 ? nextTile(race) : null;
+  tinted = tile && { x: tile.x, y: tile.y, alpha: settings.nextTile / 100 };
+  scene.render(race ? race.state.car : pose, ghostPose, tinted);
   frames += 1;
   requestAnimationFrame(frame);
 };
@@ -532,6 +537,7 @@ if (params.has("test")) {
       paused: () => paused,
       guarded: () => guarded(),
       ghost: () => (ghostPose ? { ...ghostPose } : null),
+      nextTile: () => (tinted ? { x: tinted.x, y: tinted.y } : null),
       /** One recorded step, as the game takes it. @param {import("./game/drive.js").Controls | null} input */
       step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),
       scene: () => scene.info(),
