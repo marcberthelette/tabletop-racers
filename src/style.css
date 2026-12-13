@@ -31,11 +31,32 @@ canvas {
   height: 100%;
 }
 
+/* The size of the driving buttons is set by the player (settings): on the two pads only. */
+body {
+  --pad-size: 64px;
+  --pad-gap: 12px;
+}
+
+body[data-size="small"] {
+  --pad-size: 52px;
+  --pad-gap: 10px;
+}
+
+body[data-size="large"] {
+  --pad-size: 80px;
+  --pad-gap: 14px;
+}
+
+body[data-size="xlarge"] {
+  --pad-size: 96px;
+  --pad-gap: 16px;
+}
+
 .pad {
   position: fixed;
   bottom: calc(env(safe-area-inset-bottom) + 16px);
   display: flex;
-  gap: 12px;
+  gap: var(--pad-gap);
 }
 
 .pad-left {
@@ -47,8 +68,8 @@ canvas {
 }
 
 .pad button {
-  width: 64px;
-  height: 64px;
+  width: var(--pad-size);
+  height: var(--pad-size);
   border: 2px solid rgb(255 255 255 / 60%);
   border-radius: 50%;
   background: rgb(16 24 32 / 45%);
@@ -111,7 +132,7 @@ canvas {
 }
 
 body:not([data-screen="race"]) .race-only,
-body[data-pad="keys"] .pad {
+body[data-pad="keys"] .pad.race-only {
   display: none;
 }
 
@@ -139,7 +160,8 @@ body[data-screen="menu"] #menu,
 body[data-screen="finish"] #finish,
 body[data-paused] #paused,
 body[data-dialog="save"] #save-dialog,
-body[data-dialog="confirm"] #confirm {
+body[data-dialog="confirm"] #confirm,
+body[data-dialog="settings"] #settings {
   display: flex;
 }
 
@@ -366,4 +388,50 @@ body[data-screen="builder"] #builder {
 
 #notice[hidden] {
   display: none;
+}
+
+/* Settings: a gear on the menu, rows of choices, and a preview of the driving buttons. */
+#open-settings {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: calc(env(safe-area-inset-right) + 16px);
+  width: 48px;
+  padding: 0;
+  font-size: 22px;
+}
+
+#settings {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 128px);
+}
+
+#settings-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100vh - 230px);
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.setting-name {
+  width: 150px;
+  text-align: right;
+}
+
+/* The preview looks like the real buttons and lights up when touched; it drives nothing. */
+#settings .pad button {
+  padding: 0;
+  border-radius: 50%;
+  background: rgb(16 24 32 / 45%);
+  font-size: 24px;
+}
+
+#settings .pad button.held {
+  background: rgb(255 255 255 / 35%);
 }

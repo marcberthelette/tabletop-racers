@@ -1,0 +1,246 @@
+// Settings: the size of the driving buttons and when they show, from the menu and the pause menu.
+import { expect, test } from "@playwright/test";
+import { frames, open, race, skipCountdown, state, tap, wait } from "./helpers.js";
+
+const screen = (page) => page.evaluate(() => window.__game.screen());
+const paused = (page) => page.evaluate(() => window.__game.paused());
+const held = (page) => page.evaluate(() => window.__game.controls());
+const pressed = (page, name) =>
+  page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed");
+const settingsScreen = (page) => page.locator("#settings");
+/** Taps in the first 300 ms after a screen change are ignored; wait them out. */
+const settle = (page) => page.waitForTimeout(350);
+const box = async (page, name) => page.getByRole("button", { name, exact: true }).boundingBox();
+
+/** Start a race, pass the countdown, pause, and open Settings from the pause menu. */
+async function settingsFromPause(page) {
+  await open(page);
+  await race(page);
+  await skipCountdown(page);
+  await tap(page, "Pause");
+  await tap(page, "Settings");
+  await expect(settingsScreen(page)).toBeVisible();
+  await settle(page);
+}
+
+/** Leave Settings and Resume. */
+async function resume(page) {
+  await tap(page, "Back");
+  await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+  await settle(page);
+  await tap(page, "Resume");
+  await expect(page.getByRole("button", { name: "Resume" })).toBeHidden();
+}
+
+test("from the menu: Settings shows Normal and Auto chosen; Back returns to the menu", async ({
+  page,
+}) => {
+  await open(page);
+  await tap(page, "Settings");
+  await expect(settingsScreen(page)).toBeVisible();
+  expect(await pressed(page, "Normal")).toBe("true");
+  expect(await pressed(page, "Auto")).toBe("true");
+  expect(await pressed(page, "Large")).toBe("false");
+  await settle(page);
+  await tap(page, "Back");
+  await expect(settingsScreen(page)).toBeHidden();
+  await expect(page.getByRole("button", { name: "Race", exact: true })).toBeVisible();
+});
+
+test("from the pause menu: Back returns to the pause menu and the timer has not moved", async ({
+  page,
+}) => {
+  await settingsFromPause(page);
+  const before = await state(page);
+  await tap(page, "Back");
+  await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+  expect(await paused(page)).toBe(true);
+  expect(await screen(page)).toBe("race");
+  await wait(page, 5);
+  expect(await state(page)).toEqual(before);
+});
+
+test("bigger buttons: Extra large makes the driving buttons 96 pixels, inside the screen, apart", async ({
+  page,
+}) => {
+  await settingsFromPause(page);
+  await tap(page, "Extra large");
+  expect(await pressed(page, "Extra large")).toBe("true");
+  await resume(page);
+  const { width, height } = page.viewportSize();
+  const boxes = {};
+  for (const name of ["Left", "Right", "Brake", "Gas"]) {
+    boxes[name] = await box(page, name);
+    expect(boxes[name].width).toBe(96);
+    expect(boxes[name].height).toBe(96);
+    expect(boxes[name].x).toBeGreaterThanOrEqual(0);
+    expect(boxes[name].y + 96).toBeLessThanOrEqual(height);
+    expect(boxes[name].x + 96).toBeLessThanOrEqual(width);
+  }
+  expect(boxes.Right.x + 96).toBeLessThan(boxes.Brake.x);
+});
+
+test("every size keeps the buttons at least 44 pixels and the pads apart", async ({ page }) => {
+  await settingsFromPause(page);
+  for (const [name, size] of [
+    ["Small", 52],
+    ["Normal", 64],
+    ["Large", 80],
+    ["Extra large", 96],
+  ]) {
+    await tap(page, name);
+    await tap(page, "Back");
+    await settle(page);
+    await tap(page, "Resume");
+    const gas = await box(page, "Gas");
+    const right = await box(page, "Right");
+    expect(gas.width).toBe(size);
+    expect(gas.width).toBeGreaterThanOrEqual(44);
+    expect(right.x + right.width).toBeLessThan((await box(page, "Brake")).x);
+    await tap(page, "Pause");
+    await tap(page, "Settings");
+    await settle(page);
+  }
+});
+
+test("kept: Large survives a reload, in Settings and in the race", async ({ page }) => {
+  await open(page);
+  await tap(page, "Settings");
+  await settle(page);
+  await tap(page, "Large");
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await tap(page, "Settings");
+  expect(await pressed(page, "Large")).toBe("true");
+  await settle(page);
+  await tap(page, "Back");
+  await settle(page);
+  await race(page);
+  expect((await box(page, "Gas")).width).toBe(80);
+});
+
+test("Never on a phone: the buttons are hidden and the keyboard hint shows", async ({ page }) => {
+  await open(page);
+  await tap(page, "Settings");
+  await settle(page);
+  await tap(page, "Never");
+  await tap(page, "Back");
+  await settle(page);
+  await race(page);
+  for (const name of ["Left", "Right", "Brake", "Gas"]) {
+    await expect(page.getByRole("button", { name, exact: true })).toBeHidden();
+  }
+  await expect(page.locator("#hint")).toBeVisible();
+});
+
+test("no double tap through: two quick taps on Back leave the pause menu showing", async ({
+  page,
+}) => {
+  await settingsFromPause(page);
+  const before = await state(page);
+  await page.evaluate(() => {
+    const back = [...document.querySelectorAll("#settings button")].find(
+      (b) => b.textContent.trim() === "Back",
+    );
+    for (let i = 0; i < 2; i++) {
+      back.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
+      // The second tap lands where the pause menu's buttons are.
+      document
+        .getElementById("restart")
+        .dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
+    }
+  });
+  await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+  expect(await paused(page)).toBe(true);
+  expect(await screen(page)).toBe("race");
+  expect(await state(page)).toEqual(before);
+});
+
+test.describe("on a PC", () => {
+  test.use({
+    hasTouch: false,
+    isMobile: false,
+    viewport: { width: 1100, height: 620 },
+    deviceScaleFactor: 1,
+  });
+
+  /** Press Tab until the button with this name has focus. */
+  async function tabTo(page, name) {
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press("Tab");
+      const label = await page.evaluate(() => {
+        const el = document.activeElement;
+        return el?.getAttribute("aria-label") ?? el?.textContent?.trim();
+      });
+      if (label === name) return;
+    }
+    throw new Error(`Tab never reached ${name}`);
+  }
+
+  test("Always: a PC with a race started shows the driving buttons and no hint", async ({
+    page,
+  }) => {
+    await open(page);
+    await tap(page, "Settings");
+    await settle(page);
+    await tap(page, "Always");
+    await tap(page, "Back");
+    await settle(page);
+    await race(page);
+    for (const name of ["Left", "Right", "Brake", "Gas"]) {
+      await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+    }
+    await expect(page.locator("#hint")).toBeHidden();
+  });
+
+  test("keyboard: Tab and Enter choose Large, Esc goes Back to the pause menu, Enter and P do nothing", async ({
+    page,
+  }) => {
+    await open(page);
+    await race(page);
+    await skipCountdown(page);
+    await page.keyboard.press("Escape");
+    await tabTo(page, "Settings");
+    await page.keyboard.press("Enter");
+    await expect(settingsScreen(page)).toBeVisible();
+    await settle(page);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("KeyP");
+    await expect(settingsScreen(page)).toBeVisible();
+    await tabTo(page, "Large");
+    await page.keyboard.press("Enter");
+    expect(await pressed(page, "Large")).toBe("true");
+    await page.keyboard.press("Escape");
+    await expect(settingsScreen(page)).toBeHidden();
+    await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+    expect(await paused(page)).toBe(true);
+    // A quick second Esc must not resume at once.
+    await page.keyboard.press("Escape");
+    expect(await paused(page)).toBe(true);
+  });
+
+  test("no stuck gas: gas held at the pause is let go by Settings, even with Never", async ({
+    page,
+  }) => {
+    await open(page);
+    await race(page);
+    await skipCountdown(page);
+    await page.keyboard.down("KeyW");
+    expect((await held(page)).gas).toBe(true);
+    await page.keyboard.press("Escape");
+    await tabTo(page, "Settings");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    await tabTo(page, "Never");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    await page.keyboard.press("Escape");
+    expect(await paused(page)).toBe(false);
+    await page.keyboard.up("KeyW");
+    const f = await frames(page);
+    await expect.poll(() => frames(page)).toBeGreaterThan(f + 10);
+    expect((await held(page)).gas).toBe(false);
+    expect((await state(page)).speed).toBe(0);
+  });
+});

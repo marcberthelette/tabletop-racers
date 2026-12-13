@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "03"
 updated: 2026-12-13
 ---
 # Spec 03-02: settings
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-03]]
 **Pass:** later
 
@@ -32,7 +32,7 @@ Any other setting (sound, laps by default, key mapping), moving the buttons arou
 - The Settings button on the menu is a gear (⚙) at the top right, labelled "Settings" for screen readers; on the pause menu it is a "Settings" button beside Restart.
 - Never on a phone is allowed: a phone with a keyboard attached can then race without the buttons in the way.
 - A setting that cannot be read (an unknown value) falls back to its default on its own; the other setting is kept.
-- Every held driving button and key is let go when the race pauses and when settings closes, so gas can never stay on after resume, even when Never hid a button under a finger.
+- Every held driving button and key is let go when settings opens and when it closes, so gas can never stay on after resume, even when Never hid a button under a finger. (Not on every pause: [[spec-03-01-keyboard]] keeps a control held through a pause, and an existing test needs it.)
 - Taps are ignored for 300 ms after any screen change, so a second tap on Back never lands on the pause menu's Menu or Restart.
 - Each change reads the saved settings, changes one value and writes them back at once, as saved tracks do, so two open tabs never undo each other's other setting; an open tab sees the other's change on its next load.
 - When settings cannot be saved, the choice still applies until the game closes, with no error; the defaults return on the next open.
@@ -71,6 +71,6 @@ Any other setting (sound, laps by default, key mapping), moving the buttons arou
 - **Broken storage.** Given saved settings that cannot be read, or storage that throws, when the game opens, then it uses Normal and Auto and shows no error (unit test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] A new `docs/current/settings.md` describes the screen; [[driving]] links to it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] A new `docs/current/settings.md` describes the screen; [[driving]] links to it
+- [x] `make check` passes
