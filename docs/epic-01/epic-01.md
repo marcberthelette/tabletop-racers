@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Planned
+status: Complete
 epic: "01"
-updated: 2026-12-11
+updated: 2026-12-13
 ---
 # Epic 01 — Scaffolding
 
-**Status:** Planned
+**Status:** Complete — 2026-12-13
 **Kind:** Operations
 <!-- Optional fields. Add them under **Kind:** when they apply (a line that starts with **Field:** outside this comment is read by /project-status):
 - `**Milestone:** N` groups the epic into milestone N's tab in the status report; without it the epic is listed under "Unassigned". Needs a `docs/codenames.md` row only if the project names its milestones.
