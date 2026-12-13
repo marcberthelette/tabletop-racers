@@ -73,7 +73,7 @@ const guarded = () => performance.now() < guardUntil;
 /** @param {"menu" | "builder" | "race" | "finish"} name */
 const screen = (name) => {
   document.body.dataset.screen = name;
-  if (name === "menu") guardUntil = performance.now() + TAP_GUARD;
+  if (name === "menu" || name === "finish") guardUntil = performance.now() + TAP_GUARD;
   // Every screen starts with nothing focused.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 };
@@ -81,7 +81,11 @@ const screen = (name) => {
 // The menu card: where it goes, and where the car sits beside it (spec 07-01). Worked out again
 // when the screen changes size.
 const menuBox = $("#menu");
+const finishBox = $("#finish");
+/** The finish panel is narrower than the menu card; it shifts by the same rule. */
+const FINISH_CARD = 360;
 let menuCarX = innerWidth / 2;
+let finishCarX = innerWidth / 2;
 const layoutMenu = () => {
   const style = getComputedStyle(menuBox);
   const inset = {
@@ -89,15 +93,21 @@ const layoutMenu = () => {
     right: parseFloat(style.paddingRight) || 0,
   };
   const carSize = (car.length * innerHeight) / TILES_HIGH;
-  const layout = menuLayout(innerWidth, carSize, inset);
-  menuBox.style.setProperty("--card-left", `${layout.cardLeft}px`);
-  menuBox.style.setProperty("--card-width", `${layout.cardWidth}px`);
-  menuCarX = layout.carX;
+  for (const [box, max] of /** @type {const} */ ([
+    [menuBox, undefined],
+    [finishBox, FINISH_CARD],
+  ])) {
+    const layout = menuLayout(innerWidth, carSize, inset, max);
+    box.style.setProperty("--card-left", `${layout.cardLeft}px`);
+    box.style.setProperty("--card-width", `${layout.cardWidth}px`);
+    if (box === menuBox) menuCarX = layout.carX;
+    else finishCarX = layout.carX;
+  }
 };
-/** The card fades in when the player comes back to the menu, not on the first load. */
+/** A panel fades in when it appears: the menu on coming back, the pause and finish panels. */
 let fading = 0;
-const fadeMenu = () => {
-  document.body.dataset.fade = "";
+const fadeIn = (/** @type {"menu" | "paused" | "finish"} */ name) => {
+  document.body.dataset.fade = name;
   clearTimeout(fading);
   fading = window.setTimeout(() => delete document.body.dataset.fade, 200);
 };
@@ -109,6 +119,7 @@ const calm = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Where the car is held across the screen now: beside the menu, gliding, or in the middle. */
 const anchorNow = (/** @type {number} */ now) => {
   if (document.body.dataset.screen === "menu") return menuCarX;
+  if (document.body.dataset.screen === "finish") return finishCarX;
   if (!glide) return null;
   const p = Math.min(1, (now - glide.at) / GLIDE);
   if (p >= 1) {
@@ -215,7 +226,7 @@ const toMenu = () => {
   say("");
   fillMenu();
   screen("menu");
-  fadeMenu();
+  fadeIn("menu");
 };
 
 // Saved tracks that cannot be read, or that a newer version wrote: told once per load.
@@ -305,7 +316,10 @@ const showPad = () => {
 /** @param {boolean} on */
 const setPaused = (on) => {
   paused = on;
-  if (on) glide = null;
+  if (on) {
+    glide = null;
+    fadeIn("paused");
+  }
   document.body.toggleAttribute("data-paused", on);
   // Auto is checked again on resume, so a change made from the pause menu shows at once.
   if (!on) showPad();
@@ -345,7 +359,8 @@ const start = (next) => {
     el.textContent = next.fromBuilder ? "Builder" : "Menu";
   }
   setPaused(false);
-  glide = document.body.dataset.screen === "menu" && calm() ? { from: menuCarX, at: -1 } : null;
+  const from = { menu: menuCarX, finish: finishCarX }[document.body.dataset.screen ?? ""];
+  glide = from !== undefined && calm() ? { from, at: -1 } : null;
   screen("race");
 };
 const leave = () => {
@@ -373,6 +388,7 @@ const finish = (done) => {
   $("#finish-best dd").textContent = best === null ? "" : formatTime(best);
   $("#new-best").hidden = !isNew;
   screen("finish");
+  fadeIn("finish");
 };
 
 onTap(go, () => {
@@ -384,8 +400,9 @@ onTap(go, () => {
   const ghost = shipped ? ghostKey(id, c.mode, raceLaps) : null;
   start({ track: c.track, mode: c.mode, laps: raceLaps, best, ghost, fromBuilder: false });
 });
-onTap($("#again"), () => setup && start(setup));
-onTap($("#restart"), () => setup && start(setup));
+// Race again and Restart act only while their own screen shows, so a double tap starts one race.
+onTap($("#again"), () => setup && document.body.dataset.screen === "finish" && start(setup));
+onTap($("#restart"), () => setup && paused && start(setup));
 onTap($("#pause"), () => setPaused(true));
 onTap($("#resume"), () => setPaused(false));
 for (const el of document.querySelectorAll("[data-to-menu]")) onTap(el, leave);
@@ -419,7 +436,7 @@ addEventListener(
     if (
       guarded() &&
       event.target instanceof Element &&
-      event.target.closest("#menu, #paused, #settings")
+      event.target.closest("#menu, #paused, #settings, #finish")
     ) {
       event.stopPropagation();
     }

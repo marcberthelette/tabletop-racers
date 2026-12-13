@@ -28,14 +28,15 @@ export const MARGIN = 12;
  * @param {number} width the screen's width
  * @param {number} car how big the car is on screen, in pixels
  * @param {{ left: number, right: number }} [inset] the notches to keep clear
+ * @param {number} [max] the card's own widest, in pixels (the finish panel is narrower)
  */
-export function menuLayout(width, car, inset = { left: 0, right: 0 }) {
+export function menuLayout(width, car, inset = { left: 0, right: 0 }, max = MENU_CARD) {
   const from = inset.left + MARGIN;
   const to = width - inset.right - MARGIN;
   const room = car + MARGIN;
-  const centred = (from + to - MENU_CARD) / 2;
-  const cardLeft = to - (centred + MENU_CARD) >= room ? centred : from;
-  const cardWidth = Math.min(MENU_CARD, to - room - cardLeft);
+  const centred = (from + to - max) / 2;
+  const cardLeft = to - (centred + max) >= room ? centred : from;
+  const cardWidth = Math.min(max, to - room - cardLeft);
   const free = to + MARGIN - (cardLeft + cardWidth);
   return { cardLeft, cardWidth, carX: cardLeft + cardWidth + free / 2 };
 }
