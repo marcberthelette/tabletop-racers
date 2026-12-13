@@ -40,9 +40,15 @@ A restyle of the rest of the menu or of other screens, tapping a track to start 
 - Existing browser tests find Race by a name starting with "Race"; none is weakened.
 - The menu's Race is fixed at the bottom right inside the safe area; the track list scrolls in its own column and stays clear of it.
 - The laps row stays above the secondary row; the menu message shows under the secondary row, as today.
-- The car's red (`0xe63946` in `src/game/cars.js`) gives white text about 4.0 to 1 (worked out by hand, unconfirmed), so it is darkened; the value lives in one place and both Race buttons use it.
+- The car's red (`0xe63946` in `src/game/cars.js`) gives white text about 4 to 1 (two hand estimates, 4.0 and 4.2, unconfirmed; the unit test holds the number), so it is darkened; the value lives in one place and both Race buttons use it.
 - The menu's "· unfinished" note on track names stays.
 - A-020 in `docs/decisions/agent.md` records one coloured Race and how long names are cut.
+- Enter on the menu (A-019) gets the same 300 ms guard, ignores held-key repeats and does nothing while Race is disabled.
+- One shared tap-guard helper: whichever of this spec and [[spec-03-02-settings]] lands first adds it, the other reuses it.
+- The name sits in its own span, isolated for text direction (`dir="auto"`) and kept on one line, so no right-to-left character, newline or hand-edited long name can move or hide " · N laps".
+- If the chosen saved track is deleted or can no longer be read, the choice falls back to "Short loop" and the second line updates at once.
+- Disabled, screen readers hear "Race, Unfinished track".
+- Smaller secondary buttons and New track joining the Edit, Copy and Delete row count as "secondary" in owner answer #5.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
