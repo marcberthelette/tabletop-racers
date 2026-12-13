@@ -15,6 +15,8 @@ body {
 
 #app,
 .pad,
+#pause,
+.screen,
 #notice {
   touch-action: none;
   user-select: none;
@@ -57,12 +59,130 @@ canvas {
   background: rgb(255 255 255 / 35%);
 }
 
+#hud,
+#banner {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+  white-space: nowrap;
+}
+
+#hud {
+  top: calc(env(safe-area-inset-top) + 16px);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+#lap {
+  margin-left: 12px;
+}
+
+#banner {
+  top: 30%;
+  font-size: 56px;
+  font-weight: bold;
+}
+
+#pause {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: calc(env(safe-area-inset-right) + 16px);
+  width: 48px;
+  height: 48px;
+  border: 2px solid rgb(255 255 255 / 60%);
+  border-radius: 50%;
+  background: rgb(16 24 32 / 45%);
+  color: #fff;
+  font-size: 16px;
+}
+
+body:not([data-screen="race"]) .race-only {
+  display: none;
+}
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: rgb(16 24 32 / 85%);
+  color: #fff;
+}
+
+body[data-screen="menu"] #menu,
+body[data-screen="finish"] #finish,
+body[data-paused] #paused {
+  display: flex;
+}
+
+.screen h1,
+.screen h2,
+.screen p,
+.screen dl {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+}
+
+.screen button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 2px solid rgb(255 255 255 / 60%);
+  border-radius: 24px;
+  background: transparent;
+  color: #fff;
+  font-size: 18px;
+}
+
+.screen button[aria-pressed="true"],
+.screen button.main {
+  background: #fff;
+  color: #101820;
+}
+
+#laps[hidden],
+#new-best[hidden],
+#finish dl div[hidden] {
+  display: none;
+}
+
+#new-best {
+  color: #ffd166;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+#finish dl div {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  min-width: 220px;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+#finish dd {
+  margin: 0;
+}
+
 #notice {
   position: fixed;
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgb(16 24 32 / 85%);
+  background: rgb(16 24 32 / 95%);
   color: #fff;
   font-size: 28px;
 }

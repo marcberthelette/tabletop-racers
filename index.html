@@ -2,6 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // On the real address, move to https before anything reads storage: browsers keep http and
+      // https saves apart (spec 02-06). Other addresses, such as localhost, are left alone.
+      if (
+        location.protocol === "http:" &&
+        location.hostname === "tabletop-racers.marcberthelette.com"
+      ) {
+        location.replace(
+          "https://" + location.host + location.pathname + location.search + location.hash,
+        );
+      }
+    </script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
@@ -14,17 +26,62 @@
       { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs" } }
     </script>
   </head>
-  <body>
+  <body data-screen="menu">
     <div id="app"></div>
-    <div class="pad pad-left">
+    <div id="hud" class="race-only"><span id="timer">0:00.00</span> <span id="lap"></span></div>
+    <div id="banner" class="race-only"></div>
+    <button type="button" id="pause" class="race-only" aria-label="Pause">❚❚</button>
+    <div class="pad pad-left race-only">
       <button type="button" data-control="left" aria-label="Left">◀</button>
       <button type="button" data-control="right" aria-label="Right">▶</button>
     </div>
-    <div class="pad pad-right">
+    <div class="pad pad-right race-only">
       <button type="button" data-control="brake" aria-label="Brake">▼</button>
       <button type="button" data-control="gas" aria-label="Gas">▲</button>
     </div>
-    <div id="notice" hidden></div>
+    <section id="menu" class="screen">
+      <h1>Tabletop Racers</h1>
+      <div id="tracks" class="row" role="group" aria-label="Track"></div>
+      <div id="laps" class="row" role="group" aria-label="Laps">
+        <button type="button" data-laps="1" aria-label="1 lap">1</button>
+        <button type="button" data-laps="2" aria-label="2 laps">2</button>
+        <button type="button" data-laps="3" aria-label="3 laps">3</button>
+        <button type="button" data-laps="4" aria-label="4 laps">4</button>
+        <button type="button" data-laps="5" aria-label="5 laps">5</button>
+      </div>
+      <button type="button" id="go" class="main">Race</button>
+    </section>
+    <section id="paused" class="screen">
+      <h2>Paused</h2>
+      <div class="row">
+        <button type="button" id="resume" class="main">Resume</button>
+        <button type="button" id="restart">Restart</button>
+        <button type="button" data-to-menu>Menu</button>
+      </div>
+    </section>
+    <section id="finish" class="screen">
+      <h2>Finished</h2>
+      <p id="new-best">New best!</p>
+      <dl>
+        <div>
+          <dt>Time</dt>
+          <dd id="finish-time"></dd>
+        </div>
+        <div id="finish-lap">
+          <dt>Best lap</dt>
+          <dd></dd>
+        </div>
+        <div id="finish-best">
+          <dt>Best so far</dt>
+          <dd></dd>
+        </div>
+      </dl>
+      <div class="row">
+        <button type="button" id="again" class="main">Race again</button>
+        <button type="button" data-to-menu>Menu</button>
+      </div>
+    </section>
+    <div id="notice" hidden>Turn your phone</div>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>
