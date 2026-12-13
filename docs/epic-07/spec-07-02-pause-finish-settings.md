@@ -21,6 +21,7 @@ New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07
 - **Pause:** the title "Paused", then Resume as the main action in the accent colour, and Restart, Settings and Menu as secondary buttons.
 - **Finish:** "Finished", the time large, "New best!" as a badge when it is one, then the best lap (lap races) and the best so far; Race again as the main action and Menu as secondary.
 - **Settings** (owner answers #7 and #8): the panel holds the title and the setting rows. The preview of the driving buttons stays outside the panel, where the buttons sit in a race, not dimmed. Back is the main action and stays low between the two preview pads, as today; on a short phone (640 by 320, Extra large buttons) the rows scroll inside the panel above the preview.
+- **The car behind the panel** (owner answer #10): on pause the view stays still, so nothing jumps on Resume; on finish the view shifts so the car sits beside the panel, as on the menu (07-01 answers #13 to #15), using the same function in `src/game/camera.js`.
 - **Everything works as today:** same buttons, same keyboard, focus and tap-guard rules, same pause behaviour.
 - **The finish panel ignores taps for its first 300 ms** (owner answer #9), like the menu and Settings, so a tap from crossing the line cannot hit Race again while it fades in.
 - **The owner looks first** (owner answer #4): `guarded`, open until the owner has seen it on a phone.
@@ -39,6 +40,14 @@ New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07
 - Main actions are placed so they never overlap where the driving pads sit on short phones.
 - The fade plays when the pause and finish panels appear, not when coming back from Settings to the pause panel.
 - The builder's save dialog stays dark until 07-03 ships, as 07-01 decided.
+- The builder's test drive uses the same pause and finish screens (its button reads "Builder" instead of "Menu"), so it gets these panels too; 07-03 restyles only the builder itself.
+- The finish panel's 300 ms guard covers the whole panel, Menu included, and blocks Enter and Space as the menu's guard does; the tap-blocking check gains the finish panel.
+- Resume and Race again stay clear of the driving pads on every screen size, so a double tap cannot land on gas.
+- Tapping the dim area around a panel does nothing, as the dark cover does today.
+- The HUD stays visible behind the finish panel, as on pause.
+- Pausing during the countdown shows the panel over the frozen countdown, with no extra handling.
+- The next-tile tint and the ghost stay visible under the dim while paused; a Next tile change made in Settings shows at once behind the panel.
+- Keyboard focus is cleared when each panel appears, as today, so a held Enter cannot press a button on the panel it opens.
 - `docs/current/racing.md` and `settings.md` describe the panels; A-025 already covers them.
 
 ## Answered by the owner (2026-12-13)
@@ -51,6 +60,7 @@ New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07
 | 7 | Settings button preview: inside or outside the panel | Outside, where the buttons sit in a race, not dimmed |
 | 8 | Back on a short phone | Stays low between the preview pads; the rows scroll inside the panel |
 | 9 | Finish panel tap guard | Yes, 300 ms, like the menu and Settings |
+| 10 | The car behind the pause and finish panels | Pause: the view stays still. Finish: the view shifts so the car sits beside the panel, as on the menu |
 
 ## Acceptance scenarios
 - **Pause panel.** Given a paused race on both emulated phones, when the pause menu shows, then it is a panel smaller than the screen, the race shows around it, and Resume is the accent-coloured main action (browser test).
@@ -58,6 +68,7 @@ New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07
 - **Settings panel.** Given Settings from the menu and from the pause menu, when it shows, then its rows are in the panel, the button preview is outside it at the bottom of the screen, not dimmed, and Back sits between the preview pads (browser test).
 - **Short phone Settings.** Given a 640 by 320 screen with Extra large buttons, when Settings shows, then the page does not scroll, the rows scroll inside the panel and Back and every row button are at least 44 pixels (browser test).
 - **Finish tap guard.** Given a race just finished, when Race again is tapped within 300 ms of the finish panel showing, then nothing happens; tapped after, a new race starts (browser test).
+- **Car beside the finish panel.** Given a finished race on both emulated phones, when the finish panel shows, then the car's position on screen is outside the panel; given a pause, the view does not move (browser test).
 - **Works as before.** Given the pause, finish and settings screens, when every button and key is used, then each does what it did before (existing browser tests pass).
 - **Owner's look.** Given the pull request, when the owner has seen it on a phone, then they approve it before it merges (owner check).
 
