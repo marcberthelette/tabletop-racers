@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "02"
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 # Spec 02-05: the breakfast table
 
-**Status:** Specified — 2026-12-11
+**Status:** Built — 2026-12-13 — owed: the owner looks at it on a real phone before merging
 **Epic:** [[epic-02]]
 **Pass:** first
 
@@ -37,6 +37,25 @@ Other worlds and cars, sound, props that the car can hit, animations beyond the 
 - The fixed parts of the scene (table, track, props) are built once when a race or the builder opens and destroyed on leaving, restart, test drive or resize; a browser test checks that 10 restarts leave the object count unchanged.
 - No frames-per-second gate in CI, because emulated phones make it flaky: allocation is covered by a test, and 60 frames per second is confirmed by the owner on a real phone.
 - All colours come from the world data and are read only by `src/render/`; a unit test checks that road, off-road and the car contrast enough.
+- **Breakfast world** (`src/game/worlds.js`):
+  - a light oak table (`#c8935a`) with grain lines;
+  - a darker wooden rim 0.12 tiles wide round the grid;
+  - dark grey toy track (`#40454d`) with light raised edges 0.05 tiles wide, a thin joint between pieces, and a chequered line on start/finish and finish pieces.
+- **Props** are made of circles, ellipses and rectangles:
+  - kinds: crumbs, a spoon, a glass of juice and a cereal bowl;
+  - 6 on empty cells, using only props that fit inside a cell;
+  - 8 on the table within 2 tiles of the grid, clear of the rim;
+  - the bowl is too big for a cell, so it only goes on the table around the grid.
+- **The toy car** is red with a white stripe, dark windows and four black tyres. Its shadow is two soft layers falling down and to the right, the same way whatever the car faces.
+- **"Contrast enough"** means WCAG's 3 to 1 for graphics:
+  - between road and table;
+  - between the car and each of them, through at least one of its parts: the white stripe on the road, the tyres on the table.
+- **Drawing:**
+  - pieces are filled shapes with square ends, so they meet with no seam;
+  - props and the car are drawn 100 times larger and scaled down, so their circles stay round.
+- **The builder** uses the world's table and track colours: a table-coloured grid with a rim-coloured border, and the same pieces.
+- **The test world** is injected with `window.__game.useWorld(...)`, and the test car with `useCar(...)`, only under `?test`.
+- **Phone preview:** `make start WIFI=1` serves the game on port 8080 to the network and prints the addresses a phone can open.
 
 ## Answered by the owner (2026-12-12)
 | # | Question | Answer |
@@ -55,6 +74,6 @@ Other worlds and cars, sound, props that the car can hit, animations beyond the 
 - **Car as data.** Given a second, test-only car with a lower top speed, when gas is held, then it never passes that top speed.
 
 ## Definition of done
-- [ ] Each scenario is a test, written first and seen failing
+- [x] Each scenario is a test, written first and seen failing
 - [ ] The owner has looked at it on a real phone and is happy with the look
-- [ ] `make check` passes on both phones
+- [x] `make check` passes on both phones
