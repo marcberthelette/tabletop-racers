@@ -2,10 +2,12 @@
 // pausing and saving.
 import { TILES_HIGH, menuLayout } from "./game/camera.js";
 import { RACE_BUTTON, TOY_CAR } from "./game/cars.js";
+import { emptyTrack } from "./game/builder.js";
 import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
 import { createRecorder, poseAt } from "./game/ghost.js";
 import { createMarks } from "./game/marks.js";
+import { pickTrack } from "./game/pick.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { TRACKS } from "./game/tracks.js";
@@ -31,8 +33,8 @@ import { createSettingsScreen } from "./ui/settings.js";
 /**
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
- * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean }} Choice
- * @typedef {{ track: Track, mode: Mode, laps: number, best: string | null, ghost: string | null, fromBuilder: boolean }} RaceSetup
+ * @typedef {{ key: string, saved: boolean, random?: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean }} Choice
+ * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, fromBuilder: boolean }} RaceSetup
  */
 
 const params = new URLSearchParams(location.search);
@@ -157,6 +159,7 @@ let pose = { x: 0, y: 0, heading: 0 };
 const lapButtons = [...lapChoice.querySelectorAll("button")];
 const go = /** @type {HTMLButtonElement} */ ($("#go"));
 const editButton = /** @type {HTMLButtonElement} */ ($("#edit"));
+const copyButton = /** @type {HTMLButtonElement} */ ($("#copy"));
 const deleteButton = /** @type {HTMLButtonElement} */ ($("#delete"));
 const menuMessage = $("#menu-message");
 const goName = $("#go-name");
@@ -165,6 +168,17 @@ const goLaps = $("#go-laps");
 const fillMenu = () => {
   const saved = tracks.list().tracks;
   choices = [
+    // Random races one of the built-in loops, picked when Race is pressed (spec 10-02).
+    {
+      key: "random",
+      saved: false,
+      random: true,
+      id: "random",
+      name: "Random",
+      mode: "laps",
+      track: emptyTrack(),
+      valid: true,
+    },
     ...TRACKS.map((t) => ({ key: t.id, saved: false, ...t, valid: true })),
     ...saved.map((t) => ({
       key: `saved:${t.id}`,
@@ -223,10 +237,12 @@ const showChoice = () => {
   );
   editButton.disabled = !c.saved;
   deleteButton.disabled = !c.saved;
+  copyButton.disabled = c.random === true;
   showTrack(c.track, true);
-  pose = c.valid
-    ? startPose(c.track, c.mode)
-    : { x: c.track.cols / 2, y: c.track.rows / 2, heading: 0 };
+  pose =
+    c.valid && !c.random
+      ? startPose(c.track, c.mode)
+      : { x: c.track.cols / 2, y: c.track.rows / 2, heading: 0 };
 };
 /** @param {string} text */
 const say = (text) => {
@@ -274,7 +290,7 @@ const builder = createBuilder({
   tracks,
   world,
   onRace: (track, mode) =>
-    start({ track, mode, laps: 1, best: null, ghost: null, fromBuilder: true }),
+    start({ track, mode, laps: 1, name: null, best: null, ghost: null, fromBuilder: true }),
   onLeave: toMenu,
 });
 /** @param {import("./storage.js").SavedTrack | null} entry */
@@ -289,7 +305,8 @@ onTap(editButton, () => {
   const c = choice();
   if (c.saved) build(c);
 });
-onTap($("#copy"), () => {
+onTap(copyButton, () => {
+  if (copyButton.disabled) return;
   const result = tracks.copy(choice());
   if (!result.ok) {
     say(
@@ -391,6 +408,7 @@ const finish = (done) => {
   // Its own comparison with what is stored: saved even if the best time could not be.
   const run = setup?.ghost ? recorder?.samples(time) : null;
   if (setup?.ghost && run) ghosts.finish(setup.ghost, time, run);
+  $("#finish-track").textContent = setup?.name ?? "";
   $("#finish-time").textContent = formatTime(time);
   const lap = $("#finish-lap");
   lap.hidden = mode !== "laps";
@@ -403,14 +421,35 @@ const finish = (done) => {
   fadeIn("finish");
 };
 
+/** The loop Random picked last this visit (never saved), and a number a browser test fixes. */
+let lastPick = /** @type {string | null} */ (null);
+let fixedPick = /** @type {number | null} */ (null);
+const randomNumber = () => fixedPick ?? crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 onTap(go, () => {
-  const c = choice();
-  if (document.body.dataset.screen !== "menu" || !c.valid) return;
+  const chosenTrack = choice();
+  if (document.body.dataset.screen !== "menu" || !chosenTrack.valid) return;
+  // Random races one of the built-in loops, with that loop's own best time and ghost.
+  const c = chosenTrack.random
+    ? pickTrack(
+        TRACKS.filter((t) => t.mode === "laps"),
+        lastPick,
+        randomNumber(),
+      )
+    : chosenTrack;
+  if (chosenTrack.random) lastPick = c.id;
   const raceLaps = c.mode === "laps" ? laps : 1;
-  const id = c.saved ? savedTrackId(c.id) : c.id;
+  const id = chosenTrack.saved ? savedTrackId(chosenTrack.id) : c.id;
   const best = shipped ? bestKey(id, c.mode, raceLaps) : null;
   const ghost = shipped ? ghostKey(id, c.mode, raceLaps) : null;
-  start({ track: c.track, mode: c.mode, laps: raceLaps, best, ghost, fromBuilder: false });
+  start({
+    track: c.track,
+    mode: c.mode,
+    laps: raceLaps,
+    name: c.name,
+    best,
+    ghost,
+    fromBuilder: false,
+  });
 });
 // Race again and Restart act only while their own screen shows, so a double tap starts one race.
 onTap($("#again"), () => setup && document.body.dataset.screen === "finish" && start(setup));
@@ -672,6 +711,10 @@ if (params.has("test")) {
         hold: race?.state.car.hold ?? 0,
         marks: race ? marks.count(race.state.time) : 0,
       }),
+      /** The track Random picked last, and a fixed number for its next picks (null: chance). */
+      picked: () => lastPick,
+      /** @param {number | null} n */
+      fixPick: (n) => (fixedPick = n),
       nextTile: () => (tinted ? { x: tinted.x, y: tinted.y } : null),
       /** Generate with a fixed seed, as a tap does with a new one. @param {number} seed */
       generate: (seed) => builder.generate(seed >>> 0),

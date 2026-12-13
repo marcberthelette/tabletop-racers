@@ -39,19 +39,25 @@ const until = (r, done, drive = () => autopilot(r)) => {
 /** @param {number} x @param {number} y */
 const cell = (x, y) => ({ x, y });
 
-test("three built-in tracks, each valid for its mode, with plain names", () => {
+test("nine built-in tracks, each valid for its mode, with plain names", () => {
   assert.deepEqual(
     TRACKS.map((t) => [t.name, t.mode]),
     [
       ["Short loop", "laps"],
       ["Long loop", "laps"],
+      ["Egg cup", "laps"],
+      ["Butter dish", "laps"],
+      ["Jam jar", "laps"],
+      ["Toast rack", "laps"],
+      ["Cereal bowl", "laps"],
+      ["Teapot", "laps"],
       ["A to B", "aToB"],
     ],
   );
   for (const t of TRACKS) assert.equal(checkTrack(t.track, t.mode).ok, true, t.name);
   const [short, long] = TRACKS.map((t) => checkTrack(t.track, t.mode));
   assert.ok(long.ok && short.ok && long.path.length > short.path.length, "the long loop is longer");
-  assert.equal(new Set(TRACKS.map((t) => t.id)).size, 3);
+  assert.equal(new Set(TRACKS.map((t) => t.id)).size, 9);
 });
 
 test("countdown: 3, 2, 1, Go, and held gas does nothing until Go", () => {
