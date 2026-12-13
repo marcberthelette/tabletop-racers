@@ -21,7 +21,8 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if bash scripts/docs_only.sh "$BASE"; then echo "full=false"; else echo "full=true"; fi >> "$GITHUB_OUTPUT"
+          if bash scripts/docs_only.sh "$BASE"; then full=false; else full=true; fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
       - if: steps.scope.outputs.full == 'false'
         run: bash scripts/install-tools.sh gitleaks && make quick-check
       - if: steps.scope.outputs.full == 'true'
