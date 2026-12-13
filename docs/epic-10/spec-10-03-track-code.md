@@ -1,0 +1,68 @@
+---
+type: spec
+status: Specified
+epic: "10"
+updated: 2026-12-13
+---
+# Spec 10-03: one code per track
+
+**Status:** Specified — 2026-12-13
+**Epic:** [[epic-10]]
+**Pass:** later. It changes how shipped tracks, best times and ghosts are saved. The code itself is new.
+
+## Outcome
+Every track that can be raced, whether built-in, generated or built by hand, has one short code: a single string from which the whole track can be recreated exactly. The code is the track's id. Best times and ghosts are kept under it, and the server will use it to link a leaderboard to a track (owner answer #3). Players see no change, except that editing a saved track no longer warns that it clears best times.
+
+## Out of scope
+- Showing, copying or pasting a code: nothing in the game shows it for now (owner answer #3).
+- Publishing a track, and the leaderboard: the server epic (owner answer #5). Spec 09-02, still on an unmerged branch, names tracks by their built-in ids; it should use the code instead.
+- Codes for unfinished tracks: they exist only on the player's phone (owner answer #5).
+- Generator seeds as codes (owner answer #2).
+- Ghosts and best times inside the code.
+
+## Business rules
+- **One code per track, one track per code** (owner answer #2): every valid track, whether laps or A to B, at any grid size up to 12 by 8, has exactly one code. Two tracks have the same code only when they are the same track: the same grid size, mode, pieces, cells and turns. A string that is not exactly the code of a valid track is refused, never read as a track. Every valid track that can be built can be written as a code (no layout is left out).
+- **Only valid tracks** (owner answer #5): a track has a code only when `checkTrack` passes for its mode. A valid track has no piece off its path, so the route from its start tile covers every tile.
+- **Pure:** making and reading codes are pure functions in `src/game/`. Reading a code never throws: a refused string comes back as a problem, like `readTrack`.
+- **Codes never change meaning:** a code starts with a format version. A later format gets a new version, and the game keeps reading every older one, since codes will be kept by the server.
+- **The code is the track id** (owner answers #3 and #4): best times and ghosts are kept under the track's code, for built-in and saved tracks alike. The same track, such as a fresh copy of Short loop, has the same best times and ghost wherever it is listed.
+- **Saved tracks move to the new format** (owner answer #4): a saved track that is valid is stored by its code (with its name), and its best times and ghosts are moved to keys under that code. The best times and ghosts of the built-in tracks move from their old ids (`short-loop` and the others) to their codes. After this, only the new format is written.
+- **Unfinished tracks** (owner answer #5) stay on the phone as their tiles, since they have no code. Once saved valid, they are stored by their code.
+- **Nothing is lost moving:** the move runs once, at load. An old entry is deleted only after its new one has been written and read back. If storage fails partway, what is not yet moved stays as it was and is moved at the next load. When two old entries move to the same key (two saved copies of one track with best times), the faster best time and its ghost are kept.
+- **Editing a saved track** changes its code when its tiles change: the edited track has its own best times, and the old ones stay with the old tiles (they come back if the tiles are put back). So saving changed tiles no longer clears best times, and the "Save anyway" warning goes.
+- **Deleting a saved track** deletes the best times and ghosts under its code, unless another saved or built-in track has the same code.
+
+## Decided by the agent
+- **Format:** the letter `T` and a format version digit (`1`), then one character each for the grid's columns, rows and the mode, the start tile's column and row, the start tile's first move, then the route's turns (straight, left or right) packed into URL-safe base64 characters (`A-Z a-z 0-9 - _`). This is safe in links and file names. A lap track's last move back to the start is implied, not written.
+- **Canonical:** the route is walked from the start tile (`startFinish` for laps, `start` for A to B) in race direction, so there is only one way to write a track. Unused bits at the end must be zero. A code with extra characters, a route that leaves the grid, crosses itself, or does not close (laps) is refused.
+- **Length:** the code's length grows with the track. Short loop is about 16 characters, and the longest possible track (96 tiles) is under 40.
+- **Storage:** a saved valid track is `{ "version": 2, "name", "mode", "code" }` under `tabletop-racers:track:<id>`, and an unfinished one is `{ "version": 2, "name", "mode", "tiles", "cols", "rows" }`. Best times and ghosts are `best:<code>:<mode>:<laps>` and `ghost:<code>:<mode>:<laps>` (A-033).
+- **A tab running the older game** reads version 2 entries as "Saved by a newer version: reload" and never writes over them (the existing rule). It sees no best times until it reloads.
+- **Duplicates:** two saved tracks with the same code are allowed under different names, as Copy already makes one. They share best times and ghosts.
+- **Under `?test`:** `window.__game` reports the code of the chosen track, so browser tests can check the keys.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Which epic | Epic 10 |
+| 2 | Generator seed or track code? | A track code: unique, every possible track can be written, each with one id |
+| 3 | What can a player do with it? | Nothing for now; it is how the server will link a leaderboard to a track |
+| 4 | Does the code replace how tracks are saved? | Yes: tracks saved the old way move to the new format, and from then on only the new format (the track id) is used |
+| 5 | Every track, or only valid ones? | Only valid tracks; unfinished tracks exist only on the player's phone. Publishing a finished track belongs to the server epic. |
+
+## Acceptance scenarios
+- **Round trip.** Given every built-in track and 1,000 generated tracks, when each is written as a code and read back, then the same track comes back.
+- **One code each.** Given two valid tracks that differ in one turn, one cell, the grid size or the mode, when both are written, then the codes differ. The same track gives the same code, whatever order its tiles are listed in.
+- **Every track can be written.** Given a valid loop that fills a whole 12 by 8 border, and a one-row A to B track, when they are written and read back, then each comes back the same.
+- **Bad codes refused.** Given an empty string, a wrong version, extra characters, non-zero unused bits, a route that leaves the grid, crosses itself or does not close, when it is read, then it is refused with a problem and nothing throws.
+- **Unfinished has no code.** Given a track that fails `checkTrack`, when its code is asked for, then there is none.
+- **Saved tracks move.** Given storage from the current game with a valid saved track with a best time and ghost, an unfinished saved track, and a best time on Short loop, when the new game loads, then the valid track is stored by its code, the unfinished one by its tiles, and every best time and ghost is found under the new keys, with the old keys gone.
+- **A failed move loses nothing.** Given storage that fails after the first write, when the game loads twice (the second time working), then every track, best time and ghost is found in the new format, and none was lost in between.
+- **Copies share times.** Given Short loop with a best time, when the player copies it and races the copy, then the copy shows Short loop's best time and ghost.
+- **Editing keeps times.** Given a saved track with a best time, when the player changes one tile and saves, then no warning shows, the edited track has no best time, and turning the tile back and saving brings the old best time back.
+- **Deleting a shared track.** Given a saved copy of Short loop, when the player deletes it, then Short loop's best time is still there.
+
+## Definition of done
+- [ ] Each scenario passes as a test, written first: codes and the move in `tests/`, copies, edits and deletes in `e2e/` on both phones.
+- [ ] `docs/current/tracks.md`, `docs/current/builder.md` and `docs/current/racing.md` describe codes and the new keys.
+- [ ] `make check` passes.
