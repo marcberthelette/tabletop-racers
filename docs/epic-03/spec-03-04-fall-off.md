@@ -21,6 +21,7 @@ Holes, ramps or edges inside the table, falling in the builder's test drive bein
 - On the table but off the road, the car is slowed as today (40% top speed).
 - **The fall:** once the car's centre leaves the table, it falls. During the fall the controls do nothing, and the car spins and shrinks until it is gone (about 1 second).
 - **The respawn** (owner answer #7): about half a second later, the car is back at rest in the middle of the road on the last tile it passed in order, facing the way of the race. Lap and tile progress are kept, as if it had never left that tile.
+- **Falling off the finish tile** (owner answer #16): in an A to B race, a car that falls off the finish tile before crossing the line comes back on the tile before the finish, facing the finish, with the finish tile not yet counted.
 - **The cost** (owner answer #8): the race timer keeps running through the fall and the respawn. Nothing else changes: no message, no lost lap.
 - The fall happens in game steps like the rest of the race, so the same controls always give the same fall, respawn and time. Pausing during a fall freezes it.
 - **The look:** past the table edge the player sees the floor, far below and darker, with the table's edge clearly visible. The rim goes. Props stay on the table, beneath the car, never on the road.
@@ -35,6 +36,14 @@ Holes, ramps or edges inside the table, falling in the builder's test drive bein
 - The fall rule lives in `src/game/` with the drive and the race, and `window.__game` (under `?test`) reports whether the car is falling, so the browser tests can see it.
 - Best times already saved are kept. Leaning on the old wall could at most have helped a turn a little (unconfirmed), not enough to wipe every player's records.
 - Replaces the wall half of A-002 in `docs/decisions/agent.md` (A-015); the 40% off-road half stays.
+- In a lap race, the tile after the last tile of the path is the start/finish tile again.
+- Coming back on the start/finish line never counts a lap and never shows "Missed a tile".
+- While the car is falling, no tile counts as passed, even though its position keeps moving.
+- Restart, Race again, Menu and leaving a test drive mid-fall all clear the fall.
+- A fall still going when a message would show changes nothing on screen: no new message.
+- The builder's grid keeps its rim (changes to it are out of scope); only races, test drives included, lose it.
+- The car comes back with no speed and no slide, its pose set exactly to the lane's middle and heading.
+- Falling on purpose gains nothing: the car always comes back on a tile already passed, and pays 1.5 s and a standing start.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
@@ -42,6 +51,7 @@ Holes, ramps or edges inside the table, falling in the builder's test drive bein
 | 6 | Table edge | The grid edge, where the rim is drawn today; the floor shows past it; off the road on the table stays slow |
 | 7 | Respawn | The middle of the road on the last tile passed, facing the way of the race, at rest; no progress lost |
 | 8 | Cost of a fall | Time only: the timer runs through the fall (about 1 s) and the respawn (about 0.5 s) |
+| 16 | In an A to B race, where does a car that falls off the finish tile before the line come back? (review round 1) | On the tile before the finish, facing the finish, with the finish tile not yet counted |
 
 ## Acceptance scenarios
 - **No wall.** Given the car driving straight at the table edge, when its centre crosses it, then it is falling and has not been stopped at the edge (unit test).
@@ -50,6 +60,9 @@ Holes, ramps or edges inside the table, falling in the builder's test drive bein
 - **Spin and shrink.** Given a falling car, when 60 steps pass, then it has turned one full turn and its size is 0 (unit test).
 - **Respawn on the road.** Given a car that left the table after passing tile N of the path, when 90 steps have passed since it fell, then it is at rest in the middle of tile N's lane, facing tile N+1 (unit test, on a straight and on a curve).
 - **Progress kept.** Given a lap race where the car falls halfway round, when it respawns and completes the lap, then the lap counts and no "Missed a tile" shows (unit test).
+- **Off the finish tile.** Given an A to B race where the car falls off the finish tile before the line, when it respawns, then it is on the tile before the finish facing it, and driving on across the line finishes the race (unit test).
+- **No double lap.** Given a lap race where the car respawns on the start/finish tile, when it drives on, then no lap is counted for the respawn and no "Missed a tile" shows (unit test).
+- **No progress while falling.** Given a falling car whose position crosses a road tile, when the fall ends, then that tile has not been counted (unit test).
 - **The clock runs.** Given a fall, when the car respawns, then the race timer has advanced by every step of the fall and respawn (unit test).
 - **Same every time.** Given the same controls step by step, when a race with a fall is played twice, then both give the same time (unit test).
 - **Seen on a phone.** Given a race on both emulated phones, when the car is driven off the table, then the game reports it falling, then back on the road, and the timer kept running (browser test).
