@@ -155,6 +155,19 @@ export function createRace({ track, mode, laps, car, world }) {
 }
 
 /**
+ * The tile the race is waiting for next, to be tinted: the next one in race order, and once every
+ * other tile is counted the one with the line. A tile that was missed stays until it is passed.
+ * None while the car is falling or the race is over.
+ * @param {{ mode: import("./track.js").Mode, path: { x: number, y: number }[], state: RaceState }} race
+ * @returns {{ x: number, y: number } | null}
+ */
+export function nextTile({ mode, path, state }) {
+  if (state.phase === "finished" || state.car.falling) return null;
+  if (state.next < path.length) return path[state.next];
+  return mode === "laps" ? path[0] : path[path.length - 1];
+}
+
+/**
  * Steps as minutes, seconds and hundredths: 0:42.17.
  * @param {number} steps
  */
