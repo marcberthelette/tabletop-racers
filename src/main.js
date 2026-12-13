@@ -8,6 +8,7 @@ import { STEP, startPose } from "./game/drive.js";
 import { createRecorder, poseAt } from "./game/ghost.js";
 import { createMarks } from "./game/marks.js";
 import { pickTrack } from "./game/pick.js";
+import { mulberry32 } from "./game/rng.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { TRACKS } from "./game/tracks.js";
@@ -424,7 +425,7 @@ const finish = (done) => {
 /** The loop Random picked last this visit (never saved), and a number a browser test fixes. */
 let lastPick = /** @type {string | null} */ (null);
 let fixedPick = /** @type {number | null} */ (null);
-const randomNumber = () => fixedPick ?? crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+const randomNumber = () => fixedPick ?? mulberry32(crypto.getRandomValues(new Uint32Array(1))[0])();
 onTap(go, () => {
   const chosenTrack = choice();
   if (document.body.dataset.screen !== "menu" || !chosenTrack.valid) return;
