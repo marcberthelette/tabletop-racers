@@ -1,6 +1,7 @@
 // Draws a race with PixiJS: a world's table, the track as toy pieces on it, flat props and the car.
 // The fixed parts are built once when a race or the builder opens and destroyed when the next one
 // opens; each frame only the car and the camera move, so drawing allocates nothing per frame.
+// The scene is drawn only when the picture changes: a still screen costs no drawing at all.
 import { Application, Container, Graphics } from "pixi.js";
 import { view } from "../game/camera.js";
 import { edges } from "../game/track.js";
@@ -152,6 +153,9 @@ export async function createScene(host) {
     antialias: true,
     autoDensity: true,
     resolution: Math.min(window.devicePixelRatio, 2),
+    // No ticker of its own: `render` draws when something changed, from the game's frame loop.
+    autoStart: false,
+    sharedTicker: false,
   });
   host.appendChild(app.canvas);
 
@@ -160,6 +164,9 @@ export async function createScene(host) {
   let props = 0;
   let tableColour = 0;
   const car = { root: new Container(), shadow: new Graphics(), body: new Graphics() };
+  // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
+  /** @type {number[] | null} */
+  let drawn = null;
 
   return {
     /**
@@ -210,16 +217,22 @@ export async function createScene(host) {
       car.body = drawParts(model.parts);
       car.root.addChild(car.shadow, car.body);
       stage.addChild(table, pieces, layer, car.root);
+      drawn = null;
     },
 
     /** @param {{ x: number, y: number, heading: number }} pose where the car is */
     render(pose) {
-      const camera = view(app.screen.width, app.screen.height, pose.x, pose.y);
+      const { width, height } = app.screen;
+      const now = [pose.x, pose.y, pose.heading, width, height];
+      if (drawn && now.every((v, i) => v === drawn?.[i])) return;
+      drawn = now;
+      const camera = view(width, height, pose.x, pose.y);
       stage.scale.set(camera.scale);
       stage.position.set(camera.x, camera.y);
       car.root.position.set(pose.x, pose.y);
       car.shadow.rotation = pose.heading;
       car.body.rotation = pose.heading;
+      app.render();
     },
 
     /** What the browser tests check: the layers in drawing order and how much is drawn. */
