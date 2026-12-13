@@ -10,10 +10,11 @@ updated: 2026-12-13
 **Kind:** Feature
 
 ## Goal
-A player who does not want to start from an empty grid taps one button in the builder and gets a lap track that can be raced at once, to race as it is or edit further.
+A player who does not want to start from an empty grid taps one button in the builder and gets a lap track that can be raced at once, to race as it is or edit further. The menu offers more loops made the same way, and a Random choice for a player who does not want to choose.
 
 ## Specs, in build order
 1. [[spec-10-01-generate-laps]]: a Generate button in the builder that fills the grid with a random, valid lap track.
+2. [[spec-10-02-more-tracks]]: six more built-in loops made with the generator, and a Random choice in the menu that races one of the eight lap tracks.
 
 A first pass: nothing like it is shipped.
 
@@ -22,6 +23,7 @@ A first pass: nothing like it is shipped.
 | --- | --- | --- |
 | 1 | Which epic | A new epic: generate a track |
 | 2 | Which track types | Laps only; no choice screen when the builder opens |
+| 3 | More tracks in the menu (2026-12-13) | Six new named loops made with the generator, and a Random choice that picks one of the eight lap tracks; generating is done in the builder only |
 
 ## Out of scope
-Generating A to B tracks, a choice screen when the builder opens, size or difficulty settings, new tile kinds.
+Generating A to B tracks, generating a track from the menu, a choice screen when the builder opens, size or difficulty settings, new tile kinds.
