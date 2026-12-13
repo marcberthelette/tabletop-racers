@@ -108,3 +108,22 @@ test("the table's edge reads clearly: the floor below is far darker than the tab
     assert.ok(contrast(floor, table) >= DISTINCT, `${world.id}: table on floor`);
   }
 });
+
+test("every world's menu panel is readable: text, muted text and white on the accent", () => {
+  for (const world of [...WORLDS, TEST_WORLD]) {
+    const { panel } = world;
+    for (const name of ["background", "text", "muted", "border", "accent"])
+      assert.ok(colour(panel[name]), `${world.id}.panel.${name}`);
+    assert.ok(positive(panel.radius), "radius");
+    const { dx, dy, blur, alpha } = panel.shadow;
+    assert.ok([dx, dy, blur].every(Number.isFinite) && blur >= 0, "shadow offset and blur");
+    assert.ok(alpha > 0 && alpha <= 1, "shadow alpha");
+    assert.ok(contrast(panel.text, panel.background) >= 4.5, `${world.id}: text`);
+    assert.ok(contrast(panel.muted, panel.background) >= 4.5, `${world.id}: muted text`);
+    assert.ok(contrast(0xffffff, panel.accent) >= 4.5, `${world.id}: white on the accent`);
+    // The gear sits on the dimmed table, outside the card.
+    const dimmed = (/** @type {number} */ c) =>
+      [16, 8, 0].reduce((sum, s) => sum + ((((c >> s) & 0xff) * 0.7) << s), 0);
+    assert.ok(contrast(0xffffff, dimmed(world.colours.table)) >= 3, `${world.id}: gear`);
+  }
+});
