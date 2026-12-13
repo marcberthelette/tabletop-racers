@@ -2,6 +2,7 @@
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
 import { cleanName, copyName, nameKey, sameTiles } from "./game/builder.js";
+import { isFaster, readGhost, writeGhost } from "./game/ghost.js";
 import { VERSION, readTrack, writeTrack } from "./game/track.js";
 import { TRACKS } from "./game/tracks.js";
 
@@ -122,6 +123,8 @@ function scan(store) {
 
 /** @param {TrackStore} store @param {string} id */
 const bestsOf = (store, id) => keysStarting(store, `${PREFIX}best:${savedTrackId(id)}:`);
+/** The ghosts of a saved track. The trailing colon keeps track `a` from matching track `ab`. @param {TrackStore} store @param {string} id */
+const ghostsOf = (store, id) => keysStarting(store, `${GHOST}${savedTrackId(id)}:`);
 
 const randomId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -157,7 +160,10 @@ export function createTracks(open, newId = randomId) {
       const text = JSON.stringify({ ...JSON.parse(writeTrack(track)), name: clean, mode });
       store.setItem(TRACK + saved, text);
       const cleared = before !== undefined && !sameTiles(before.track, track);
-      if (cleared) for (const key of bestsOf(store, saved)) store.removeItem(key);
+      if (cleared) {
+        for (const key of [...bestsOf(store, saved), ...ghostsOf(store, saved)])
+          store.removeItem(key);
+      }
       return { ok: true, id: saved, cleared };
     } catch {
       return refuse("failed");
@@ -205,7 +211,9 @@ export function createTracks(open, newId = randomId) {
     remove(id) {
       try {
         const store = open();
-        for (const key of [TRACK + id, ...bestsOf(store, id)]) store.removeItem(key);
+        for (const key of [TRACK + id, ...bestsOf(store, id), ...ghostsOf(store, id)]) {
+          store.removeItem(key);
+        }
         return true;
       } catch {
         return false;
@@ -217,6 +225,107 @@ export function createTracks(open, newId = randomId) {
       try {
         const store = open();
         for (const key of scan(store).broken) store.removeItem(key);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
+/** All ghosts together: about 1 MB, counted as the length of their entries' text (spec 04-01). */
+export const GHOST_LIMIT = 1_000_000;
+const GHOST = `${PREFIX}ghost:`;
+const CLOCK = `${PREFIX}ghost-clock`;
+
+/**
+ * @param {string} track the built-in track's id, or `saved-<id>`
+ * @param {Mode} mode
+ * @param {number} laps
+ */
+export const ghostKey = (track, mode, laps) => `${GHOST}${track}:${mode}:${laps}`;
+
+/** @param {TrackStore} store */
+const readClock = (store) => {
+  const text = store.getItem(CLOCK);
+  return text !== null && /^\d+$/.test(text) ? Number(text) : 0;
+};
+
+/**
+ * The player's best runs as ghosts, one entry for each track, mode and laps. Every rule is checked
+ * against storage at the moment it is used. Nothing here throws: a ghost that cannot be kept or
+ * read is no ghost.
+ * @param {() => TrackStore} open gives the storage; it may throw
+ * @param {number} [limit] the room for all ghosts together
+ */
+export function createGhosts(open, limit = GHOST_LIMIT) {
+  return {
+    /**
+     * The ghost to race against, if there is one, marking it as raced just now.
+     * @param {string} key
+     * @returns {import("./game/ghost.js").Ghost | null}
+     */
+    start(key) {
+      try {
+        const store = open();
+        const entry = readGhost(store.getItem(key) ?? "");
+        if (entry.kind !== "ghost") return null;
+        const { time, samples } = entry;
+        try {
+          const clock = readClock(store) + 1;
+          store.setItem(CLOCK, String(clock));
+          store.setItem(key, writeGhost({ time, samples }, clock));
+        } catch {
+          // The ghost still plays; it only keeps its older place in the order.
+        }
+        return { time, samples };
+      } catch {
+        return null;
+      }
+    },
+
+    /**
+     * Keep a finished run as the ghost if there is none yet or it is strictly faster. The ghosts
+     * raced longest ago make room, after the new one is written.
+     * @param {string} key
+     * @param {number} time
+     * @param {Int16Array} samples
+     * @returns {boolean} whether it was kept
+     */
+    finish(key, time, samples) {
+      try {
+        const store = open();
+        const text = store.getItem(key);
+        const before = text === null ? null : readGhost(text);
+        if (before && before.kind !== "ghost") return false;
+        if (!isFaster(before, time)) return false;
+        const clock = readClock(store) + 1;
+        const entry = writeGhost({ time, samples }, clock);
+        let total = entry.length;
+        /** @type {{ key: string, size: number, raced: number }[]} */
+        const others = [];
+        for (const other of keysStarting(store, GHOST)) {
+          if (other === key || other === CLOCK) continue;
+          const value = store.getItem(other) ?? "";
+          const read = readGhost(value);
+          total += value.length;
+          if (read.kind === "ghost")
+            others.push({ key: other, size: value.length, raced: read.raced });
+        }
+        const gone = [];
+        for (const o of others.sort((a, b) => a.raced - b.raced)) {
+          if (total <= limit) break;
+          total -= o.size;
+          gone.push(o.key);
+        }
+        if (total > limit) return false;
+        store.setItem(key, entry);
+        try {
+          store.setItem(CLOCK, String(clock));
+        } catch {
+          // Only the order of ghosts suffers.
+        }
+        for (const old of gone) store.removeItem(old);
         return true;
       } catch {
         return false;
