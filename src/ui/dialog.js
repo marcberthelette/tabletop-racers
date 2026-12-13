@@ -1,5 +1,6 @@
 // A question over the screen with two answers, such as "Discard changes?". Buttons react on
-// pointerdown, as the game does.
+// pointerdown, as the game does, and the keyboard can press them too (see `src/input/tap.js`).
+import { onTap } from "../input/tap.js";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -16,18 +17,26 @@ export function ask(question, yes, no) {
   byId("confirm-text").textContent = question;
   ok.textContent = yes;
   cancel.textContent = no;
+  // Nothing is focused when the question opens, and the menu behind it cannot be reached.
+  const opener = document.activeElement;
+  if (opener instanceof HTMLElement) opener.blur();
+  const menu = byId("menu");
+  menu.inert = true;
   document.body.dataset.dialog = "confirm";
   return new Promise((resolve) => {
     /** @param {boolean} answer */
     const answer = (answer) => () => {
-      ok.removeEventListener("pointerdown", go);
-      cancel.removeEventListener("pointerdown", stay);
+      offOk();
+      offCancel();
       delete document.body.dataset.dialog;
+      menu.inert = false;
+      // Focus goes back to the button that asked, if it can still be used.
+      if (opener instanceof HTMLButtonElement && opener.isConnected && !opener.disabled) {
+        opener.focus();
+      }
       resolve(answer);
     };
-    const go = answer(true);
-    const stay = answer(false);
-    ok.addEventListener("pointerdown", go);
-    cancel.addEventListener("pointerdown", stay);
+    const offOk = onTap(ok, answer(true));
+    const offCancel = onTap(cancel, answer(false));
   });
 }

@@ -61,7 +61,8 @@ canvas {
 }
 
 #hud,
-#banner {
+#banner,
+#hint {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
@@ -87,6 +88,15 @@ canvas {
   font-weight: bold;
 }
 
+#hint {
+  top: calc(30% + 76px);
+  font-size: 20px;
+}
+
+#hint[hidden] {
+  display: none;
+}
+
 #pause {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 12px);
@@ -100,8 +110,15 @@ canvas {
   font-size: 16px;
 }
 
-body:not([data-screen="race"]) .race-only {
+body:not([data-screen="race"]) .race-only,
+body[data-pad="keys"] .pad {
   display: none;
+}
+
+/* A button reached with Tab shows where it is; a click or tap does not. */
+button:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 3px;
 }
 
 .screen {

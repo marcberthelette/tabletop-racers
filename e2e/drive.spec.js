@@ -119,3 +119,12 @@ test("keyboard: holding the up arrow moves the car", async ({ page }) => {
     })
     .toBeGreaterThan(0.2);
 });
+
+test("phone: the four driving buttons show and there is no keyboard hint", async ({ page }) => {
+  await openMenu(page);
+  await race(page);
+  for (const name of ["Left", "Right", "Brake", "Gas"]) {
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  }
+  await expect(page.locator("#hint")).toBeHidden();
+});

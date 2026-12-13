@@ -30,14 +30,15 @@
     <div id="app"></div>
     <div id="hud" class="race-only"><span id="timer">0:00.00</span> <span id="lap"></span></div>
     <div id="banner" class="race-only"></div>
+    <div id="hint" class="race-only" hidden>Arrows or WASD to drive · Esc to pause</div>
     <button type="button" id="pause" class="race-only" aria-label="Pause">❚❚</button>
     <div class="pad pad-left race-only">
-      <button type="button" data-control="left" aria-label="Left">◀</button>
-      <button type="button" data-control="right" aria-label="Right">▶</button>
+      <button type="button" data-control="left" tabindex="-1" aria-label="Left">◀</button>
+      <button type="button" data-control="right" tabindex="-1" aria-label="Right">▶</button>
     </div>
     <div class="pad pad-right race-only">
-      <button type="button" data-control="brake" aria-label="Brake">▼</button>
-      <button type="button" data-control="gas" aria-label="Gas">▲</button>
+      <button type="button" data-control="brake" tabindex="-1" aria-label="Brake">▼</button>
+      <button type="button" data-control="gas" tabindex="-1" aria-label="Gas">▲</button>
     </div>
     <section id="menu" class="screen">
       <h1>Tabletop Racers</h1>

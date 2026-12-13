@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "03"
 updated: 2026-12-13
 ---
 # Spec 03-01: play with the keyboard
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-03]]
 **Pass:** later
 
@@ -55,7 +55,7 @@ Remapping keys, gamepads, keyboard control of the builder or of its dialogs (onl
 - While the saves notice shows, only Enter with no button reached by Tab is stopped; buttons reached with Tab still work, the notice's OK and "Delete it" included, so a keyboard player can always dismiss it.
 - Tab and Enter also work the pause button during a race.
 - The pause and finish screens of a test drive from the builder follow the same rules; their button back to the builder counts like Menu.
-- No key acts while "Turn your phone" shows, as today.
+- No key acts while "Turn your phone" shows, as today; a driving key is still noted as held, as the buttons are, so a control held through the pause stays held (an existing test needs it).
 - One key-down handler decides from the screen showing when the key goes down and takes one action at most, so Enter on Menu never also starts a race on the menu it opens, and one Esc never pauses and resumes.
 - Enter or Space acts only on a focused button that is visible on the current screen, so a button hidden after Tab reached it never runs on a stray Enter.
 - A key going up always counts, whatever modifier is held and even while composing; only key-downs are filtered, so gas can never stay held.
@@ -108,6 +108,6 @@ Remapping keys, gamepads, keyboard control of the builder or of its dialogs (onl
 - **Phone unchanged.** Given the emulated Android and iPhone, when a race starts, then the four driving buttons show and there is no keyboard hint (browser test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first; the desktop browser is set inside the test file, so the Playwright configuration does not change
-- [ ] [[driving]] and [[racing]] in `docs/current/` describe the keys, the hint and when the buttons show
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first; the desktop browser is set inside the test file, so the Playwright configuration does not change
+- [x] [[driving]] and [[racing]] in `docs/current/` describe the keys, the hint and when the buttons show
+- [x] `make check` passes
