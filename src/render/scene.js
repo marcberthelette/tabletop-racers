@@ -1,4 +1,4 @@
-// Draws the track and the car with PixiJS: the track once, then each frame only the car and the
+// Draws the track and the car with PixiJS: the track once per race, then each frame only the car and the
 // camera move, so drawing allocates nothing per frame. Plain shapes; the final look is spec 02-05.
 import { Application, Container, Graphics } from "pixi.js";
 import { view } from "../game/camera.js";
@@ -29,7 +29,10 @@ function drawTile(g, tile) {
     const cy = y + (open.includes(2) ? 1 : 0);
     const [a, b] = open.map((d) => Math.atan2(y + MID[d][1] - cy, x + MID[d][0] - cx));
     const sweep = (((b - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-    g.arc(cx, cy, 0.5, a, b, sweep > Math.PI).stroke({ width: LANE, color: ROAD });
+    // Start a fresh line at the arc, or it joins on from wherever the last tile ended.
+    g.moveTo(cx + 0.5 * Math.cos(a), cy + 0.5 * Math.sin(a))
+      .arc(cx, cy, 0.5, a, b, sweep > Math.PI)
+      .stroke({ width: LANE, color: ROAD });
     return;
   }
   for (const d of open) {
@@ -49,10 +52,9 @@ function drawTile(g, tile) {
 
 /**
  * @param {HTMLElement} host
- * @param {import("../game/track.js").Track} track
  * @param {import("../game/cars.js").Car} car
  */
-export async function createScene(host, track, car) {
+export async function createScene(host, car) {
   const app = new Application();
   await app.init({
     resizeTo: host,
@@ -65,8 +67,7 @@ export async function createScene(host, track, car) {
 
   const world = new Container();
   app.stage.addChild(world);
-  const ground = new Graphics().rect(0, 0, track.cols, track.rows).fill(GROUND);
-  for (const tile of track.tiles) drawTile(ground, tile);
+  const ground = new Graphics();
   world.addChild(ground);
 
   const body = new Graphics()
@@ -77,7 +78,12 @@ export async function createScene(host, track, car) {
   world.addChild(body);
 
   return {
-    /** @param {import("../game/drive.js").DriveState} state */
+    /** Draw a track, once, in place of the one before. @param {import("../game/track.js").Track} track */
+    setTrack(track) {
+      ground.clear().rect(0, 0, track.cols, track.rows).fill(GROUND);
+      for (const tile of track.tiles) drawTile(ground, tile);
+    },
+    /** @param {{ x: number, y: number, heading: number }} state where the car is */
     render(state) {
       const camera = view(app.screen.width, app.screen.height, state.x, state.y);
       world.scale.set(camera.scale);

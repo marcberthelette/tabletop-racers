@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "02"
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 # Spec 02-03: race against the clock
 
-**Status:** Specified — 2026-12-12
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-02]]
 
 ## Outcome
@@ -29,6 +29,19 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 - **Finish screen:** time, best lap for laps, the best time so far, and "New best!" when beaten or when it is the first finish for that track, mode and laps; buttons to race again or go back to the menu.
 - **Best times:** saved only on the player's own device, in the browser, never sent anywhere; per track, mode and number of laps, through one storage module outside `src/game/`. Missing, broken or unavailable storage means no best time yet, never an error. Every storage key starts with `tabletop-racers:`, because while the game is on github.io all of the owner's GitHub Pages sites share one web address and so one storage. The game moves to its own address, `tabletop-racers.marcberthelette.com`, before any `make publish` that includes saving, since moving it later loses every saved time and track: see [[spec-02-06-go-live]].
 - Progress and timing live in `src/game/` and are deterministic.
+
+## Decided by the agent
+- The tracks (`src/game/tracks.js`), each laid along a route from its start tile. "Short loop": the 8 by 5 rectangle of [[spec-02-02-drive]], 22 tiles. "Long loop": 12 by 8, 36 tiles, eight corners with a U-bend at the top, so the grass inside the U is the tempting shortcut. "A to B": 12 by 8, 20 tiles, up, over and down to the far side.
+- The menu shows the three tracks in a row and, for a lap track, the laps 1 to 5 in a row below, then Race. Short loop and 3 laps are chosen when the game opens.
+- Each countdown number shows for one second (60 steps); "Go" then shows for one second while the race runs.
+- A tile is passed when the car's centre enters it. The line is across the middle of the start/finish tile (or of the finish tile, for A to B), where the white line is drawn; it counts when crossed in the race direction.
+- "Missed a tile" shows for 120 steps (2 seconds). It does not show when the car rolls back over the line and forward again without leaving the start/finish tile.
+- Hundredths are cut, not rounded, so a time never reads better than it was.
+- A time equal to the best is not a new best.
+- Storage that cannot be read or written shows no best time and no "New best!", since nothing could be remembered. Garbage in a saved best counts as no best, so the next finish replaces it.
+- Best times are whole steps, saved under `tabletop-racers:best:<track>:<mode>:<laps>` (A to B uses 1 lap).
+- The pause button is a 48 pixel circle at the top right; the timer and lap sit at the top centre; the countdown and "Missed a tile" show large in the middle without blocking touches.
+- The driving buttons, timer and pause button show only during a race; the menu, pause menu and finish screen cover the track.
 
 ## Answered by the owner (2026-12-12)
 | # | Question | Answer |
@@ -66,6 +79,6 @@ Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). S
 - **Phone.** Given a phone, when the player picks a track and finishes a one-lap race, then the finish screen shows a time (browser test).
 
 ## Definition of done
-- [ ] Each scenario is a test, written first and seen failing
-- [ ] The three built-in tracks are valid for their mode (unit test)
-- [ ] `make check` passes on both phones
+- [x] Each scenario is a test, written first and seen failing
+- [x] The three built-in tracks are valid for their mode (unit test)
+- [x] `make check` passes on both phones

@@ -132,7 +132,7 @@ test("restart: pause then Restart starts the countdown again with the timer at z
   await tap(page, "Pause");
   await tap(page, "Restart");
   await expect(page.getByRole("button", { name: "Resume" })).toBeHidden();
-  expect(await timer(page)).toBe("0:00.00");
+  await expect(page.locator("#timer")).toHaveText("0:00.00");
   await expect(page.locator("#banner")).toHaveText(/^[321]$/);
   expect(await page.evaluate(() => window.__game.race().state.phase)).toBe("countdown");
 });
