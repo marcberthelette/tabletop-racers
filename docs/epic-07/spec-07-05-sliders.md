@@ -24,10 +24,11 @@ What a track or a lap does; Settings (spec 07-06); the builder; track pictures; 
 - **The approved pictures are the look** (owner answer #5): the build matches `spec-07-05-menu.png`. It is not `guarded`.
 - **Track type** (owner answers #6 and #7): a slider with two stops, Loop and A to B.
 - **Track name** (owner answers #6 and #7): a slider through every track of the chosen type: the built-in ones first (Short loop, Long loop; or A to B), then the player's saved tracks of that type, in today's list order. It snaps to each track; the chosen name shows in bold on the right. Tick marks show while the type has 10 tracks or fewer (owner answer #8).
-- A saved track's type is the `mode` it is stored with in `src/storage.js` (the builder's Laps or A to B choice); the track check decides only when the mode is missing.
+- A saved track's type is the `mode` it is stored with in `src/storage.js` (the builder's Laps or A to B choice); a track without one is already read as broken and goes to the saves notice, as today.
 - **Unfinished tracks** (owner answer #11): an unfinished saved track is listed at the end of both types, its name followed by " · unfinished", so it can be edited from either; Race stays disabled for it, as today.
 - **Switching type** (owner answer #12): changing Track type picks the track last chosen under that type during this visit, or its first track if none; changing Track name keeps the laps.
 - **The slider alone** (owner answer #10): Track name has no ‹ › buttons, even with 52 stops; the name updates live while dragging.
+- **The table follows the name** (owner answer #13): while Track name is dragged, the track drawn on the table behind the menu changes at each stop, as tapping a row does today; it stays at 60 frames a second on the emulated Android, held by a test.
 - **Laps:** a slider from 1 to 5, snapping, with "3 laps" on the right. Under A to B it hides and its space stays empty, so the panel keeps its height (07-01 answer #8).
 - **Everything else works as today:** Edit and Delete track only on a saved track, Copy, New track, Race and its second line, the 300 ms tap guard, best times and ghosts per track, mode and laps.
 - **Touch rules:** each slider can be dragged or tapped anywhere along its line, with a touch area at least 44 pixels high; the page never scrolls.
@@ -49,6 +50,16 @@ What a track or a lap does; Settings (spec 07-06); the builder; track pictures; 
 - Under A to B, the hidden Laps slider is out of the Tab order and hidden from screen readers.
 - When the track count crosses 10, the tick marks change the next time the menu shows.
 - Track type shows "Loop" and "A to B" under its ends, as in the picture.
+- A "visit" is one page load; the track last chosen under each type is held in memory only, never saved.
+- The first visit opens on Loop, Short loop and 3 laps, as today.
+- Changing Track type keeps the laps value, as changing Track name does.
+- An unfinished track chosen under A to B hides Laps, since the type decides; Race stays disabled.
+- The 10-track tick-mark limit counts every stop on the slider, unfinished tracks included.
+- Several unfinished tracks keep today's list order at the end.
+- Tab order: Track type, Track name, Laps, then the action row and Race, following 07-01's reading order.
+- The value column on the right has a fixed width, so the sliders do not move when the name changes.
+- A track the player names with " · unfinished" in it is shown as typed.
+- 07-01's "only the track list scrolls" becomes "nothing scrolls"; `docs/current/racing.md` says so once built.
 - The 300 ms tap guard after the menu appears also covers the sliders, so a double tap on Menu cannot move one.
 - Enter on a focused menu slider starts the chosen race; arrows, Home and End only move the slider.
 - Deleting the chosen track picks the first track of the same type; a track deleted in another tab is handled as today.
@@ -70,10 +81,12 @@ What a track or a lap does; Settings (spec 07-06); the builder; track pictures; 
 | 10 | ‹ › buttons for Track name with many tracks | No, the slider alone for now |
 | 11 | Where an unfinished track shows | At the end of both types, with " · unfinished" |
 | 12 | Which track a type change lands on | The one last chosen under that type this visit, else the first |
+| 13 | The table behind while Track name is dragged | Changes live at each stop, kept at 60 fps |
 
 ## Acceptance scenarios
 - **Menu sliders.** Given the menu on both emulated phones, when it shows, then it has Track type, Track name and Laps sliders and no track rows or laps buttons, as in the picture (browser test).
 - **Track type.** Given saved loops and A to B tracks, when Track type moves to A to B, then Track name holds the built-in A to B, then the saved A to B tracks, and Laps hides with its space kept (browser test).
+- **Table follows.** Given Loop with several tracks, when Track name is dragged across them, then the table behind shows each track as its name shows, at 60 frames a second on the emulated Android (browser test).
 - **Track name.** Given Loop, when Track name moves to a saved loop, then its name shows on the right, Race reads "<name> · <laps> laps", and Edit and Delete track work (browser test).
 - **Many tracks.** Given 20 saved loops, when the menu shows, then Track name has no tick marks and still snaps to each track (browser test).
 - **Unfinished track.** Given an unfinished saved track, when either type is chosen, then it is last in Track name with " · unfinished", and Race is disabled for it (browser test).
