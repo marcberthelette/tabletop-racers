@@ -1,0 +1,31 @@
+---
+type: epic
+status: Specified
+epic: "09"
+updated: 2026-12-13
+---
+# Epic 09: a server, a leaderboard and sharing
+
+**Status:** Specified — 2026-12-13
+**Kind:** Feature
+
+## Goal
+The game gets its own server, on the owner's machine behind a Cloudflare Tunnel, as the middle man for everything between players: a leaderboard with ghosts first, then sharing tracks and ghosts. The game always plays fully without it.
+
+## Specs, in build order
+1. [[spec-09-01-server]]: the server, a racer name, and sync that players turn on and off.
+2. [[spec-09-02-leaderboard]]: top times and their ghosts for the three built-in tracks, checked by the server.
+3. Sharing tracks and ghosts through the server: not designed yet (see `docs/ideas.md`).
+
+A first pass: nothing like it is shipped. Every pull request in this epic is `guarded`: a new service, player data, and a new owner command.
+
+## Answered by the owner (2026-12-13)
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Which epic | A new epic: server, leaderboard and sharing; built before other work, so the server is always the middle man |
+| 2 | First delivery | The server and a leaderboard for the three built-in tracks, with ghosts; share links later |
+| 3 | Where it runs | The owner's Unix machine, reached through a Cloudflare Tunnel |
+| 9 | Who deploys | The owner, by cloning the repo on the machine and running `make server`; no key in GitHub |
+
+## Out of scope
+Accounts, email, passwords, chat, friends, leaderboards for saved tracks (they come with sharing), paid hosting.
