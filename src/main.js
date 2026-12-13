@@ -3,6 +3,7 @@
 import { RACE_BUTTON, TOY_CAR } from "./game/cars.js";
 import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
+import { createRecorder, poseAt } from "./game/ghost.js";
 import { createRace, formatTime, hud } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { TRACKS } from "./game/tracks.js";
@@ -11,7 +12,15 @@ import { readControls } from "./input/controls.js";
 import { onTap, press } from "./input/tap.js";
 import { createScene } from "./render/scene.js";
 import { css, useWorldColours } from "./render/tiles.js";
-import { bestKey, createBests, createSettings, createTracks, savedTrackId } from "./storage.js";
+import {
+  bestKey,
+  createBests,
+  createGhosts,
+  createSettings,
+  createTracks,
+  ghostKey,
+  savedTrackId,
+} from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
 import { ask } from "./ui/dialog.js";
 import { createSettingsScreen } from "./ui/settings.js";
@@ -20,7 +29,7 @@ import { createSettingsScreen } from "./ui/settings.js";
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
  * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean }} Choice
- * @typedef {{ track: Track, mode: Mode, laps: number, best: string | null, fromBuilder: boolean }} RaceSetup
+ * @typedef {{ track: Track, mode: Mode, laps: number, best: string | null, ghost: string | null, fromBuilder: boolean }} RaceSetup
  */
 
 const params = new URLSearchParams(location.search);
@@ -46,6 +55,7 @@ useWorldColours(world);
 const showTrack = (track, props) =>
   scene.show({ track, world, car, props: props ? placeProps(track, world) : [] });
 const bests = createBests(() => localStorage);
+const ghosts = createGhosts(() => localStorage);
 const tracks = createTracks(() => localStorage);
 const saved = createSettings(() => localStorage);
 /** The settings now: kept in memory too, so a choice applies even when it cannot be saved. */
@@ -193,7 +203,8 @@ onTap(deleteBroken, async () => {
 const builder = createBuilder({
   tracks,
   world,
-  onRace: (track, mode) => start({ track, mode, laps: 1, best: null, fromBuilder: true }),
+  onRace: (track, mode) =>
+    start({ track, mode, laps: 1, best: null, ghost: null, fromBuilder: true }),
   onLeave: toMenu,
 });
 /** @param {import("./storage.js").SavedTrack | null} entry */
@@ -256,12 +267,26 @@ const setPaused = (on) => {
   }
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 };
+/** The ghost to race against, and the recording of this run, while a race that keeps ghosts runs. */
+/** @type {import("./game/ghost.js").Ghost | null} */
+let ghost = null;
+/** @type {ReturnType<typeof createRecorder> | null} */
+let recorder = null;
+/** One step of the race, recorded when this run may become the ghost. @param {import("./game/drive.js").Controls} input */
+const advance = (input) => {
+  if (!race) return;
+  race.step(input);
+  recorder?.record(race.state);
+};
 /** @param {RaceSetup} next */
 const start = (next) => {
   setup = next;
   showPad();
   keys.releaseKeys();
   race = createRace({ track: next.track, mode: next.mode, laps: next.laps, car, world });
+  // The best run so far plays beside this one; this one is recorded to maybe replace it.
+  ghost = next.ghost ? ghosts.start(next.ghost) : null;
+  recorder = next.ghost ? createRecorder() : null;
   showTrack(next.track, true);
   for (const el of document.querySelectorAll("[data-to-menu]")) {
     el.textContent = next.fromBuilder ? "Builder" : "Menu";
@@ -282,6 +307,9 @@ const finish = (done) => {
   const { best, isNew } = setup?.best
     ? bests.finish(setup.best, time)
     : { best: null, isNew: false };
+  // Its own comparison with what is stored: saved even if the best time could not be.
+  const run = setup?.ghost ? recorder?.samples(time) : null;
+  if (setup?.ghost && run) ghosts.finish(setup.ghost, time, run);
   $("#finish-time").textContent = formatTime(time);
   const lap = $("#finish-lap");
   lap.hidden = mode !== "laps";
@@ -299,7 +327,8 @@ onTap(go, () => {
   const raceLaps = c.mode === "laps" ? laps : 1;
   const id = c.saved ? savedTrackId(c.id) : c.id;
   const best = shipped ? bestKey(id, c.mode, raceLaps) : null;
-  start({ track: c.track, mode: c.mode, laps: raceLaps, best, fromBuilder: false });
+  const ghost = shipped ? ghostKey(id, c.mode, raceLaps) : null;
+  start({ track: c.track, mode: c.mode, laps: raceLaps, best, ghost, fromBuilder: false });
 });
 onTap($("#again"), () => setup && start(setup));
 onTap($("#restart"), () => setup && start(setup));
@@ -460,6 +489,8 @@ addEventListener("keyup", (event) => {
 // A window that loses focus lets go of every key; it does not pause the race.
 addEventListener("blur", keys.releaseKeys);
 
+/** @type {import("./game/ghost.js").GhostPose | null} */
+let ghostPose = null;
 let last = 0;
 let owed = 0;
 let frames = 0;
@@ -470,7 +501,7 @@ const frame = (now) => {
   owed += last && running ? Math.min((now - last) / 1000, 0.1) : 0;
   last = running ? now : 0;
   if (race) {
-    for (; owed >= STEP && race.state.phase !== "finished"; owed -= STEP) race.step(controls);
+    for (; owed >= STEP && race.state.phase !== "finished"; owed -= STEP) advance(controls);
     if (race.state.phase === "finished" && document.body.dataset.screen === "race") {
       owed = 0;
       finish(race);
@@ -481,7 +512,9 @@ const frame = (now) => {
     write(shown.banner, text.message);
     shown.hint.hidden = !(document.body.dataset.pad === "keys" && COUNT.includes(text.message));
   }
-  scene.render(race ? race.state.car : pose);
+  // The ghost plays from "Go" until its own finish, and is gone when this race is over.
+  ghostPose = ghost && race?.state.phase === "racing" ? poseAt(ghost, race.state.time) : null;
+  scene.render(race ? race.state.car : pose, ghostPose);
   frames += 1;
   requestAnimationFrame(frame);
 };
@@ -498,6 +531,9 @@ if (params.has("test")) {
       controls: () => ({ ...controls }),
       paused: () => paused,
       guarded: () => guarded(),
+      ghost: () => (ghostPose ? { ...ghostPose } : null),
+      /** One recorded step, as the game takes it. @param {import("./game/drive.js").Controls | null} input */
+      step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),
       scene: () => scene.info(),
       /** @param {import("./game/worlds.js").World} test */
       useWorld: (test) => {

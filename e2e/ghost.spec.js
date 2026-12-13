@@ -1,0 +1,131 @@
+// The ghost of the best run: a see-through car that replays it (spec 04-01).
+import { expect, test } from "@playwright/test";
+import { SHORT_LOOP } from "../src/game/tracks.js";
+import { autopilot } from "../tests/autopilot.js";
+import { open, race, tap, wait } from "./helpers.js";
+
+const ghost = (page) => page.evaluate(() => window.__game.ghost());
+const scene = (page) => page.evaluate(() => window.__game.scene());
+const ghostKeys = (page) =>
+  page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(":ghost:")));
+
+/** Step the race the way the game does, so the run is recorded: through the countdown to "Go". */
+const toGo = (page) =>
+  page.evaluate(() => {
+    while (window.__game.race().state.phase === "countdown") window.__game.step(null);
+  });
+/** Drive a race to its finish with the test driver, recorded. */
+const finish = (page) =>
+  page.evaluate((source) => {
+    const pilot = new Function(`return ${source}`)();
+    const r = window.__game.race();
+    for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) window.__game.step(pilot(r));
+  }, autopilot.toString());
+/** Step with nothing held: the player's car waits where it is. */
+const idle = (page, n) =>
+  page.evaluate((count) => {
+    for (let i = 0; i < count; i++) window.__game.step(null);
+  }, n);
+
+/** A 1-lap Short loop finished, then Race again, at "Go". */
+async function again(page) {
+  await race(page, "Short loop", 1);
+  await toGo(page);
+  await finish(page);
+  await expect(page.locator("#finish")).toBeVisible();
+  await tap(page, "Race again");
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+  await toGo(page);
+}
+
+test("no ghost the first time: nothing is drawn on a track never finished", async ({ page }) => {
+  const problems = await open(page);
+  await race(page, "Short loop", 1);
+  await toGo(page);
+  await idle(page, 120);
+  await wait(page);
+  expect(await ghost(page)).toBeNull();
+  expect((await scene(page)).ghostVisible).toBe(false);
+  expect(problems).toEqual([]);
+});
+
+test("seen on a phone: after a finish, the ghost is drawn and moves while the car waits", async ({
+  page,
+}) => {
+  const problems = await open(page);
+  await again(page);
+  const start = await page.evaluate(() => structuredClone(window.__game.race().state.car));
+  await wait(page);
+  const first = await ghost(page);
+  expect(first).not.toBeNull();
+  await idle(page, 240);
+  await wait(page);
+  const later = await ghost(page);
+  expect(later).not.toBeNull();
+  expect(Math.hypot(later.x - first.x, later.y - first.y)).toBeGreaterThan(0.5);
+  expect((await scene(page)).ghostVisible).toBe(true);
+  expect((await scene(page)).layers).toEqual(["floor", "table", "track", "props", "ghost", "car"]);
+  // The player's car has not moved, and no time or lap changed because of the ghost.
+  const now = await page.evaluate(() => structuredClone(window.__game.race().state.car));
+  expect([now.x, now.y]).toEqual([start.x, start.y]);
+  expect(await page.evaluate(() => window.__game.race().state.lap)).toBe(0);
+  expect(problems).toEqual([]);
+});
+
+test("pause freezes it, and it goes on from where it stopped", async ({ page }) => {
+  await open(page);
+  await again(page);
+  await idle(page, 200);
+  await tap(page, "Pause");
+  await wait(page);
+  const frozen = await ghost(page);
+  await wait(page, 30);
+  expect(await ghost(page)).toEqual(frozen);
+  await tap(page, "Resume");
+  await expect.poll(async () => (await ghost(page))?.x).not.toBe(frozen.x);
+});
+
+test("it is gone after its finish", async ({ page }) => {
+  await open(page);
+  await again(page);
+  await idle(page, 30000);
+  await wait(page);
+  expect(await ghost(page)).toBeNull();
+  expect((await scene(page)).ghostVisible).toBe(false);
+});
+
+test("not in a test drive: finishing from the builder saves no ghost", async ({ page }) => {
+  await open(page);
+  await page.evaluate((track) => {
+    localStorage.setItem(
+      "tabletop-racers:track:k",
+      JSON.stringify({ version: 1, name: "Kitchen", mode: "laps", ...track }),
+    );
+  }, SHORT_LOOP);
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await tap(page, "Kitchen");
+  await tap(page, "Edit");
+  await tap(page, "Race");
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+  await toGo(page);
+  await finish(page);
+  await expect(page.locator("#finish")).toBeVisible();
+  expect(await ghostKeys(page)).toEqual([]);
+});
+
+test("kept on this phone: a finish saves one ghost entry, and a reload still has it", async ({
+  page,
+}) => {
+  await open(page);
+  await race(page, "Short loop", 1);
+  await toGo(page);
+  await finish(page);
+  expect(await ghostKeys(page)).toEqual(["tabletop-racers:ghost:short-loop:laps:1"]);
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await race(page, "Short loop", 1);
+  await toGo(page);
+  await wait(page);
+  expect(await ghost(page)).not.toBeNull();
+});

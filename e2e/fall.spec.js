@@ -61,7 +61,7 @@ test("the floor: past the table's edge the floor is drawn, and there is no rim",
 }) => {
   await faceTheEdge(page);
   const now = await scene(page);
-  expect(now.layers).toEqual(["floor", "table", "track", "props", "car"]);
+  expect(now.layers).toEqual(["floor", "table", "track", "props", "ghost", "car"]);
   expect(now.floorColour).toBe(BREAKFAST.colours.floor);
   // The camera shows 4 tiles from top to bottom round the car, half a tile from the bottom edge
   // of the table: the bottom of the screen, between the pads, is floor.
