@@ -45,6 +45,11 @@ Changes to how building works (drag, turn, check, save), a bigger or smaller gri
 - Laps and A to B are one joined row in the actions panel, each half at least 44 pixels wide, with a smaller font if "A to B" does not fit.
 - The panels' padding and gaps are set so the existing 568 by 320 test in `e2e/builder.spec.js` passes as written.
 - Race in the builder keeps its second line and its "…" cut (A-020), whatever width the actions panel gives it.
+- Built after 07-02 as well as 07-01, since Menu and Save use 07-02's secondary style.
+- On 568 by 320 with the on-screen keyboard open, the save dialog keeps the name field visible above the keyboard, as today.
+- Error and warning text inside the save dialog ("name taken", "Could not save on this phone", the best-times warning) uses 07-01's panel text colours, held at 4.5 to 1 by the contrast unit test.
+- Android back or Escape while a dialog shows behaves as today; no new handling.
+- The panel colours reach CSS from `World.panel` through `src/render/tiles.js`, as 07-01 does; no new module or setting.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
