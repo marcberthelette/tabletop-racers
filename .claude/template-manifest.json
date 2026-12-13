@@ -1,4 +1,5 @@
 {
+  ".claude/skills/add-idea/SKILL.md": "8178c9bfa9ed823776b408af3b571742f579417de6a39ca9bf92ab3449620773",
   ".claude/skills/close-epic/SKILL.md": "72618f63b4d4bc947313fadfe3b070e0b2580bfb3adfaa68511691b3661a5bc3",
   ".claude/skills/design-review/SKILL.md": "b5146c45c4436f9260a437afa5c673d2aa7715abe8f8ba477d23ec35261b1e57",
   ".claude/skills/design-spec/SKILL.md": "3644eb671e745a6100d5867d1c5c6395515dccf1b1186712507f6022098e6139",
@@ -9,7 +10,7 @@
   ".claude/skills/security-concerns/CONTEXT.md": "2cd03ff668e1f08f03eafb39d766a11dac4177b8d66ae990ec017c4fd721fe99",
   ".claude/skills/security-concerns/SKILL.md": "6dcb9355c781b5071023d54e8b8a727fa16f2a2d66dffafa44de44918a20fde3",
   ".claude/skills/work-issue/SKILL.md": "8a1787c868d0525e9ae042efc821baa03c302434469dbd469d66f2dc7bd059dd",
-  ".claude/template-version": "5717e7c840171019a4eeab5b79a7f894a4986eaff93d04ec5b12c9a189f594bf",
+  ".claude/template-version": "1523e9e982ff804c6d979e1bb2c6f3d7bae35307e8ce458bffc0d12a442b98da",
   ".github/guard.py": "4b6604c3c556d5924f415ff62e2f1137cd81bfdb6d8d2652f9cf427ca7e6b040",
   ".github/workflows/guard.yml": "06649ce3cef56e216d6b99861b82b87cced55cc9aa928fa47699f5443a4eac47",
   ".gitleaks.toml": "e3e9dc700abe5f0a6ac2b5bb6fc75596f8e641cba988a92eae39e00ab1dea52d",
