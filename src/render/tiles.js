@@ -1,9 +1,12 @@
-// A tile as a small SVG picture for the builder, drawn as the race draws it: a lane half a tile
-// wide, and a white line where a race starts or ends. Unturned; the page turns it.
-import { LINE, ROAD, css } from "./colours.js";
+// A tile as a small SVG picture for the builder, drawn as the race draws it: the world's road with
+// its raised edges, and a line where a race starts or ends. Unturned; the page turns it. Also gives
+// the page the world's table colours.
 
 /** The road's width, in tiles. */
 export const LANE = 0.5;
+
+/** @param {number} colour */
+export const css = (colour) => `#${colour.toString(16).padStart(6, "0")}`;
 
 /** @type {Record<import("../game/track.js").TileType, string>} */
 const ROADS = {
@@ -14,15 +17,25 @@ const ROADS = {
   finish: "M.5 .5V1",
 };
 
-/** @param {import("../game/track.js").TileType} type */
-export function tileSvg(type) {
+/**
+ * @param {import("../game/track.js").TileType} type
+ * @param {import("../game/worlds.js").World} world
+ */
+export function tileSvg(type, world) {
+  const { road, edge, line } = world.colours;
   const cap = type === "start" || type === "finish" ? "round" : "butt";
-  const line =
+  const path = (/** @type {number} */ colour, /** @type {number} */ width) =>
+    `<path d="${ROADS[type]}" fill="none" stroke="${css(colour)}" stroke-width="${width}" stroke-linecap="${cap}"/>`;
+  const mark =
     type === "straight" || type === "curve"
       ? ""
-      : `<path d="M.25 .5H.75" stroke="${css(LINE)}" stroke-width=".06"/>`;
-  return (
-    `<svg viewBox="0 0 1 1" aria-hidden="true"><path d="${ROADS[type]}" fill="none" ` +
-    `stroke="${css(ROAD)}" stroke-width="${LANE}" stroke-linecap="${cap}"/>${line}</svg>`
-  );
+      : `<path d="M.25 .5H.75" stroke="${css(line)}" stroke-width=".06"/>`;
+  return `<svg viewBox="0 0 1 1" aria-hidden="true">${path(edge, LANE + 2 * world.track.edge)}${path(road, LANE)}${mark}</svg>`;
+}
+
+/** Give the page the world's table, for the builder's grid. @param {import("../game/worlds.js").World} world */
+export function useWorldColours(world) {
+  const root = document.documentElement.style;
+  root.setProperty("--table", css(world.colours.table));
+  root.setProperty("--rim", css(world.colours.rim));
 }

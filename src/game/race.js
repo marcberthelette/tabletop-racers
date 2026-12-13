@@ -27,14 +27,14 @@ const GO_FOR = 60;
 
 /**
  * @param {{ track: import("./track.js").Track, mode: import("./track.js").Mode, laps: number,
- *   car: import("./cars.js").Car }} options
+ *   car: import("./cars.js").Car, world?: import("./worlds.js").World }} options
  */
-export function createRace({ track, mode, laps, car }) {
+export function createRace({ track, mode, laps, car, world }) {
   const check = checkTrack(track, mode);
   if (!check.ok) throw new Error("This track cannot be raced");
   const { path } = check;
   const last = path.length - 1;
-  const drive = createDrive({ track, car, start: startPose(track, mode) });
+  const drive = createDrive({ track, car, start: startPose(track, mode), world });
 
   // The line is across the middle of the start/finish tile, or of the finish tile. `along` is
   // how far past it the car is, in the direction the race crosses it.

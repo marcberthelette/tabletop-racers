@@ -248,7 +248,7 @@ body[data-screen="builder"] #builder {
   height: 44px;
   padding: 4px;
   border-radius: 8px;
-  background: #2d4a3a;
+  background: var(--table);
 }
 
 #builder .build-side button {
@@ -274,11 +274,12 @@ body[data-screen="builder"] #builder {
   display: grid;
   grid-template-columns: repeat(12, var(--cell));
   grid-template-rows: repeat(8, var(--cell));
-  background: #2d4a3a;
+  background: var(--table);
+  outline: 4px solid var(--rim);
 }
 
 .cell {
-  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 15%);
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 12%);
 }
 
 .cell.lit {
