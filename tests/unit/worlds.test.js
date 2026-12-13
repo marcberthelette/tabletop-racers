@@ -49,13 +49,10 @@ test("every world, the test one too, is valid data", () => {
     assert.ok(positive(world.track.edge));
     const { props } = world;
     assert.ok(Number.isInteger(props.onGrid) && props.onGrid >= 0);
-    assert.ok(Number.isInteger(props.offGrid) && props.offGrid >= 0);
-    assert.ok(
-      props.kinds.some((k) => k.radius <= 0.45),
-      "something small enough for a cell",
-    );
+    assert.ok(props.kinds.length > 0);
     for (const kind of props.kinds) {
-      assert.ok(positive(kind.radius) && 2 * kind.radius < props.margin, kind.kind);
+      // Props go only on empty cells: the table ends at the grid (spec 03-04).
+      assert.ok(positive(kind.radius) && kind.radius <= 0.45, `${kind.kind} fits a cell`);
       checkParts(kind.parts, kind.kind);
     }
   }
@@ -101,5 +98,13 @@ test("readable: road and table contrast, and some part of the car stands out on 
         assert.ok(best >= DISTINCT, `${world.id}: car on ${ground.toString(16)}`);
       }
     }
+  }
+});
+
+test("the table's edge reads clearly: the floor below is far darker than the table", () => {
+  for (const world of WORLDS) {
+    const { floor, table } = world.colours;
+    assert.ok(colour(floor), `${world.id}: a floor colour`);
+    assert.ok(contrast(floor, table) >= DISTINCT, `${world.id}: table on floor`);
   }
 });

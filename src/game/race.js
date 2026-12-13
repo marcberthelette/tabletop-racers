@@ -82,8 +82,8 @@ export function createRace({ track, mode, laps, car, world }) {
     let y = tile.y + 0.5;
     if (into.x !== out.x || into.y !== out.y) {
       // A curve: half a tile from the corner between its two open edges, towards the middle.
-      x += (out.x - into.x) / 2 + (into.x - out.x) * Math.SQRT1_2 / 2;
-      y += (out.y - into.y) / 2 + (into.y - out.y) * Math.SQRT1_2 / 2;
+      x += (out.x - into.x) / 2 + ((into.x - out.x) * Math.SQRT1_2) / 2;
+      y += (out.y - into.y) / 2 + ((into.y - out.y) * Math.SQRT1_2) / 2;
     }
     const heading = Math.atan2(into.x + out.x, -(into.y + out.y));
     Object.assign(state.car, { x, y, heading, speed: 0, vx: 0, vy: 0, falling: false, scale: 1 });
@@ -122,20 +122,22 @@ export function createRace({ track, mode, laps, car, world }) {
     drive.step(controls);
     state.time += 1;
     // Progress first: crossing the line in the step the car leaves the table still counts.
-    progress(before);
-    if (state.phase !== "finished" && offTable(track, state.car.x, state.car.y)) {
-      state.car.falling = true;
-    }
+    const finished = progress(before);
+    if (!finished && offTable(track, state.car.x, state.car.y)) state.car.falling = true;
   }
 
-  /** @param {number} before how far past the line the car was before this step */
+  /**
+   * Count the tile the car is on, and the line if it crossed it.
+   * @param {number} before how far past the line the car was before this step
+   * @returns {boolean} whether the race is finished
+   */
   function progress(before) {
     const x = Math.floor(state.car.x);
     const y = Math.floor(state.car.y);
     if (state.next <= last && x === path[state.next].x && y === path[state.next].y) state.next += 1;
     const onLine = x === line.x && y === line.y;
     if (!onLine) away = true;
-    if (!onLine || before >= 0 || along(state.car) < 0) return;
+    if (!onLine || before >= 0 || along(state.car) < 0) return false;
     if (state.next > last) {
       state.lap += 1;
       state.lapTimes.push(state.time - lapStart);
@@ -146,6 +148,7 @@ export function createRace({ track, mode, laps, car, world }) {
       state.missedUntil = state.time + MISSED_FOR;
     }
     away = false;
+    return state.lap === state.laps;
   }
 
   return { mode, path, state, step };

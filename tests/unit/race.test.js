@@ -188,7 +188,11 @@ test("fall: a car whose middle leaves the table falls, and is not stopped at the
   skipCountdown(r);
   // The start is on the bottom row: face south and drive off.
   Object.assign(r.state.car, { x: 3.5, y: 4.6, heading: Math.PI });
-  until(r, (x) => x.state.car.falling, () => GAS);
+  until(
+    r,
+    (x) => x.state.car.falling,
+    () => GAS,
+  );
   assert.ok(r.state.car.y > SHORT_LOOP.rows);
   assert.equal(r.state.car.scale, 1);
 });
@@ -243,7 +247,10 @@ test("respawn on a straight: back at rest in the middle of the last tile passed,
   const tile = r.path[2];
   assert.equal(car.falling, false);
   assert.equal(car.scale, 1);
-  assert.deepEqual([car.x, car.y, car.speed, car.vx, car.vy], [tile.x + 0.5, tile.y + 0.5, 0, 0, 0]);
+  assert.deepEqual(
+    [car.x, car.y, car.speed, car.vx, car.vy],
+    [tile.x + 0.5, tile.y + 0.5, 0, 0, 0],
+  );
   assert.ok(Math.abs(car.heading - -Math.PI / 2) < 1e-9, "faces west, along the race");
   assert.equal(r.state.next, 3);
 });
@@ -341,10 +348,14 @@ test("same every time: a race with a fall in it gives the same time twice", () =
       r.step({ ...GAS, left: true });
       fell ||= r.state.car.falling;
     }
-    until(r, (x) => x.state.phase === "finished", () => {
-      fell ||= r.state.car.falling;
-      return autopilot(r);
-    });
+    until(
+      r,
+      (x) => x.state.phase === "finished",
+      () => {
+        fell ||= r.state.car.falling;
+        return autopilot(r);
+      },
+    );
     assert.ok(fell);
     return r.state.time;
   };
