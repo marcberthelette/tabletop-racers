@@ -17,11 +17,13 @@ Push only to your own branches (`auto/issue-NN-…`).
 2. `feature` is new work. `bug` is something shipped that is broken. Under the wrong label: comment that it looks mislabelled and leave it.
 3. Skip an issue whose files overlap an open pull request: one pull request at a time for a chain of work, never stacked.
 4. Take the number you were given, otherwise bugs first: the lowest-numbered `bug` left, and only when there is none, the lowest-numbered `feature`. If you were given one that is `in-progress`, resume it.
+5. With no number given, skip an issue whose `## Suggested run` says `Size: big`: comment that the spec should be split (`/design-review`) and take the next one. An issue the owner named is worked whatever its size.
 
 ## Work it
 1. Read the issue, its comments and the spec it links. A feature with no spec is not ready: label it `blocked` and say why.
+   Read the issue's `## Suggested run` (`Model`, `Effort`, `Size`), if it has one. Compare it with what you are running on, from your session information; effort only if the session states it. Say one line and carry on, never stop for it: "Suggested Sonnet, medium; running Opus: costs more than needed", or "Suggested Opus, medium; running Sonnet: may need a retry". Say nothing when they match or there is no suggestion.
 2. If branch `auto/issue-NN-*` exists on the remote, check it out and continue from it. Do not start over.
-3. Comment a short plan on the issue (what, which files, how each step is checked) and label it `in-progress`.
+3. Comment a short plan on the issue (what, which files, how each step is checked) and label it `in-progress`. End the comment with `Run: <model>, <effort or "effort not shown">`.
 4. Branch `auto/issue-NN-what` from the latest `main`. Run `make setup` if the tools are missing.
 5. Red, then green: write the failing test first and see it fail, then make it pass. For a bug, the test reproduces it.
 6. Commit and push often, so a new session can resume.
@@ -29,7 +31,7 @@ Push only to your own branches (`auto/issue-NN-…`).
 8. Update `docs/current/` and `api/openapi.json` where behaviour changed. Add choices about how the feature behaves, and numbers you set, to the spec's `Decided by the agent`; record your other decisions in `docs/decisions/agent.md`.
 9. Housekeeping, in the same pull request: check each Definition of done box it meets. Set the spec's status, property and Status line with today's date, to `Complete` if every box is checked, otherwise `Built — <what is still owed>`. Update the spec's row in its epic if the row shows a status. Run `python3 docs/shared/docs_check.py docs`.
 10. Run `python3 .github/guard.py` to see whether the branch will be `guarded`.
-11. Open the pull request (`gh api -X POST repos/{owner}/{repo}/pulls`) to `main`. Body: `Closes #NN`, what changed, the decisions you took, anything you did not do.
+11. Open the pull request (`gh api -X POST repos/{owner}/{repo}/pulls`) to `main`. Body: `Closes #NN`, what changed, the decisions you took, anything you did not do, and a last line `Suggested: <the issue's Model, Effort, Size, or none>. Ran: <model>, <effort or "effort not shown">. Attempts that failed: <number>.` so the owner can see whether the suggestion was right.
 12. If the change meets "Who merges" and the guard cannot see it (architecture, money, personal data), add the label yourself: `gh api repos/{owner}/{repo}/issues/{n}/labels -f "labels[]=guarded"`, and say why.
 
 ## Merge
