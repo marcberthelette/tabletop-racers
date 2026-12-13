@@ -15,7 +15,8 @@ const LANE = 0.25;
  * @typedef {import("./cars.js").Car} Car
  * @typedef {{ x: number, y: number, heading: number }} Pose heading in radians, 0 north, clockwise
  * @typedef {{ left: boolean, right: boolean, gas: boolean, brake: boolean }} Controls
- * @typedef {Pose & { tick: number, speed: number, vx: number, vy: number }} DriveState
+ * @typedef {Pose & { tick: number, speed: number, vx: number, vy: number, falling: boolean,
+ *   scale: number }} DriveState falling and scale: off the table and how big it is drawn
  */
 
 // Edge midpoints of a tile, north, east, south, west, from its top-left corner.
@@ -55,6 +56,16 @@ export function onRoad(track, x, y) {
 }
 
 /**
+ * Whether (x, y), in tiles, is off the table: strictly outside the grid, whose edge is the table's.
+ * @param {Track} track
+ * @param {number} x
+ * @param {number} y
+ */
+export function offTable(track, x, y) {
+  return x < 0 || x > track.cols || y < 0 || y > track.rows;
+}
+
+/**
  * The car's place at the start: the middle of the start tile, facing the race direction.
  * @param {Track} track a track that is valid for `mode`
  * @param {Mode} mode
@@ -78,9 +89,8 @@ export function startPose(track, mode) {
  */
 export function createDrive({ track, car, start, world = BREAKFAST }) {
   /** @type {DriveState} */
-  const state = { tick: 0, ...start, speed: 0, vx: 0, vy: 0 };
+  const state = { tick: 0, ...start, speed: 0, vx: 0, vy: 0, falling: false, scale: 1 };
   const reverse = -car.topSpeed / 3;
-  const radius = car.length / 2;
   /** @param {number} value @param {number} target @param {number} by */
   const towards = (value, target, by) =>
     value < target ? Math.min(target, value + by) : Math.max(target, value - by);
@@ -118,17 +128,9 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
         state.vy = wantY;
       }
 
-      // The grid edge is a wall: the car stops moving into it but keeps its speed to steer away.
+      // No wall at the grid's edge: it is the table's, and the race decides when the car falls.
       state.x += state.vx * dt;
       state.y += state.vy * dt;
-      if (state.x < radius || state.x > track.cols - radius) {
-        state.x = Math.max(radius, Math.min(track.cols - radius, state.x));
-        state.vx = 0;
-      }
-      if (state.y < radius || state.y > track.rows - radius) {
-        state.y = Math.max(radius, Math.min(track.rows - radius, state.y));
-        state.vy = 0;
-      }
     },
   };
 }

@@ -1,12 +1,16 @@
 // A race against the clock: the countdown, the timer in game steps, and progress tile by tile.
 // Pure rules: the same controls step for step give the same times.
-import { createDrive, startPose } from "./drive.js";
+import { STEP, createDrive, offTable, startPose } from "./drive.js";
 import { checkTrack } from "./track.js";
 
 /** Steps of countdown: 3, 2, 1, a second each at 60 steps a second. */
 export const COUNTDOWN = 180;
 /** Steps "Missed a tile" shows for: about 2 seconds. */
 export const MISSED_FOR = 120;
+/** Steps a fall takes: the car spins once and shrinks to nothing, about 1 second. */
+export const FALL_STEPS = 60;
+/** Steps with no car after a fall, before it comes back on the road: about half a second. */
+export const GONE_STEPS = 30;
 /** Steps "Go" shows for after the countdown. */
 const GO_FOR = 60;
 
@@ -22,6 +26,7 @@ const GO_FOR = 60;
  * @property {number} next index in the path of the next tile to pass
  * @property {number[]} lapTimes steps each counted lap took
  * @property {number} missedUntil time until which "Missed a tile" shows
+ * @property {number} fall steps since the car fell off the table; 0 when it is on it
  * @property {import("./drive.js").DriveState} car
  */
 
@@ -59,8 +64,46 @@ export function createRace({ track, mode, laps, car, world }) {
     next: 1,
     lapTimes: [],
     missedUntil: 0,
+    fall: 0,
     car: drive.state,
   };
+
+  // Where the car comes back after a fall: the middle of the lane on the last tile passed, facing
+  // along it towards the next. Off the finish tile before the line, it is the tile before.
+  function respawn() {
+    if (mode === "aToB" && state.next > last) state.next = last;
+    const i = state.next - 1;
+    const tile = path[i];
+    const after = path[i + 1] ?? path[0];
+    const before = i > 0 ? path[i - 1] : mode === "laps" ? path[last] : null;
+    const out = { x: after.x - tile.x, y: after.y - tile.y };
+    const into = before ? { x: tile.x - before.x, y: tile.y - before.y } : out;
+    let x = tile.x + 0.5;
+    let y = tile.y + 0.5;
+    if (into.x !== out.x || into.y !== out.y) {
+      // A curve: half a tile from the corner between its two open edges, towards the middle.
+      x += (out.x - into.x) / 2 + ((into.x - out.x) * Math.SQRT1_2) / 2;
+      y += (out.y - into.y) / 2 + ((into.y - out.y) * Math.SQRT1_2) / 2;
+    }
+    const heading = Math.atan2(into.x + out.x, -(into.y + out.y));
+    Object.assign(state.car, { x, y, heading, speed: 0, vx: 0, vy: 0, falling: false, scale: 1 });
+    state.fall = 0;
+    if (tile === line) away = false;
+  }
+
+  // One step of a fall: the car drifts on, slowing to a stop, turns and shrinks; then it is gone.
+  function falling() {
+    state.fall += 1;
+    const { car } = state;
+    if (state.fall <= FALL_STEPS) {
+      const slow = 1 - state.fall / FALL_STEPS;
+      car.x += car.vx * slow * STEP;
+      car.y += car.vy * slow * STEP;
+      car.heading += (2 * Math.PI) / FALL_STEPS;
+      car.scale = slow;
+    }
+    if (state.fall === FALL_STEPS + GONE_STEPS) respawn();
+  }
 
   /** @param {import("./drive.js").Controls} controls */
   function step(controls) {
@@ -70,15 +113,31 @@ export function createRace({ track, mode, laps, car, world }) {
       if (state.countdown === 0) state.phase = "racing";
       return;
     }
+    if (state.car.falling) {
+      state.time += 1;
+      falling();
+      return;
+    }
     const before = along(state.car);
     drive.step(controls);
     state.time += 1;
+    // Progress first: crossing the line in the step the car leaves the table still counts.
+    const finished = progress(before);
+    if (!finished && offTable(track, state.car.x, state.car.y)) state.car.falling = true;
+  }
+
+  /**
+   * Count the tile the car is on, and the line if it crossed it.
+   * @param {number} before how far past the line the car was before this step
+   * @returns {boolean} whether the race is finished
+   */
+  function progress(before) {
     const x = Math.floor(state.car.x);
     const y = Math.floor(state.car.y);
     if (state.next <= last && x === path[state.next].x && y === path[state.next].y) state.next += 1;
     const onLine = x === line.x && y === line.y;
     if (!onLine) away = true;
-    if (!onLine || before >= 0 || along(state.car) < 0) return;
+    if (!onLine || before >= 0 || along(state.car) < 0) return false;
     if (state.next > last) {
       state.lap += 1;
       state.lapTimes.push(state.time - lapStart);
@@ -89,6 +148,7 @@ export function createRace({ track, mode, laps, car, world }) {
       state.missedUntil = state.time + MISSED_FOR;
     }
     away = false;
+    return state.lap === state.laps;
   }
 
   return { mode, path, state, step };

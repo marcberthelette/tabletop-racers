@@ -1,4 +1,5 @@
-// Draws a race with PixiJS: a world's table, the track as toy pieces on it, flat props and the car.
+// Draws a race with PixiJS: the floor far below, a world's table, the track as toy pieces on it,
+// flat props and the car.
 // The fixed parts are built once when a race or the builder opens and destroyed when the next one
 // opens; each frame only the car and the camera move, so drawing allocates nothing per frame.
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
@@ -15,10 +16,12 @@ import { LANE } from "./tiles.js";
  * @typedef {import("../game/props.js").Prop} Prop
  */
 
-/** How far the table reaches beyond the grid, in tiles: further than the camera ever shows. */
-const TABLE_BEYOND = 8;
-/** The raised rim round the grid, in tiles. */
-const RIM = 0.12;
+/** How far the floor reaches beyond the table, in tiles: further than the camera ever shows. */
+const FLOOR_BEYOND = 12;
+/** The size of a floor tile, in tiles of track: small, because the floor is far below. */
+const FLOOR_TILE = 0.5;
+/** How far the table's shadow falls on the floor, in tiles. */
+const DROP = 0.25;
 /** Where the light comes from: shadows fall this far down and right, in tiles. */
 const SHADOW = { x: 0.035, y: 0.05 };
 const MID = [
@@ -55,22 +58,39 @@ function drawParts(parts) {
   return g;
 }
 
-/** The table top with its grain, and the raised rim round the grid. @param {Track} track @param {World} world */
-function drawTable(track, world) {
-  const { table, grain, rim, shadow } = world.colours;
+/** The tiled floor far below the table, with the table's shadow on it. @param {Track} track @param {World} world */
+function drawFloor(track, world) {
+  const { floor, joint, shadow } = world.colours;
   const g = new Graphics();
-  const left = -TABLE_BEYOND;
-  const width = track.cols + 2 * TABLE_BEYOND;
-  g.rect(left, -TABLE_BEYOND, width, track.rows + 2 * TABLE_BEYOND).fill(table);
-  // Long boards of grain: thin lines whose thickness follows a fixed pattern.
-  for (let i = 0, y = -TABLE_BEYOND; y < track.rows + TABLE_BEYOND; i++, y += 0.23) {
-    g.rect(left, y, width, 0.012 + ((i * 7) % 5) * 0.006).fill({ color: grain, alpha: 0.6 });
+  const [left, top] = [-FLOOR_BEYOND, -FLOOR_BEYOND];
+  const [width, height] = [track.cols + 2 * FLOOR_BEYOND, track.rows + 2 * FLOOR_BEYOND];
+  g.rect(left, top, width, height).fill(floor);
+  for (let x = left; x <= left + width; x += FLOOR_TILE) g.rect(x, top, 0.02, height).fill(joint);
+  for (let y = top; y <= top + height; y += FLOOR_TILE) g.rect(left, y, width, 0.02).fill(joint);
+  // A soft shadow round the table: wider and fainter bands, so the drop reads as height.
+  for (const [out, alpha] of [
+    [DROP, 0.15],
+    [DROP / 2, 0.2],
+  ]) {
+    g.rect(-out, -out, track.cols + 2 * out, track.rows + 2 * out).fill({ color: shadow, alpha });
   }
-  g.rect(0, 0, track.cols, track.rows).stroke({ width: RIM, color: rim, alignment: 0 });
+  return g;
+}
+
+/** The table top with its grain: it ends at the grid's edge, with no rim. @param {Track} track @param {World} world */
+function drawTable(track, world) {
+  const { table, grain, edge } = world.colours;
+  const g = new Graphics();
+  g.rect(0, 0, track.cols, track.rows).fill(table);
+  // Long boards of grain: thin lines whose thickness follows a fixed pattern.
+  for (let i = 0, y = 0.1; y < track.rows; i++, y += 0.23) {
+    g.rect(0, y, track.cols, 0.012 + ((i * 7) % 5) * 0.006).fill({ color: grain, alpha: 0.6 });
+  }
+  // A thin light line where the top meets the edge, so the table's edge stands out.
   g.rect(0, 0, track.cols, track.rows).stroke({
-    width: 0.05,
-    color: shadow,
-    alpha: 0.15,
+    width: 0.03,
+    color: edge,
+    alpha: 0.35,
     alignment: 1,
   });
   return g;
@@ -163,6 +183,7 @@ export async function createScene(host) {
   app.stage.addChild(stage);
   let props = 0;
   let tableColour = 0;
+  let floorColour = 0;
   const car = { root: new Container(), shadow: new Graphics(), body: new Graphics() };
   // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
   /** @type {number[] | null} */
@@ -175,9 +196,12 @@ export async function createScene(host) {
      */
     show({ track, world, car: model, props: placed }) {
       for (const child of stage.removeChildren()) child.destroy({ children: true });
-      app.renderer.background.color = world.colours.table;
+      app.renderer.background.color = world.colours.floor;
       tableColour = world.colours.table;
+      floorColour = world.colours.floor;
 
+      const floor = drawFloor(track, world);
+      floor.label = "floor";
       const table = drawTable(track, world);
       table.label = "table";
       const pieces = new Graphics();
@@ -216,20 +240,24 @@ export async function createScene(host) {
       car.shadow.position.set(SHADOW.x, SHADOW.y);
       car.body = drawParts(model.parts);
       car.root.addChild(car.shadow, car.body);
-      stage.addChild(table, pieces, layer, car.root);
+      stage.addChild(floor, table, pieces, layer, car.root);
       drawn = null;
     },
 
-    /** @param {{ x: number, y: number, heading: number }} pose where the car is */
+    /** @param {{ x: number, y: number, heading: number, scale?: number }} pose where the car is,
+     *   and how big: it shrinks as it falls off the table */
     render(pose) {
       const { width, height } = app.screen;
-      const now = [pose.x, pose.y, pose.heading, width, height];
+      const scale = pose.scale ?? 1;
+      const now = [pose.x, pose.y, pose.heading, scale, width, height];
       if (drawn && now.every((v, i) => v === drawn?.[i])) return;
       drawn = now;
       const camera = view(width, height, pose.x, pose.y);
       stage.scale.set(camera.scale);
       stage.position.set(camera.x, camera.y);
       car.root.position.set(pose.x, pose.y);
+      car.root.scale.set(scale);
+      car.root.visible = scale > 0;
       car.shadow.rotation = pose.heading;
       car.body.rotation = pose.heading;
       app.render();
@@ -242,6 +270,7 @@ export async function createScene(host) {
         props,
         objects: count(app.stage),
         tableColour,
+        floorColour,
       };
     },
   };

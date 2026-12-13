@@ -31,11 +31,32 @@ canvas {
   height: 100%;
 }
 
+/* The size of the driving buttons is set by the player (settings): on the two pads only. */
+body {
+  --pad-size: 64px;
+  --pad-gap: 12px;
+}
+
+body[data-size="small"] {
+  --pad-size: 52px;
+  --pad-gap: 10px;
+}
+
+body[data-size="large"] {
+  --pad-size: 80px;
+  --pad-gap: 14px;
+}
+
+body[data-size="xlarge"] {
+  --pad-size: 96px;
+  --pad-gap: 16px;
+}
+
 .pad {
   position: fixed;
   bottom: calc(env(safe-area-inset-bottom) + 16px);
   display: flex;
-  gap: 12px;
+  gap: var(--pad-gap);
 }
 
 .pad-left {
@@ -47,8 +68,8 @@ canvas {
 }
 
 .pad button {
-  width: 64px;
-  height: 64px;
+  width: var(--pad-size);
+  height: var(--pad-size);
   border: 2px solid rgb(255 255 255 / 60%);
   border-radius: 50%;
   background: rgb(16 24 32 / 45%);
@@ -61,7 +82,8 @@ canvas {
 }
 
 #hud,
-#banner {
+#banner,
+#hint {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
@@ -87,6 +109,15 @@ canvas {
   font-weight: bold;
 }
 
+#hint {
+  top: calc(30% + 76px);
+  font-size: 20px;
+}
+
+#hint[hidden] {
+  display: none;
+}
+
 #pause {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 12px);
@@ -100,8 +131,15 @@ canvas {
   font-size: 16px;
 }
 
-body:not([data-screen="race"]) .race-only {
+body:not([data-screen="race"]) .race-only,
+body[data-pad="keys"] .pad.race-only {
   display: none;
+}
+
+/* A button reached with Tab shows where it is; a click or tap does not. */
+button:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 3px;
 }
 
 .screen {
@@ -122,7 +160,8 @@ body[data-screen="menu"] #menu,
 body[data-screen="finish"] #finish,
 body[data-paused] #paused,
 body[data-dialog="save"] #save-dialog,
-body[data-dialog="confirm"] #confirm {
+body[data-dialog="confirm"] #confirm,
+body[data-dialog="settings"] #settings {
   display: flex;
 }
 
@@ -151,11 +190,73 @@ body[data-dialog="confirm"] #confirm {
 }
 
 .screen button[aria-pressed="true"],
-.screen button.main,
-#builder button[aria-pressed="true"],
-#builder button.main {
+#builder button[aria-pressed="true"] {
   background: #fff;
   color: #101820;
+}
+
+/* The one coloured button: Race, on the menu and in the builder. */
+.screen button.main,
+#builder button.main {
+  border-color: var(--race);
+  background: var(--race);
+  color: #fff;
+  font-weight: 700;
+}
+
+#menu #go {
+  position: absolute;
+  right: calc(env(safe-area-inset-right) + 16px);
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 240px;
+  min-height: 72px;
+  padding: 6px 16px;
+  border-radius: 36px;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+#go-sub {
+  display: flex;
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+#go-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#go-laps {
+  flex: none;
+  white-space: pre;
+}
+
+#menu .menu-side button {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+#menu .menu-side #laps button {
+  min-height: 48px;
+}
+
+#menu .menu-side .row {
+  flex-wrap: wrap;
+}
+
+#menu #go:disabled {
+  background: #555;
+  border-color: #555;
+  opacity: 1;
 }
 
 button:disabled {
@@ -349,4 +450,50 @@ body[data-screen="builder"] #builder {
 
 #notice[hidden] {
   display: none;
+}
+
+/* Settings: a gear on the menu, rows of choices, and a preview of the driving buttons. */
+#open-settings {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: calc(env(safe-area-inset-right) + 16px);
+  width: 48px;
+  padding: 0;
+  font-size: 22px;
+}
+
+#settings {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 128px);
+}
+
+#settings-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100vh - 230px);
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.setting-name {
+  width: 150px;
+  text-align: right;
+}
+
+/* The preview looks like the real buttons and lights up when touched; it drives nothing. */
+#settings .pad button {
+  padding: 0;
+  border-radius: 50%;
+  background: rgb(16 24 32 / 45%);
+  font-size: 24px;
+}
+
+#settings .pad button.held {
+  background: rgb(255 255 255 / 35%);
 }
