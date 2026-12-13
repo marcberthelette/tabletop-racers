@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "08"
 updated: 2026-12-13
 ---
 # Spec 08-02: update notice and fresh files
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-08]]
 **Pass:** later
 
@@ -74,6 +74,6 @@ When a newer version of the game is live, the menu and the finish screen of a ra
 - **Unsafe stamps.** Given a stamp such as `ab12cd3 + local changes`, when the address is made, then it holds only letters, digits and `-` (unit test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first: the rewriting in `tests/`, the notice and loading in `e2e/` on both phones.
-- [ ] [[hosting]] and [[settings]] in `docs/current/` describe the notice, Update and the versioned files.
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first: the rewriting in `tests/`, the notice and loading in `e2e/` on both phones.
+- [x] [[hosting]] and [[settings]] in `docs/current/` describe the notice, Update and the versioned files.
+- [x] `make check` passes.

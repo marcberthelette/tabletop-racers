@@ -28,6 +28,7 @@ import {
 } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
 import { ask } from "./ui/dialog.js";
+import { createUpdateNotice } from "./ui/update-notice.js";
 import { createWhatsNew } from "./ui/whatsnew.js";
 import { createSettingsScreen } from "./ui/settings.js";
 
@@ -256,6 +257,7 @@ const toMenu = () => {
   fillMenu();
   screen("menu");
   fadeIn("menu");
+  updateNotice.show("menu");
 };
 
 // Saved tracks that cannot be read, or that a newer version wrote: told once per load.
@@ -297,6 +299,7 @@ const builder = createBuilder({
 /** @param {import("./storage.js").SavedTrack | null} entry */
 const build = (entry) => {
   builder.open(entry);
+  updateNotice.cancel();
   // Behind the builder: the table and the track, never props (owner answer #1 of spec 02-05).
   showTrack(entry?.track ?? { cols: 12, rows: 8, tiles: [] }, false);
   screen("builder");
@@ -377,6 +380,7 @@ const advance = (input) => {
 /** @param {RaceSetup} next */
 const start = (next) => {
   setup = next;
+  updateNotice.cancel();
   showPad();
   keys.releaseKeys();
   race = createRace({ track: next.track, mode: next.mode, laps: next.laps, car, world });
@@ -420,6 +424,8 @@ const finish = (done) => {
   $("#new-best").hidden = !isNew;
   screen("finish");
   fadeIn("finish");
+  // Update reloads the page, which would lose the builder's unsaved tiles: no notice after a test drive.
+  if (!setup?.fromBuilder) updateNotice.show("finish");
 };
 
 /** The loop Random picked last this visit (never saved), and a number a browser test fixes. */
@@ -527,10 +533,10 @@ const closeSettings = () => {
 // "What's new": from the "?" in Settings; Back and Esc return to Settings. The live check only runs
 // on the real address (a local server would always say Latest), and under ?test for the tests.
 const LIVE_HOST = "tabletop-racers.marcberthelette.com";
-const whatsNew = createWhatsNew({
-  canCheck: location.hostname === LIVE_HOST || params.has("test"),
-  onBack: () => closeVersion(),
-});
+const canCheck = location.hostname === LIVE_HOST || params.has("test");
+const whatsNew = createWhatsNew({ canCheck, onBack: () => closeVersion() });
+const updateNotice = createUpdateNotice({ canCheck });
+updateNotice.show("menu");
 const openVersion = () => {
   if (document.body.dataset.dialog !== "settings") return;
   document.body.dataset.dialog = "version";
