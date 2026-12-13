@@ -112,3 +112,47 @@ test("make publish stops when main is ahead of origin/main", () => {
 test("make publish stops when src/ or public/ has untracked files", () => {
   stopsBeforeBuilding(({ work }) => writeFileSync(join(work, "src/stray.js"), ""), /untracked/);
 });
+
+/** A stand-in build that writes `dist/index.html` with the given text. @param {string} work @param {string} text */
+function fakeBuild(work, text) {
+  writeFileSync(
+    join(work, "scripts/build.mjs"),
+    `import { mkdirSync, writeFileSync } from "node:fs";\n` +
+      `mkdirSync("dist", { recursive: true });\nwriteFileSync("dist/index.html", ${JSON.stringify(text)});\n`,
+  );
+}
+
+test("make publish says nothing new only when the build has not changed", () => {
+  const p = project();
+  try {
+    fakeBuild(p.work, "same");
+    p.git(p.work, "add", "-A");
+    p.git(p.work, "commit", "-q", "-m", "build");
+    p.git(p.work, "push", "-q");
+    const first = p.publish();
+    assert.equal(first.status, 0, first.stderr);
+    assert.match(first.stdout, /published/);
+    const again = p.publish();
+    assert.equal(again.status, 0, again.stderr);
+    assert.match(again.stdout, /nothing new to publish/);
+  } finally {
+    rmSync(p.dir, { recursive: true, force: true });
+  }
+});
+
+test("make publish fails, and does not say nothing new, when the site commit fails", () => {
+  const p = project();
+  try {
+    fakeBuild(p.work, "new");
+    p.git(p.work, "add", "-A");
+    p.git(p.work, "commit", "-q", "-m", "build");
+    p.git(p.work, "push", "-q");
+    // A hook that refuses every commit stands in for any reason git cannot commit.
+    writeFileSync(join(p.work, ".git/hooks/pre-commit"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    const run = p.publish();
+    assert.notEqual(run.status, 0, run.stdout);
+    assert.doesNotMatch(run.stdout, /nothing new to publish/);
+  } finally {
+    rmSync(p.dir, { recursive: true, force: true });
+  }
+});
