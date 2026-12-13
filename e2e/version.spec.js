@@ -57,7 +57,8 @@ test("Latest: the live version.json holds the same ref", async ({ page }) => {
   if (ref.includes("local changes") || ref === "unknown") {
     await expect(page.locator("#version-live")).toBeHidden();
   } else {
-    await expect(page.locator("#version-live")).toHaveText("Latest");
+    await expect(page.locator("#version-answer")).toHaveText("Latest");
+    await expect(page.getByRole("button", { name: "Reload" })).toBeHidden();
   }
 });
 
