@@ -56,6 +56,16 @@ New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07
 - If the screen changes size while the finish panel shows, the shift is worked out again, as on the menu.
 - The pause panel adds no tap guard of its own: the pause button is far from the panel and taps on the dim do nothing.
 - Built after 07-01, whose panel style and car-beside-panel camera function this spec reuses.
+- The "Missed a tile" message freezes with the HUD above the dim while paused, like the timer.
+- In the Settings panel the title stays fixed and only the rows scroll on a short phone.
+- On the finish panel, the "Best lap" and "Best so far" labels use the panel's muted colour and the values the text colour.
+- A pause from turning to portrait or hiding the tab shows the same pause panel; the turn-your-phone notice stays on top.
+- Settings opened from the menu does not move the view again; the car may sit under the Settings panel there.
+- The "New best!" badge contrast (white on the accent) is covered by 07-01's contrast unit test; no new test.
+- The pause panel is wide enough for Restart, Settings and Menu on one row with 44-pixel targets at 568 by 320.
+- The browser tests also run at 568 by 320 (iPhone SE held sideways), as 07-01's do.
+- Pausing during the glide back after Race again stops the glide and jumps to the car, as 07-01 decided for the menu's Race.
+- The finish-guard browser test finds the screen through the `window.__game` test hook, not a fixed wait.
 - `docs/current/racing.md` and `settings.md` describe the panels; A-025 already covers them.
 
 ## Answered by the owner (2026-12-13)
