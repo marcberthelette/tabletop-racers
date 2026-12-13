@@ -21,7 +21,7 @@ New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07
 - **Pause:** the title "Paused", then Resume as the main action in the accent colour, and Restart, Settings and Menu as secondary buttons.
 - **Finish:** "Finished", the time large, "New best!" as a badge when it is one, then the best lap (lap races) and the best so far; Race again as the main action and Menu as secondary.
 - **Settings** (owner answers #7 and #8): the panel holds the title and the setting rows. The preview of the driving buttons stays outside the panel, where the buttons sit in a race, not dimmed. Back is the main action and stays low between the two preview pads, as today; on a short phone (640 by 320, Extra large buttons) the rows scroll inside the panel above the preview.
-- **The car behind the panel** (owner answer #10): on pause the view stays still, so nothing jumps on Resume; on finish the view shifts so the car sits beside the panel, as on the menu (07-01 answers #13 to #15), using the same function in `src/game/camera.js`.
+- **The car behind the panel** (owner answer #10): on pause the view stays still, so nothing jumps on Resume; on finish the view shifts so the car sits beside the panel, as on the menu (07-01 answers #13 to #15), using the same function in `src/game/camera.js`. On finish the view jumps while the panel fades in; on Race again it comes back as after the menu's Race: a jump, or a glide only when "reduce motion" is off and the glide fits inside the countdown (owner answer #11).
 - **Everything works as today:** same buttons, same keyboard, focus and tap-guard rules, same pause behaviour.
 - **The finish panel ignores taps for its first 300 ms** (owner answer #9), like the menu and Settings, so a tap from crossing the line cannot hit Race again while it fades in.
 - **The owner looks first** (owner answer #4): `guarded`, open until the owner has seen it on a phone.
@@ -48,6 +48,14 @@ New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07
 - Pausing during the countdown shows the panel over the frozen countdown, with no extra handling.
 - The next-tile tint and the ghost stay visible under the dim while paused; a Next tile change made in Settings shows at once behind the panel.
 - Keyboard focus is cleared when each panel appears, as today, so a held Enter cannot press a button on the panel it opens.
+- On a sideways phone the finish panel goes where the shared camera function puts it, moving left like the menu panel when there is no room on the right.
+- The Settings panel is centred in the space above the button preview, not on the whole screen.
+- The view shifts once the car has stopped at the finish.
+- The builder's test drive gets the same finish view shift; its Builder button returns to the builder.
+- Back on Settings uses the main-action accent style.
+- If the screen changes size while the finish panel shows, the shift is worked out again, as on the menu.
+- The pause panel adds no tap guard of its own: the pause button is far from the panel and taps on the dim do nothing.
+- Built after 07-01, whose panel style and car-beside-panel camera function this spec reuses.
 - `docs/current/racing.md` and `settings.md` describe the panels; A-025 already covers them.
 
 ## Answered by the owner (2026-12-13)
@@ -61,6 +69,7 @@ New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07
 | 8 | Back on a short phone | Stays low between the preview pads; the rows scroll inside the panel |
 | 9 | Finish panel tap guard | Yes, 300 ms, like the menu and Settings |
 | 10 | The car behind the pause and finish panels | Pause: the view stays still. Finish: the view shifts so the car sits beside the panel, as on the menu |
+| 11 | Finish view: jump or glide, and on Race again | Jump at the finish; on Race again, as after the menu's Race |
 
 ## Acceptance scenarios
 - **Pause panel.** Given a paused race on both emulated phones, when the pause menu shows, then it is a panel smaller than the screen, the race shows around it, and Resume is the accent-coloured main action (browser test).
