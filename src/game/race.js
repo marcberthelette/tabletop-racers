@@ -86,7 +86,19 @@ export function createRace({ track, mode, laps, car, world }) {
       y += (out.y - into.y) / 2 + ((into.y - out.y) * Math.SQRT1_2) / 2;
     }
     const heading = Math.atan2(into.x + out.x, -(into.y + out.y));
-    Object.assign(state.car, { x, y, heading, speed: 0, vx: 0, vy: 0, falling: false, scale: 1 });
+    Object.assign(state.car, {
+      x,
+      y,
+      heading,
+      speed: 0,
+      vx: 0,
+      vy: 0,
+      falling: false,
+      scale: 1,
+      hold: 0,
+      slide: 0,
+      sliding: false,
+    });
     state.fall = 0;
     if (tile === line) away = false;
   }
@@ -95,6 +107,7 @@ export function createRace({ track, mode, laps, car, world }) {
   function falling() {
     state.fall += 1;
     const { car } = state;
+    car.sliding = false;
     if (state.fall <= FALL_STEPS) {
       const slow = 1 - state.fall / FALL_STEPS;
       car.x += car.vx * slow * STEP;

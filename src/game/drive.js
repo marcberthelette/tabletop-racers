@@ -6,6 +6,12 @@ import { BREAKFAST } from "./worlds.js";
 export const STEP = 1 / 60;
 /** Off the road on the breakfast table, the top speed is this share of normal (A-002). */
 export const OFF_ROAD = BREAKFAST.surface.offRoad.speed;
+/** The slide angle past which the car counts as sliding: 25 degrees, past what any ordinary turn gives. */
+export const SLIDE = (25 * Math.PI) / 180;
+/** How long a turn must be held at top speed for the drift to be complete: 0.3 s, in steps. */
+const HOLD = 18;
+/** The drift starts above this share of top speed and is complete at top speed. */
+const FAST = 0.5;
 /** Half the width of the road lane, in tiles. */
 const LANE = 0.25;
 
@@ -16,7 +22,9 @@ const LANE = 0.25;
  * @typedef {{ x: number, y: number, heading: number }} Pose heading in radians, 0 north, clockwise
  * @typedef {{ left: boolean, right: boolean, gas: boolean, brake: boolean }} Controls
  * @typedef {Pose & { tick: number, speed: number, vx: number, vy: number, falling: boolean,
- *   scale: number }} DriveState falling and scale: off the table and how big it is drawn
+ *   scale: number, hold: number, slide: number, sliding: boolean }} DriveState falling and scale:
+ *   off the table and how big it is drawn; hold: steps a turn has been held, up to 0.3 s; slide:
+ *   the angle between where the car points and where it moves, in radians; sliding: past SLIDE
  */
 
 // Edge midpoints of a tile, north, east, south, west, from its top-left corner.
@@ -89,7 +97,18 @@ export function startPose(track, mode) {
  */
 export function createDrive({ track, car, start, world = BREAKFAST }) {
   /** @type {DriveState} */
-  const state = { tick: 0, ...start, speed: 0, vx: 0, vy: 0, falling: false, scale: 1 };
+  const state = {
+    tick: 0,
+    ...start,
+    speed: 0,
+    vx: 0,
+    vy: 0,
+    falling: false,
+    scale: 1,
+    hold: 0,
+    slide: 0,
+    sliding: false,
+  };
   const reverse = -car.topSpeed / 3;
   /** @param {number} value @param {number} target @param {number} by */
   const towards = (value, target, by) =>
@@ -114,19 +133,37 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
 
       // Steering turns the car only while it moves, less at very low speed, and backwards in reverse.
       const steer = (right ? 1 : 0) - (left ? 1 : 0);
+      // A turn held at speed builds into a drift over about 0.3 s; a flick from one side to the
+      // other keeps it, and no steering (or both) lets it go again at the same rate.
+      state.hold = steer === 0 ? Math.max(0, state.hold - 1) : Math.min(HOLD, state.hold + 1);
+      const quick = Math.max(0, Math.min(1, (state.speed / car.topSpeed - FAST) / (1 - FAST)));
+      const drift = (state.hold / HOLD) * quick;
       const grip = Math.min(1, Math.abs(state.speed) / (car.topSpeed / 3));
-      state.heading += steer * car.turnRate * grip * Math.sign(state.speed) * dt;
+      const turn = car.turnRate * (1 + drift * (car.driftTurn - 1));
+      state.heading += steer * turn * grip * Math.sign(state.speed) * dt;
 
       // The car's movement lags behind where it points: that lag is the slide, and grip removes it.
       const wantX = Math.sin(state.heading) * state.speed;
       const wantY = -Math.cos(state.heading) * state.speed;
-      const keep = Math.min(1, car.grip * surface.grip * dt);
+      const keep = Math.min(1, car.grip * surface.grip * (1 - drift * (1 - car.driftGrip)) * dt);
       state.vx += (wantX - state.vx) * keep;
       state.vy += (wantY - state.vy) * keep;
       if (Math.hypot(wantX - state.vx, wantY - state.vy) < 1e-6) {
         state.vx = wantX;
         state.vy = wantY;
       }
+
+      // The slide: how far where it moves is from where it points (or from behind, in reverse).
+      const moving = Math.hypot(state.vx, state.vy);
+      if (moving < 0.05) state.slide = 0;
+      else {
+        const off =
+          Math.atan2(state.vx, -state.vy) - state.heading - (state.speed < 0 ? Math.PI : 0);
+        state.slide = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
+      }
+      state.sliding = state.slide > SLIDE;
+      if (state.speed > 0)
+        state.speed = Math.max(0, state.speed - car.driftDrag * Math.sin(state.slide) * dt);
 
       // No wall at the grid's edge: it is the table's, and the race decides when the car falls.
       state.x += state.vx * dt;
