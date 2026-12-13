@@ -14,7 +14,7 @@ updated: 2026-12-13
 When a player races a track they have finished before, with the same mode and laps, a see-through car replays their best run of it from "Go" to the finish, so they can see whether they are ahead or behind.
 
 ## Out of scope
-Leaderboards and other players' ghosts, sharing or exporting a ghost, several ghosts at once, a setting to turn it off, a time gap shown on screen, the builder's test drive.
+Leaderboards and other players' ghosts, sharing or exporting a ghost, several ghosts at once, a setting to turn it off, a time gap shown on screen, the builder's test drive, sound.
 
 ## Business rules
 - **A run is the whole race** (owner answer #1): with 3 laps chosen, the ghost is the best 3-lap run of that track in that mode. One ghost per track, mode and laps, as for best times.
@@ -51,6 +51,12 @@ Leaderboards and other players' ghosts, sharing or exporting a ghost, several gh
 - A saved track's `ghost:saved-<id>:*` entries are removed where its best times are cleared today (tiles changed, or deleted).
 - Recording uses one array sized for 10 minutes, made once per race, so it creates nothing new each step.
 - When this is built, A-011's reason ("a replay or ghost needs only the inputs") gets a replacement entry: ghosts keep positions (owner answer #3).
+- "A time that matches the samples": exactly floor(time / 2) + 1 samples, one every second step counting step 0; anything else is no ghost.
+- The "last raced" count is one key, `tabletop-racers:ghost-clock`, raised when a race with a ghost starts.
+- Making room writes the new ghost first, then deletes the oldest others; the ghost being replaced is never lost before its replacement is written.
+- A ghost is saved even if saving the best time failed in the same finish; each is compared with its own stored value.
+- A track's ghosts are matched by the prefix `ghost:<track>:`, trailing colon included, so track `a` never clears track `ab`.
+- The "Tracks still save" test fills ghosts to the limit, then saves 50 tracks, the most allowed (A-009).
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
