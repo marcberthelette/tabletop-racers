@@ -39,11 +39,12 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 /**
  * @param {{
  *   tracks: ReturnType<typeof import("../storage.js").createTracks>,
+ *   world: import("../game/worlds.js").World,
  *   onRace: (track: Track, mode: Mode) => void,
  *   onLeave: () => void,
  * }} options
  */
-export function createBuilder({ tracks, onRace, onLeave }) {
+export function createBuilder({ tracks, world, onRace, onLeave }) {
   const grid = byId("grid");
   const problems = byId("problems");
   const raceButton = /** @type {HTMLButtonElement} */ (byId("build-race"));
@@ -98,7 +99,7 @@ export function createBuilder({ tracks, onRace, onLeave }) {
         const shown = tile ? `${tile.type} ${tile.rotation}` : "";
         if ((cell.dataset.shown ?? "") !== shown) {
           cell.dataset.shown = shown;
-          cell.innerHTML = tile ? tileSvg(tile.type) : "";
+          cell.innerHTML = tile ? tileSvg(tile.type, world) : "";
           if (tile) {
             cell.dataset.type = tile.type;
             cell.dataset.rotation = String(tile.rotation);
@@ -130,7 +131,7 @@ export function createBuilder({ tracks, onRace, onLeave }) {
     if (!gesture) return;
     if (ghost.dataset.type !== gesture.type) {
       ghost.dataset.type = gesture.type;
-      ghost.innerHTML = tileSvg(gesture.type);
+      ghost.innerHTML = tileSvg(gesture.type, world);
     }
     ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%) rotate(${gesture.rotation}deg)`;
     ghost.hidden = false;
@@ -144,6 +145,7 @@ export function createBuilder({ tracks, onRace, onLeave }) {
   for (const piece of document.querySelectorAll("#palette [data-piece]")) {
     piece.innerHTML = tileSvg(
       /** @type {TileType} */ (/** @type {HTMLElement} */ (piece).dataset.piece),
+      world,
     );
     piece.addEventListener("pointerdown", (event) => {
       const e = /** @type {PointerEvent} */ (event);

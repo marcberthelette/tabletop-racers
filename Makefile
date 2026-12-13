@@ -38,8 +38,9 @@ deps-scan:
 
 check: docs-check rules-check guard-check secrets-scan lint format types unit budget e2e deps-scan
 
+# `make start WIFI=1` also serves the Wi-Fi network, so a phone on it can open the game.
 start:
-	npm start
+	$(if $(WIFI),node scripts/build.mjs && node scripts/serve.mjs dist 8080 0.0.0.0,npm start)
 
 # The owner's command: build and commit the site to gh-pages for GitHub Pages.
 publish:

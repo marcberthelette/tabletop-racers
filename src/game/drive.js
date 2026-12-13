@@ -1,10 +1,11 @@
 // Driving one car on a tile track: arcade handling on a fixed clock. Pure rules: no browser,
 // clock or chance, so the same inputs always give the same drive.
 import { checkTrack, edges } from "./track.js";
+import { BREAKFAST } from "./worlds.js";
 
 export const STEP = 1 / 60;
-/** Off the road the top speed is this share of normal (A-002). */
-export const OFF_ROAD = 0.4;
+/** Off the road on the breakfast table, the top speed is this share of normal (A-002). */
+export const OFF_ROAD = BREAKFAST.surface.offRoad.speed;
 /** Half the width of the road lane, in tiles. */
 const LANE = 0.25;
 
@@ -71,10 +72,11 @@ export function startPose(track, mode) {
 }
 
 /**
- * @param {{ track: Track, car: Car, start: Pose }} setup
+ * @param {{ track: Track, car: Car, start: Pose, world?: import("./worlds.js").World }} setup the
+ *   world's surfaces set grip and top speed on and off the road; the breakfast table by default
  * @returns {{ state: DriveState, step: (controls: Controls) => void }}
  */
-export function createDrive({ track, car, start }) {
+export function createDrive({ track, car, start, world = BREAKFAST }) {
   /** @type {DriveState} */
   const state = { tick: 0, ...start, speed: 0, vx: 0, vy: 0 };
   const reverse = -car.topSpeed / 3;
@@ -89,7 +91,8 @@ export function createDrive({ track, car, start }) {
     step({ left, right, gas, brake }) {
       const dt = STEP;
       state.tick += 1;
-      const limit = onRoad(track, state.x, state.y) ? car.topSpeed : OFF_ROAD * car.topSpeed;
+      const surface = onRoad(track, state.x, state.y) ? world.surface.road : world.surface.offRoad;
+      const limit = surface.speed * car.topSpeed;
 
       if (gas && !brake) state.speed = Math.min(limit, state.speed + car.acceleration * dt);
       else if (brake && !gas && state.speed > 0)
@@ -107,7 +110,7 @@ export function createDrive({ track, car, start }) {
       // The car's movement lags behind where it points: that lag is the slide, and grip removes it.
       const wantX = Math.sin(state.heading) * state.speed;
       const wantY = -Math.cos(state.heading) * state.speed;
-      const keep = Math.min(1, car.grip * dt);
+      const keep = Math.min(1, car.grip * surface.grip * dt);
       state.vx += (wantX - state.vx) * keep;
       state.vy += (wantY - state.vy) * keep;
       if (Math.hypot(wantX - state.vx, wantY - state.vy) < 1e-6) {

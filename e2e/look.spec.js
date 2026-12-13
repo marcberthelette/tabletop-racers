@@ -1,0 +1,94 @@
+import { expect, test } from "@playwright/test";
+import { BREAKFAST } from "../src/game/worlds.js";
+import { autopilot } from "../tests/autopilot.js";
+import { TEST_WORLD } from "../tests/worlds.js";
+import { open, race, skipCountdown, tap } from "./helpers.js";
+
+const scene = (page) => page.evaluate(() => window.__game.scene());
+
+/** How many different colours a screenshot holds, sampled. */
+async function colours(page) {
+  const png = (await page.screenshot()).toString("base64");
+  return page.evaluate(async (data) => {
+    const image = await createImageBitmap(
+      await (await fetch(`data:image/png;base64,${data}`)).blob(),
+    );
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    const seen = new Set();
+    for (let i = 0; i < pixels.length; i += 4 * 97)
+      seen.add((pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2]);
+    return seen.size;
+  }, png);
+}
+
+test("looks: a race draws the table, the track, props and the car", async ({ page }) => {
+  const problems = await open(page);
+  await race(page);
+  await skipCountdown(page);
+  const now = await scene(page);
+  expect(now.layers).toEqual(["table", "track", "props", "car"]);
+  expect(now.props).toBeGreaterThan(0);
+  expect(now.tableColour).toBe(BREAKFAST.colours.table);
+  expect(await colours(page)).toBeGreaterThan(8);
+  expect(problems).toEqual([]);
+});
+
+test("car on top: the car is drawn above every prop", async ({ page }) => {
+  await open(page);
+  await race(page, "Long loop");
+  await skipCountdown(page);
+  const { layers } = await scene(page);
+  expect(layers.indexOf("car")).toBeGreaterThan(layers.indexOf("props"));
+  expect(layers.at(-1)).toBe("car");
+});
+
+test("builder look: the table and toy-track tiles, with no props", async ({ page }) => {
+  await open(page);
+  await tap(page, "Short loop");
+  await tap(page, "Copy");
+  const grid = page.locator("#grid");
+  await expect(grid).toBeVisible();
+  const look = await page.evaluate(() => ({
+    grid: getComputedStyle(document.getElementById("grid")).backgroundColor,
+    table: getComputedStyle(document.documentElement).getPropertyValue("--table").trim(),
+    tiles: document.querySelectorAll("#grid svg").length,
+  }));
+  expect(look.table).toMatch(/^#[0-9a-f]{6}$/);
+  expect(look.tiles).toBe(22);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(look.table.slice(i, i + 2), 16));
+  expect(look.grid).toBe(`rgb(${r}, ${g}, ${b})`);
+  expect((await scene(page)).props).toBe(0);
+});
+
+test("ten restarts leave the number of drawn objects unchanged", async ({ page }) => {
+  await open(page);
+  await race(page);
+  await skipCountdown(page);
+  const before = (await scene(page)).objects;
+  for (let i = 0; i < 10; i++) {
+    await tap(page, "Pause");
+    await tap(page, "Restart");
+  }
+  expect((await scene(page)).objects).toBe(before);
+});
+
+test("world as data: a test-only world races with its own colours and saves no best", async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate((world) => window.__game.useWorld(world), TEST_WORLD);
+  await race(page, "Short loop", 1);
+  await skipCountdown(page);
+  expect((await scene(page)).tableColour).toBe(TEST_WORLD.colours.table);
+  await page.evaluate((source) => {
+    const pilot = new Function(`return ${source}`)();
+    const r = window.__game.race();
+    for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) r.step(pilot(r));
+  }, autopilot.toString());
+  await expect(page.locator("#finish")).toBeVisible();
+  const keys = await page.evaluate(() => Object.keys(localStorage));
+  expect(keys).toEqual([]);
+});

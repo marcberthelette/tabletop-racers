@@ -1,12 +1,15 @@
 // Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
 // pausing and saving.
 import { TOY_CAR } from "./game/cars.js";
+import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
 import { createRace, formatTime, hud } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { TRACKS } from "./game/tracks.js";
+import { BREAKFAST } from "./game/worlds.js";
 import { readControls } from "./input/controls.js";
 import { createScene } from "./render/scene.js";
+import { useWorldColours } from "./render/tiles.js";
 import { bestKey, createBests, createTracks, savedTrackId } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
 import { ask } from "./ui/dialog.js";
@@ -15,7 +18,7 @@ import { ask } from "./ui/dialog.js";
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
  * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean }} Choice
- * @typedef {{ track: Track, mode: Mode, laps: number, best: string | null }} RaceSetup
+ * @typedef {{ track: Track, mode: Mode, laps: number, best: string | null, fromBuilder: boolean }} RaceSetup
  */
 
 const params = new URLSearchParams(location.search);
@@ -27,7 +30,16 @@ const lapChoice = $("#laps");
 const shown = { timer: $("#timer"), lap: $("#lap"), banner: $("#banner") };
 
 const controls = readControls(document);
-const scene = await createScene(host, TOY_CAR);
+const scene = await createScene(host);
+// The world and car for now; the browser tests may swap in test-only ones under ?test.
+let world = BREAKFAST;
+let car = TOY_CAR;
+/** Test-only worlds and cars never save a best time. */
+let shipped = true;
+useWorldColours(world);
+/** @param {Track} track @param {boolean} props */
+const showTrack = (track, props) =>
+  scene.show({ track, world, car, props: props ? placeProps(track, world) : [] });
 const bests = createBests(() => localStorage);
 const tracks = createTracks(() => localStorage);
 
@@ -105,7 +117,7 @@ const showChoice = () => {
   go.disabled = !c.valid;
   editButton.disabled = !c.saved;
   deleteButton.disabled = !c.saved;
-  scene.setTrack(c.track);
+  showTrack(c.track, true);
   pose = c.valid
     ? startPose(c.track, c.mode)
     : { x: c.track.cols / 2, y: c.track.rows / 2, heading: 0 };
@@ -149,12 +161,15 @@ onTap(deleteBroken, async () => {
 // The builder.
 const builder = createBuilder({
   tracks,
-  onRace: (track, mode) => start({ track, mode, laps: 1, best: null }),
+  world,
+  onRace: (track, mode) => start({ track, mode, laps: 1, best: null, fromBuilder: true }),
   onLeave: toMenu,
 });
 /** @param {import("./storage.js").SavedTrack | null} entry */
 const build = (entry) => {
   builder.open(entry);
+  // Behind the builder: the table and the track, never props (owner answer #1 of spec 02-05).
+  showTrack(entry?.track ?? { cols: 12, rows: 8, tiles: [] }, false);
   screen("builder");
 };
 onTap($("#new"), () => build(null));
@@ -197,16 +212,16 @@ const setPaused = (on) => {
 /** @param {RaceSetup} next */
 const start = (next) => {
   setup = next;
-  race = createRace({ track: next.track, mode: next.mode, laps: next.laps, car: TOY_CAR });
-  scene.setTrack(next.track);
+  race = createRace({ track: next.track, mode: next.mode, laps: next.laps, car, world });
+  showTrack(next.track, true);
   for (const el of document.querySelectorAll("[data-to-menu]")) {
-    el.textContent = next.best === null ? "Builder" : "Menu";
+    el.textContent = next.fromBuilder ? "Builder" : "Menu";
   }
   setPaused(false);
   screen("race");
 };
 const leave = () => {
-  if (setup?.best === null) {
+  if (setup?.fromBuilder) {
     race = null;
     setPaused(false);
     screen("builder");
@@ -234,7 +249,8 @@ onTap(go, () => {
   if (!c.valid) return;
   const raceLaps = c.mode === "laps" ? laps : 1;
   const id = c.saved ? savedTrackId(c.id) : c.id;
-  start({ track: c.track, mode: c.mode, laps: raceLaps, best: bestKey(id, c.mode, raceLaps) });
+  const best = shipped ? bestKey(id, c.mode, raceLaps) : null;
+  start({ track: c.track, mode: c.mode, laps: raceLaps, best, fromBuilder: false });
 });
 onTap($("#again"), () => setup && start(setup));
 onTap($("#restart"), () => setup && start(setup));
@@ -298,6 +314,17 @@ if (params.has("test")) {
       screen: () => document.body.dataset.screen,
       frames: () => frames,
       paused: () => paused,
+      scene: () => scene.info(),
+      /** @param {import("./game/worlds.js").World} test */
+      useWorld: (test) => {
+        world = test;
+        shipped = false;
+      },
+      /** @param {import("./game/cars.js").Car} test */
+      useCar: (test) => {
+        car = test;
+        shipped = false;
+      },
     },
   });
 }

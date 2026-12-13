@@ -1,0 +1,14 @@
+---
+type: current
+updated: 2026-12-13
+---
+# The look
+
+What the game looks like today. The rules: [[spec-02-05-breakfast-table]].
+
+- Races happen on a breakfast table: a light oak top with grain, a wooden rim round the grid (the edge the car stops at), and the track drawn as dark toy pieces with light raised edges, a seam between pieces and a chequered finish line.
+- Crumbs, a spoon, glasses of juice and cereal bowls lie on the table as flat decoration, beneath the car, never on the road, and in the same places every time for the same tiles. The car drives over them; they never slow or stop it. The builder shows the table and pieces with no props.
+- The car is a small red toy with a white stripe and a soft shadow.
+- A world is data in `src/game/worlds.js` (colours, track edge, grip and top speed on and off the road, props and how many); a car is data in `src/game/cars.js` (handling and shape). Props are placed by `src/game/props.js`. Only `src/render/` reads the colours.
+- The fixed parts are built once when a race or the builder opens and destroyed when the next one opens; each frame only the car and the camera move.
+- To see the game on a phone on the same Wi-Fi network: `make start WIFI=1`, then open one of the addresses it prints.
