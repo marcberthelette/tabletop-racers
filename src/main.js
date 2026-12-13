@@ -110,8 +110,19 @@ let fading = 0;
 const fadeIn = (/** @type {"menu" | "paused" | "finish"} */ name) => {
   document.body.dataset.fade = name;
   clearTimeout(fading);
-  fading = window.setTimeout(() => delete document.body.dataset.fade, 200);
+  // The marker goes when the fade ends, so a slow frame cannot remove it before the panel is drawn;
+  // the timer only covers a fade that never starts (the panel hidden again, "reduce motion").
+  fading = window.setTimeout(() => delete document.body.dataset.fade, 1000);
 };
+addEventListener("animationend", (event) => {
+  if (
+    event.target instanceof Element &&
+    event.target.matches("#menu-card, #paused-card, #finish-card")
+  ) {
+    clearTimeout(fading);
+    delete document.body.dataset.fade;
+  }
+});
 /** When Race is pressed the view glides from beside the card back to the car, if it fits. */
 const GLIDE = 400;
 /** @type {{ from: number, at: number } | null} */
