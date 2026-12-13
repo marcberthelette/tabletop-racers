@@ -1,7 +1,7 @@
 // Written by scripts/build.mjs; never committed.
 export const VERSION = {
-  "ref": "cb402d5",
-  "built": "2026-12-13T19:21Z",
+  "ref": "33b95e5",
+  "built": "2026-12-13T19:48Z",
   "changelog": [
     "Generate a track · 2026-12-13",
     "Screens that look finished · 2026-12-13",

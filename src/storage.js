@@ -1,19 +1,19 @@
 // Best times and saved tracks, kept only in this browser and never sent anywhere. The one place
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
-import { cleanName, copyName, nameKey, sameTiles } from "./game/builder.js";
-import { isFaster, readGhost, writeGhost } from "./game/ghost.js";
-import { VERSION, readTrack, writeTrack } from "./game/track.js";
-import { TRACKS } from "./game/tracks.js";
+import { cleanName, copyName, nameKey, sameTiles } from "./game/builder.js?v=33b95e5";
+import { isFaster, readGhost, writeGhost } from "./game/ghost.js?v=33b95e5";
+import { VERSION, readTrack, writeTrack } from "./game/track.js?v=33b95e5";
+import { TRACKS } from "./game/tracks.js?v=33b95e5";
 
-/** @typedef {import("./game/track.js").Track} Track */
-/** @typedef {import("./game/track.js").Mode} Mode */
+/** @typedef {import("./game/track.js?v=33b95e5").Track} Track */
+/** @typedef {import("./game/track.js?v=33b95e5").Mode} Mode */
 
 const PREFIX = "tabletop-racers:";
 
 /**
  * @param {string} track the built-in track's id
- * @param {import("./game/track.js").Mode} mode
+ * @param {import("./game/track.js?v=33b95e5").Mode} mode
  * @param {number} laps
  */
 export const bestKey = (track, mode, laps) => `${PREFIX}best:${track}:${mode}:${laps}`;
@@ -263,7 +263,7 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
     /**
      * The ghost to race against, if there is one, marking it as raced just now.
      * @param {string} key
-     * @returns {import("./game/ghost.js").Ghost | null}
+     * @returns {import("./game/ghost.js?v=33b95e5").Ghost | null}
      */
     start(key) {
       try {

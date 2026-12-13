@@ -1,9 +1,9 @@
 // The settings screen: rows of choices, and a preview of the four driving buttons so a size can be
 // judged. Buttons react on pointerdown, as the game does, and the keyboard can press them too.
-import { onTap } from "../input/tap.js";
+import { onTap } from "../input/tap.js?v=33b95e5";
 
 /**
- * @typedef {import("../storage.js").Settings} Settings
+ * @typedef {import("../storage.js?v=33b95e5").Settings} Settings
  * @param {{ settings: Settings, onChange: (patch: Partial<Settings>) => void, onBack: () => void }} options
  * @returns {{ show: (settings: Settings) => void }}
  */

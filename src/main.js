@@ -1,22 +1,22 @@
 // Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
 // pausing and saving.
-import { TILES_HIGH, menuLayout } from "./game/camera.js";
-import { RACE_BUTTON, TOY_CAR } from "./game/cars.js";
-import { emptyTrack } from "./game/builder.js";
-import { placeProps } from "./game/props.js";
-import { STEP, startPose } from "./game/drive.js";
-import { createRecorder, poseAt } from "./game/ghost.js";
-import { createMarks } from "./game/marks.js";
-import { pickTrack } from "./game/pick.js";
-import { mulberry32 } from "./game/rng.js";
-import { createRace, formatTime, hud, nextTile } from "./game/race.js";
-import { checkTrack } from "./game/track.js";
-import { TRACKS } from "./game/tracks.js";
-import { BREAKFAST } from "./game/worlds.js";
-import { readControls } from "./input/controls.js";
-import { onTap, press } from "./input/tap.js";
-import { createScene } from "./render/scene.js";
-import { css, useWorldColours } from "./render/tiles.js";
+import { TILES_HIGH, menuLayout } from "./game/camera.js?v=33b95e5";
+import { RACE_BUTTON, TOY_CAR } from "./game/cars.js?v=33b95e5";
+import { emptyTrack } from "./game/builder.js?v=33b95e5";
+import { placeProps } from "./game/props.js?v=33b95e5";
+import { STEP, startPose } from "./game/drive.js?v=33b95e5";
+import { createRecorder, poseAt } from "./game/ghost.js?v=33b95e5";
+import { createMarks } from "./game/marks.js?v=33b95e5";
+import { pickTrack } from "./game/pick.js?v=33b95e5";
+import { mulberry32 } from "./game/rng.js?v=33b95e5";
+import { createRace, formatTime, hud, nextTile } from "./game/race.js?v=33b95e5";
+import { checkTrack } from "./game/track.js?v=33b95e5";
+import { TRACKS } from "./game/tracks.js?v=33b95e5";
+import { BREAKFAST } from "./game/worlds.js?v=33b95e5";
+import { readControls } from "./input/controls.js?v=33b95e5";
+import { onTap, press } from "./input/tap.js?v=33b95e5";
+import { createScene } from "./render/scene.js?v=33b95e5";
+import { css, useWorldColours } from "./render/tiles.js?v=33b95e5";
 import {
   bestKey,
   createBests,
@@ -25,15 +25,16 @@ import {
   createTracks,
   ghostKey,
   savedTrackId,
-} from "./storage.js";
-import { createBuilder } from "./ui/builder.js";
-import { ask } from "./ui/dialog.js";
-import { createWhatsNew } from "./ui/whatsnew.js";
-import { createSettingsScreen } from "./ui/settings.js";
+} from "./storage.js?v=33b95e5";
+import { createBuilder } from "./ui/builder.js?v=33b95e5";
+import { ask } from "./ui/dialog.js?v=33b95e5";
+import { createUpdateNotice } from "./ui/update-notice.js?v=33b95e5";
+import { createWhatsNew } from "./ui/whatsnew.js?v=33b95e5";
+import { createSettingsScreen } from "./ui/settings.js?v=33b95e5";
 
 /**
- * @typedef {import("./game/track.js").Track} Track
- * @typedef {import("./game/track.js").Mode} Mode
+ * @typedef {import("./game/track.js?v=33b95e5").Track} Track
+ * @typedef {import("./game/track.js?v=33b95e5").Mode} Mode
  * @typedef {{ key: string, saved: boolean, random?: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean }} Choice
  * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, fromBuilder: boolean }} RaceSetup
  */
@@ -256,6 +257,7 @@ const toMenu = () => {
   fillMenu();
   screen("menu");
   fadeIn("menu");
+  updateNotice.show("menu");
 };
 
 // Saved tracks that cannot be read, or that a newer version wrote: told once per load.
@@ -294,9 +296,10 @@ const builder = createBuilder({
     start({ track, mode, laps: 1, name: null, best: null, ghost: null, fromBuilder: true }),
   onLeave: toMenu,
 });
-/** @param {import("./storage.js").SavedTrack | null} entry */
+/** @param {import("./storage.js?v=33b95e5").SavedTrack | null} entry */
 const build = (entry) => {
   builder.open(entry);
+  updateNotice.cancel();
   // Behind the builder: the table and the track, never props (owner answer #1 of spec 02-05).
   showTrack(entry?.track ?? { cols: 12, rows: 8, tiles: [] }, false);
   screen("builder");
@@ -319,7 +322,7 @@ onTap(copyButton, () => {
   }
   chosen = `saved:${result.id}`;
   fillMenu();
-  build(/** @type {import("./storage.js").SavedTrack} */ (choice()));
+  build(/** @type {import("./storage.js?v=33b95e5").SavedTrack} */ (choice()));
 });
 onTap(deleteButton, async () => {
   const c = choice();
@@ -360,13 +363,13 @@ const setPaused = (on) => {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 };
 /** The ghost to race against, and the recording of this run, while a race that keeps ghosts runs. */
-/** @type {import("./game/ghost.js").Ghost | null} */
+/** @type {import("./game/ghost.js?v=33b95e5").Ghost | null} */
 let ghost = null;
 /** @type {ReturnType<typeof createRecorder> | null} */
 let recorder = null;
 /** The tyre marks of this race. */
 let marks = createMarks();
-/** One step of the race, recorded when this run may become the ghost. @param {import("./game/drive.js").Controls} input */
+/** One step of the race, recorded when this run may become the ghost. @param {import("./game/drive.js?v=33b95e5").Controls} input */
 const advance = (input) => {
   if (!race) return;
   race.step(input);
@@ -377,6 +380,7 @@ const advance = (input) => {
 /** @param {RaceSetup} next */
 const start = (next) => {
   setup = next;
+  updateNotice.cancel();
   showPad();
   keys.releaseKeys();
   race = createRace({ track: next.track, mode: next.mode, laps: next.laps, car, world });
@@ -420,6 +424,8 @@ const finish = (done) => {
   $("#new-best").hidden = !isNew;
   screen("finish");
   fadeIn("finish");
+  // Update reloads the page, which would lose the builder's unsaved tiles: no notice after a test drive.
+  if (!setup?.fromBuilder) updateNotice.show("finish");
 };
 
 /** The loop Random picked last this visit (never saved), and a number a browser test fixes. */
@@ -527,10 +533,10 @@ const closeSettings = () => {
 // "What's new": from the "?" in Settings; Back and Esc return to Settings. The live check only runs
 // on the real address (a local server would always say Latest), and under ?test for the tests.
 const LIVE_HOST = "tabletop-racers.marcberthelette.com";
-const whatsNew = createWhatsNew({
-  canCheck: location.hostname === LIVE_HOST || params.has("test"),
-  onBack: () => closeVersion(),
-});
+const canCheck = location.hostname === LIVE_HOST || params.has("test");
+const whatsNew = createWhatsNew({ canCheck, onBack: () => closeVersion() });
+const updateNotice = createUpdateNotice({ canCheck });
+updateNotice.show("menu");
 const openVersion = () => {
   if (document.body.dataset.dialog !== "settings") return;
   document.body.dataset.dialog = "version";
@@ -651,7 +657,7 @@ addEventListener("keyup", (event) => {
 // A window that loses focus lets go of every key; it does not pause the race.
 addEventListener("blur", keys.releaseKeys);
 
-/** @type {import("./game/ghost.js").GhostPose | null} */
+/** @type {import("./game/ghost.js?v=33b95e5").GhostPose | null} */
 let ghostPose = null;
 /** @type {{ x: number, y: number, alpha: number } | null} */
 let tinted = null;
@@ -719,16 +725,16 @@ if (params.has("test")) {
       nextTile: () => (tinted ? { x: tinted.x, y: tinted.y } : null),
       /** Generate with a fixed seed, as a tap does with a new one. @param {number} seed */
       generate: (seed) => builder.generate(seed >>> 0),
-      /** One recorded step, as the game takes it. @param {import("./game/drive.js").Controls | null} input */
+      /** One recorded step, as the game takes it. @param {import("./game/drive.js?v=33b95e5").Controls | null} input */
       step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),
       scene: () => scene.info(),
-      /** @param {import("./game/worlds.js").World} test */
+      /** @param {import("./game/worlds.js?v=33b95e5").World} test */
       useWorld: (test) => {
         world = test;
         shipped = false;
         useWorldColours(world);
       },
-      /** @param {import("./game/cars.js").Car} test */
+      /** @param {import("./game/cars.js?v=33b95e5").Car} test */
       useCar: (test) => {
         car = test;
         shipped = false;

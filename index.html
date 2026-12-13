@@ -23,7 +23,7 @@
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./src/style.css" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=33b95e5" } }
     </script>
   </head>
   <body data-screen="menu">
@@ -64,6 +64,10 @@
       <button type="button" id="open-settings" aria-label="Settings">⚙</button>
       <div id="menu-card" class="card">
         <h1>Tabletop Racers</h1>
+        <p id="menu-update" class="update-line" hidden>
+          <span>New version available</span><span aria-hidden="true"> · </span>
+          <button type="button">Update</button>
+        </p>
         <div id="tracks" role="group" aria-label="Track"></div>
         <div id="laps" class="row" role="group" aria-label="Laps">
           <span class="laps-name" aria-hidden="true">Laps</span>
@@ -140,6 +144,10 @@
       <div id="finish-card" class="card">
         <h2>Finished</h2>
         <p id="finish-track"></p>
+        <p id="finish-update" class="update-line" hidden>
+          <span>New version available</span><span aria-hidden="true"> · </span>
+          <button type="button">Update</button>
+        </p>
         <p id="new-best">New best!</p>
         <dl>
           <div id="finish-time-row">
@@ -257,6 +265,6 @@
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js"></script>
+    <script type="module" src="./src/main.js?v=33b95e5"></script>
   </body>
 </html>
