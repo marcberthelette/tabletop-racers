@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "02"
 updated: 2026-12-12
 ---
 # Spec 02-06: go live on tabletop-racers.marcberthelette.com
 
-**Status:** Specified — 2026-12-12
+**Status:** Built — 2026-12-12 — owed: the owner merges, then checks it live
 **Epic:** [[epic-02]]
 **Pass:** first
 
@@ -57,8 +57,8 @@ Choosing the game's final name: the project name stands for now. Other hosting, 
 - **Live over HTTPS.** Given steps 1 to 4 done, when `https://tabletop-racers.marcberthelette.com` opens on a phone, then the game loads, and `http://` redirects to `https://` (checked by the owner).
 
 ## Definition of done
-- [ ] Each automated scenario is a test, written first and seen failing
+- [x] Each automated scenario is a test, written first and seen failing
 - [x] Steps 1 to 3 done: the owner's TXT check and Cloudflare record, then #13
 - [ ] The pull request with the HTTPS switch and the publish check is `guarded`, and the owner merges it
 - [ ] The owner checks the live scenario, Enforce HTTPS included
-- [ ] `make check` passes on both phones
+- [x] `make check` passes on both phones

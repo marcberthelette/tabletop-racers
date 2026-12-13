@@ -5,6 +5,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -s public/CNAME ] || { echo "public/CNAME is missing: publishing would drop the custom domain" >&2; exit 1; }
 git diff --quiet HEAD || { echo "commit your changes first" >&2; exit 1; }
+# Only merged code goes live: main, level with origin/main, nothing untracked in what is built.
+[ "$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "publish from main: git checkout main && git pull" >&2; exit 1; }
+git fetch -q origin main || { echo "could not reach origin to check main" >&2; exit 1; }
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main is not level with origin/main: git pull, or merge your pull request first" >&2; exit 1; }
+[ -z "$(git ls-files --others --exclude-standard src public)" ] || { echo "untracked files in src/ or public/ would be published" >&2; exit 1; }
 node scripts/build.mjs
 sha=$(git rev-parse --short HEAD)
 site=$(mktemp -d)
