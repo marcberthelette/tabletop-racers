@@ -20,15 +20,17 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - **A panel, not a cover** (owner answers #1 and #2): the menu is one rounded card sized to its content, centred, with a soft shadow. The race scene behind it is dimmed by about 30% only, so the table and car show clearly around it.
 - **The breakfast look** (owner answer #1): a cream card like a cereal box or paper menu, with dark text.
 - **Themed by the world** (owner answer #6): the panel's colours, corners, border and shadow come from the world's data, so a later world brings its own panel (a bar of soap, a sandcastle mould) with no code change.
-- **Order inside:** the title at the top; then the track list and the laps; then a line of secondary actions (Edit, Copy, Delete track, New track); the ▶ Race button at the card's bottom right (owner answer #3).
+- **Order inside:** the title at the top; then the track list and the laps; then a line of secondary actions (Edit, Copy, Delete track, New track); the ▶ Race button at the card's bottom right (owner answer #3). On a short phone (640 by 320), Race shares the bottom row with the secondary actions, at its right end (owner answer #7).
+- **A steady height** (owner answer #8): the card keeps its height when the chosen track changes; for a track without laps, the laps space stays empty.
+- **Dialogs over the menu** (owner answer #9): the delete question and the saves notice show as small cards in the same panel style over the menu, not as a dark full-screen cover.
 - The settings gear stays at the screen's top right, outside the card.
-- **Everything works as today:** every button does the same thing, the 300 ms tap guard stays, and the keyboard and focus rules of [[spec-03-01-keyboard]] carry over. The saves notice and the delete question still show over the menu.
+- **Everything works as today:** every button does the same thing, the 300 ms tap guard stays, and the keyboard and focus rules of [[spec-03-01-keyboard]] carry over.
 - **Touch rules:** targets at least 44 by 44 pixels, inside the safe area; the page never scrolls; on a short phone only the track list scrolls, inside the card.
 - **The owner looks first** (owner answer #4): the pull request is labelled `guarded` and stays open until the owner has seen it on a phone (`make start WIFI=1`).
 
 ## Decided by the agent
 - The world's data gets a `panel` entry: `background`, `text`, `muted`, `border`, `accent` (the Race red stays), `radius` and `shadow`. Breakfast: background `0xfbf3e4`, text `0x2b2118`, muted `0x7a6a58`, border `0xe0cfb1`, radius 18 pixels, a soft shadow below. `src/render/tiles.js` turns them into CSS custom properties, as it does for the table today (A-010, A-013).
-- A unit test holds the panel text at 4.5 to 1 against the panel background and the muted text at 3 to 1, for every world.
+- A unit test holds the panel text at 4.5 to 1 against the panel background and the muted text at 4.5 to 1 (it is 14 pixels, below WCAG's large-text size), for every world; white text on the accent colour is also held at 4.5 to 1, since the chosen track row is filled with it.
 - The card is at most 640 pixels wide and the phone's height minus 24 pixels high; padding 20 pixels; the system font, title bold at 26 pixels.
 - Tracks are a vertical list of rows, the chosen one filled in the accent colour; laps are one joined row of five buttons labelled "Laps".
 - Secondary actions are smaller text buttons in one row with a thin line above them; disabled ones are greyed.
@@ -36,6 +38,15 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - The card appears with a 150 ms fade and rise of 8 pixels; with "reduce motion" on, it simply appears.
 - Existing browser tests keep passing; their way of finding buttons is not weakened.
 - A-025 in `docs/decisions/agent.md` records panels as world data.
+- The title stays "Tabletop Racers", bold, at the top of the card.
+- The menu message ("Could not delete on this phone", "The list is full…") goes under the action row inside the card; nothing shows when it is empty, as today.
+- A long track name in a row is cut with "…", like A-020; the full name stays the button's text for screen readers.
+- The " · unfinished" note uses the muted colour instead of 0.7 opacity.
+- The fade plays only when the menu screen appears; coming back from Settings does not replay it.
+- The 300 ms tap guard starts with the fade, so a tap on the half-faded card is ignored.
+- One Race press starts one race: the existing check that the menu is showing stays, so a double tap or Enter during the fade does nothing more.
+- The panel colours reach CSS only as numbers from `src/game/worlds.js`; the test-only world under `?test` already never saves best times, so no new safeguard is needed.
+- The saves notice stays inside the card, above the track list.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
@@ -45,16 +56,21 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 | 3 | The Race button | Inside the panel, at its bottom right |
 | 4 | Owner looks first | Yes: `guarded`, waits for the owner's look on a phone |
 | 6 | Other worlds | The panel matches the world, from the world's data |
+| 7 | Race on a short phone | Shares the bottom row with the secondary actions, at its right end |
+| 8 | Card height when tracks change | Kept; the laps space stays empty for a track without laps |
+| 9 | Delete question and saves notice | Small cards in the panel style over the menu, in this spec |
 
 ## Acceptance scenarios
 - **A panel.** Given the menu on both emulated phones, when it shows, then the card is narrower than the screen and shorter than it, centred, with the race scene visible on at least two sides (browser test).
 - **Lightly dimmed.** Given the menu, when it shows, then the dim over the scene is 30% opacity (browser test).
 - **The breakfast look.** Given the breakfast world, when the menu shows, then the card's background, text and corners are the world's panel values (browser test).
-- **Readable.** Given every world, when its panel colours are checked, then text is at least 4.5 to 1 and muted text at least 3 to 1 against the background (unit test).
+- **Readable.** Given every world, when its panel colours are checked, then text and muted text are at least 4.5 to 1 against the background, and white on the accent at least 4.5 to 1 (unit test).
 - **A test world themes it.** Given the test-only world with its own panel colours, when the menu shows, then the card uses them (browser test).
 - **Race in the corner.** Given the menu, when it shows, then the Race button is inside the card, at its bottom right (browser test).
 - **Works as before.** Given the menu, when each track, laps button, Edit, Copy, Delete track, New track, Race and the gear are used, then each does what it did before (existing browser tests pass).
-- **Short phone.** Given a 640 by 320 screen and 20 saved tracks, when the menu shows, then the page does not scroll, the track list scrolls inside the card and every button is at least 44 pixels (browser test).
+- **Short phone.** Given a 640 by 320 screen and 20 saved tracks, when the menu shows, then the page does not scroll, the track list scrolls inside the card and every button is at least 44 pixels, and Race is on the bottom row with the secondary actions (browser test).
+- **Steady height.** Given a track with laps chosen, when a track without laps is chosen, then the card's height does not change (browser test).
+- **Dialog as a card.** Given the menu, when Delete track is pressed, then the question shows as a card in the panel colours, narrower than the screen, with the scene still visible around it (browser test).
 - **Reduce motion.** Given "reduce motion" on, when the menu opens, then it shows with no animation (browser test).
 - **Owner's look.** Given the pull request, when the owner has seen it on a phone, then they approve it before it merges (owner check).
 
