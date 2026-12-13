@@ -41,15 +41,54 @@
     </div>
     <section id="menu" class="screen">
       <h1>Tabletop Racers</h1>
-      <div id="tracks" class="row" role="group" aria-label="Track"></div>
-      <div id="laps" class="row" role="group" aria-label="Laps">
-        <button type="button" data-laps="1" aria-label="1 lap">1</button>
-        <button type="button" data-laps="2" aria-label="2 laps">2</button>
-        <button type="button" data-laps="3" aria-label="3 laps">3</button>
-        <button type="button" data-laps="4" aria-label="4 laps">4</button>
-        <button type="button" data-laps="5" aria-label="5 laps">5</button>
+      <div class="menu-body">
+        <div id="tracks" role="group" aria-label="Track"></div>
+        <div class="menu-side">
+          <div id="laps" class="row" role="group" aria-label="Laps">
+            <button type="button" data-laps="1" aria-label="1 lap">1</button>
+            <button type="button" data-laps="2" aria-label="2 laps">2</button>
+            <button type="button" data-laps="3" aria-label="3 laps">3</button>
+            <button type="button" data-laps="4" aria-label="4 laps">4</button>
+            <button type="button" data-laps="5" aria-label="5 laps">5</button>
+          </div>
+          <button type="button" id="go" class="main">Race</button>
+          <div class="row">
+            <button type="button" id="edit">Edit</button>
+            <button type="button" id="copy">Copy</button>
+            <button type="button" id="delete">Delete track</button>
+          </div>
+          <button type="button" id="new">New track</button>
+          <p id="menu-message" role="status"></p>
+        </div>
       </div>
-      <button type="button" id="go" class="main">Race</button>
+      <div id="saves-notice" role="status" hidden>
+        <span id="saves-text"></span>
+        <button type="button" id="saves-delete">Delete it</button>
+        <button type="button" id="saves-ok">OK</button>
+      </div>
+    </section>
+    <section id="builder">
+      <div id="palette" role="group" aria-label="Pieces">
+        <button type="button" data-piece="straight" aria-label="Straight"></button>
+        <button type="button" data-piece="curve" aria-label="Curve"></button>
+        <button type="button" data-piece="startFinish" aria-label="Start/finish"></button>
+        <button type="button" data-piece="start" aria-label="Start"></button>
+        <button type="button" data-piece="finish" aria-label="Finish"></button>
+      </div>
+      <div class="board">
+        <div id="grid"></div>
+        <p id="problems" role="status"></p>
+      </div>
+      <div class="build-side">
+        <button type="button" id="build-menu">Menu</button>
+        <div role="group" aria-label="Mode">
+          <button type="button" data-mode="laps">Laps</button>
+          <button type="button" data-mode="aToB">A to B</button>
+        </div>
+        <button type="button" id="build-save">Save</button>
+        <button type="button" id="build-race" class="main">Race</button>
+      </div>
+      <div id="ghost" hidden></div>
     </section>
     <section id="paused" class="screen">
       <h2>Paused</h2>
@@ -79,6 +118,22 @@
       <div class="row">
         <button type="button" id="again" class="main">Race again</button>
         <button type="button" data-to-menu>Menu</button>
+      </div>
+    </section>
+    <section id="save-dialog" class="screen">
+      <h2>Save track</h2>
+      <label>Name <input id="track-name" maxlength="30" autocomplete="off" /></label>
+      <p id="save-message" role="status"></p>
+      <div class="row">
+        <button type="button" id="save-confirm" class="main">Save track</button>
+        <button type="button" id="save-cancel">Cancel</button>
+      </div>
+    </section>
+    <section id="confirm" class="screen">
+      <p id="confirm-text"></p>
+      <div class="row">
+        <button type="button" id="confirm-ok" class="main"></button>
+        <button type="button" id="confirm-cancel"></button>
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
