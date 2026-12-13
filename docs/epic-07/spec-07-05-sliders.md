@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "07"
 updated: 2026-12-13
 ---
 # Spec 07-05: sliders for the track and laps
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-07]]
 **Pass:** later
 
@@ -74,6 +74,12 @@ What a track or a lap does; Settings (spec 07-06); the builder; track pictures; 
 - Track names are set as text, never as HTML, both beside the slider and in `aria-valuetext`.
 - The sliders' `min`, `max` and `step` are rebuilt from the track list each time the menu shows, so a list changed in another tab never leaves the handle on a missing stop.
 
+- The sliders' tick marks are drawn on the line by the page (not the browser's own), one dot per stop; a line with one stop shows its dot at the far end, as in the picture.
+- Track name's list order inside a type is the saved tracks' order in storage (by name), as the old rows were.
+- The 60 fps test uses a 2 times CPU slowdown, asks for a median frame under 20 ms and under 10% of frames over 34 ms; it runs on the Chromium project only.
+- A touch on the handle is left to the slider (a drag); only a touch elsewhere on the line jumps, so a drag can never skip a stop.
+- During the 300 ms menu guard a touch on a slider is cancelled before it moves anything.
+
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
 | --- | --- | --- |
@@ -102,6 +108,6 @@ What a track or a lap does; Settings (spec 07-06); the builder; track pictures; 
 - **Works as before.** Given every menu action, when used, then it does what it did before (existing browser tests pass, rewritten only to use the sliders).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[racing]] in `docs/current/` describes the sliders
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[racing]] in `docs/current/` describes the sliders
+- [x] `make check` passes

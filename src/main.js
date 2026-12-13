@@ -146,21 +146,67 @@ const write = (el, text) => {
   if (el.textContent !== text) el.textContent = text;
 };
 
-// The menu: the built-in tracks, then the player's own; laps for a lap track.
+// The menu: three sliders choose a race. Track type, then Track name through the tracks of that
+// type (the built-in ones, then the player's, then the unfinished ones), then Laps.
 /** @type {Choice[]} */
 let choices = [];
 let chosen = TRACKS[0].id;
 let laps = 3;
+/** The type the sliders show; an unfinished track keeps whichever type was showing. @type {Mode} */
+let type = "laps";
+/** The track last chosen under each type during this visit: kept in memory, never saved. @type {Record<Mode, string>} */
+const lastChosen = { laps: "", aToB: "" };
 const choice = () => choices.find((c) => c.key === chosen) ?? choices[0];
+/** The stops of Track name for a type; an unfinished track is last under both. @param {Mode} t */
+const stops = (t) => [
+  ...choices.filter((c) => c.valid && c.mode === t),
+  ...choices.filter((c) => !c.valid),
+];
 /** Where the car is drawn behind the menu. */
 let pose = { x: 0, y: 0, heading: 0 };
-const lapButtons = [...lapChoice.querySelectorAll("button")];
+/** The track on the table behind the menu, so it is redrawn only when it changes. */
+let shownKey = "";
 const go = /** @type {HTMLButtonElement} */ ($("#go"));
 const editButton = /** @type {HTMLButtonElement} */ ($("#edit"));
 const deleteButton = /** @type {HTMLButtonElement} */ ($("#delete"));
 const menuMessage = $("#menu-message");
 const goName = $("#go-name");
 const goLaps = $("#go-laps");
+const slideType = /** @type {HTMLInputElement} */ ($("#slide-type"));
+const slideName = /** @type {HTMLInputElement} */ ($("#slide-name"));
+const slideLaps = /** @type {HTMLInputElement} */ ($("#slide-laps"));
+const nameTicks = $("#row-name .ticks");
+
+/** Tick marks along a slider's line, one per stop. @param {Element} where @param {number} count */
+const makeTicks = (where, count) =>
+  where.replaceChildren(
+    ...Array.from({ length: count }, (_, i) => {
+      const tick = document.createElement("i");
+      // A line with one stop shows its tick at the far end, as in the approved picture.
+      tick.style.setProperty("--p", String(count > 1 ? i / (count - 1) : 1));
+      return tick;
+    }),
+  );
+makeTicks($("#row-type .ticks"), 2);
+makeTicks($("#laps .ticks"), 5);
+/** The mark under the handle shows in bold. @param {string} where @param {number} index */
+const boldMark = (where, index) =>
+  $(where)
+    .querySelectorAll(".marks span")
+    .forEach((m, i) => m.classList.toggle("on", i === index));
+
+/** Put a slider's handle at a value, with the words a screen reader says. */
+const setSlider = (
+  /** @type {HTMLInputElement} */ input,
+  /** @type {number} */ index,
+  /** @type {number} */ last,
+  /** @type {string} */ words,
+) => {
+  input.max = String(last);
+  input.value = String(index);
+  input.setAttribute("aria-valuetext", words);
+  input.parentElement?.style.setProperty("--f", String(last > 0 ? index / last : 0));
+};
 
 const fillMenu = () => {
   const saved = tracks.list().tracks;
@@ -173,47 +219,46 @@ const fillMenu = () => {
       valid: checkTrack(t.track, t.mode).ok,
     })),
   ];
-  const list = $("#tracks");
-  list.replaceChildren(
-    ...choices.map((c) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.key = c.key;
-      button.textContent = c.name;
-      if (!c.valid) {
-        const note = document.createElement("span");
-        note.className = "unfinished";
-        note.textContent = " · unfinished";
-        note.setAttribute("aria-hidden", "true");
-        button.append(note);
-      }
-      onTap(button, () => {
-        chosen = c.key;
-        showChoice();
-      });
-      return button;
-    }),
-  );
+  // A track that is gone (deleted here or in another tab): the first one of the same type.
+  if (!choices.some((c) => c.key === chosen)) chosen = (stops(type)[0] ?? choices[0]).key;
+  const c = choice();
+  if (c.valid) type = c.mode;
+  if (!choices.some((t) => t.key === lastChosen[type])) lastChosen[type] = "";
+  shownKey = "";
   showChoice();
 };
-for (const button of lapButtons) {
-  onTap(button, () => {
-    laps = Number(button.dataset.laps);
-    showChoice();
-  });
-}
 const showChoice = () => {
   const c = choice();
   chosen = c.key;
-  for (const b of $("#tracks").children) {
-    b.setAttribute("aria-pressed", String(/** @type {HTMLElement} */ (b).dataset.key === c.key));
-  }
-  for (const b of lapButtons) {
-    b.setAttribute("aria-pressed", String(Number(b.dataset.laps) === laps));
-  }
-  lapChoice.hidden = c.mode !== "laps";
+  const list = stops(type);
+  // Tick marks while the type has 10 stops or fewer; a longer list snaps without them.
+  if (list.length <= 10) makeTicks(nameTicks, list.length);
+  else nameTicks.replaceChildren();
+  if (c.valid) lastChosen[type] = c.key;
+  const typeWords = type === "laps" ? "Loop" : "A to B";
+  setSlider(slideType, type === "laps" ? 0 : 1, 1, typeWords);
+  write($("#type-value"), typeWords);
+  boldMark("#row-type", type === "laps" ? 0 : 1);
+  boldMark("#laps", laps - 1);
+  const shownName = c.valid ? c.name : `${c.name} · unfinished`;
+  setSlider(
+    slideName,
+    Math.max(
+      0,
+      list.findIndex((t) => t.key === c.key),
+    ),
+    list.length - 1,
+    shownName,
+  );
+  write($("#name-value"), shownName);
+  const lapWords = `${laps} ${laps === 1 ? "lap" : "laps"}`;
+  slideLaps.value = String(laps);
+  slideLaps.setAttribute("aria-valuetext", lapWords);
+  slideLaps.parentElement?.style.setProperty("--f", String((laps - 1) / 4));
+  write($("#laps-value"), lapWords);
+  lapChoice.hidden = type !== "laps";
   go.disabled = !c.valid;
-  const count = c.mode === "laps" ? `${laps} ${laps === 1 ? "lap" : "laps"}` : "";
+  const count = type === "laps" ? lapWords : "";
   // The name is data, so it goes in as text; the laps are never cut.
   write(goName, c.valid ? c.name : "Unfinished track");
   write(goLaps, c.valid && count ? ` · ${count}` : "");
@@ -223,11 +268,47 @@ const showChoice = () => {
   );
   editButton.disabled = !c.saved;
   deleteButton.disabled = !c.saved;
-  showTrack(c.track, true);
+  // The table behind follows the name, redrawn only when it lands on a new stop.
+  if (shownKey !== c.key) {
+    shownKey = c.key;
+    showTrack(c.track, true);
+  }
   pose = c.valid
     ? startPose(c.track, c.mode)
     : { x: c.track.cols / 2, y: c.track.rows / 2, heading: 0 };
 };
+slideType.addEventListener("input", () => {
+  type = slideType.value === "1" ? "aToB" : "laps";
+  const list = stops(type);
+  chosen = (list.find((c) => c.key === lastChosen[type]) ?? list[0]).key;
+  showChoice();
+});
+slideName.addEventListener("input", () => {
+  const c = stops(type)[Number(slideName.value)];
+  if (c) chosen = c.key;
+  showChoice();
+});
+slideLaps.addEventListener("input", () => {
+  laps = Number(slideLaps.value);
+  showChoice();
+});
+// A tap anywhere on a line moves the handle there, on iOS too (its native slider only drags).
+// A touch on the handle itself is a drag, left to the slider.
+const THUMB = 30;
+for (const input of [slideType, slideName, slideLaps]) {
+  input.addEventListener("pointerdown", (event) => {
+    const box = input.getBoundingClientRect();
+    const [min, max] = [Number(input.min), Number(input.max)];
+    const room = box.width - THUMB;
+    const now = (Number(input.value) - min) / Math.max(1, max - min);
+    if (Math.abs(event.clientX - (box.left + THUMB / 2 + now * room)) <= THUMB / 2) return;
+    const along = Math.min(1, Math.max(0, (event.clientX - box.left - THUMB / 2) / room));
+    const next = String(Math.round(min + along * (max - min)));
+    if (next === input.value) return;
+    input.value = next;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
 /** @param {string} text */
 const say = (text) => {
   menuMessage.textContent = text;
@@ -451,6 +532,10 @@ addEventListener(
       event.target.closest("#menu, #paused, #settings, #finish, #whatsnew")
     ) {
       event.stopPropagation();
+      // A native slider would still move under the finger.
+      if (event.target instanceof HTMLInputElement && event.target.type === "range") {
+        event.preventDefault();
+      }
     }
   },
   true,
@@ -665,6 +750,7 @@ if (params.has("test")) {
       controls: () => ({ ...controls }),
       paused: () => paused,
       guarded: () => guarded(),
+      shown: () => ({ key: shownKey }),
       ghost: () => (ghostPose ? { ...ghostPose } : null),
       drift: () => ({
         sliding: race?.state.car.sliding ?? false,

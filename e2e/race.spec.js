@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { hold, open, press, race, skipCountdown, state, tap, timer, wait } from "./helpers.js";
+import {
+  hold,
+  open,
+  press,
+  race,
+  skipCountdown,
+  state,
+  tap,
+  timer,
+  wait,
+  pick,
+} from "./helpers.js";
 
 /** Hide the tab, or show it again, as a phone does when the player switches apps. */
 async function hide(page, hidden) {
@@ -15,18 +26,26 @@ const saved = (page) => page.evaluate(() => Object.keys(localStorage));
 
 test("menu: three tracks; a lap track asks for 1 to 5 laps, 3 by default", async ({ page }) => {
   const problems = await open(page);
-  for (const name of ["Short loop", "Long loop", "A to B"]) {
-    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
-  }
-  const laps = page.getByRole("group", { name: "Laps" });
-  await expect(laps.getByRole("button")).toHaveCount(5);
-  await expect(page.getByRole("button", { name: "3 laps", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await tap(page, "A to B");
+  // Loop holds Short loop and Long loop; A to B holds the A to B track.
+  const stops = async (type) => {
+    await page.evaluate((t) => {
+      const el = document.getElementById("slide-type");
+      el.value = String(t);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    }, type);
+    return Number(await page.locator("#slide-name").getAttribute("max")) + 1;
+  };
+  expect(await stops(0)).toBe(2);
+  expect(await stops(1)).toBe(1);
+  await stops(0);
+  const laps = page.locator("#slide-laps");
+  expect(await laps.getAttribute("min")).toBe("1");
+  expect(await laps.getAttribute("max")).toBe("5");
+  await expect(laps).toHaveValue("3");
+  await expect(page.locator("#laps-value")).toHaveText("3 laps");
+  await pick(page, "A to B");
   await expect(laps).toBeHidden();
-  await tap(page, "Long loop");
+  await pick(page, "Long loop");
   await expect(laps).toBeVisible();
   expect(problems).toEqual([]);
 });
