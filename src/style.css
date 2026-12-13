@@ -165,6 +165,12 @@ body[data-dialog="settings"] #settings {
   display: flex;
 }
 
+/* Settings replaces the screen it opened from; Back shows it again. */
+body[data-dialog="settings"] #menu,
+body[data-dialog="settings"] #paused {
+  display: none;
+}
+
 .screen h1,
 .screen h2,
 .screen p,
