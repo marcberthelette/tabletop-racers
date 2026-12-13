@@ -1,6 +1,6 @@
 ---
 type: current
-updated: 2026-12-11
+updated: 2026-12-13
 ---
 # Agentic workflow
 
@@ -11,6 +11,7 @@ The owner writes specs and makes the decisions that matter; the agent builds. Ru
 2. `/design-review <spec>`: a fresh agent tries to understand and break the spec. With nothing open it files a `feature` + `ready` issue.
 3. `/work-issue`: one `ready` issue to a pull request, tests first.
 4. CI runs `make check`; the guard labels sensitive pull requests `guarded`. Who merges: "Who merges" in [[agent-rules]].
+   On GitHub, `make github-protect` (the owner's command, run once on their machine) makes this binding: `main` takes only squash-merged pull requests whose `check` and `guard` runs passed, and nobody force-pushes or deletes `main` or `gh-pages`.
 5. `/close-epic`: lasting decisions and current behaviour move out of the epic; plans are deleted.
 
 ## Gates

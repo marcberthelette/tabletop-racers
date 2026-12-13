@@ -46,4 +46,8 @@ start:
 publish:
 	bash scripts/publish.sh
 
-.PHONY: setup lint format types unit build budget e2e deps-scan check start publish
+# The owner's command: rulesets, merge style, Actions and security settings on GitHub.
+github-protect:
+	bash scripts/github-protect.sh
+
+.PHONY: setup lint format types unit build budget e2e deps-scan check start publish github-protect
