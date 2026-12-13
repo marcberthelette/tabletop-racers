@@ -8,6 +8,7 @@ import { checkTrack } from "./game/track.js";
 import { TRACKS } from "./game/tracks.js";
 import { BREAKFAST } from "./game/worlds.js";
 import { readControls } from "./input/controls.js";
+import { onTap, press } from "./input/tap.js";
 import { createScene } from "./render/scene.js";
 import { useWorldColours } from "./render/tiles.js";
 import { bestKey, createBests, createTracks, savedTrackId } from "./storage.js";
@@ -27,9 +28,12 @@ const $ = (selector) => /** @type {HTMLElement} */ (document.querySelector(selec
 const host = $("#app");
 const notice = $("#notice");
 const lapChoice = $("#laps");
-const shown = { timer: $("#timer"), lap: $("#lap"), banner: $("#banner") };
+const shown = { timer: $("#timer"), lap: $("#lap"), banner: $("#banner"), hint: $("#hint") };
+/** What the banner says from the countdown to "Go", when the keyboard hint shows. */
+const COUNT = ["3", "2", "1", "Go"];
 
-const controls = readControls(document);
+const keys = readControls(document);
+const controls = keys.controls;
 const scene = await createScene(host);
 // The world and car for now; the browser tests may swap in test-only ones under ?test.
 let world = BREAKFAST;
@@ -43,11 +47,11 @@ const showTrack = (track, props) =>
 const bests = createBests(() => localStorage);
 const tracks = createTracks(() => localStorage);
 
-/** The game reacts on pointerdown, not when the finger lifts. @param {Element} el @param {() => void} fn */
-const onTap = (el, fn) => el.addEventListener("pointerdown", fn);
 /** @param {"menu" | "builder" | "race" | "finish"} name */
 const screen = (name) => {
   document.body.dataset.screen = name;
+  // Every screen starts with nothing focused.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 };
 
 // The menu: the built-in tracks, then the player's own; laps for a lap track.
@@ -208,10 +212,17 @@ let paused = false;
 const setPaused = (on) => {
   paused = on;
   document.body.toggleAttribute("data-paused", on);
+  // Behind the pause menu nothing can be reached with Tab.
+  for (const el of document.querySelectorAll("#pause, .pad"))
+    /** @type {HTMLElement} */ (el).inert = on;
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 };
 /** @param {RaceSetup} next */
 const start = (next) => {
   setup = next;
+  // On a touch screen the driving buttons show; on a PC the keyboard drives.
+  document.body.dataset.pad = matchMedia("(pointer: coarse)").matches ? "touch" : "keys";
+  keys.releaseKeys();
   race = createRace({ track: next.track, mode: next.mode, laps: next.laps, car, world });
   showTrack(next.track, true);
   for (const el of document.querySelectorAll("[data-to-menu]")) {
@@ -279,6 +290,88 @@ const write = (el, text) => {
   if (el.textContent !== text) el.textContent = text;
 };
 
+// The keyboard. One handler decides from the screen showing when the key goes down, and takes one
+// action at most. Key-ups always count, so a key is never left held.
+/** The button last clicked or tapped: a key press makes it match `:focus-visible`, but Tab did not reach it. @type {Element | null} */
+let clicked = null;
+addEventListener(
+  "pointerdown",
+  (event) => {
+    clicked = event.target instanceof Element ? event.target.closest("button") : null;
+  },
+  true,
+);
+/** A button reached with Tab: focused, showing a focus ring, usable and on the screen. */
+const reached = () => {
+  const el = document.activeElement;
+  return el instanceof HTMLButtonElement &&
+    el !== clicked &&
+    el.matches(":focus-visible") &&
+    !el.disabled &&
+    el.getClientRects().length > 0
+    ? el
+    : null;
+};
+/** @param {KeyboardEvent} event */
+const keyDown = (event) => {
+  if (
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey ||
+    event.isComposing ||
+    event.keyCode === 229
+  ) {
+    return;
+  }
+  const where = document.body.dataset.screen;
+  if (event.key === "Tab") clicked = null;
+  if (where === "builder") return;
+  // While "Turn your phone" shows no key acts, but a driving key is still noted as held, as the
+  // buttons are, so a control held through the pause stays held.
+  const away = portrait();
+  const button = reached();
+  const toggle = event.key === "Enter" || event.key === " ";
+  const escape = event.key === "Escape";
+  const pausing = escape || event.key.toLowerCase() === "p";
+
+  // Enter or Space on a button reached with Tab runs that button's action.
+  if (away) {
+    if (where === "race" && keys.keyDown(event)) event.preventDefault();
+    return;
+  }
+  if (toggle && button) {
+    event.preventDefault();
+    if (!event.repeat) press(button);
+    return;
+  }
+  if (document.body.dataset.dialog === "confirm") {
+    if (escape) {
+      event.preventDefault();
+      if (!event.repeat) press($("#confirm-cancel"));
+    }
+    return;
+  }
+  if (where === "race") {
+    if (pausing) {
+      event.preventDefault();
+      if (!event.repeat) setPaused(!paused);
+    } else if (keys.keyDown(event)) event.preventDefault();
+    return;
+  }
+  if (where === "menu" && event.key === "Enter") {
+    event.preventDefault();
+    if (!event.repeat && savesNotice.hidden && !go.disabled) press(go);
+  }
+};
+addEventListener("keydown", keyDown);
+addEventListener("keyup", (event) => {
+  keys.keyUp(event);
+  // macOS sends no key-up for a key let go while Cmd is down.
+  if (event.key === "Meta") keys.releaseKeys();
+});
+// A window that loses focus lets go of every key; it does not pause the race.
+addEventListener("blur", keys.releaseKeys);
+
 let last = 0;
 let owed = 0;
 let frames = 0;
@@ -298,6 +391,7 @@ const frame = (now) => {
     write(shown.timer, text.time);
     write(shown.lap, text.lap);
     write(shown.banner, text.message);
+    shown.hint.hidden = !(document.body.dataset.pad === "keys" && COUNT.includes(text.message));
   }
   scene.render(race ? race.state.car : pose);
   frames += 1;
@@ -313,6 +407,7 @@ if (params.has("test")) {
       race: () => race,
       screen: () => document.body.dataset.screen,
       frames: () => frames,
+      controls: () => ({ ...controls }),
       paused: () => paused,
       scene: () => scene.info(),
       /** @param {import("./game/worlds.js").World} test */
