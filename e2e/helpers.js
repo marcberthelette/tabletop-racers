@@ -28,8 +28,12 @@ export async function open(page, orientation = "landscape") {
 
 /** Tap an on-screen button: the game reacts on pointerdown. */
 export async function tap(page, name) {
+  // The menu's Race button names its choice ("Race, Short loop, 3 laps"): match by its start.
+  const label = name === "Race" ? /^Race\b/ : name;
+  // A player taps once a screen has settled; the game ignores taps for a moment after one changes.
+  await page.waitForFunction(() => !window.__game || !window.__game.guarded());
   await page
-    .getByRole("button", { name, exact: true })
+    .getByRole("button", { name: label, exact: name !== "Race" })
     .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
 }
 

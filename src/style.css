@@ -190,11 +190,73 @@ body[data-dialog="settings"] #settings {
 }
 
 .screen button[aria-pressed="true"],
-.screen button.main,
-#builder button[aria-pressed="true"],
-#builder button.main {
+#builder button[aria-pressed="true"] {
   background: #fff;
   color: #101820;
+}
+
+/* The one coloured button: Race, on the menu and in the builder. */
+.screen button.main,
+#builder button.main {
+  border-color: var(--race);
+  background: var(--race);
+  color: #fff;
+  font-weight: 700;
+}
+
+#menu #go {
+  position: absolute;
+  right: calc(env(safe-area-inset-right) + 16px);
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 240px;
+  min-height: 72px;
+  padding: 6px 16px;
+  border-radius: 36px;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+#go-sub {
+  display: flex;
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+#go-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#go-laps {
+  flex: none;
+  white-space: pre;
+}
+
+#menu .menu-side button {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+#menu .menu-side #laps button {
+  min-height: 48px;
+}
+
+#menu .menu-side .row {
+  flex-wrap: wrap;
+}
+
+#menu #go:disabled {
+  background: #555;
+  border-color: #555;
+  opacity: 1;
 }
 
 button:disabled {

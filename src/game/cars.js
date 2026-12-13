@@ -35,5 +35,8 @@ export const TOY_CAR = {
   ],
 };
 
+/** The toy car's red, darkened until white text on it reads at 4.5 to 1: the colour of the Race buttons. */
+export const RACE_BUTTON = 0xd62828;
+
 /** Every car that ships. */
 export const CARS = [TOY_CAR];

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "03"
 updated: 2026-12-13
 ---
 # Spec 03-03: a clear Race button
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-03]]
 **Pass:** later
 
@@ -67,6 +67,6 @@ A restyle of the rest of the menu or of other screens, tapping a track to start 
 - **Builder matches.** Given a valid track in the builder, when it shows, then its Race button has the same colour and "▶ Race" label (browser test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[racing]] and [[builder]] in `docs/current/` describe the new Race button
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[racing]] and [[builder]] in `docs/current/` describe the new Race button
+- [x] `make check` passes

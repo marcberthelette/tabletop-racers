@@ -20,7 +20,7 @@ test("menu: three tracks; a lap track asks for 1 to 5 laps, 3 by default", async
   }
   const laps = page.getByRole("group", { name: "Laps" });
   await expect(laps.getByRole("button")).toHaveCount(5);
-  await expect(page.getByRole("button", { name: "3 laps" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "3 laps", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -117,7 +117,7 @@ test("quit: pause then Menu goes back to the menu and saves nothing", async ({ p
   await skipCountdown(page);
   await tap(page, "Pause");
   await tap(page, "Menu");
-  await expect(page.getByRole("button", { name: "Race", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Race\b/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pause" })).toBeHidden();
   expect(await saved(page)).toEqual([]);
 });
