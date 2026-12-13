@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { BREAKFAST } from "../src/game/worlds.js";
 import { autopilot } from "../tests/autopilot.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { open, race, skipCountdown, tap } from "./helpers.js";
+import { open, press, race, skipCountdown, tap, wait } from "./helpers.js";
 
 const scene = (page) => page.evaluate(() => window.__game.scene());
 
@@ -91,4 +91,55 @@ test("world as data: a test-only world races with its own colours and saves no b
   await expect(page.locator("#finish")).toBeVisible();
   const keys = await page.evaluate(() => Object.keys(localStorage));
   expect(keys).toEqual([]);
+});
+
+/** Count the WebGL draw calls the page makes, from before the game starts. */
+async function countDraws(page) {
+  await page.addInitScript(() => {
+    window.__draws = 0;
+    for (const gl of [WebGLRenderingContext, WebGL2RenderingContext]) {
+      for (const name of [
+        "drawArrays",
+        "drawElements",
+        "drawArraysInstanced",
+        "drawElementsInstanced",
+      ]) {
+        const draw = gl.prototype[name];
+        if (!draw) continue;
+        gl.prototype[name] = function (...args) {
+          window.__draws += 1;
+          return draw.apply(this, args);
+        };
+      }
+    }
+  });
+}
+
+/** Let the screen settle, then check that ten more frames draw nothing. */
+async function still(page) {
+  await wait(page, 5);
+  const before = await page.evaluate(() => window.__draws);
+  await wait(page, 10);
+  expect(await page.evaluate(() => window.__draws)).toBe(before);
+}
+
+test("a still screen is not drawn again; a moving car is drawn every frame", async ({ page }) => {
+  await countDraws(page);
+  await open(page);
+  await still(page);
+  await tap(page, "New track");
+  await expect(page.locator("#grid")).toBeVisible();
+  await still(page);
+  await tap(page, "Menu");
+  await race(page);
+  await still(page);
+
+  await skipCountdown(page);
+  await press(page, "Gas", 1);
+  const before = await page.evaluate(() => window.__draws);
+  await wait(page, 10);
+  expect(await page.evaluate(() => window.__draws)).toBeGreaterThan(before);
+
+  await tap(page, "Pause");
+  await still(page);
 });

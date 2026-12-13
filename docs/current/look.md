@@ -11,4 +11,5 @@ What the game looks like today. The rules: [[spec-02-05-breakfast-table]].
 - The car is a small red toy with a white stripe and a soft shadow.
 - A world is data in `src/game/worlds.js` (colours, track edge, grip and top speed on and off the road, props and how many); a car is data in `src/game/cars.js` (handling and shape). Props are placed by `src/game/props.js`. Only `src/render/` reads the colours.
 - The fixed parts are built once when a race or the builder opens and destroyed when the next one opens; each frame only the car and the camera move.
+- The scene is drawn only when the picture changes: when the car or camera moves, the screen changes size or a new scene is shown. The menu, the builder, the countdown, the pause menu and the finish screen cost no drawing once shown, which saves a phone's battery and keeps the page responsive.
 - To see the game on a phone on the same Wi-Fi network: `make start WIFI=1`, then open one of the addresses it prints.
