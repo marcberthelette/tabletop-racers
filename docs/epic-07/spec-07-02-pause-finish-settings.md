@@ -11,25 +11,35 @@ updated: 2026-12-13
 **Pass:** later
 
 ## Outcome
-Pausing, finishing and opening Settings show the same world-themed card as the menu, smaller, over the race lightly dimmed; on the finish card the time is the biggest thing.
+Pausing, finishing and opening Settings show the same world-themed panel as the menu, smaller, over the race lightly dimmed; on the finish panel the time is the biggest thing.
 
 ## Out of scope
 New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07-03), changes to what any button does.
 
 ## Business rules
-- **The same panel** as [[spec-07-01-menu-panel]]: the world's card, sized to its content, centred, with the race dimmed about 30% behind it (owner answers #1, #2, #6).
+- **The same panel** as [[spec-07-01-menu-panel]]: the world's panel, sized to its content, centred, with the race dimmed about 30% behind it (owner answers #1, #2, #6).
 - **Pause:** the title "Paused", then Resume as the main action in the accent colour, and Restart, Settings and Menu as secondary buttons.
 - **Finish:** "Finished", the time large, "New best!" as a badge when it is one, then the best lap (lap races) and the best so far; Race again as the main action and Menu as secondary.
-- **Settings:** its rows and the preview of the driving buttons in the same card; the preview stays where the buttons sit in a race. Back is the main action.
+- **Settings** (owner answers #7 and #8): the panel holds the title and the setting rows. The preview of the driving buttons stays outside the panel, where the buttons sit in a race, not dimmed. Back is the main action and stays low between the two preview pads, as today; on a short phone (640 by 320, Extra large buttons) the rows scroll inside the panel above the preview.
 - **Everything works as today:** same buttons, same keyboard, focus and tap-guard rules, same pause behaviour.
+- **The finish panel ignores taps for its first 300 ms** (owner answer #9), like the menu and Settings, so a tap from crossing the line cannot hit Race again while it fades in.
 - **The owner looks first** (owner answer #4): `guarded`, open until the owner has seen it on a phone.
 
 ## Decided by the agent
-- The cards reuse 07-01's panel properties; no new world data.
+- The panels reuse 07-01's panel properties; no new world data.
 - The finish time is 44 pixels bold; the badge is the accent colour with white text, at least 4.5 to 1.
 - Main actions use the same style as the menu's Race button, smaller (48 pixels high); secondary buttons are outlined in the panel's border colour.
 - The same 150 ms fade and rise, none under "reduce motion".
 - The HUD (timer, laps) stays visible above the dim while paused.
+- The real driving buttons and the pause button are hidden under the pause, finish and settings panels, as the dark cover hides them today.
+- Settings opened from the menu keeps the menu's view behind it, dimmed 30%; opened from the pause menu, it keeps the paused race behind it.
+- Race again and Restart do nothing unless their screen is showing, the same check as 07-01's Race, so a double tap starts one race.
+- On the pause panel, Resume sits on its own row at the bottom right, with Restart, Settings and Menu in one row of secondary buttons; Tab follows the reading order.
+- On the finish panel, best lap shows only for lap races; the panel may grow by one line when "New best!" shows.
+- Main actions are placed so they never overlap where the driving pads sit on short phones.
+- The fade plays when the pause and finish panels appear, not when coming back from Settings to the pause panel.
+- The builder's save dialog stays dark until 07-03 ships, as 07-01 decided.
+- `docs/current/racing.md` and `settings.md` describe the panels; A-025 already covers them.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
@@ -38,16 +48,21 @@ New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07
 | 2 | How much shows behind | Lightly dimmed, about 30% |
 | 4 | Owner looks first | Yes: `guarded`, waits for the owner's look on a phone |
 | 6 | Other worlds | The panel matches the world, from the world's data |
+| 7 | Settings button preview: inside or outside the panel | Outside, where the buttons sit in a race, not dimmed |
+| 8 | Back on a short phone | Stays low between the preview pads; the rows scroll inside the panel |
+| 9 | Finish panel tap guard | Yes, 300 ms, like the menu and Settings |
 
 ## Acceptance scenarios
-- **Pause card.** Given a paused race on both emulated phones, when the pause menu shows, then it is a card smaller than the screen, the race shows around it, and Resume is the accent-coloured main action (browser test).
-- **Finish card.** Given a finished race with a new best, when the finish screen shows, then the time is the largest text in the card and "New best!" is a badge (browser test).
-- **Settings card.** Given Settings from the menu and from the pause menu, when it shows, then its rows are in the card and the button preview is at the bottom of the screen (browser test).
+- **Pause panel.** Given a paused race on both emulated phones, when the pause menu shows, then it is a panel smaller than the screen, the race shows around it, and Resume is the accent-coloured main action (browser test).
+- **Finish panel.** Given a finished race with a new best, when the finish screen shows, then the time is the largest text in the panel and "New best!" is a badge (browser test).
+- **Settings panel.** Given Settings from the menu and from the pause menu, when it shows, then its rows are in the panel, the button preview is outside it at the bottom of the screen, not dimmed, and Back sits between the preview pads (browser test).
+- **Short phone Settings.** Given a 640 by 320 screen with Extra large buttons, when Settings shows, then the page does not scroll, the rows scroll inside the panel and Back and every row button are at least 44 pixels (browser test).
+- **Finish tap guard.** Given a race just finished, when Race again is tapped within 300 ms of the finish panel showing, then nothing happens; tapped after, a new race starts (browser test).
 - **Works as before.** Given the pause, finish and settings screens, when every button and key is used, then each does what it did before (existing browser tests pass).
 - **Owner's look.** Given the pull request, when the owner has seen it on a phone, then they approve it before it merges (owner check).
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
 - [ ] The owner has seen it on a phone and approved it
-- [ ] [[racing]] and [[settings]] in `docs/current/` describe the cards
+- [ ] [[racing]] and [[settings]] in `docs/current/` describe the panels
 - [ ] `make check` passes
