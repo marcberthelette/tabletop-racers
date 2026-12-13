@@ -6,7 +6,6 @@ updated: 2026-12-13
 
 Future features, not yet designed. One line each: the idea, and why it might matter. `/design-spec` with nothing left to design offers these as topics, and at the end of a design asks whether the ideas it touched are fully covered (the line goes) or partially (the line keeps what is left).
 
-- Ghost of the best run: a see-through car replays your best time, so racing the clock has someone to beat.
 - Sound: engine, countdown beeps and the finish, for feel; phones need a tap before sound can play.
 - More worlds and cars: boats in a bath, a pool table, a sandpit; worlds are already data, but saved tracks would need to remember their world.
 - Computer opponents: cars that drive themselves and race you; the biggest of these, since they must steer, pass and stay fair.
@@ -16,3 +15,4 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Surfaces on the track: a spill of milk or juice that makes the car slide, or crumbs that slow it, for tracks that need more than steering.
 - Drifting: the car slides a little through turns, so cornering feels more like a toy racer.
 - Mirrored and reversed tracks: race any track mirrored or the other way round, for more tracks from the same tiles.
+- Leaderboard: best times from other players, and their ghosts to race; needs a server and names or accounts, and sends player data, so it is the owner's call (epic 04 leaves room for other players' ghosts).
