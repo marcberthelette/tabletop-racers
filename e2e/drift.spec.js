@@ -41,7 +41,7 @@ test("marks: a held turn at speed slides, tyre marks are drawn, and they are gon
   expect((await drift(page)).marks).toBe(0);
   await turn(page, 30);
   const sliding = await drift(page);
-  expect(sliding.sliding).toBe(true);
+  expect(sliding, JSON.stringify(sliding)).toMatchObject({ sliding: true });
   expect(sliding.marks).toBeGreaterThan(0);
   await wait(page);
   expect((await scene(page)).marks).toBeGreaterThan(0);
