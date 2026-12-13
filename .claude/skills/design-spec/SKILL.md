@@ -24,9 +24,11 @@ An idea the owner mentions that is not for now goes into `docs/ideas.md` as one 
 ## 2. Ask once
 Choose the pass: first if the spec builds something not shipped yet, later if it changes something shipped. It decides which questions meet the rule. Open with the count. Put every question that meets the decision rule in one table: number, question in plain words, recommendation, what goes wrong if it is the wrong choice. Under it, one line each for what you will decide yourself. Then wait.
 
+**Which epic.** When designing an idea, the table's first row is always "Which epic?", whether or not it meets the rule. Read the heading and Goal of every epic whose status is not `Complete`, `Superseded` or `Dropped`, `epic-00` included. Recommend the one whose goal or specs already touch the same area (the same screens, systems or data), naming the overlapping spec; recommend a new epic only when none does.
+
 ## 3. Write
 - One spec per `docs/spec-template.md`, with its pass, the owner's answers inside it, and your choices about the feature itself under `Decided by the agent`.
-- A new epic: `docs/epic-NN/epic-NN.md` at the next free number, following `docs/shared/docs-convention.md`.
+- The spec goes in the epic the owner chose. A new epic: `docs/epic-NN/epic-NN.md` at the next free number, following `docs/shared/docs-convention.md`.
 - Your other choices go in `docs/decisions/agent.md`. Never edit `docs/decisions/owner.md`.
 - Run `python3 docs/shared/docs_check.py docs`.
 

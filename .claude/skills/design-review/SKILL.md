@@ -1,6 +1,6 @@
 ---
 name: design-review
-description: "Review a draft spec in rounds: a fresh agent with no context asks, the owner answers, the answers go into the spec, and a new fresh agent reviews again until nothing is open. Then one pull request, merged unless `guarded`, and a `feature` + `ready` GitHub issue. Manual only; run with /design-review [spec path]; with none it takes the next spec."
+description: "Review a draft spec in rounds: a fresh agent with no context asks, the owner answers, the answers go into the spec, and a new fresh agent reviews again until nothing is open. Then a verdict (model, effort, size), one pull request, merged unless `guarded`, and a `feature` + `ready` GitHub issue. Manual only; run with /design-review [spec path]; with none it takes the next spec."
 argument-hint: "[path to the draft spec]"
 disable-model-invocation: true
 ---
@@ -24,7 +24,7 @@ This session runs the rounds and writes down the answers. It never reviews the s
 
 ## 2. Round
 1. **Review.** Start one new agent with the Agent tool, `subagent_type: general-purpose`. Never `fork`, which inherits this conversation, and never continue an earlier reviewer. Its prompt is the fenced prompt with `<path>` filled in and nothing else. If you cannot start one, stop and tell the owner to paste the prompt into a new session. Never review the spec in this session.
-2. **Nothing open:** go to step 3.
+2. **Nothing open:** go to step 3, after the verdict below.
 3. **Ask.** Give the owner the agent's answer as it came, headed with the round number. Then wait for the owner's answers.
 4. **Write down.** Put each answer into the spec where it belongs (business rules, scenarios, out of scope) and add a row for it to the spec's `## Answered by the owner` table (number, question, answer), creating the table above `## Acceptance scenarios` if there is none. A question the owner leaves unanswered stays open. Add what the reviewer would decide itself, and the owner did not change, under the spec's `## Decided by the agent`, so the next reviewer reads it as decided. Record any other choice of your own in `docs/decisions/agent.md`. Update the spec's `updated:` date. Run `python3 docs/shared/docs_check.py docs`.
 5. **Commit** on the branch, so a later session can continue. Push nothing yet.
@@ -32,9 +32,30 @@ This session runs the rounds and writes down the answers. It never reviews the s
 
 The owner ends the loop by saying so: go to step 3, and file no issue.
 
+## Verdict
+When nothing is open, tell the owner how to build the spec. Judge it in this session from the spec as it now stands, with no new agent: it is a sizing, not a review. The owner is on a regular plan and finds Sonnet at medium effort good for most work, so start there and move off it only for a reason you can name in the spec.
+
+- **Model and effort** (how hard it is to get right):
+  - Haiku, low: small and mechanical, every rule spelled out, and an existing pattern to copy (text, config, one more item like the existing ones).
+  - Sonnet, medium: the default.
+  - Sonnet, high: many interacting rules or tricky state, where a first attempt that is wrong is likely.
+  - Opus, medium: judgment the spec cannot pin down (a new structure across several systems, a subtle algorithm, a security design). Never higher than medium; prefer Sonnet, high when either would do.
+- **Size** (how much has to be built): small (one area, up to 3 scenarios), medium (one or two areas, 4 to 8 scenarios), big (several systems or more than 8 scenarios). For big, propose how to split it into specs; split only if the owner says so, as a new round.
+
+Give it in four lines, each judged on its own (a big feature can be mechanical, a small one hard):
+
+```text
+Model: Sonnet · Effort: medium · Size: medium
+Why model and effort: <one line>
+Why size: <one line>
+Split: <only for big>
+```
+
+It goes into the pull request body and, under `## Suggested run`, into the issue body.
+
 ## 3. Land
 Skip to step 4 if the branch has no commits.
-1. Run `python3 .github/guard.py`. Push the branch and open one pull request to the default branch: `gh api -X POST repos/{owner}/{repo}/pulls`. Body: the spec, the number of rounds, and the questions answered.
+1. Run `python3 .github/guard.py`. Push the branch and open one pull request to the default branch: `gh api -X POST repos/{owner}/{repo}/pulls`. Body: the spec, the number of rounds, the questions answered, and the verdict.
 2. If it meets "Who merges" and the guard cannot see it (architecture, money, personal data), add the label yourself: `gh api repos/{owner}/{repo}/issues/{n}/labels -f "labels[]=guarded"`, and say why.
 3. Wait for the `check` and `guard` runs of the head commit to finish: `gh api repos/{owner}/{repo}/commits/{sha}/check-runs`, and if `guard` is not listed there, `gh api "repos/{owner}/{repo}/actions/runs?event=pull_request_target"`. A run that is missing is not green.
 4. Merge only when both are green and there is no `guarded` label, read after they finished. Running this skill is the owner asking. Squash: `gh api -X PUT repos/{owner}/{repo}/pulls/{n}/merge -f merge_method=squash -f sha={sha}`.
@@ -45,10 +66,10 @@ If the owner ended the loop with questions still open, stop here.
 ## 4. File the issue
 1. The repository is the one from `git remote get-url origin`.
 2. One issue per spec: `gh api -X GET search/issues -f q='repo:{owner}/{repo} is:issue "<spec file name>"'`. If one exists, open or closed, link it and file nothing.
-3. Title: the spec's heading without "Spec NN-MM:". Body: a link to the spec on the default branch. Labels: `feature` and `ready`.
+3. Title: the spec's heading without "Spec NN-MM:". Body: a link to the spec on the default branch, then `## Suggested run` with the verdict. Labels: `feature` and `ready`.
 4. Create it with `gh api -X POST repos/{owner}/{repo}/issues --input <file>` and report its link.
 
-Finish with the number of rounds, the pull request and whether it merged, and the issue.
+Finish with the number of rounds, the pull request and whether it merged, the issue, and the verdict.
 
 ## Never
 Review the spec in this session; edit any file but the spec and `docs/decisions/agent.md`; file while a question is open; merge a `guarded` pull request; file outside this repository.
