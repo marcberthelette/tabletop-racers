@@ -21,7 +21,7 @@ The menu offers eight built-in lap tracks instead of two: Short loop, Long loop 
 - The menu sliders of [[spec-07-05-sliders]]: this spec works with whichever menu is shipped when it is built.
 
 ## Business rules
-- **Six new built-in loops** (owner answer #2): made with the generator of [[spec-10-01-generate-laps]], then kept in the game as fixed tiles, so a later change to the generator never changes them or their best times (A-031). Each passes the Laps check, and no two of the eight lap tracks have the same tiles.
+- **Six new built-in loops** (owner answer #2): made with the generator of [[spec-10-01-generate-laps]], then kept in the game as fixed tiles, so a later change to the generator never changes them or their best times (A-032). Each passes the Laps check, and no two of the eight lap tracks have the same tiles.
 - **They are built-in tracks like the others:** raced from the menu with 1 to 5 laps, with their own best times and ghosts, copied with Copy, never edited or deleted.
 - **Random** (owner answer #2): a choice in the menu, among the lap tracks. When Race is pressed it picks one of the eight built-in lap tracks and races it with the chosen laps. The race is a race of that track: its name shows during the race and on the finish screen, and the best time and ghost are that track's.
 - **Race again** replays the same track. Back on the menu, Random is still chosen, so the next Race picks again.
@@ -35,6 +35,11 @@ The menu offers eight built-in lap tracks instead of two: Short loop, Long loop 
 - **On the menu**, Random reads "Random". Race's second line reads "Random · 3 laps". Edit, Copy and Delete track are disabled while Random is chosen. The table behind the menu shows no track for Random, only the table and the car.
 - **No repeat:** Random never picks the track it picked last time during this visit, so two Randoms in a row always differ.
 - **Under `?test`:** `window.__game` reports which track Random picked, and lets a browser test fix the pick.
+- **One pick per Race:** a double tap or Enter on Race picks once; the menu hides on the first press and the 300 ms guard stays.
+- **Restart** from the pause menu keeps the picked track, like Race again.
+- **The pick rule** takes the list, the last pick and a number in [0, 1); a number out of range is clamped, so it always returns a track.
+- **The last pick** is kept in memory for this visit only, never saved.
+- **Ghost space:** six more tracks means more ghosts sharing the 1 MB limit (A-022); the ones raced longest ago go first, as today. No change.
 - **With the 07-05 sliders,** if they ship first, Random is the first stop of Track name under Loop.
 
 ## Answered by the owner
@@ -42,6 +47,8 @@ The menu offers eight built-in lap tracks instead of two: Short loop, Long loop 
 | --- | --- | --- |
 | 1 | Which epic | Epic 10, after spec 10-01 |
 | 2 | What is "a random selection"? | Six new named loops made with the generator, next to Short loop and Long loop, and a Random choice that picks one of those eight to race. Generating a new track is done in the builder only. |
+
+Design review, round 1: no question met the decision rule.
 
 ## Acceptance scenarios
 - **Six valid loops.** Given the built-in tracks, when each new one is checked for laps, then all six pass, and no two of the eight lap tracks have the same tiles.
