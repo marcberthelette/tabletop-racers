@@ -27,9 +27,10 @@ Push only to your own branches (`auto/issue-NN-…`).
 6. Commit and push often, so a new session can resume.
 7. Run `make check`. It must pass. Fix forward; never skip, loosen or delete a test or check.
 8. Update `docs/current/` and `api/openapi.json` where behaviour changed. Add choices about how the feature behaves, and numbers you set, to the spec's `Decided by the agent`; record your other decisions in `docs/decisions/agent.md`.
-9. Run `python3 .github/guard.py` to see whether the branch will be `guarded`.
-10. Open the pull request (`gh api -X POST repos/{owner}/{repo}/pulls`) to `main`. Body: `Closes #NN`, what changed, the decisions you took, anything you did not do.
-11. If the change meets "Who merges" and the guard cannot see it (architecture, money, personal data), add the label yourself: `gh api repos/{owner}/{repo}/issues/{n}/labels -f "labels[]=guarded"`, and say why.
+9. Housekeeping, in the same pull request: check each Definition of done box it meets. Set the spec's status, property and Status line with today's date, to `Complete` if every box is checked, otherwise `Built — <what is still owed>`. Update the spec's row in its epic if the row shows a status. Run `python3 docs/shared/docs_check.py docs`.
+10. Run `python3 .github/guard.py` to see whether the branch will be `guarded`.
+11. Open the pull request (`gh api -X POST repos/{owner}/{repo}/pulls`) to `main`. Body: `Closes #NN`, what changed, the decisions you took, anything you did not do.
+12. If the change meets "Who merges" and the guard cannot see it (architecture, money, personal data), add the label yourself: `gh api repos/{owner}/{repo}/issues/{n}/labels -f "labels[]=guarded"`, and say why.
 
 ## Merge
 Merge only your own pull request, and only when all of these hold:
@@ -44,4 +45,4 @@ A run that is missing is not green. Then squash: `gh api -X PUT repos/{owner}/{r
 - Three failed attempts at the same thing: label `blocked`, comment what you tried, and move on.
 - Nothing `ready` and independent is left: say "Nothing left to build", name what is `blocked` or waiting on a pull request, point to `/design-review` for specs with no issue, and stop.
 
-Finish with the issue, the pull request, the checks, whether it merged or why not, and what is `blocked`.
+Finish with the issue, the pull request, the checks, whether it merged or why not, the spec's new status, and what is `blocked`. When every spec of the epic is `Built` or `Complete`, say that `/close-epic` is next.

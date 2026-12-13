@@ -1,11 +1,12 @@
 ---
 type: standard
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 # Documentation convention
 
 ```
 docs/product_overview.md           what the product is
+docs/ideas.md                      future features, not yet designed
 docs/epic-XX/epic-XX.md            one folder per epic: goal and scope
 docs/epic-XX/spec-XX-YY-name.md    one buildable unit, from [[spec-template]]
 docs/current/                      how the system works today, one file per capability

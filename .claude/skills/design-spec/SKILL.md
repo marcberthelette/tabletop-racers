@@ -13,8 +13,10 @@ The rules in `docs/shared/agent-rules.md` apply, the decision rule first. `$ARGU
 A design is unfinished while its epic is `Planned` or its build order names a spec with no file yet. Sessions do not remember each other: resume from the files (the epic, spec drafts, `Answered by the owner`, `Decided by the agent`, `docs/decisions/`) and say where it left off.
 - **An epic or spec, unfinished:** resume it.
 - **An epic or spec, finished:** ask "Already designed. Go over it again?" If yes and it is not merged yet, reopen the spec; `/design-review` runs again after. If it is merged, leave it and write a new later-pass spec.
-- **Nothing given:** the lowest unfinished epic or spec, by number. None: say "Nothing left to design. What is the next feature?" and wait.
+- **Nothing given:** the lowest unfinished epic or spec, by number. None: say "Nothing left to design", list the lines of `docs/ideas.md` as topics, ask which one or what else is next, and wait.
 - **An idea:** design it.
+
+An idea the owner mentions that is not for now goes into `docs/ideas.md` as one line (create the file if it is missing).
 
 ## 1. Read
 `docs/spec-template.md`, `docs/product_overview.md`, `docs/current/` for the area touched, `docs/decisions/`, and the epic file if there is one. Read code only as far as a question needs it.
@@ -29,6 +31,8 @@ Choose the pass: first if the spec builds something not shipped yet, later if it
 - Run `python3 docs/shared/docs_check.py docs`.
 
 ## 4. End
+If the design touches lines of `docs/ideas.md`, ask last, in one table: each line, fully or partially covered, your recommendation. Fully: remove the line. Partially: rewrite it to what is left.
+
 End only when everything that matters is in files. Give the spec path and tell the owner to run `/design-review <path>`.
 
 ## Never
