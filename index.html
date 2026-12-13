@@ -41,17 +41,24 @@
       <button type="button" data-control="gas" tabindex="-1" aria-label="Gas">▲</button>
     </div>
     <section id="menu" class="screen">
-      <h1>Tabletop Racers</h1>
       <button type="button" id="open-settings" aria-label="Settings">⚙</button>
-      <div class="menu-body">
+      <div id="menu-card" class="card">
+        <h1>Tabletop Racers</h1>
         <div id="tracks" role="group" aria-label="Track"></div>
-        <div class="menu-side">
-          <div id="laps" class="row" role="group" aria-label="Laps">
-            <button type="button" data-laps="1" aria-label="1 lap">1</button>
-            <button type="button" data-laps="2" aria-label="2 laps">2</button>
-            <button type="button" data-laps="3" aria-label="3 laps">3</button>
-            <button type="button" data-laps="4" aria-label="4 laps">4</button>
-            <button type="button" data-laps="5" aria-label="5 laps">5</button>
+        <div id="laps" class="row" role="group" aria-label="Laps">
+          <span class="laps-name" aria-hidden="true">Laps</span>
+          <button type="button" data-laps="1" aria-label="1 lap">1</button>
+          <button type="button" data-laps="2" aria-label="2 laps">2</button>
+          <button type="button" data-laps="3" aria-label="3 laps">3</button>
+          <button type="button" data-laps="4" aria-label="4 laps">4</button>
+          <button type="button" data-laps="5" aria-label="5 laps">5</button>
+        </div>
+        <div id="menu-actions">
+          <div class="row">
+            <button type="button" id="edit">Edit</button>
+            <button type="button" id="copy">Copy</button>
+            <button type="button" id="delete">Delete track</button>
+            <button type="button" id="new">New track</button>
           </div>
           <button type="button" id="go" class="main">
             <span><span aria-hidden="true">▶ </span>Race</span
@@ -59,19 +66,17 @@
               ><span id="go-name" dir="auto"></span><span id="go-laps"></span
             ></span>
           </button>
-          <div class="row">
-            <button type="button" id="edit">Edit</button>
-            <button type="button" id="copy">Copy</button>
-            <button type="button" id="delete">Delete track</button>
-          </div>
-          <button type="button" id="new">New track</button>
-          <p id="menu-message" role="status"></p>
         </div>
+        <p id="menu-message" role="status"></p>
       </div>
-      <div id="saves-notice" role="status" hidden>
-        <span id="saves-text"></span>
-        <button type="button" id="saves-delete">Delete it</button>
-        <button type="button" id="saves-ok">OK</button>
+      <div id="saves-notice" hidden>
+        <div id="saves-card" class="card" role="status">
+          <span id="saves-text"></span>
+          <div class="row">
+            <button type="button" id="saves-delete">Delete it</button>
+            <button type="button" id="saves-ok" class="main">OK</button>
+          </div>
+        </div>
       </div>
     </section>
     <section id="builder">
@@ -140,10 +145,12 @@
       </div>
     </section>
     <section id="confirm" class="screen">
-      <p id="confirm-text"></p>
-      <div class="row">
-        <button type="button" id="confirm-ok" class="main"></button>
-        <button type="button" id="confirm-cancel"></button>
+      <div id="confirm-card" class="card">
+        <p id="confirm-text"></p>
+        <div class="row">
+          <button type="button" id="confirm-ok" class="main"></button>
+          <button type="button" id="confirm-cancel"></button>
+        </div>
       </div>
     </section>
     <section id="settings" class="screen">

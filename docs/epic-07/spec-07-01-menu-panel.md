@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built — owner's look on a phone
 epic: "07"
 updated: 2026-12-13
 ---
 # Spec 07-01: the menu as a panel
 
-**Status:** Specified — 2026-12-13
+**Status:** Built — owner's look on a phone — 2026-12-13
 **Epic:** [[epic-07]]
 **Pass:** later
 
@@ -74,6 +74,10 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - A dialog puts back the state that was there before it opened, so after Cancel over the saves notice the menu stays blocked; this keeps the dim and a dialog card from showing twice.
 - The saves notice is a dialog like the delete question (spec 03-01): Tab cannot reach the menu behind it, Esc means OK, and Enter on the menu stays ignored while it shows.
 - The builder's save dialog stays dark next to the cream "Discard changes?" until 07-03 ships.
+- Numbers set while building: the card is 640 pixels at most, 12 pixels clear of the screen edges and of the car; padding 14 by 20 (10 by 14 below 600 pixels wide or 340 high); Race is 200 by 64 pixels (140 by 48 on a narrow or short screen); the track rows 44 high with a 4-pixel gap, at least two rows showing; the glide back to the car takes 0.4 s, easing out; the fade is 150 ms and its marker is removed after 200 ms.
+- The car's spot beside the card is the middle of the free space on its right; the card takes only the width left after the car and its margins when it moves left.
+- The existing Race button test checked that Race had the largest area; the track rows now run the card's width, so it checks that Race is the tallest button by at least 12 pixels instead.
+- The notice's own dim replaces the menu's 30% dim (one layer), as the dialogs do.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
@@ -111,7 +115,7 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - **Owner's look.** Given the pull request, when the owner has seen it on a phone, then they approve it before it merges (owner check).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] The owner has seen it on a phone and approved it
-- [ ] [[racing]] and [[look]] in `docs/current/` describe the panel
-- [ ] `make check` passes
+- [x] [[racing]] and [[look]] in `docs/current/` describe the panel
+- [x] `make check` passes
