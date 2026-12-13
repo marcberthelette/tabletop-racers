@@ -11,9 +11,10 @@ import { readControls } from "./input/controls.js";
 import { onTap, press } from "./input/tap.js";
 import { createScene } from "./render/scene.js";
 import { useWorldColours } from "./render/tiles.js";
-import { bestKey, createBests, createTracks, savedTrackId } from "./storage.js";
+import { bestKey, createBests, createSettings, createTracks, savedTrackId } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
 import { ask } from "./ui/dialog.js";
+import { createSettingsScreen } from "./ui/settings.js";
 
 /**
  * @typedef {import("./game/track.js").Track} Track
@@ -46,6 +47,10 @@ const showTrack = (track, props) =>
   scene.show({ track, world, car, props: props ? placeProps(track, world) : [] });
 const bests = createBests(() => localStorage);
 const tracks = createTracks(() => localStorage);
+const saved = createSettings(() => localStorage);
+/** The settings now: kept in memory too, so a choice applies even when it cannot be saved. */
+let settings = saved.get();
+document.body.dataset.size = settings.size;
 
 /** @param {"menu" | "builder" | "race" | "finish"} name */
 const screen = (name) => {
@@ -208,20 +213,31 @@ let race = null;
 /** @type {RaceSetup | null} */
 let setup = null;
 let paused = false;
+/**
+ * The driving buttons show when asked for, or on a touch screen when left on Auto; otherwise the
+ * keyboard drives and the hint shows.
+ */
+const showPad = () => {
+  const touch = matchMedia("(pointer: coarse)").matches;
+  const buttons = settings.controls === "always" || (settings.controls === "auto" && touch);
+  document.body.dataset.pad = buttons ? "touch" : "keys";
+};
 /** @param {boolean} on */
 const setPaused = (on) => {
   paused = on;
   document.body.toggleAttribute("data-paused", on);
+  // Auto is checked again on resume, so a change made from the pause menu shows at once.
+  if (!on) showPad();
   // Behind the pause menu nothing can be reached with Tab.
-  for (const el of document.querySelectorAll("#pause, .pad"))
+  for (const el of document.querySelectorAll("#pause, .pad.race-only")) {
     /** @type {HTMLElement} */ (el).inert = on;
+  }
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 };
 /** @param {RaceSetup} next */
 const start = (next) => {
   setup = next;
-  // On a touch screen the driving buttons show; on a PC the keyboard drives.
-  document.body.dataset.pad = matchMedia("(pointer: coarse)").matches ? "touch" : "keys";
+  showPad();
   keys.releaseKeys();
   race = createRace({ track: next.track, mode: next.mode, laps: next.laps, car, world });
   showTrack(next.track, true);
@@ -290,6 +306,58 @@ const write = (el, text) => {
   if (el.textContent !== text) el.textContent = text;
 };
 
+// Settings: from the menu's gear or the pause menu. Back returns to whichever it came from, which
+// is still there underneath; a race opened from the pause menu stays paused.
+/** Taps on the screens around Settings are ignored this long after it opens or closes, so a second
+ * tap on Back never lands on the button underneath. */
+const TAP_GUARD = 300;
+let guardUntil = 0;
+const guarded = () => performance.now() < guardUntil;
+addEventListener(
+  "pointerdown",
+  (event) => {
+    if (
+      guarded() &&
+      event.target instanceof Element &&
+      event.target.closest("#menu, #paused, #settings")
+    ) {
+      event.stopPropagation();
+    }
+  },
+  true,
+);
+const settingsScreen = createSettingsScreen({
+  settings,
+  onChange: (patch) => {
+    settings = { ...settings, ...patch };
+    saved.set(patch);
+    document.body.dataset.size = settings.size;
+  },
+  onBack: () => closeSettings(),
+});
+/** What Settings covers: unreachable with Tab while it shows. */
+const behind = () => document.querySelectorAll("#menu, #paused");
+const openSettings = () => {
+  if (document.body.dataset.dialog === "settings") return;
+  keys.releaseAll();
+  settingsScreen.show(settings);
+  for (const el of behind()) /** @type {HTMLElement} */ (el).inert = true;
+  document.body.dataset.dialog = "settings";
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+const closeSettings = () => {
+  if (document.body.dataset.dialog !== "settings") return;
+  delete document.body.dataset.dialog;
+  for (const el of behind()) /** @type {HTMLElement} */ (el).inert = false;
+  keys.releaseAll();
+  showPad();
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+onTap($("#open-settings"), openSettings);
+onTap($("#pause-settings"), openSettings);
+
 // The keyboard. One handler decides from the screen showing when the key goes down, and takes one
 // action at most. Key-ups always count, so a key is never left held.
 /** The button last clicked or tapped: a key press makes it match `:focus-visible`, but Tab did not reach it. @type {Element | null} */
@@ -344,6 +412,14 @@ const keyDown = (event) => {
     if (!event.repeat) press(button);
     return;
   }
+  if (document.body.dataset.dialog === "settings") {
+    // Esc means Back, to the screen that opened it; nothing else acts here.
+    if (escape) {
+      event.preventDefault();
+      if (!event.repeat && !guarded()) press($("#settings-back"));
+    }
+    return;
+  }
   if (document.body.dataset.dialog === "confirm") {
     if (escape) {
       event.preventDefault();
@@ -354,7 +430,7 @@ const keyDown = (event) => {
   if (where === "race") {
     if (pausing) {
       event.preventDefault();
-      if (!event.repeat) setPaused(!paused);
+      if (!event.repeat && !guarded()) setPaused(!paused);
     } else if (keys.keyDown(event)) event.preventDefault();
     return;
   }
