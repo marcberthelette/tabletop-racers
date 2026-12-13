@@ -16,3 +16,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Leaderboard: best times from other players, and their ghosts to race; needs a server and names or accounts, and sends player data, so it is the owner's call (epic 04 leaves room for other players' ghosts).
 - Drift boost: a short burst of speed after a long drift, so drifting becomes a skill (epic 06 has no reward).
 - Track pictures in the menu: a small drawing of each track's layout beside its name, so choosing is easier.
+- F1 start lights: replace the 3, 2, 1 countdown with five red lights at the top centre that light up one by one and go out for "Go"; when designed, the look is approved as a picture in the spec, so the build is not `guarded` (as spec 07-04).
+- Finish celebration: confetti or similar when a race ends, and a bigger, nicer one when a best time is beaten; the owner is open to suggestions for the look (approve it as a picture in the spec).
+- Gap to the ghost at each lap: in a multi-lap race, when a lap is completed, show for a moment how many seconds (to a tenth or hundredth) the player is ahead of or behind the ghost, like an F1 timing checkpoint; needs a ghost, so it follows spec 04-01.
+- Table edge and floor art: the kitchen table has no visible edge, so the car just falls; draw a table edge and richer kitchen-floor art below it (today the floor is a plain dark tile pattern); approve the look as a picture in the spec.
