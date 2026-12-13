@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "10"
 updated: 2026-12-13
 ---
 # Spec 10-01: generate a lap track
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-10]]
 **Pass:** first
 
@@ -43,6 +43,7 @@ In the builder, the player taps Generate and the grid fills with a random lap tr
 - **Double taps:** each tap is one Generate; taps do not stack while the question is open, and the builder's existing 300 ms shut after a dialog keeps a double tap off the grid.
 - **From A to B with edited tiles:** the question comes first; Replace switches to Laps and generates, Keep editing leaves the mode and the tiles as they were.
 - **Asking again:** a builder that has just opened an existing track counts it as "placed by the player", so Generate asks before replacing it.
+- **The loop's shape:** a random rectangle of 5 to 9 by 3 to 5 faces, then up to 40 random adds or removes of a face (kept only when the outline stays one valid loop of the right size), see A-031 in [[agent]]. When none of 1,000 tries has a quarter curves, the loop with the most curves is kept.
 - **Under `?test`:** `window.__game` lets a browser test pass a fixed seed to Generate, so e2e runs give the same track each time; the seed is made a whole 32-bit number (`>>> 0`).
 
 ## Answered by the owner
@@ -66,6 +67,6 @@ Design review, round 1: no question met the decision rule.
 - **Leave.** Given a generated, unsaved track, when the player taps Menu, then "Discard changes?" shows.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first: the generator rules in `tests/`, the builder scenarios in `e2e/` on both phones.
-- [ ] `docs/current/builder.md` describes Generate.
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first: the generator rules in `tests/`, the builder scenarios in `e2e/` on both phones.
+- [x] `docs/current/builder.md` describes Generate.
+- [x] `make check` passes.
