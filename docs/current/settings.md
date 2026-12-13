@@ -6,7 +6,7 @@ updated: 2026-12-13
 
 What the player can change today. The rules: [[spec-03-02-settings]].
 
-- **Where:** a gear (⚙) at the top right of the menu, and a Settings button beside Restart on the pause menu (the builder's test drive included). Back returns to the screen that opened it; from the pause menu the race stays paused. Esc means Back.
+- **Where:** a gear (⚙) at the top right of the menu, and a Settings button beside Restart on the pause menu (the builder's test drive included). Settings replaces the screen that opened it (the menu or pause menu is hidden while it shows, and the race may still show behind it); Back returns to that screen; from the pause menu the race stays paused. Esc means Back.
 - **Button size:** Small (52 pixels across), Normal (64, the default), Large (80) or Extra large (96). It applies to the four driving buttons only, set as a CSS custom property on the two pads, so the pause button and the menus never change. A change shows at once, in a preview of the four buttons at the bottom of the screen, and in the race when it resumes.
 - **On-screen controls:** Auto (the default: the buttons show on a touch screen, not on a PC, as in [[driving]]), Always, or Never. Whenever the buttons are hidden, for any reason, the countdown shows the keyboard hint. Auto is checked again on resume.
 - **Kept:** one entry, `tabletop-racers:settings`, `{ v: 1, size, controls }`, written through `src/storage.js` on each change from what is saved at that moment, so two open tabs do not undo each other's other setting. An unknown value falls back to its default on its own. When storage is off, full or broken the defaults are used, nothing shows an error, and a choice still applies until the game closes.

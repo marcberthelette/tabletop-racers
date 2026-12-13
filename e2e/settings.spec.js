@@ -38,6 +38,7 @@ test("from the menu: Settings shows Normal and Auto chosen; Back returns to the 
   await open(page);
   await tap(page, "Settings");
   await expect(settingsScreen(page)).toBeVisible();
+  await expect(page.locator("#menu")).toBeHidden();
   expect(await pressed(page, "Normal")).toBe("true");
   expect(await pressed(page, "Auto")).toBe("true");
   expect(await pressed(page, "Large")).toBe("false");
@@ -45,12 +46,14 @@ test("from the menu: Settings shows Normal and Auto chosen; Back returns to the 
   await tap(page, "Back");
   await expect(settingsScreen(page)).toBeHidden();
   await expect(page.getByRole("button", { name: /^Race\b/ })).toBeVisible();
+  await expect(page.locator("#menu")).toBeVisible();
 });
 
 test("from the pause menu: Back returns to the pause menu and the timer has not moved", async ({
   page,
 }) => {
   await settingsFromPause(page);
+  await expect(page.locator("#paused")).toBeHidden();
   const before = await state(page);
   await tap(page, "Back");
   await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
