@@ -14,7 +14,7 @@ updated: 2026-12-13
 On a PC, a player drives with WASD or the arrows, pauses with Esc or P, starts the chosen race with Enter, and sees no on-screen driving buttons; the pause button stays. On a phone nothing changes.
 
 ## Out of scope
-Remapping keys, gamepads, keyboard control of the builder or of dialogs, the setting that overrides when the buttons show ([[spec-03-02-settings]]).
+Remapping keys, gamepads, keyboard control of the builder or of its dialogs (only the delete question is in scope), the setting that overrides when the buttons show ([[spec-03-02-settings]]).
 
 ## Business rules
 - **Driving keys** (owner answer #2): W or ↑ is gas, S or ↓ is brake, A or ← is left, D or → is right. Z (gas) and X (brake) keep working. Keys are matched by where they sit on the keyboard, not by their letter, so the same four keys work on any layout (ZQSD on a French keyboard).
@@ -23,6 +23,7 @@ Remapping keys, gamepads, keyboard control of the builder or of dialogs, the set
 - **Enter** on the menu starts the chosen race, as the Race button does (owner answer #10).
 - **Tab and Enter** work every menu button, Delete track included: a button reached with Tab does its own action on Enter. A button that only has focus because it was clicked or tapped does not stop Enter from starting the race.
 - **The pause and finish screens** (owner answer #12): Tab and Enter work their buttons the same way (Resume, Restart, Menu; Race again, Menu). Enter alone, with no button reached by Tab, does nothing there.
+- **The delete question** (owner answer #13), opened by Delete track or by the saves notice's "Delete it": Tab and Enter work its Delete and Cancel buttons, and Esc means Cancel. Nothing is focused when it opens, so Enter alone deletes nothing.
 - A driving key never scrolls the page or moves focus during a race.
 - **Which controls show** (owner answer #3): the on-screen driving buttons show only when the device's main pointer is a touch screen. The pause button always shows.
 - When the driving buttons are hidden, the countdown shows the hint "Arrows or WASD to drive · Esc to pause" (owner answer #11).
@@ -51,6 +52,17 @@ Remapping keys, gamepads, keyboard control of the builder or of dialogs, the set
 - Key events sent while an input method is composing (`isComposing`) are ignored, so such typing never drives or pauses.
 - Hidden driving buttons are hidden from the page (`display: none`), so Tab never lands on them.
 - A-019 in `docs/decisions/agent.md` replaces A-008 with this key set.
+- While the saves notice shows, only Enter with no button reached by Tab is stopped; buttons reached with Tab still work, the notice's OK and "Delete it" included, so a keyboard player can always dismiss it.
+- Tab and Enter also work the pause button during a race.
+- The pause and finish screens of a test drive from the builder follow the same rules; their button back to the builder counts like Menu.
+- No key acts while "Turn your phone" shows, as today.
+- One key-down handler decides from the screen showing when the key goes down and takes one action at most, so Enter on Menu never also starts a race on the menu it opens, and one Esc never pauses and resumes.
+- Enter or Space acts only on a focused button that is visible on the current screen, so a button hidden after Tab reached it never runs on a stray Enter.
+- A key going up always counts, whatever modifier is held and even while composing; only key-downs are filtered, so gas can never stay held.
+- When Meta (Cmd) goes up, every held key is let go, because macOS sends no key-up for keys released while Cmd is down.
+- Esc and P are matched by the key's letter, not its position, since P is chosen for its letter; driving keys stay matched by position.
+- The desktop browser tests run under both Playwright projects (Chromium and WebKit, so desktop Safari is covered), with the configuration unchanged (A-018).
+- Safari on a Mac skips buttons on Tab unless the player turns on "Press Tab to highlight each item"; the game leaves that setting alone and `docs/current/` says so (unconfirmed for current Safari).
 - Keys are matched by position, so on a German keyboard the key labelled Y gives gas and the one labelled Z does not; W is the main gas key, so this is accepted.
 
 ## Answered by the owner (2026-12-13)
@@ -62,6 +74,7 @@ Remapping keys, gamepads, keyboard control of the builder or of dialogs, the set
 | 10 | Should Tab and Enter work every menu button, Delete track included? (review round 1) | Yes, for a button reached with Tab; a button focused by a click or tap does not stop Enter from starting the race |
 | 11 | Keep the countdown hint "Arrows or WASD to drive · Esc to pause"? (review round 1) | Yes, as written |
 | 12 | Should Tab and Enter work the pause menu's buttons, and the finish screen's? (review round 2) | Yes, both, with the menu's rule; Enter alone does nothing there |
+| 13 | Should the keyboard answer the "Delete …?" question that Tab and Enter can now open? (review round 3) | Yes: Tab and Enter work Delete and Cancel, Esc means Cancel, and nothing is focused when it opens |
 
 ## Acceptance scenarios
 - **WASD drives.** Given a race after "Go", when W is held, then the car speeds up; when A or D is held as well, it turns left or right; when S is held, it slows (browser test).
@@ -77,6 +90,8 @@ Remapping keys, gamepads, keyboard control of the builder or of dialogs, the set
 - **Pause screen by keyboard.** Given a paused race, when Tab reaches Restart and Enter is pressed, then the race restarts; when Enter alone is pressed on the pause menu, nothing happens (browser test).
 - **Finish screen by keyboard.** Given the finish screen, when Tab reaches Race again and Enter is pressed, then a new race starts (browser test).
 - **No stuck gas.** Given W was held when a race finished and released on the finish screen, when the next race reaches "Go", then the car does not move by itself (browser test).
+- **Delete question by keyboard.** Given a saved track chosen, when Tab reaches Delete track and Enter is pressed, then the question shows with nothing focused; Enter alone deletes nothing; Esc closes it and the track is kept; Tab to Delete and Enter deletes it (browser test).
+- **Cmd let go.** Given W held, when Meta goes down, W goes up and then Meta goes up, then gas is released (browser test).
 - **Enter races.** Given the menu with a track chosen and no button focused, when Enter is pressed, then that race starts (browser test).
 - **No scrolling.** Given a race, when the arrow keys are pressed, then the page does not scroll (browser test).
 - **PC shows no driving buttons.** Given a desktop browser with a mouse and no touch screen, when a race starts, then the four driving buttons are hidden, the pause button shows, and the countdown shows the keyboard hint (browser test).
