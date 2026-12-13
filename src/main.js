@@ -1,11 +1,22 @@
-// Wires the race to the browser: the screens, the fixed clock, the controls, pausing and saving.
+// Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
+// pausing and saving.
 import { TOY_CAR } from "./game/cars.js";
 import { STEP, startPose } from "./game/drive.js";
 import { createRace, formatTime, hud } from "./game/race.js";
+import { checkTrack } from "./game/track.js";
 import { TRACKS } from "./game/tracks.js";
 import { readControls } from "./input/controls.js";
 import { createScene } from "./render/scene.js";
-import { bestKey, createBests } from "./storage.js";
+import { bestKey, createBests, createTracks, savedTrackId } from "./storage.js";
+import { createBuilder } from "./ui/builder.js";
+import { ask } from "./ui/dialog.js";
+
+/**
+ * @typedef {import("./game/track.js").Track} Track
+ * @typedef {import("./game/track.js").Mode} Mode
+ * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean }} Choice
+ * @typedef {{ track: Track, mode: Mode, laps: number, best: string | null }} RaceSetup
+ */
 
 const params = new URLSearchParams(location.search);
 /** @param {string} selector */
@@ -18,73 +29,195 @@ const shown = { timer: $("#timer"), lap: $("#lap"), banner: $("#banner") };
 const controls = readControls(document);
 const scene = await createScene(host, TOY_CAR);
 const bests = createBests(() => localStorage);
+const tracks = createTracks(() => localStorage);
 
 /** The game reacts on pointerdown, not when the finger lifts. @param {Element} el @param {() => void} fn */
 const onTap = (el, fn) => el.addEventListener("pointerdown", fn);
+/** @param {"menu" | "builder" | "race" | "finish"} name */
+const screen = (name) => {
+  document.body.dataset.screen = name;
+};
 
-// The menu: a track, and laps for a lap track.
-const choice = { track: TRACKS[0], laps: 3 };
-const trackButtons = TRACKS.map((t) => {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = t.name;
-  onTap(button, () => {
-    choice.track = t;
-    showChoice();
-  });
-  $("#tracks").append(button);
-  return button;
-});
+// The menu: the built-in tracks, then the player's own; laps for a lap track.
+/** @type {Choice[]} */
+let choices = [];
+let chosen = TRACKS[0].id;
+let laps = 3;
+const choice = () => choices.find((c) => c.key === chosen) ?? choices[0];
+/** Where the car is drawn behind the menu. */
+let pose = { x: 0, y: 0, heading: 0 };
 const lapButtons = [...lapChoice.querySelectorAll("button")];
+const go = /** @type {HTMLButtonElement} */ ($("#go"));
+const editButton = /** @type {HTMLButtonElement} */ ($("#edit"));
+const deleteButton = /** @type {HTMLButtonElement} */ ($("#delete"));
+const menuMessage = $("#menu-message");
+
+const fillMenu = () => {
+  const saved = tracks.list().tracks;
+  choices = [
+    ...TRACKS.map((t) => ({ key: t.id, saved: false, ...t, valid: true })),
+    ...saved.map((t) => ({
+      key: `saved:${t.id}`,
+      saved: true,
+      ...t,
+      valid: checkTrack(t.track, t.mode).ok,
+    })),
+  ];
+  const list = $("#tracks");
+  list.replaceChildren(
+    ...choices.map((c) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.key = c.key;
+      button.textContent = c.name;
+      if (!c.valid) {
+        const note = document.createElement("span");
+        note.className = "unfinished";
+        note.textContent = " · unfinished";
+        note.setAttribute("aria-hidden", "true");
+        button.append(note);
+      }
+      onTap(button, () => {
+        chosen = c.key;
+        showChoice();
+      });
+      return button;
+    }),
+  );
+  showChoice();
+};
 for (const button of lapButtons) {
   onTap(button, () => {
-    choice.laps = Number(button.dataset.laps);
+    laps = Number(button.dataset.laps);
     showChoice();
   });
 }
 const showChoice = () => {
-  trackButtons.forEach((b, i) =>
-    b.setAttribute("aria-pressed", String(TRACKS[i] === choice.track)),
-  );
-  lapButtons.forEach((b) =>
-    b.setAttribute("aria-pressed", String(Number(b.dataset.laps) === choice.laps)),
-  );
-  lapChoice.hidden = choice.track.mode !== "laps";
-  scene.setTrack(choice.track.track);
-  pose = startPose(choice.track.track, choice.track.mode);
+  const c = choice();
+  chosen = c.key;
+  for (const b of $("#tracks").children) {
+    b.setAttribute("aria-pressed", String(/** @type {HTMLElement} */ (b).dataset.key === c.key));
+  }
+  for (const b of lapButtons) {
+    b.setAttribute("aria-pressed", String(Number(b.dataset.laps) === laps));
+  }
+  lapChoice.hidden = c.mode !== "laps";
+  go.disabled = !c.valid;
+  editButton.disabled = !c.saved;
+  deleteButton.disabled = !c.saved;
+  scene.setTrack(c.track);
+  pose = c.valid
+    ? startPose(c.track, c.mode)
+    : { x: c.track.cols / 2, y: c.track.rows / 2, heading: 0 };
+};
+/** @param {string} text */
+const say = (text) => {
+  menuMessage.textContent = text;
+};
+const toMenu = () => {
+  race = null;
+  setPaused(false);
+  say("");
+  fillMenu();
+  screen("menu");
 };
 
+// Saved tracks that cannot be read, or that a newer version wrote: told once per load.
+const { broken, newer } = tracks.list();
+const savesNotice = $("#saves-notice");
+const deleteBroken = $("#saves-delete");
+const lines = [
+  broken.length === 1 ? "1 saved track could not be read" : "",
+  broken.length > 1 ? `${broken.length} saved tracks could not be read` : "",
+  newer > 0 ? "Saved by a newer version: reload" : "",
+].filter(Boolean);
+$("#saves-text").textContent = lines.join(". ");
+deleteBroken.hidden = broken.length === 0;
+deleteBroken.textContent = broken.length > 1 ? "Delete them" : "Delete it";
+savesNotice.hidden = lines.length === 0;
+onTap($("#saves-ok"), () => {
+  savesNotice.hidden = true;
+});
+onTap(deleteBroken, async () => {
+  const what =
+    broken.length > 1 ? "the tracks that could not be read" : "the track that could not be read";
+  if (!(await ask(`Delete ${what}?`, "Delete", "Cancel"))) return;
+  if (tracks.removeBroken()) savesNotice.hidden = true;
+  else say("Could not delete on this phone");
+});
+
+// The builder.
+const builder = createBuilder({
+  tracks,
+  onRace: (track, mode) => start({ track, mode, laps: 1, best: null }),
+  onLeave: toMenu,
+});
+/** @param {import("./storage.js").SavedTrack | null} entry */
+const build = (entry) => {
+  builder.open(entry);
+  screen("builder");
+};
+onTap($("#new"), () => build(null));
+onTap(editButton, () => {
+  const c = choice();
+  if (c.saved) build(c);
+});
+onTap($("#copy"), () => {
+  const result = tracks.copy(choice());
+  if (!result.ok) {
+    say(
+      result.reason === "full"
+        ? "The list is full: delete a track to save another"
+        : "Could not save on this phone",
+    );
+    return;
+  }
+  chosen = `saved:${result.id}`;
+  fillMenu();
+  build(/** @type {import("./storage.js").SavedTrack} */ (choice()));
+});
+onTap(deleteButton, async () => {
+  const c = choice();
+  if (!c.saved || !(await ask(`Delete ${c.name}?`, "Delete", "Cancel"))) return;
+  if (!tracks.remove(c.id)) say("Could not delete on this phone");
+  fillMenu();
+});
+
+// The race. A test drive from the builder saves no best time and goes back to the builder.
 /** @type {ReturnType<typeof createRace> | null} */
 let race = null;
-/** Where the car is drawn on the menu, before a race. */
-let pose = startPose(choice.track.track, choice.track.mode);
+/** @type {RaceSetup | null} */
+let setup = null;
 let paused = false;
-/** @param {"menu" | "race" | "finish"} name */
-const screen = (name) => {
-  document.body.dataset.screen = name;
-};
 /** @param {boolean} on */
 const setPaused = (on) => {
   paused = on;
   document.body.toggleAttribute("data-paused", on);
 };
-
-const start = () => {
-  const { track, mode } = choice.track;
-  race = createRace({ track, mode, laps: choice.laps, car: TOY_CAR });
+/** @param {RaceSetup} next */
+const start = (next) => {
+  setup = next;
+  race = createRace({ track: next.track, mode: next.mode, laps: next.laps, car: TOY_CAR });
+  scene.setTrack(next.track);
+  for (const el of document.querySelectorAll("[data-to-menu]")) {
+    el.textContent = next.best === null ? "Builder" : "Menu";
+  }
   setPaused(false);
   screen("race");
 };
-const toMenu = () => {
-  race = null;
-  setPaused(false);
-  showChoice();
-  screen("menu");
+const leave = () => {
+  if (setup?.best === null) {
+    race = null;
+    setPaused(false);
+    screen("builder");
+  } else toMenu();
 };
 /** @param {NonNullable<typeof race>} done */
 const finish = (done) => {
-  const { time, lapTimes, mode, laps } = done.state;
-  const { best, isNew } = bests.finish(bestKey(choice.track.id, mode, laps), time);
+  const { time, lapTimes, mode } = done.state;
+  const { best, isNew } = setup?.best
+    ? bests.finish(setup.best, time)
+    : { best: null, isNew: false };
   $("#finish-time").textContent = formatTime(time);
   const lap = $("#finish-lap");
   lap.hidden = mode !== "laps";
@@ -96,12 +229,18 @@ const finish = (done) => {
   screen("finish");
 };
 
-onTap($("#go"), start);
-onTap($("#again"), start);
-onTap($("#restart"), start);
+onTap(go, () => {
+  const c = choice();
+  if (!c.valid) return;
+  const raceLaps = c.mode === "laps" ? laps : 1;
+  const id = c.saved ? savedTrackId(c.id) : c.id;
+  start({ track: c.track, mode: c.mode, laps: raceLaps, best: bestKey(id, c.mode, raceLaps) });
+});
+onTap($("#again"), () => setup && start(setup));
+onTap($("#restart"), () => setup && start(setup));
 onTap($("#pause"), () => setPaused(true));
 onTap($("#resume"), () => setPaused(false));
-for (const el of document.querySelectorAll("[data-to-menu]")) onTap(el, toMenu);
+for (const el of document.querySelectorAll("[data-to-menu]")) onTap(el, leave);
 
 // Landscape only. Turning to portrait or hiding the tab pauses a race; it waits on the pause menu.
 const portrait = () => innerHeight > innerWidth;
@@ -116,7 +255,7 @@ addEventListener("resize", check);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pauseRace();
 });
-showChoice();
+fillMenu();
 check();
 
 /** @param {HTMLElement} el @param {string} text */

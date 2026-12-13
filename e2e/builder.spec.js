@@ -211,7 +211,7 @@ test("broken save: the other tracks show, a notice offers Delete it, and the gam
   expect(await keys(page, "tabletop-racers:track:bad")).toHaveLength(1);
   await tap(page, "Delete it");
   await tap(page, "Delete");
-  await expect(page.getByText("could not be read")).toBeHidden();
+  await expect(page.locator("#saves-notice")).toBeHidden();
   expect(await keys(page, "tabletop-racers:track:")).toEqual(["tabletop-racers:track:k"]);
   expect(problems).toEqual([]);
 });

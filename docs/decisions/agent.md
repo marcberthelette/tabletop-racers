@@ -1,6 +1,6 @@
 ---
 type: decisions
-updated: 2026-12-11
+updated: 2026-12-13
 ---
 # Agent decisions
 
@@ -14,3 +14,4 @@ One entry per line: `A-N`, date, what, why, how to undo.
 - A-007 (2026-12-11): `start` and `finish` are end pieces with one open edge; `startFinish` is a straight. Why: an A to B track then has clear ends and a loop needs no extra piece. Undo: change the tile edges in spec-02-01.
 - A-008 (2026-12-11): keyboard controls (arrows, Z, X) as well as touch. Why: testing and playing on a desktop. Undo: remove the key handler.
 - A-009 (2026-12-11): up to 50 saved tracks, names of 1 to 30 characters. Why: phone storage is small and limits keep errors plain. Undo: change the limits.
+- A-010 (2026-12-13): screens built from page elements rather than drawn on the canvas, such as the track builder, live in `src/ui/`; tile pictures and colours stay in `src/render/`. Why: touch, text and buttons come free with the page, and PixiJS stays in `src/render/` only. Undo: draw the builder with PixiJS in `src/render/`.
