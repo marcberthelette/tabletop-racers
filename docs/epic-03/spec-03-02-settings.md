@@ -43,6 +43,13 @@ Any other setting (sound, laps by default, key mapping), moving the buttons arou
 - The preview buttons light up when touched and drive nothing.
 - On the Pixel 7 and the iPhone 14 the settings rows fit between the heading and the Extra large preview; if a phone is shorter, they scroll inside their own box and the page never scrolls.
 - Saved sizes are only ever one of the four steps, so no value, even one edited by hand, can go under 44 pixels or outside the safe area.
+- The 300 ms tap guard applies only to the settings screen and the screen it returns to; the driving and pause buttons stay exempt, keeping feedback within one frame.
+- Esc and P are ignored for the same 300 ms after settings closes, so a quick double Esc never goes Back and resumes in one go.
+- Settings are one entry with a format version, `{ v: 1, size, controls }`, under `tabletop-racers:settings` (A-012, A-016).
+- The screen is page elements in `src/ui/` (A-010); the size is a CSS custom property on the two driving pads only, so the pause button and menus never pick it up.
+- The chosen value in each row is marked with `aria-pressed`, as the laps row is.
+- The keyboard hint shows exactly when the driving buttons are hidden, whatever the reason (owner answer #11 in [[spec-03-01-keyboard]]).
+- `docs/current/racing.md` adds Settings to the pause menu's buttons.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
