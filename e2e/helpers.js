@@ -65,3 +65,45 @@ export async function press(page, name, pointerId) {
     .getByRole("button", { name })
     .dispatchEvent("pointerdown", { pointerId, pointerType: "touch", isPrimary: pointerId === 1 });
 }
+
+/** The middle of a locator, or a point as it is. */
+async function point(target) {
+  if (typeof target.x === "number") return target;
+  const box = await target.boundingBox();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/**
+ * One finger: down on `from`, moved in steps, up on `to`. Events go where a finger would send them.
+ * The game never relies on pointer capture, so these synthetic touches behave like real ones.
+ */
+export async function drag(page, from, to) {
+  const a = await point(from);
+  const b = await point(to);
+  await page.evaluate(
+    ([ax, ay, bx, by]) => {
+      const target = document.elementFromPoint(ax, ay) ?? document.body;
+      const fire = (type, x, y) =>
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            clientY: y,
+            pointerId: 7,
+            pointerType: "touch",
+            isPrimary: true,
+          }),
+        );
+      fire("pointerdown", ax, ay);
+      const steps = ax === bx && ay === by ? 0 : 6;
+      for (let i = 1; i <= steps; i++)
+        fire("pointermove", ax + ((bx - ax) * i) / steps, ay + ((by - ay) * i) / steps);
+      fire("pointerup", bx, by);
+    },
+    [a.x, a.y, b.x, b.y],
+  );
+}
+
+/** A tap: down and up in the same place. */
+export const touch = (page, target) => drag(page, target, target);
