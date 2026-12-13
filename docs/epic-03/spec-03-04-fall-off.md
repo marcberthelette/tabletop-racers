@@ -1,0 +1,61 @@
+---
+type: spec
+status: Specified
+epic: "03"
+updated: 2026-12-13
+---
+# Spec 03-04: fall off the table
+
+**Status:** Specified — 2026-12-13
+**Epic:** [[epic-03]]
+**Pass:** later
+
+## Outcome
+The breakfast table has no wall round it: drive off its edge and the car spins and shrinks as it drops to the floor, then comes back on the road where you were, and the clock has kept running.
+
+## Out of scope
+Holes, ramps or edges inside the table, falling in the builder's test drive being different from a race, a fall counter or a penalty other than time, sound, other worlds, changes to the builder's grid.
+
+## Business rules
+- **The table edge** (owner answer #6) is the edge of the grid, where the wooden rim is drawn today. There is no wall: the car can drive past it.
+- On the table but off the road, the car is slowed as today (40% top speed).
+- **The fall:** once the car's centre leaves the table, it falls. During the fall the controls do nothing, and the car spins and shrinks until it is gone (about 1 second).
+- **The respawn** (owner answer #7): about half a second later, the car is back at rest in the middle of the road on the last tile it passed in order, facing the way of the race. Lap and tile progress are kept, as if it had never left that tile.
+- **The cost** (owner answer #8): the race timer keeps running through the fall and the respawn. Nothing else changes: no message, no lost lap.
+- The fall happens in game steps like the rest of the race, so the same controls always give the same fall, respawn and time. Pausing during a fall freezes it.
+- **The look:** past the table edge the player sees the floor, far below and darker, with the table's edge clearly visible. The rim goes. Props stay on the table, beneath the car, never on the road.
+- The builder's test drive falls the same way. Best times already saved are kept.
+
+## Decided by the agent
+- Fall: 60 steps (1 s). The car keeps drifting with its movement at the edge, slowing to a stop, while it turns one full turn and its size goes from 100% to 0%. Then 30 steps (0.5 s) with no car, then the respawn.
+- The camera keeps following the car during the fall and moves straight to it at the respawn.
+- "Middle of the road on the last tile passed": the middle of that tile's lane (the midpoint of the quarter circle on a curve), heading along the lane toward the next tile in the path. At the start of a race and after a lap, that tile is the start or start/finish tile.
+- The floor is a plain dark tiled kitchen floor, drawn in code from world data (a new `floor` colour in `src/game/worlds.js`), with a soft dark shadow along the table's edge so the drop reads as height.
+- The 8 props that sat on the table around the grid go, because that is now floor; the 6 on empty cells stay. The cereal bowl is too big for a cell, so it no longer appears.
+- The fall rule lives in `src/game/` with the drive and the race, and `window.__game` (under `?test`) reports whether the car is falling, so the browser tests can see it.
+- Best times already saved are kept. Leaning on the old wall could at most have helped a turn a little (unconfirmed), not enough to wipe every player's records.
+- Replaces the wall half of A-002 in `docs/decisions/agent.md` (A-015); the 40% off-road half stays.
+
+## Answered by the owner (2026-12-13)
+| # | Question | Answer |
+| --- | --- | --- |
+| 6 | Table edge | The grid edge, where the rim is drawn today; the floor shows past it; off the road on the table stays slow |
+| 7 | Respawn | The middle of the road on the last tile passed, facing the way of the race, at rest; no progress lost |
+| 8 | Cost of a fall | Time only: the timer runs through the fall (about 1 s) and the respawn (about 0.5 s) |
+
+## Acceptance scenarios
+- **No wall.** Given the car driving straight at the table edge, when its centre crosses it, then it is falling and has not been stopped at the edge (unit test).
+- **Off the road, still on the table.** Given the car off the road inside the grid, when it drives, then its top speed is 40% and it does not fall (unit test).
+- **Controls do nothing while falling.** Given a falling car, when gas and steering are held, then its fall is the same as with nothing held (unit test).
+- **Spin and shrink.** Given a falling car, when 60 steps pass, then it has turned one full turn and its size is 0 (unit test).
+- **Respawn on the road.** Given a car that left the table after passing tile N of the path, when 90 steps have passed since it fell, then it is at rest in the middle of tile N's lane, facing tile N+1 (unit test, on a straight and on a curve).
+- **Progress kept.** Given a lap race where the car falls halfway round, when it respawns and completes the lap, then the lap counts and no "Missed a tile" shows (unit test).
+- **The clock runs.** Given a fall, when the car respawns, then the race timer has advanced by every step of the fall and respawn (unit test).
+- **Same every time.** Given the same controls step by step, when a race with a fall is played twice, then both give the same time (unit test).
+- **Seen on a phone.** Given a race on both emulated phones, when the car is driven off the table, then the game reports it falling, then back on the road, and the timer kept running (browser test).
+- **The floor.** Given a race, when the camera shows past the table edge, then the floor is drawn there and no rim (browser test: screenshot not blank; scene has a floor and no rim).
+
+## Definition of done
+- [ ] Each scenario passes as a test, written first
+- [ ] [[driving]] and [[look]] in `docs/current/` describe the edge, the fall and the floor
+- [ ] `make check` passes
