@@ -17,7 +17,7 @@ The menu is a cream card, sized to what it holds and centred over the breakfast 
 Track pictures, other worlds' panels, the pause, finish, settings and builder screens (specs 07-02 and 07-03), a new font, sound, any change to what a button does.
 
 ## Business rules
-- **A panel, not a cover** (owner answers #1 and #2): the menu is one rounded card sized to its content, centred, with a soft shadow. The race scene behind it is dimmed by about 30% only, so the table and car show clearly around it.
+- **A panel, not a cover** (owner answers #1 and #2): the menu is one rounded card sized to its content, centred, with a soft shadow. The race scene behind it is dimmed by about 30% only, so the table and car show clearly around it. Behind the menu the view shifts so the car sits in the open space beside the card, not under it (owner answer #13).
 - **The breakfast look** (owner answer #1): a cream card like a cereal box or paper menu, with dark text.
 - **Themed by the world** (owner answer #6): the panel's colours, corners, border and shadow come from the world's data, so a later world brings its own panel (a bar of soap, a sandcastle mould) with no code change.
 - **Order inside:** the title at the top; then the track list and the laps; then a line of secondary actions (Edit, Copy, Delete track, New track); the ▶ Race button at the card's bottom right (owner answer #3). On a short phone (640 by 320), Race shares the bottom row with the secondary actions, at its right end (owner answer #7).
@@ -31,7 +31,7 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 ## Decided by the agent
 - The world's data gets a `panel` entry: `background`, `text`, `muted`, `border`, `accent` (the Race red stays), `radius` and `shadow`. Breakfast: background `0xfbf3e4`, text `0x2b2118`, muted `0x7a6a58`, border `0xe0cfb1`, radius 18 pixels, a soft shadow below. `src/render/tiles.js` turns them into CSS custom properties, as it does for the table today (A-010, A-013).
 - A unit test holds the panel text at 4.5 to 1 against the panel background and the muted text at 4.5 to 1 (it is 14 pixels, below WCAG's large-text size), for every world; white text on the accent colour is also held at 4.5 to 1, since the chosen track row is filled with it.
-- The card is at most 640 pixels wide and the phone's height minus 24 pixels high; padding 20 pixels; the system font, title bold at 26 pixels.
+- The card is at most 640 pixels wide, and never wider than the screen minus a margin each side, and the phone's height minus 24 pixels high; padding 20 pixels; the system font, title bold at 26 pixels.
 - Tracks are a vertical list of rows, the chosen one filled in the accent colour; laps are one joined row of five buttons labelled "Laps".
 - Secondary actions are smaller text buttons in one row with a thin line above them; disabled ones are greyed.
 - The dim behind is the world's shadow colour at 30% over the whole screen, under the card.
@@ -43,7 +43,7 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - A long track name in a row is cut with "…", like A-020; the full name stays the button's text for screen readers.
 - The " · unfinished" note uses the muted colour instead of 0.7 opacity.
 - The fade plays only when the menu screen appears; coming back from Settings does not replay it.
-- The 300 ms tap guard starts with the fade, so a tap on the half-faded card is ignored.
+- The 300 ms tap guard starts on every menu appearance, as today, not with the fade (which skips first load and the return from Settings); a tap on the half-faded card is ignored. The gear stays inside the menu section so the guard covers it.
 - One Race press starts one race: the existing check that the menu is showing stays, so a double tap or Enter during the fade does nothing more.
 - The panel colours reach CSS only as numbers from `src/game/worlds.js`; the test-only world under `?test` already never saves best times, so no new safeguard is needed.
 - Tab order follows the reading order: title, tracks, laps, secondary actions, Race; the gear keeps its current place.
@@ -58,7 +58,9 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - The settings gear keeps at least 3 to 1 contrast against the dimmed table, held by the same unit test.
 - The fade does not play on first load; it plays only when the player comes back to the menu.
 - The pause, finish and settings screens keep their dark look until 07-02 ships; the owner's phone look (answer #4) covers the two styles side by side.
-- The existing `data-dialog` state keeps the dim and a dialog card from showing twice; nothing new is needed.
+- A dialog puts back the state that was there before it opened, so after Cancel over the saves notice the menu stays blocked; this keeps the dim and a dialog card from showing twice.
+- The saves notice is a dialog like the delete question (spec 03-01): Tab cannot reach the menu behind it, Esc means OK, and Enter on the menu stays ignored while it shows.
+- The builder's save dialog stays dark next to the cream "Discard changes?" until 07-03 ships.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
@@ -74,9 +76,11 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 | 10 | Saves notice: inside the menu card or a card over it | A small card over the menu, as answer #9 |
 | 11 | The shared dialog in the builder ("Discard changes?") | Restyled everywhere now, in this spec |
 | 12 | Does the saves notice card block the menu | Yes, until OK or "Delete it", like the delete question |
+| 13 | Where the car shows behind the menu | The view shifts so the car sits beside the card, not under it |
 
 ## Acceptance scenarios
 - **A panel.** Given the menu on both emulated phones, when it shows, then the card is narrower than the screen and shorter than it, centred, with the race scene visible on at least two sides (browser test).
+- **Car beside the card.** Given the menu on both emulated phones, when it shows, then the car's position on screen is outside the card (browser test).
 - **Lightly dimmed.** Given the menu, when it shows, then the dim over the scene is 30% opacity (browser test).
 - **The breakfast look.** Given the breakfast world, when the menu shows, then the card's background, text and corners are the world's panel values (browser test).
 - **Readable.** Given every world, when its panel colours are checked, then text and muted text are at least 4.5 to 1 against the background, and white on the accent at least 4.5 to 1 (unit test).
