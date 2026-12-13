@@ -38,6 +38,19 @@ Reloading by itself, a hand-written changelog, a line per pull request or per sp
 - The git ref is no secret: the repository is public.
 - Browser tests replace `version.json` through Playwright's routing to show each answer.
 - A-027 in `docs/decisions/agent.md` records the build stamp.
+- The building pull request is `guarded`: the version stamp and the changelog function live in `scripts/`, which `.github/guard.py` treats as check configuration, so the owner merges it.
+- The build time stamped is the commit's time, not the clock's, so building twice gives the same files and a second `make publish` still says "nothing new to publish" ([[hosting]]); "+ local changes" builds may differ.
+- The tooltip uses the panel's check: one check at a time, its answer kept for the session, so hovering back and forth does not fetch each time.
+- Only the newest check's answer is shown; an answer arriving after the panel closes is ignored.
+- A live ref is accepted only as 7 to 40 hex characters; anything else counts as a failed check. All text is set with `textContent`, never as HTML.
+- On any address other than the live one (such as `make start`), no live answer is shown, since a local server would always say "Latest".
+- A spec's date is the last ISO date on its `**Status:**` line (lines such as "Built — owner's drive on a real phone — 2026-12-13" carry extra words).
+- Epic headings lose both "Epic NN:" and "Epic NN —".
+- Among equal dates, the higher epic number comes first.
+- A built spec with no date, or an epic with no `**Kind:**`, fails the build with the file name, so `make check` catches it before merge.
+- Reload stays `location.reload()`; cached modules may survive one reload until GitHub Pages' cache time runs out (said to be about 10 minutes, unconfirmed), which `docs/current/hosting.md` says.
+- `version.json` is fixed as `{ ref, built }`; if it ever changes, old cached copies just see a failed check.
+- Without git, or in a shallow checkout, the ref shows "unknown"; CI already clones full history.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
