@@ -67,23 +67,116 @@ body[data-size="xlarge"] {
   right: calc(env(safe-area-inset-right) + 16px);
 }
 
-.pad button {
-  width: var(--pad-size);
-  height: var(--pad-size);
-  border: 2px solid rgb(255 255 255 / 60%);
-  border-radius: 50%;
-  background: rgb(16 24 32 / 45%);
-  color: #fff;
-  font-size: 24px;
+/* The driving buttons: toy controls (spec 07-04). The button is the touch target; its `.face` is
+   what shows and what a press shrinks, so the edge a finger or mouse is on never moves. Gas is the
+   big pedal at the outer edge, brake a smaller one inside it, the steering keys the chosen size. */
+.pad {
+  align-items: flex-end;
 }
 
-.pad button.held {
-  background: rgb(255 255 255 / 35%);
+body .pad button,
+body #pause {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--pad-size);
+  height: var(--pad-size);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--btn-icon);
+}
+
+body .pad button[data-look="brake"] {
+  height: calc(var(--pad-size) * 1.25);
+}
+
+body .pad button[data-look="gas"] {
+  width: calc(var(--pad-size) * 1.25);
+  height: calc(var(--pad-size) * 1.55);
+}
+
+.face {
+  position: absolute;
+  inset: 0 0 4px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 2px solid var(--btn-rim);
+  border-radius: calc(var(--pad-size) * 0.28);
+  background: var(--btn-glass);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 30%);
+  transition: transform 80ms;
+}
+
+.face svg {
+  width: 42%;
+  height: 42%;
+  fill: none;
+  pointer-events: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.pad button[data-look="brake"] .face,
+.pad button[data-look="gas"] .face {
+  border-radius: calc(var(--pad-size) * 0.34) calc(var(--pad-size) * 0.34)
+    calc(var(--pad-size) * 0.28) calc(var(--pad-size) * 0.28);
+}
+
+.pad button[data-look="brake"] .face {
+  background: var(--btn-brake);
+}
+
+.pad button[data-look="gas"] .face {
+  background: var(--btn-gas);
+}
+
+/* A press: the key turns nearly white with a dark icon, a pedal brightens; each shrinks a little. */
+.pad button.held .face,
+#pause:active .face {
+  transform: scale(0.92);
+}
+
+.pad button.held[data-look="left"],
+.pad button.held[data-look="right"],
+#pause:active {
+  color: var(--btn-icon-held);
+}
+
+.pad button.held[data-look="left"] .face,
+.pad button.held[data-look="right"] .face,
+#pause:active .face {
+  background: var(--btn-held);
+}
+
+.pad button.held[data-look="brake"] .face {
+  background: color-mix(in srgb, var(--btn-brake) 82%, white);
+}
+
+.pad button.held[data-look="gas"] .face {
+  background: color-mix(in srgb, var(--btn-gas) 82%, white);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face {
+    transition: none;
+  }
+
+  .pad button.held .face,
+  #pause:active .face {
+    transform: none;
+  }
 }
 
 #hud,
 #banner,
 #hint {
+  z-index: 1;
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
@@ -118,20 +211,24 @@ body[data-size="xlarge"] {
   display: none;
 }
 
-#pause {
+body #pause {
   position: fixed;
-  top: calc(env(safe-area-inset-top) + 12px);
-  right: calc(env(safe-area-inset-right) + 16px);
   width: 48px;
   height: 48px;
-  border: 2px solid rgb(255 255 255 / 60%);
-  border-radius: 50%;
-  background: rgb(16 24 32 / 45%);
-  color: #fff;
-  font-size: 16px;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: calc(env(safe-area-inset-right) + 16px);
 }
 
-body:not([data-screen="race"]) .race-only,
+#pause .face {
+  inset: 0;
+  border-radius: 50%;
+}
+
+/* The timer and the banner stay above the panels' dim, on pause and at the finish; the buttons do not. */
+body:not([data-screen="race"]):not([data-screen="finish"]) .race-only,
+body[data-screen="finish"] :is(#pause, .pad.race-only, #hint),
+body[data-paused] :is(#pause, .pad.race-only),
+body:is([data-dialog="settings"], [data-dialog="version"]) :is(#hud, #banner),
 body[data-pad="keys"] .pad.race-only {
   display: none;
 }
@@ -161,13 +258,13 @@ body[data-screen="finish"] #finish,
 body[data-paused] #paused,
 body[data-dialog="save"] #save-dialog,
 body[data-dialog="confirm"] #confirm,
-body[data-dialog="settings"] #settings {
+body[data-dialog="settings"] #settings,
+body[data-dialog="version"] #whatsnew {
   display: flex;
 }
 
 /* Settings replaces the screen it opened from; Back shows it again. */
-body[data-dialog="settings"] #menu,
-body[data-dialog="settings"] #paused {
+body:is([data-dialog="settings"], [data-dialog="version"]) :is(#menu, #paused) {
   display: none;
 }
 
@@ -210,27 +307,158 @@ body[data-dialog="settings"] #paused {
   font-weight: 700;
 }
 
-#menu #go {
+/* The menu: a card over the dimmed table, themed by the world's panel (spec 07-01). */
+#menu {
+  background: var(--dim);
+}
+
+.card {
+  box-sizing: border-box;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
+  color: var(--panel-text);
+}
+
+.card button {
+  border-color: var(--panel-border);
+  color: var(--panel-text);
+}
+
+.card button[aria-pressed="true"] {
+  border-color: var(--panel-accent);
+  background: var(--panel-accent);
+  color: #fff;
+}
+
+.card button:focus-visible {
+  outline-color: var(--panel-accent);
+}
+
+/* Where the card goes and how wide is worked out by src/main.js from the screen and the car. */
+#menu-card {
   position: absolute;
-  right: calc(env(safe-area-inset-right) + 16px);
-  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  top: calc(env(safe-area-inset-top) + 12px);
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  left: var(--card-left, 50%);
+  width: var(--card-width, 640px);
+  height: fit-content;
+  max-height: calc(100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto 0;
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 20px;
+}
+
+#menu-card h1 {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+#tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 92px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+#tracks > button {
+  flex: none;
+  min-height: 44px;
+  overflow: hidden;
+  font-size: 17px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Laps: one joined row of five. Without laps the space stays, so the card keeps its height. */
+#laps {
+  align-items: center;
+  gap: 0;
+}
+
+#laps[hidden] {
+  display: flex;
+  visibility: hidden;
+}
+
+.laps-name {
+  width: 56px;
+  color: var(--panel-muted);
+  font-size: 15px;
+}
+
+#laps button {
+  flex: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 0;
+  font-size: 17px;
+}
+
+#laps button + button {
+  margin-left: -2px;
+}
+
+#laps button:nth-of-type(1) {
+  border-radius: 22px 0 0 22px;
+}
+
+#laps button:last-of-type {
+  border-radius: 0 22px 22px 0;
+}
+
+#menu-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--panel-border);
+}
+
+#menu-actions .row {
+  gap: 2px;
+}
+
+#menu-actions .row button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-color: transparent;
+  font-size: 15px;
+}
+
+#menu-actions .row button:disabled {
+  color: var(--panel-muted);
+}
+
+#menu #go {
+  display: flex;
+  flex: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 240px;
-  min-height: 72px;
-  padding: 6px 16px;
-  border-radius: 36px;
-  font-size: 28px;
+  width: 200px;
+  min-height: 64px;
+  padding: 4px 12px;
+  border-radius: 32px;
+  color: #fff;
+  font-size: 26px;
   line-height: 1.1;
 }
 
 #go-sub {
   display: flex;
   max-width: 100%;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
 }
 
@@ -246,19 +474,6 @@ body[data-dialog="settings"] #paused {
   white-space: pre;
 }
 
-#menu .menu-side button {
-  min-height: 44px;
-  font-size: 16px;
-}
-
-#menu .menu-side #laps button {
-  min-height: 48px;
-}
-
-#menu .menu-side .row {
-  flex-wrap: wrap;
-}
-
 #menu #go:disabled {
   background: #555;
   border-color: #555;
@@ -269,45 +484,128 @@ button:disabled {
   opacity: 0.4;
 }
 
-.menu-body {
-  display: flex;
-  gap: 24px;
-  align-items: flex-start;
-}
-
-#tracks {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: calc(100vh - 120px);
-  overflow-y: auto;
-  touch-action: pan-y;
-}
-
-#tracks > button {
-  flex-shrink: 0;
-}
-
-.menu-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-#menu-message:empty {
-  display: none;
-}
-
-#saves-notice {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+#menu-message {
+  min-height: 16px;
+  margin-top: -4px;
+  color: var(--panel-muted);
+  font-size: 14px;
 }
 
 .unfinished {
-  opacity: 0.7;
+  color: var(--panel-muted);
   font-size: 14px;
+}
+
+#tracks > button[aria-pressed="true"] .unfinished {
+  color: #fff;
+}
+
+/* Short phones: the card gives up some room, and only the track list scrolls. */
+@media (max-height: 340px), (max-width: 600px) {
+  #menu-card {
+    gap: 6px;
+    padding: 10px 14px;
+  }
+
+  #menu-card h1 {
+    font-size: 20px;
+  }
+
+  #menu-actions {
+    gap: 4px;
+    padding-top: 4px;
+  }
+
+  #menu-actions .row button {
+    padding: 0 6px;
+    font-size: 14px;
+  }
+
+  #menu #go {
+    width: 140px;
+    min-height: 48px;
+    font-size: 20px;
+  }
+
+  #go-sub {
+    font-size: 11px;
+  }
+
+  #menu-message {
+    min-height: 14px;
+    font-size: 12px;
+  }
+
+  #tracks {
+    min-height: 90px;
+  }
+
+  .laps-name {
+    width: 44px;
+  }
+}
+
+/* Coming back to the menu: the card fades in and rises a little. */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+body[data-fade="menu"] #menu-card,
+body[data-fade="paused"] #paused-card,
+body[data-fade="finish"] #finish-card {
+  animation: card-in 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-fade] .card {
+    animation: none !important;
+  }
+}
+
+/* The saves notice and the dialogs: a small card over the menu, with their own 30% dim. */
+#saves-notice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--dim);
+}
+
+#saves-card,
+#confirm-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: min(420px, calc(100vw - 48px));
+  padding: 16px 20px;
+  text-align: center;
+}
+
+#menu[data-notice] {
+  background: transparent;
+}
+
+body[data-dialog="confirm"] #menu {
+  background: transparent;
+}
+
+#confirm,
+#save-dialog {
+  background: var(--dim);
+}
+
+#save-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: min(420px, calc(100vw - 48px));
+  padding: 16px 20px;
 }
 
 .screen input {
@@ -322,8 +620,10 @@ button:disabled {
 
 /* The builder: the whole 12 by 8 grid, sized to fit beside the palette and the buttons. */
 #builder {
+  --builder-bg: #101820;
+  --problem: #ffd166;
   --cell: min(
-    calc((100vw - 184px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 12),
+    calc((100vw - 212px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 12),
     calc((100vh - 44px) / 8)
   );
 
@@ -334,7 +634,7 @@ button:disabled {
   justify-content: center;
   gap: 8px;
   padding: 8px calc(env(safe-area-inset-right) + 8px) 8px calc(env(safe-area-inset-left) + 8px);
-  background: #101820;
+  background: var(--builder-bg);
   color: #fff;
 }
 
@@ -343,11 +643,50 @@ body[data-screen="builder"] #builder {
 }
 
 #palette,
-.build-side,
-.build-side > div {
+.build-side {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 6px;
+  border-radius: calc(var(--panel-radius) / 2);
+}
+
+/* Laps and A to B: one joined row, each half at least 44 pixels wide (spec 07-03). */
+.modes {
+  display: flex;
+}
+
+#builder .build-side .modes button {
+  width: 50%;
+  min-width: 44px;
+  padding: 0;
+  font-size: 13px;
+}
+
+#builder .build-side .modes button:first-child {
+  border-radius: 22px 0 0 22px;
+}
+
+#builder .build-side .modes button:last-child {
+  margin-left: -2px;
+  border-radius: 0 22px 22px 0;
+}
+
+/* On the panels the buttons are the panel's: outlined in its border colour, the chosen one filled. */
+#builder .card button {
+  border-color: var(--panel-border);
+  color: var(--panel-text);
+}
+
+#builder .card button[aria-pressed="true"] {
+  border-color: var(--panel-accent);
+  background: var(--panel-accent);
+  color: #fff;
+}
+
+#builder .card button.main {
+  border-color: var(--race);
+  color: #fff;
 }
 
 #builder #palette button {
@@ -398,6 +737,7 @@ body[data-screen="builder"] #builder {
 }
 
 #problems {
+  color: var(--problem);
   max-width: calc(var(--cell) * 12);
   height: 20px;
   margin: 0;
@@ -417,7 +757,6 @@ body[data-screen="builder"] #builder {
   opacity: 0.8;
 }
 
-#laps[hidden],
 #saves-notice[hidden],
 #ghost[hidden],
 #new-best[hidden],
@@ -425,9 +764,80 @@ body[data-screen="builder"] #builder {
   display: none;
 }
 
-#new-best {
-  color: #ffd166;
+/* Pause, finish and Settings: panels like the menu's, over the race lightly dimmed (spec 07-02). */
+#paused,
+#finish,
+#settings {
+  background: var(--dim);
+}
+
+#paused,
+#finish {
+  padding-top: calc(env(safe-area-inset-top) + 44px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
+}
+
+#paused-card,
+#finish-card,
+#settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: calc(100% - 24px);
+  max-height: 100%;
+  padding: 16px 20px;
+}
+
+#paused-card h2,
+#finish-card h2,
+#settings-card h2 {
   font-size: 24px;
+  line-height: 1.1;
+}
+
+#paused-card .row {
+  flex-wrap: wrap;
+}
+
+#paused-card button,
+#finish-card button {
+  min-height: 44px;
+}
+
+#paused-card .main,
+#finish-card .main,
+#settings-back {
+  min-height: 48px;
+}
+
+#resume {
+  align-self: flex-end;
+}
+
+/* The finish panel shifts like the menu card, so the car sits beside it (src/game/camera.js). */
+#finish-card {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 44px);
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  left: var(--card-left, 50%);
+  width: var(--card-width, 360px);
+  height: fit-content;
+  max-width: none;
+  margin: auto 0;
+}
+
+#finish-card .row {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+
+#new-best {
+  align-self: center;
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: var(--panel-accent);
+  color: #fff;
+  font-size: 16px;
   font-weight: bold;
 }
 
@@ -435,16 +845,67 @@ body[data-screen="builder"] #builder {
   display: flex;
   gap: 16px;
   justify-content: space-between;
-  min-width: 220px;
-  font-size: 20px;
+  font-size: 18px;
   font-variant-numeric: tabular-nums;
+}
+
+#finish dt {
+  color: var(--panel-muted);
 }
 
 #finish dd {
   margin: 0;
 }
 
+#finish-time-row {
+  flex-direction: column;
+  align-items: center;
+}
+
+#finish-time-row #finish-time {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+#settings-card {
+  min-height: 0;
+}
+
+/* A short phone on its side: the panels tighten up so they fit under the timer. */
+@media (max-height: 340px) {
+  #paused,
+  #finish {
+    padding-top: calc(env(safe-area-inset-top) + 36px);
+  }
+
+  #finish-card {
+    top: calc(env(safe-area-inset-top) + 36px);
+  }
+
+  #paused-card,
+  #finish-card,
+  #settings-card {
+    gap: 6px;
+    padding: 10px 16px;
+  }
+
+  #finish-time-row #finish-time {
+    font-size: 36px;
+  }
+
+  #finish dl div {
+    font-size: 16px;
+  }
+
+  #new-best {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+}
+
 #notice {
+  z-index: 2;
   position: fixed;
   inset: 0;
   display: grid;
@@ -468,8 +929,11 @@ body[data-screen="builder"] #builder {
   font-size: 22px;
 }
 
+/* The room kept at the bottom for the preview follows the tallest button, gas. */
 #settings {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 120px);
+  --reserved: calc(var(--pad-size) * 1.55 + 32px);
+
+  padding-bottom: calc(env(safe-area-inset-bottom) + var(--reserved));
 }
 
 /* Back sits low in the middle, between the two preview pads, so the rows have the room. */
@@ -482,17 +946,23 @@ body[data-screen="builder"] #builder {
 
 #settings-rows {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 12px;
-  max-height: calc(100vh - 190px);
+  min-height: 0;
   overflow-y: auto;
   touch-action: pan-y;
 }
 
 .setting {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
+}
+
+.setting .row {
+  flex-wrap: wrap;
 }
 
 .setting-name {
@@ -500,14 +970,91 @@ body[data-screen="builder"] #builder {
   text-align: right;
 }
 
-/* The preview looks like the real buttons and lights up when touched; it drives nothing. */
-#settings .pad button {
-  padding: 0;
-  border-radius: 50%;
-  background: rgb(16 24 32 / 45%);
-  font-size: 24px;
+@media (max-width: 700px) {
+  .setting-name {
+    width: 100%;
+    text-align: left;
+  }
 }
 
-#settings .pad button.held {
-  background: rgb(255 255 255 / 35%);
+/* The preview is the real look (see .pad above) and lights up when touched; it drives nothing. */
+
+/* The "?" in Settings and the "What's new" panel (spec 08-01). */
+.card-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#open-version {
+  flex: none;
+  width: 48px;
+  padding: 0;
+  font-weight: 700;
+}
+
+#version-tip {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 3;
+  padding: 6px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+#whatsnew {
+  background: var(--dim);
+}
+
+#whatsnew-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 16px 20px;
+}
+
+#whatsnew-card h2 {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+#version-line,
+#version-live {
+  color: var(--panel-muted);
+  font-size: 15px;
+}
+
+#version-live {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#version-live[hidden],
+#version-tip[hidden],
+#version-reload[hidden] {
+  display: none;
+}
+
+#changelog {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding-left: 20px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+#whatsnew-back {
+  align-self: center;
+  min-height: 48px;
 }

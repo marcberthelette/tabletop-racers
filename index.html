@@ -31,27 +31,54 @@
     <div id="hud" class="race-only"><span id="timer">0:00.00</span> <span id="lap"></span></div>
     <div id="banner" class="race-only"></div>
     <div id="hint" class="race-only" hidden>Arrows or WASD to drive · Esc to pause</div>
-    <button type="button" id="pause" class="race-only" aria-label="Pause">❚❚</button>
+    <button type="button" id="pause" class="race-only" aria-label="Pause">
+      <span class="face"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg
+      ></span>
+    </button>
     <div class="pad pad-left race-only">
-      <button type="button" data-control="left" tabindex="-1" aria-label="Left">◀</button>
-      <button type="button" data-control="right" tabindex="-1" aria-label="Right">▶</button>
+      <button type="button" data-look="left" data-control="left" tabindex="-1" aria-label="Left">
+        <span class="face"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg
+        ></span>
+      </button>
+      <button type="button" data-look="right" data-control="right" tabindex="-1" aria-label="Right">
+        <span class="face"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg
+        ></span>
+      </button>
     </div>
     <div class="pad pad-right race-only">
-      <button type="button" data-control="brake" tabindex="-1" aria-label="Brake">▼</button>
-      <button type="button" data-control="gas" tabindex="-1" aria-label="Gas">▲</button>
+      <button type="button" data-look="brake" data-control="brake" tabindex="-1" aria-label="Brake">
+        <span class="face"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg
+        ></span>
+      </button>
+      <button type="button" data-look="gas" data-control="gas" tabindex="-1" aria-label="Gas">
+        <span class="face"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l6-6 6 6M6 19l6-6 6 6" /></svg
+        ></span>
+      </button>
     </div>
     <section id="menu" class="screen">
-      <h1>Tabletop Racers</h1>
       <button type="button" id="open-settings" aria-label="Settings">⚙</button>
-      <div class="menu-body">
+      <div id="menu-card" class="card">
+        <h1>Tabletop Racers</h1>
         <div id="tracks" role="group" aria-label="Track"></div>
-        <div class="menu-side">
-          <div id="laps" class="row" role="group" aria-label="Laps">
-            <button type="button" data-laps="1" aria-label="1 lap">1</button>
-            <button type="button" data-laps="2" aria-label="2 laps">2</button>
-            <button type="button" data-laps="3" aria-label="3 laps">3</button>
-            <button type="button" data-laps="4" aria-label="4 laps">4</button>
-            <button type="button" data-laps="5" aria-label="5 laps">5</button>
+        <div id="laps" class="row" role="group" aria-label="Laps">
+          <span class="laps-name" aria-hidden="true">Laps</span>
+          <button type="button" data-laps="1" aria-label="1 lap">1</button>
+          <button type="button" data-laps="2" aria-label="2 laps">2</button>
+          <button type="button" data-laps="3" aria-label="3 laps">3</button>
+          <button type="button" data-laps="4" aria-label="4 laps">4</button>
+          <button type="button" data-laps="5" aria-label="5 laps">5</button>
+        </div>
+        <div id="menu-actions">
+          <div class="row">
+            <button type="button" id="edit">Edit</button>
+            <button type="button" id="copy">Copy</button>
+            <button type="button" id="delete">Delete track</button>
+            <button type="button" id="new">New track</button>
           </div>
           <button type="button" id="go" class="main">
             <span><span aria-hidden="true">▶ </span>Race</span
@@ -59,23 +86,21 @@
               ><span id="go-name" dir="auto"></span><span id="go-laps"></span
             ></span>
           </button>
-          <div class="row">
-            <button type="button" id="edit">Edit</button>
-            <button type="button" id="copy">Copy</button>
-            <button type="button" id="delete">Delete track</button>
-          </div>
-          <button type="button" id="new">New track</button>
-          <p id="menu-message" role="status"></p>
         </div>
+        <p id="menu-message" role="status"></p>
       </div>
-      <div id="saves-notice" role="status" hidden>
-        <span id="saves-text"></span>
-        <button type="button" id="saves-delete">Delete it</button>
-        <button type="button" id="saves-ok">OK</button>
+      <div id="saves-notice" hidden>
+        <div id="saves-card" class="card" role="status">
+          <span id="saves-text"></span>
+          <div class="row">
+            <button type="button" id="saves-delete">Delete it</button>
+            <button type="button" id="saves-ok" class="main">OK</button>
+          </div>
+        </div>
       </div>
     </section>
     <section id="builder">
-      <div id="palette" role="group" aria-label="Pieces">
+      <div id="palette" class="card" role="group" aria-label="Pieces">
         <button type="button" data-piece="straight" aria-label="Straight"></button>
         <button type="button" data-piece="curve" aria-label="Curve"></button>
         <button type="button" data-piece="startFinish" aria-label="Start/finish"></button>
@@ -86,9 +111,9 @@
         <div id="grid"></div>
         <p id="problems" role="status"></p>
       </div>
-      <div class="build-side">
+      <div class="build-side card">
         <button type="button" id="build-menu">Menu</button>
-        <div role="group" aria-label="Mode">
+        <div class="modes" role="group" aria-label="Mode">
           <button type="button" data-mode="laps">Laps</button>
           <button type="button" data-mode="aToB">A to B</button>
         </div>
@@ -100,90 +125,133 @@
       <div id="ghost" hidden></div>
     </section>
     <section id="paused" class="screen">
-      <h2>Paused</h2>
-      <div class="row">
+      <div id="paused-card" class="card">
+        <h2>Paused</h2>
+        <div class="row">
+          <button type="button" id="restart">Restart</button>
+          <button type="button" id="pause-settings">Settings</button>
+          <button type="button" data-to-menu>Menu</button>
+        </div>
         <button type="button" id="resume" class="main">Resume</button>
-        <button type="button" id="restart">Restart</button>
-        <button type="button" id="pause-settings">Settings</button>
-        <button type="button" data-to-menu>Menu</button>
       </div>
     </section>
     <section id="finish" class="screen">
-      <h2>Finished</h2>
-      <p id="new-best">New best!</p>
-      <dl>
-        <div>
-          <dt>Time</dt>
-          <dd id="finish-time"></dd>
+      <div id="finish-card" class="card">
+        <h2>Finished</h2>
+        <p id="new-best">New best!</p>
+        <dl>
+          <div id="finish-time-row">
+            <dt>Time</dt>
+            <dd id="finish-time"></dd>
+          </div>
+          <div id="finish-lap">
+            <dt>Best lap</dt>
+            <dd></dd>
+          </div>
+          <div id="finish-best">
+            <dt>Best so far</dt>
+            <dd></dd>
+          </div>
+        </dl>
+        <div class="row">
+          <button type="button" id="again" class="main">Race again</button>
+          <button type="button" data-to-menu>Menu</button>
         </div>
-        <div id="finish-lap">
-          <dt>Best lap</dt>
-          <dd></dd>
-        </div>
-        <div id="finish-best">
-          <dt>Best so far</dt>
-          <dd></dd>
-        </div>
-      </dl>
-      <div class="row">
-        <button type="button" id="again" class="main">Race again</button>
-        <button type="button" data-to-menu>Menu</button>
       </div>
     </section>
     <section id="save-dialog" class="screen">
-      <h2>Save track</h2>
-      <label>Name <input id="track-name" maxlength="30" autocomplete="off" /></label>
-      <p id="save-message" role="status"></p>
-      <div class="row">
-        <button type="button" id="save-confirm" class="main">Save track</button>
-        <button type="button" id="save-cancel">Cancel</button>
+      <div id="save-card" class="card">
+        <h2>Save track</h2>
+        <label>Name <input id="track-name" maxlength="30" autocomplete="off" /></label>
+        <p id="save-message" role="status"></p>
+        <div class="row">
+          <button type="button" id="save-confirm" class="main">Save track</button>
+          <button type="button" id="save-cancel">Cancel</button>
+        </div>
       </div>
     </section>
     <section id="confirm" class="screen">
-      <p id="confirm-text"></p>
-      <div class="row">
-        <button type="button" id="confirm-ok" class="main"></button>
-        <button type="button" id="confirm-cancel"></button>
+      <div id="confirm-card" class="card">
+        <p id="confirm-text"></p>
+        <div class="row">
+          <button type="button" id="confirm-ok" class="main"></button>
+          <button type="button" id="confirm-cancel"></button>
+        </div>
       </div>
     </section>
     <section id="settings" class="screen">
-      <h2>Settings</h2>
-      <div id="settings-rows">
-        <div class="setting" role="group" aria-label="Button size">
-          <span class="setting-name" aria-hidden="true">Button size</span>
-          <div class="row">
-            <button type="button" data-size="small">Small</button>
-            <button type="button" data-size="normal">Normal</button>
-            <button type="button" data-size="large">Large</button>
-            <button type="button" data-size="xlarge">Extra large</button>
-          </div>
+      <div id="settings-card" class="card">
+        <div class="card-head">
+          <h2>Settings</h2>
+          <button type="button" id="open-version" aria-label="What's new">?</button>
+          <span id="version-tip" role="tooltip" hidden></span>
         </div>
-        <div class="setting" role="group" aria-label="On-screen controls">
-          <span class="setting-name" aria-hidden="true">On-screen controls</span>
-          <div class="row">
-            <button type="button" data-controls="auto">Auto</button>
-            <button type="button" data-controls="always">Always</button>
-            <button type="button" data-controls="never">Never</button>
+        <div id="settings-rows">
+          <div class="setting" role="group" aria-label="Button size">
+            <span class="setting-name" aria-hidden="true">Button size</span>
+            <div class="row">
+              <button type="button" data-size="small">Small</button>
+              <button type="button" data-size="normal">Normal</button>
+              <button type="button" data-size="large">Large</button>
+              <button type="button" data-size="xlarge">Extra large</button>
+            </div>
           </div>
-        </div>
-        <div class="setting" role="group" aria-label="Next tile">
-          <span class="setting-name" aria-hidden="true">Next tile</span>
-          <div class="row">
-            <button type="button" data-next-tile="0">Off</button>
-            <button type="button" data-next-tile="20">20%</button>
-            <button type="button" data-next-tile="40">40%</button>
-            <button type="button" data-next-tile="60">60%</button>
+          <div class="setting" role="group" aria-label="On-screen controls">
+            <span class="setting-name" aria-hidden="true">On-screen controls</span>
+            <div class="row">
+              <button type="button" data-controls="auto">Auto</button>
+              <button type="button" data-controls="always">Always</button>
+              <button type="button" data-controls="never">Never</button>
+            </div>
+          </div>
+          <div class="setting" role="group" aria-label="Next tile">
+            <span class="setting-name" aria-hidden="true">Next tile</span>
+            <div class="row">
+              <button type="button" data-next-tile="0">Off</button>
+              <button type="button" data-next-tile="20">20%</button>
+              <button type="button" data-next-tile="40">40%</button>
+              <button type="button" data-next-tile="60">60%</button>
+            </div>
           </div>
         </div>
       </div>
       <button type="button" id="settings-back" class="main">Back</button>
       <div class="pad pad-left" aria-hidden="true">
-        <button type="button" tabindex="-1">◀</button>
-        <button type="button" tabindex="-1">▶</button>
+        <button type="button" data-look="left" tabindex="-1">
+          <span class="face"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg
+          ></span>
+        </button>
+        <button type="button" data-look="right" tabindex="-1">
+          <span class="face"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg
+          ></span>
+        </button>
       </div>
       <div class="pad pad-right" aria-hidden="true">
-        <button type="button" tabindex="-1">▼</button>
-        <button type="button" tabindex="-1">▲</button>
+        <button type="button" data-look="brake" tabindex="-1">
+          <span class="face"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg
+          ></span>
+        </button>
+        <button type="button" data-look="gas" tabindex="-1">
+          <span class="face"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 12l6-6 6 6M6 19l6-6 6 6" /></svg
+          ></span>
+        </button>
+      </div>
+    </section>
+    <section id="whatsnew" class="screen">
+      <div id="whatsnew-card" class="card">
+        <h2>What's new</h2>
+        <p id="version-line"></p>
+        <p id="version-live" hidden>
+          <span id="version-answer"></span>
+          <button type="button" id="version-reload" hidden>Reload</button>
+        </p>
+        <ul id="changelog"></ul>
+        <button type="button" id="whatsnew-back" class="main">Back</button>
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
