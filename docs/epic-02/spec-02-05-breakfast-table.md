@@ -77,3 +77,6 @@ Other worlds and cars, sound, props that the car can hit, animations beyond the 
 - [x] Each scenario is a test, written first and seen failing
 - [x] The owner has looked at it on a real phone and is happy with the look
 - [x] `make check` passes on both phones
+
+## Status notes
+- 2026-12-13: the owner reports races on the breakfast table run smoothly on their phone; frames per second not measured.
