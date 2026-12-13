@@ -19,12 +19,16 @@ async function atSpeed(page) {
     Object.assign(r.state.car, { x: 2, y: 2.5, heading: Math.PI / 2, speed: 3, vx: 3, vy: 0 });
   });
 }
-/** Hold full right and gas for `n` steps. */
+/**
+ * Hold full right and gas for `n` steps, and say how the car is at the end. Read in the same
+ * call: a slow page runs its own idle steps between two calls, and the hold fades.
+ */
 const turn = (page, n) =>
   page.evaluate((count) => {
     for (let i = 0; i < count; i++) {
       window.__game.step({ left: false, right: true, gas: true, brake: false });
     }
+    return window.__game.drift();
   }, n);
 const coast = (page, n) =>
   page.evaluate((count) => {
@@ -39,8 +43,7 @@ test("marks: a held turn at speed slides, tyre marks are drawn, and they are gon
   const problems = await open(page);
   await atSpeed(page);
   expect((await drift(page)).marks).toBe(0);
-  await turn(page, 30);
-  const sliding = await drift(page);
+  const sliding = await turn(page, 30);
   expect(sliding, JSON.stringify(sliding)).toMatchObject({ sliding: true });
   expect(sliding.marks).toBeGreaterThan(0);
   await wait(page);
