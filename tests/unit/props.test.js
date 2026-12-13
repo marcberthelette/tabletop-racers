@@ -14,32 +14,20 @@ const radius = (kind) =>
 /** @param {Track} track @param {ReturnType<typeof placeProps>[number]} p */
 const onGrid = (track, p) => p.x >= 0 && p.y >= 0 && p.x < track.cols && p.y < track.rows;
 
-test("no props on the road: on the grid each sits inside an empty cell; off it, clear of the grid", () => {
+test("no props on the road and none off the table: each sits inside an empty cell", () => {
   for (const { name, track } of TRACKS) {
     const props = placeProps(track, BREAKFAST);
-    assert.equal(props.length, BREAKFAST.props.onGrid + BREAKFAST.props.offGrid, name);
+    assert.equal(props.length, BREAKFAST.props.onGrid, name);
     for (const p of props) {
       const r = radius(p.kind);
-      if (onGrid(track, p)) {
-        const cx = Math.floor(p.x);
-        const cy = Math.floor(p.y);
-        assert.ok(!track.tiles.some((t) => t.x === cx && t.y === cy), `${name}: on a tile`);
-        assert.ok(
-          p.x - r >= cx && p.x + r <= cx + 1 && p.y - r >= cy && p.y + r <= cy + 1,
-          `${name}: spills over`,
-        );
-      } else {
-        const clear =
-          p.x + r <= 0 || p.y + r <= 0 || p.x - r >= track.cols || p.y - r >= track.rows;
-        assert.ok(clear, `${name}: ${p.kind} touches the grid`);
-        assert.ok(
-          p.x > -BREAKFAST.props.margin &&
-            p.y > -BREAKFAST.props.margin &&
-            p.x < track.cols + BREAKFAST.props.margin &&
-            p.y < track.rows + BREAKFAST.props.margin,
-          `${name}: too far out`,
-        );
-      }
+      assert.ok(onGrid(track, p), `${name}: ${p.kind} is off the table`);
+      const cx = Math.floor(p.x);
+      const cy = Math.floor(p.y);
+      assert.ok(!track.tiles.some((t) => t.x === cx && t.y === cy), `${name}: on a tile`);
+      assert.ok(
+        p.x - r >= cx && p.x + r <= cx + 1 && p.y - r >= cy && p.y + r <= cy + 1,
+        `${name}: spills over`,
+      );
     }
   }
 });
@@ -56,9 +44,9 @@ test("same props: the same tiles give the same props; other tiles may move them"
   assert.notDeepEqual(placeProps(changed, BREAKFAST), placeProps(track, BREAKFAST));
 });
 
-test("how many comes from the world; a full grid gets none on the grid", () => {
+test("how many comes from the world; a full grid gets none", () => {
   const [{ track }] = TRACKS;
-  assert.equal(placeProps(track, TEST_WORLD).length, 3);
+  assert.equal(placeProps(track, TEST_WORLD).length, 2);
   /** @type {Track} */
   const full = { cols: 2, rows: 2, tiles: [] };
   for (const [x, y] of [
@@ -70,5 +58,5 @@ test("how many comes from the world; a full grid gets none on the grid", () => {
     Object.assign(full, place(full, x, y, "straight"));
   const props = placeProps(full, BREAKFAST);
   assert.equal(props.filter((p) => onGrid(full, p)).length, 0);
-  assert.equal(props.length, BREAKFAST.props.offGrid);
+  assert.equal(props.length, 0);
 });

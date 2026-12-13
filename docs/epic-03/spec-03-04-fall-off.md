@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "03"
 updated: 2026-12-13
 ---
 # Spec 03-04: fall off the table
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-03]]
 **Pass:** later
 
@@ -51,6 +51,9 @@ Holes, ramps or edges inside the table, falling in the builder's test drive bein
 - A "Missed a tile" message already showing keeps counting down through a fall.
 - Hiding the tab or turning the phone during a fall pauses the race and freezes the fall, as today.
 - `window.__game` reports the fall as `falling: true` or `false`.
+- Built: the floor is `0x3a3f47` with joints `0x2c3036` every half tile; the table's shadow falls 0.25 tiles onto it in two soft bands; a faint light line marks the top's edge. A unit test holds at least 3 to 1 contrast between table and floor.
+- Built: the car's state carries `falling` and `scale` (1 on the table, 0 when gone), and the race counts the steps of a fall in `fall`; the renderer hides the car at scale 0.
+- Built: with the table ending at the grid, worlds lose their props around the grid (`offGrid`, `margin`) and the bowl; every prop kind must fit a cell. The props on cells stay where they were.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
@@ -76,6 +79,6 @@ Holes, ramps or edges inside the table, falling in the builder's test drive bein
 - **The floor.** Given a race, when the camera shows past the table edge, then the floor is drawn there and no rim (browser test: screenshot not blank; scene has a floor and no rim).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[driving]] and [[look]] in `docs/current/` describe the edge, the fall and the floor
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[driving]] and [[look]] in `docs/current/` describe the edge, the fall and the floor
+- [x] `make check` passes

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { view } from "../../src/game/camera.js";
 import { TOY_CAR } from "../../src/game/cars.js";
-import { OFF_ROAD, createDrive, onRoad, startPose } from "../../src/game/drive.js";
+import { OFF_ROAD, createDrive, offTable, onRoad, startPose } from "../../src/game/drive.js";
 import { mulberry32 } from "../../src/game/rng.js";
 import { checkTrack } from "../../src/game/track.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
@@ -127,17 +127,19 @@ test("leaving the road at speed slows the car down to the off-road limit", () =>
   assert.ok(d.state.speed <= OFF_ROAD * top + 1e-9);
 });
 
-test("wall: driving into the grid edge stays inside, and the car can steer away", () => {
+test("no wall: driving at the grid edge carries the car past it, off the table", () => {
   const d = drive(EMPTY, { x: 11.5, y: 4.5, heading: EAST });
-  const inside = () => {
-    const { x, y } = d.state;
-    assert.ok(x > 0 && x < EMPTY.cols && y > 0 && y < EMPTY.rows, `${x}, ${y}`);
-  };
-  hold(d, GAS, 180, inside);
-  const atWall = d.state.x;
-  hold(d, { ...GAS, left: true }, 60, inside);
-  hold(d, GAS, 120, inside);
-  assert.ok(d.state.x < atWall - 1);
+  hold(d, GAS, 120);
+  assert.ok(d.state.x > EMPTY.cols, `${d.state.x}`);
+});
+
+test("off the table means the car's middle is strictly outside the grid", () => {
+  assert.equal(offTable(EMPTY, 12, 4), false);
+  assert.equal(offTable(EMPTY, 0, 0), false);
+  assert.equal(offTable(EMPTY, 12.001, 4), true);
+  assert.equal(offTable(EMPTY, 3, -0.001), true);
+  assert.equal(offTable(EMPTY, -0.001, 3), true);
+  assert.equal(offTable(EMPTY, 3, 8.001), true);
 });
 
 test("replay: the same inputs twice end in exactly the same place", () => {

@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
-import { startPose } from "../../src/game/drive.js";
-import { COUNTDOWN, MISSED_FOR, createRace, formatTime, hud } from "../../src/game/race.js";
+import { onRoad, startPose } from "../../src/game/drive.js";
+import {
+  COUNTDOWN,
+  FALL_STEPS,
+  GONE_STEPS,
+  MISSED_FOR,
+  createRace,
+  formatTime,
+  hud,
+} from "../../src/game/race.js";
 import { checkTrack } from "../../src/game/track.js";
 import { A_TO_B, SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
 import { autopilot, waypoints } from "../autopilot.js";
@@ -160,4 +168,196 @@ test("time reads as minutes, seconds and hundredths", () => {
 
 test("a track that cannot be raced cannot start a race", () => {
   assert.throws(() => race({ cols: 3, rows: 3, tiles: [] }, "laps"));
+});
+
+// Falling off the table (spec 03-04).
+
+/** Put the car just off the table at the west edge and take one step: it starts to fall. @param {Race} r */
+const pushOff = (r) => {
+  r.state.car.x = -0.2;
+  r.step(NONE);
+  assert.equal(r.state.car.falling, true);
+};
+/** @param {Race} r @param {number} steps @param {object} [input] */
+const steps = (r, steps, input = NONE) => {
+  for (let i = 0; i < steps; i++) r.step(/** @type {any} */ (input));
+};
+
+test("fall: a car whose middle leaves the table falls, and is not stopped at the edge", () => {
+  const r = race(SHORT_LOOP, "laps");
+  skipCountdown(r);
+  // The start is on the bottom row: face south and drive off.
+  Object.assign(r.state.car, { x: 3.5, y: 4.6, heading: Math.PI });
+  until(
+    r,
+    (x) => x.state.car.falling,
+    () => GAS,
+  );
+  assert.ok(r.state.car.y > SHORT_LOOP.rows);
+  assert.equal(r.state.car.scale, 1);
+});
+
+test("off the road but on the table, the car is slow and never falls", () => {
+  const r = race(SHORT_LOOP, "laps");
+  skipCountdown(r);
+  Object.assign(r.state.car, { x: 4, y: 2.5, heading: 0 });
+  for (let i = 0; i < 600; i++) {
+    r.step({ ...GAS, left: true });
+    assert.equal(r.state.car.falling, false);
+    assert.ok(r.state.car.speed <= 0.4 * TOY_CAR.topSpeed + 1e-9);
+  }
+});
+
+test("controls do nothing while falling", () => {
+  const fall = (/** @type {object} */ input) => {
+    const r = race(SHORT_LOOP, "laps");
+    skipCountdown(r);
+    steps(r, 30, GAS);
+    pushOff(r);
+    steps(r, FALL_STEPS + GONE_STEPS - 1, input);
+    return JSON.stringify(r.state);
+  };
+  assert.equal(fall({ ...GAS, left: true }), fall(NONE));
+});
+
+test("spin and shrink: in 60 steps the car turns once and shrinks to nothing, then is gone", () => {
+  const r = race(SHORT_LOOP, "laps");
+  skipCountdown(r);
+  steps(r, 30, GAS);
+  pushOff(r);
+  const heading = r.state.car.heading;
+  steps(r, FALL_STEPS / 2);
+  assert.ok(Math.abs(r.state.car.scale - 0.5) < 1e-9);
+  steps(r, FALL_STEPS / 2);
+  assert.equal(FALL_STEPS, 60);
+  assert.equal(r.state.car.scale, 0);
+  assert.ok(Math.abs(r.state.car.heading - heading - 2 * Math.PI) < 1e-9);
+  steps(r, GONE_STEPS - 1);
+  assert.equal(r.state.car.falling, true);
+  assert.equal(r.state.car.scale, 0);
+});
+
+test("respawn on a straight: back at rest in the middle of the last tile passed, facing the next", () => {
+  const r = race(SHORT_LOOP, "laps");
+  skipCountdown(r);
+  until(r, (x) => x.state.next === 3);
+  pushOff(r);
+  steps(r, FALL_STEPS + GONE_STEPS);
+  const { car } = r.state;
+  const tile = r.path[2];
+  assert.equal(car.falling, false);
+  assert.equal(car.scale, 1);
+  assert.deepEqual(
+    [car.x, car.y, car.speed, car.vx, car.vy],
+    [tile.x + 0.5, tile.y + 0.5, 0, 0, 0],
+  );
+  assert.ok(Math.abs(car.heading - -Math.PI / 2) < 1e-9, "faces west, along the race");
+  assert.equal(r.state.next, 3);
+});
+
+test("respawn on a curve: the middle of the quarter circle, heading along it", () => {
+  const r = race(SHORT_LOOP, "laps");
+  skipCountdown(r);
+  until(r, (x) => x.state.next === 4);
+  const tile = r.path[3];
+  assert.deepEqual([tile.x, tile.y, tile.type], [0, 4, "curve"]);
+  pushOff(r);
+  steps(r, FALL_STEPS + GONE_STEPS);
+  const { car } = r.state;
+  // The bottom-left corner tile turns from west to north round its top-right corner.
+  assert.ok(Math.abs(car.x - (1 - 0.5 * Math.SQRT1_2)) < 1e-9);
+  assert.ok(Math.abs(car.y - (4 + 0.5 * Math.SQRT1_2)) < 1e-9);
+  assert.ok(Math.abs(car.heading - -Math.PI / 4) < 1e-9, "faces north-west");
+  assert.ok(onRoad(SHORT_LOOP, car.x, car.y));
+});
+
+test("progress kept: a lap with a fall in it still counts, with no missed tile", () => {
+  const r = race(SHORT_LOOP, "laps");
+  skipCountdown(r);
+  until(r, (x) => x.state.next === 10);
+  pushOff(r);
+  steps(r, FALL_STEPS + GONE_STEPS);
+  assert.equal(r.state.next, 10);
+  until(r, (x) => x.state.lap === 1);
+  assert.equal(r.state.missedUntil, 0);
+});
+
+test("off the finish tile: back on the tile before it, facing the finish, which is not yet counted", () => {
+  const r = race(A_TO_B, "aToB");
+  skipCountdown(r);
+  const last = r.path.length - 1;
+  until(r, (x) => x.state.next > last);
+  assert.equal(r.state.phase, "racing", "on the finish tile but not over the line yet");
+  pushOff(r);
+  steps(r, FALL_STEPS + GONE_STEPS);
+  const { car } = r.state;
+  const before = r.path[last - 1];
+  const finish = r.path[last];
+  assert.equal(r.state.next, last);
+  assert.deepEqual([car.x, car.y], [before.x + 0.5, before.y + 0.5]);
+  const facing = Math.atan2(finish.x - before.x, before.y - finish.y);
+  assert.ok(Math.abs(car.heading - facing) < 1e-9);
+  until(r, (x) => x.state.phase === "finished");
+  assert.equal(r.state.missedUntil, 0);
+});
+
+test("no double lap: coming back on the start/finish line counts no lap and misses no tile", () => {
+  const r = race(SHORT_LOOP, "laps");
+  skipCountdown(r);
+  until(r, (x) => x.state.lap === 1);
+  assert.equal(r.state.next, 1);
+  pushOff(r);
+  steps(r, FALL_STEPS + GONE_STEPS);
+  assert.deepEqual([r.state.car.x, r.state.car.y], [r.path[0].x + 0.5, r.path[0].y + 0.5]);
+  steps(r, 60, GAS);
+  assert.equal(r.state.lap, 1);
+  assert.notEqual(hud(r.state).message, "Missed a tile");
+  until(r, (x) => x.state.lap === 2);
+  assert.equal(r.state.missedUntil, 0);
+});
+
+test("no progress while falling, even if the car's position passes over the next tile", () => {
+  const r = race(SHORT_LOOP, "laps");
+  skipCountdown(r);
+  until(r, (x) => x.state.next === 3);
+  pushOff(r);
+  const tile = r.path[3];
+  Object.assign(r.state.car, { x: tile.x + 0.5, y: tile.y + 0.5 });
+  steps(r, 10);
+  assert.equal(r.state.next, 3);
+});
+
+test("the clock runs through the fall and the respawn", () => {
+  const r = race(SHORT_LOOP, "laps");
+  skipCountdown(r);
+  steps(r, 30, GAS);
+  const time = r.state.time;
+  pushOff(r);
+  steps(r, FALL_STEPS + GONE_STEPS);
+  assert.equal(r.state.car.falling, false);
+  assert.equal(r.state.time, time + 1 + FALL_STEPS + GONE_STEPS);
+});
+
+test("same every time: a race with a fall in it gives the same time twice", () => {
+  const run = () => {
+    const r = race(SHORT_LOOP, "laps", 1);
+    skipCountdown(r);
+    let fell = false;
+    // Start west along the bottom row, turn south off the table, then race on.
+    for (let i = 0; i < 90; i++) {
+      r.step({ ...GAS, left: true });
+      fell ||= r.state.car.falling;
+    }
+    until(
+      r,
+      (x) => x.state.phase === "finished",
+      () => {
+        fell ||= r.state.car.falling;
+        return autopilot(r);
+      },
+    );
+    assert.ok(fell);
+    return r.state.time;
+  };
+  assert.equal(run(), run());
 });
