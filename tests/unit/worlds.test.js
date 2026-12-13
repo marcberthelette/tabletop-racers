@@ -127,3 +127,45 @@ test("every world's menu panel is readable: text, muted text and white on the ac
     assert.ok(contrast(0xffffff, dimmed(world.colours.table)) >= 3, `${world.id}: gear`);
   }
 });
+
+/** A colour laid over another at an opacity, as the screen shows it. */
+const over = (/** @type {{ colour: number, alpha: number }} */ top, /** @type {number} */ under) =>
+  [16, 8, 0].reduce(
+    (sum, s) =>
+      sum +
+      (Math.round(
+        ((top.colour >> s) & 0xff) * top.alpha + ((under >> s) & 0xff) * (1 - top.alpha),
+      ) <<
+        s),
+    0,
+  );
+
+test("every world's driving buttons are readable: each icon on its button, held included, and the rim on the road", () => {
+  for (const world of [...WORLDS, TEST_WORLD]) {
+    const b = world.buttons;
+    const { table, road } = world.colours;
+    for (const c of [
+      b.icon,
+      b.iconHeld,
+      b.brake,
+      b.gas,
+      b.glass.colour,
+      b.rim.colour,
+      b.heldFill.colour,
+    ])
+      assert.ok(colour(c), `${world.id}.buttons colours`);
+    for (const a of [b.glass.alpha, b.rim.alpha, b.heldFill.alpha])
+      assert.ok(a > 0 && a <= 1, `${world.id}.buttons alpha`);
+    const glass = over(b.glass, table);
+    const held = over(b.heldFill, table);
+    assert.ok(contrast(b.icon, glass) >= 3, `${world.id}: icon on glass`);
+    assert.ok(contrast(b.iconHeld, held) >= 3, `${world.id}: held icon on the held key`);
+    assert.ok(contrast(b.icon, b.brake) >= 3, `${world.id}: icon on brake`);
+    assert.ok(contrast(b.icon, b.gas) >= 3, `${world.id}: icon on gas`);
+    // The road passes under the buttons: the rim shows against it too.
+    assert.ok(
+      contrast(over(b.rim, over(b.glass, road)), over(b.glass, road)) >= 3,
+      `${world.id}: rim`,
+    );
+  }
+});

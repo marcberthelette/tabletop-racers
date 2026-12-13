@@ -31,14 +31,34 @@
     <div id="hud" class="race-only"><span id="timer">0:00.00</span> <span id="lap"></span></div>
     <div id="banner" class="race-only"></div>
     <div id="hint" class="race-only" hidden>Arrows or WASD to drive · Esc to pause</div>
-    <button type="button" id="pause" class="race-only" aria-label="Pause">❚❚</button>
+    <button type="button" id="pause" class="race-only" aria-label="Pause">
+      <span class="face"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg
+      ></span>
+    </button>
     <div class="pad pad-left race-only">
-      <button type="button" data-control="left" tabindex="-1" aria-label="Left">◀</button>
-      <button type="button" data-control="right" tabindex="-1" aria-label="Right">▶</button>
+      <button type="button" data-look="left" data-control="left" tabindex="-1" aria-label="Left">
+        <span class="face"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg
+        ></span>
+      </button>
+      <button type="button" data-look="right" data-control="right" tabindex="-1" aria-label="Right">
+        <span class="face"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg
+        ></span>
+      </button>
     </div>
     <div class="pad pad-right race-only">
-      <button type="button" data-control="brake" tabindex="-1" aria-label="Brake">▼</button>
-      <button type="button" data-control="gas" tabindex="-1" aria-label="Gas">▲</button>
+      <button type="button" data-look="brake" data-control="brake" tabindex="-1" aria-label="Brake">
+        <span class="face"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg
+        ></span>
+      </button>
+      <button type="button" data-look="gas" data-control="gas" tabindex="-1" aria-label="Gas">
+        <span class="face"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l6-6 6 6M6 19l6-6 6 6" /></svg
+        ></span>
+      </button>
     </div>
     <section id="menu" class="screen">
       <button type="button" id="open-settings" aria-label="Settings">⚙</button>
@@ -185,12 +205,29 @@
       </div>
       <button type="button" id="settings-back" class="main">Back</button>
       <div class="pad pad-left" aria-hidden="true">
-        <button type="button" tabindex="-1">◀</button>
-        <button type="button" tabindex="-1">▶</button>
+        <button type="button" data-look="left" tabindex="-1">
+          <span class="face"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg
+          ></span>
+        </button>
+        <button type="button" data-look="right" tabindex="-1">
+          <span class="face"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg
+          ></span>
+        </button>
       </div>
       <div class="pad pad-right" aria-hidden="true">
-        <button type="button" tabindex="-1">▼</button>
-        <button type="button" tabindex="-1">▲</button>
+        <button type="button" data-look="brake" tabindex="-1">
+          <span class="face"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg
+          ></span>
+        </button>
+        <button type="button" data-look="gas" tabindex="-1">
+          <span class="face"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 12l6-6 6 6M6 19l6-6 6 6" /></svg
+          ></span>
+        </button>
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>

@@ -67,18 +67,110 @@ body[data-size="xlarge"] {
   right: calc(env(safe-area-inset-right) + 16px);
 }
 
-.pad button {
-  width: var(--pad-size);
-  height: var(--pad-size);
-  border: 2px solid rgb(255 255 255 / 60%);
-  border-radius: 50%;
-  background: rgb(16 24 32 / 45%);
-  color: #fff;
-  font-size: 24px;
+/* The driving buttons: toy controls (spec 07-04). The button is the touch target; its `.face` is
+   what shows and what a press shrinks, so the edge a finger or mouse is on never moves. Gas is the
+   big pedal at the outer edge, brake a smaller one inside it, the steering keys the chosen size. */
+.pad {
+  align-items: flex-end;
 }
 
-.pad button.held {
-  background: rgb(255 255 255 / 35%);
+body .pad button,
+body #pause {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--pad-size);
+  height: var(--pad-size);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--btn-icon);
+}
+
+body .pad button[data-look="brake"] {
+  height: calc(var(--pad-size) * 1.25);
+}
+
+body .pad button[data-look="gas"] {
+  width: calc(var(--pad-size) * 1.25);
+  height: calc(var(--pad-size) * 1.55);
+}
+
+.face {
+  position: absolute;
+  inset: 0 0 4px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 2px solid var(--btn-rim);
+  border-radius: calc(var(--pad-size) * 0.28);
+  background: var(--btn-glass);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 30%);
+  transition: transform 80ms;
+}
+
+.face svg {
+  width: 42%;
+  height: 42%;
+  fill: none;
+  pointer-events: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.pad button[data-look="brake"] .face,
+.pad button[data-look="gas"] .face {
+  border-radius: calc(var(--pad-size) * 0.34) calc(var(--pad-size) * 0.34)
+    calc(var(--pad-size) * 0.28) calc(var(--pad-size) * 0.28);
+}
+
+.pad button[data-look="brake"] .face {
+  background: var(--btn-brake);
+}
+
+.pad button[data-look="gas"] .face {
+  background: var(--btn-gas);
+}
+
+/* A press: the key turns nearly white with a dark icon, a pedal brightens; each shrinks a little. */
+.pad button.held .face,
+#pause:active .face {
+  transform: scale(0.92);
+}
+
+.pad button.held[data-look="left"],
+.pad button.held[data-look="right"],
+#pause:active {
+  color: var(--btn-icon-held);
+}
+
+.pad button.held[data-look="left"] .face,
+.pad button.held[data-look="right"] .face,
+#pause:active .face {
+  background: var(--btn-held);
+}
+
+.pad button.held[data-look="brake"] .face {
+  background: color-mix(in srgb, var(--btn-brake) 82%, white);
+}
+
+.pad button.held[data-look="gas"] .face {
+  background: color-mix(in srgb, var(--btn-gas) 82%, white);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face {
+    transition: none;
+  }
+
+  .pad button.held .face,
+  #pause:active .face {
+    transform: none;
+  }
 }
 
 #hud,
@@ -118,17 +210,17 @@ body[data-size="xlarge"] {
   display: none;
 }
 
-#pause {
+body #pause {
   position: fixed;
-  top: calc(env(safe-area-inset-top) + 12px);
-  right: calc(env(safe-area-inset-right) + 16px);
   width: 48px;
   height: 48px;
-  border: 2px solid rgb(255 255 255 / 60%);
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: calc(env(safe-area-inset-right) + 16px);
+}
+
+#pause .face {
+  inset: 0;
   border-radius: 50%;
-  background: rgb(16 24 32 / 45%);
-  color: #fff;
-  font-size: 16px;
 }
 
 body:not([data-screen="race"]) .race-only,
@@ -656,8 +748,11 @@ body[data-screen="builder"] #builder {
   font-size: 22px;
 }
 
+/* The room kept at the bottom for the preview follows the tallest button, gas. */
 #settings {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 120px);
+  --reserved: calc(var(--pad-size) * 1.55 + 32px);
+
+  padding-bottom: calc(env(safe-area-inset-bottom) + var(--reserved));
 }
 
 /* Back sits low in the middle, between the two preview pads, so the rows have the room. */
@@ -672,7 +767,7 @@ body[data-screen="builder"] #builder {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: calc(100vh - 190px);
+  max-height: calc(100vh - var(--reserved) - 70px);
   overflow-y: auto;
   touch-action: pan-y;
 }
@@ -688,14 +783,4 @@ body[data-screen="builder"] #builder {
   text-align: right;
 }
 
-/* The preview looks like the real buttons and lights up when touched; it drives nothing. */
-#settings .pad button {
-  padding: 0;
-  border-radius: 50%;
-  background: rgb(16 24 32 / 45%);
-  font-size: 24px;
-}
-
-#settings .pad button.held {
-  background: rgb(255 255 255 / 35%);
-}
+/* The preview is the real look (see .pad above) and lights up when touched; it drives nothing. */
