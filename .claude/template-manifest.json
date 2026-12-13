@@ -1,7 +1,7 @@
 {
   ".claude/skills/close-epic/SKILL.md": "72618f63b4d4bc947313fadfe3b070e0b2580bfb3adfaa68511691b3661a5bc3",
   ".claude/skills/design-review/SKILL.md": "b5146c45c4436f9260a437afa5c673d2aa7715abe8f8ba477d23ec35261b1e57",
-  ".claude/skills/design-spec/SKILL.md": "68f5f1e6bfa5f19eb8649e512e37752826b93069d475db3318682451aaf90afc",
+  ".claude/skills/design-spec/SKILL.md": "3644eb671e745a6100d5867d1c5c6395515dccf1b1186712507f6022098e6139",
   ".claude/skills/project-status/CONTEXT.md": "5c2c27ee50a34e4a4355cb0546a1a44dd2807ab4ad2025f8d3fe8aa4b0f506f3",
   ".claude/skills/project-status/SKILL.md": "3644d386e8f9f86bc1b3653e44a88a453f7a8167c5d85a1dcacc61c8fa85b172",
   ".claude/skills/project-status/scripts/generate_report.py": "9dca629440372dae17b38c1ced6bc1485718617824f6b8a7c5747a76e45472f0",

@@ -22,7 +22,7 @@ An idea the owner mentions that is not for now goes into `docs/ideas.md` as one 
 `docs/spec-template.md`, `docs/product_overview.md`, `docs/current/` for the area touched, `docs/decisions/`, and the epic file if there is one. Read code only as far as a question needs it.
 
 ## 2. Ask once
-Choose the pass: first if the spec builds something not shipped yet, later if it changes something shipped. It decides which questions meet the rule. Open with the count. Put every question that meets the decision rule in one table: number, question in plain words, recommendation, what goes wrong if it is the wrong choice. Under it, one line each for what you will decide yourself. Then wait.
+Choose the pass: first if the spec builds something not shipped yet, later if it changes something shipped. It decides which questions meet the rule. Open with the count. Put every question that meets the decision rule in one table: number, question in plain words, recommendation, what goes wrong if it is the wrong choice. Under it, do not list what you will decide yourself: give one line with how many decisions you will take, and which of them would make the pull request `guarded` ("Who merges" in `docs/shared/agent-rules.md`: architecture, security, money, the guardrails), each in a few words, or "none guarded". The owner uses this to choose between validating during the design (a screen, a layout) and testing in play. Then wait.
 
 **Which epic.** When designing an idea, the table's first row is always "Which epic?", whether or not it meets the rule. Read the heading and Goal of every epic whose status is not `Complete`, `Superseded` or `Dropped`, `epic-00` included. Recommend the one whose goal or specs already touch the same area (the same screens, systems or data), naming the overlapping spec; recommend a new epic only when none does.
 
@@ -35,7 +35,7 @@ Choose the pass: first if the spec builds something not shipped yet, later if it
 ## 4. End
 If the design touches lines of `docs/ideas.md`, ask last, in one table: each line, fully or partially covered, your recommendation. Fully: remove the line. Partially: rewrite it to what is left.
 
-End only when everything that matters is in files. Give the spec path and tell the owner to run `/design-review <path>`.
+End only when everything that matters is in files. Do not summarise the questions or the decisions again: they are in the spec and `docs/decisions/agent.md`. Give the count of decisions taken and which are guarded (as in step 2, updated if it changed), the spec path, and tell the owner to run `/design-review <path>`.
 
 ## Never
 Write code, file an issue, add a label or open a pull request.
