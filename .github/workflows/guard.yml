@@ -2,6 +2,7 @@ name: guard
 
 # Labels a pull request `guarded` and says why. `pull_request_target` runs the base branch's
 # workflow and script; the pull request's code is never checked out.
+# A public repository needs the event policy `make github-setup` creates, or this never starts.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, edited]

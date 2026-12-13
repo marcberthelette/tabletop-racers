@@ -1,13 +1,20 @@
 ---
 name: design-review
-description: "Review a draft spec in rounds: a fresh agent with no context asks, the owner answers, the answers go into the spec, and a new fresh agent reviews again until nothing is open. Then one pull request, merged unless `guarded`, and a `feature` + `ready` GitHub issue. Manual only; run with /design-review <spec path>."
-argument-hint: "<path to the draft spec>"
+description: "Review a draft spec in rounds: a fresh agent with no context asks, the owner answers, the answers go into the spec, and a new fresh agent reviews again until nothing is open. Then one pull request, merged unless `guarded`, and a `feature` + `ready` GitHub issue. Manual only; run with /design-review [spec path]; with none it takes the next spec."
+argument-hint: "[path to the draft spec]"
 disable-model-invocation: true
 ---
 
 # Design review
 
-The rules in `docs/shared/agent-rules.md` apply, "Who merges" included. `$ARGUMENTS` is the path of the draft spec. Use `gh api` (REST) for GitHub.
+The rules in `docs/shared/agent-rules.md` apply, "Who merges" included. `$ARGUMENTS` is the path of the draft spec, or empty. Use `gh api` (REST) for GitHub.
+
+## 0. Pick, when no path is given
+1. A `design/<spec>` branch on the remote or locally is a review left halfway: continue the lowest.
+2. Otherwise the lowest spec, by epic then spec number, with status `Specified` and no issue (the search in step 4).
+3. None: say "Nothing left to review" and that `/design-spec` designs the next feature, then stop.
+
+Say which spec you picked and why.
 
 This session runs the rounds and writes down the answers. It never reviews the spec itself: every review is a new fresh agent, so each one reads the spec as it now stands, with no memory of earlier rounds.
 

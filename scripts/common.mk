@@ -21,7 +21,7 @@ openapi-check:
 
 common-check: docs-check rules-check guard-check secrets-scan openapi-check
 
-labels:
-	bash scripts/labels.sh
+github-setup:
+	bash scripts/github-setup.sh
 
-.PHONY: tools docs-check rules-check guard-check secrets-scan openapi-check common-check labels
+.PHONY: tools docs-check rules-check guard-check secrets-scan openapi-check common-check github-setup
