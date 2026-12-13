@@ -43,6 +43,14 @@ A drift button, a boost, score or reward for drifting, sound or smoke, a drift s
 - 60 frames a second on the emulated phones with all 200 marks showing, held by the "no new objects" browser test.
 - While any mark is still fading the scene redraws each frame, an exception to drawing only on change (A-014); once all have faded it stops.
 - `make start WIFI=1` already exists; nothing new is needed for the owner's drive.
+- A later run on the `in-progress` issue resumes the open pull request, never opens a second one; the `guarded` label goes on when the pull request opens, before any check is green.
+- If `main` moves while the pull request waits, `main` is merged into the branch (never rebased and force-pushed) and `make check` runs again.
+- The owner's tuning goes into the same pull request: the car data and the numbers in this list.
+- Switching straight from left to right keeps the held-turn time, so a flick keeps the slide; holding both counts as no steering and starts recovery.
+- While falling off the table and after coming back, the drift resets to full grip and no marks are left.
+- Marks fade on game steps, so pausing freezes them; Restart and a new race clear them.
+- The builder's test drive drifts and leaves marks like a race; "none in the builder" means its editing grid.
+- A-024 replaces A-023 to add the held turn (owner answer #6).
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
