@@ -32,6 +32,14 @@ Tinting more than one tile, arrows or a route line, a gate drawn across the road
 - Which tile is tinted comes from a pure function in `src/game/` (the race state in, a tile or none out), so unit tests cover it; `src/render/` draws one rectangle, moved when the tile changes, creating nothing new each frame.
 - During the countdown the tint is on the first tile to pass (the one after the start).
 - `window.__game` (under `?test`) reports the tinted tile, or none.
+- `set()` in `src/storage.js` skips a write when nothing changed; that check compares `nextTile` too, so changing only the tint is saved.
+- A tab still running the older game drops `nextTile` on its next write, so the tint goes back to Off; accepted, since it fails safe.
+- The scene redraws when the tinted tile or the opacity changes, as well as the car's pose or the screen (A-014), so a change from the pause menu shows at once.
+- No tint on the finish screen; while paused the tint stays, as part of the frozen race.
+- After a fall the tint returns with the car on the next tile to pass; on an A to B track that is the finish tile even if the car fell just before it.
+- Which tile follows the race's own count: in a lap race the start/finish tile once every other tile is passed; in A to B the finish tile once it is the one left.
+- A tinted run saves its best time like any other: the tint shows the way, it adds no shortcut.
+- `docs/current/settings.md` gets the row and the saved entry `{ v: 1, size, controls, nextTile }`; `docs/current/racing.md` gets the tint.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
