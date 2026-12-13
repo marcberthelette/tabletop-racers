@@ -228,7 +228,7 @@ body #pause {
 body:not([data-screen="race"]):not([data-screen="finish"]) .race-only,
 body[data-screen="finish"] :is(#pause, .pad.race-only, #hint),
 body[data-paused] :is(#pause, .pad.race-only),
-body[data-dialog="settings"] :is(#hud, #banner),
+body:is([data-dialog="settings"], [data-dialog="version"]) :is(#hud, #banner),
 body[data-pad="keys"] .pad.race-only {
   display: none;
 }
@@ -258,13 +258,13 @@ body[data-screen="finish"] #finish,
 body[data-paused] #paused,
 body[data-dialog="save"] #save-dialog,
 body[data-dialog="confirm"] #confirm,
-body[data-dialog="settings"] #settings {
+body[data-dialog="settings"] #settings,
+body[data-dialog="version"] #whatsnew {
   display: flex;
 }
 
 /* Settings replaces the screen it opened from; Back shows it again. */
-body[data-dialog="settings"] #menu,
-body[data-dialog="settings"] #paused {
+body:is([data-dialog="settings"], [data-dialog="version"]) :is(#menu, #paused) {
   display: none;
 }
 
@@ -978,3 +978,83 @@ body[data-screen="builder"] #builder {
 }
 
 /* The preview is the real look (see .pad above) and lights up when touched; it drives nothing. */
+
+/* The "?" in Settings and the "What's new" panel (spec 08-01). */
+.card-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#open-version {
+  flex: none;
+  width: 48px;
+  padding: 0;
+  font-weight: 700;
+}
+
+#version-tip {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 3;
+  padding: 6px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+#whatsnew {
+  background: var(--dim);
+}
+
+#whatsnew-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 16px 20px;
+}
+
+#whatsnew-card h2 {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+#version-line,
+#version-live {
+  color: var(--panel-muted);
+  font-size: 15px;
+}
+
+#version-live {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#version-live[hidden],
+#version-tip[hidden],
+#version-reload[hidden] {
+  display: none;
+}
+
+#changelog {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding-left: 20px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+#whatsnew-back {
+  align-self: center;
+  min-height: 48px;
+}

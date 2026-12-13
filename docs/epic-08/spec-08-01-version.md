@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "08"
 updated: 2026-12-13
 ---
 # Spec 08-01: what's new and which version
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-08]]
 **Pass:** first
 
@@ -52,6 +52,10 @@ Reloading by itself, a hand-written changelog, a line per pull request or per sp
 - `version.json` is fixed as `{ ref, built }`; if it ever changes, old cached copies just see a failed check.
 - Without git, or in a shallow checkout, the ref shows "unknown"; CI already clones full history.
 
+- A build with local changes on top of the live commit says nothing about the live version; one on another commit says "newer" like any other.
+- The live check runs on the real address and under `?test` (so the browser tests can route it), and nowhere else.
+- The tooltip is a small card under the "?", shown for a mouse pointer only (touch opens the panel).
+
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
 | --- | --- | --- |
@@ -72,6 +76,6 @@ Reloading by itself, a hand-written changelog, a line per pull request or per sp
 - **Back.** Given the panel, when Back or Esc is pressed, then Settings shows again (browser test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[settings]] and [[hosting]] in `docs/current/` describe the panel and how to read the version line
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[settings]] and [[hosting]] in `docs/current/` describe the panel and how to read the version line
+- [x] `make check` passes

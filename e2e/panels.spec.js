@@ -85,11 +85,27 @@ test("finish panel: the time is the biggest text, New best! is a badge, and the 
 test("finish tap guard: Race again is ignored for 300 ms, then starts a race", async ({ page }) => {
   await open(page);
   await race(page);
-  await finishRace(page);
-  await page.evaluate(() => {
-    const down = () => new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" });
-    document.getElementById("again").dispatchEvent(down());
-  });
+  await skipCountdown(page);
+  // The tap lands in the same task that shows the finish panel, so a slow machine cannot let the
+  // 300 ms run out before it.
+  const tapped = page.evaluate(
+    ([source]) =>
+      new Promise((resolve) => {
+        const watch = new MutationObserver(() => {
+          if (document.body.dataset.screen !== "finish") return;
+          watch.disconnect();
+          const down = new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" });
+          document.getElementById("again").dispatchEvent(down);
+          resolve(true);
+        });
+        watch.observe(document.body, { attributes: true, attributeFilter: ["data-screen"] });
+        const pilot = new Function(`return ${source}`)();
+        const r = window.__game.race();
+        for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) r.step(pilot(r));
+      }),
+    [autopilot.toString()],
+  );
+  await tapped;
   await page.waitForTimeout(100);
   expect(await screen(page)).toBe("finish");
   await page.waitForFunction(() => !window.__game.guarded());

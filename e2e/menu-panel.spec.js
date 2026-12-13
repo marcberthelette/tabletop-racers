@@ -298,3 +298,22 @@ test("reduce motion: the card simply appears", async ({ browser }) => {
   expect(await page.evaluate(() => window.__faded)).toBe(false);
   await context.close();
 });
+
+test("the fade still plays when a slow frame holds the page up before the panel is drawn", async ({
+  page,
+}) => {
+  await open(page);
+  await watchFade(page);
+  await race(page);
+  await page.evaluate(() => window.__game.step(null));
+  await tap(page, "Pause");
+  // Menu is tapped and the page then stalls for longer than the fade's marker lasts.
+  await page.evaluate(() => {
+    const menu = [...document.querySelectorAll("#paused [data-to-menu]")][0];
+    menu.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
+    const until = performance.now() + 400;
+    while (performance.now() < until);
+  });
+  await expect(card(page)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__faded)).toBe(true);
+});

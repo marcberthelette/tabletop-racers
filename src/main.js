@@ -25,6 +25,7 @@ import {
 } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
 import { ask } from "./ui/dialog.js";
+import { createWhatsNew } from "./ui/whatsnew.js";
 import { createSettingsScreen } from "./ui/settings.js";
 
 /**
@@ -109,8 +110,19 @@ let fading = 0;
 const fadeIn = (/** @type {"menu" | "paused" | "finish"} */ name) => {
   document.body.dataset.fade = name;
   clearTimeout(fading);
-  fading = window.setTimeout(() => delete document.body.dataset.fade, 200);
+  // The marker goes when the fade ends, so a slow frame cannot remove it before the panel is drawn;
+  // the timer only covers a fade that never starts (the panel hidden again, "reduce motion").
+  fading = window.setTimeout(() => delete document.body.dataset.fade, 1000);
 };
+addEventListener("animationend", (event) => {
+  if (
+    event.target instanceof Element &&
+    event.target.matches("#menu-card, #paused-card, #finish-card")
+  ) {
+    clearTimeout(fading);
+    delete document.body.dataset.fade;
+  }
+});
 /** When Race is pressed the view glides from beside the card back to the car, if it fits. */
 const GLIDE = 400;
 /** @type {{ from: number, at: number } | null} */
@@ -436,7 +448,7 @@ addEventListener(
     if (
       guarded() &&
       event.target instanceof Element &&
-      event.target.closest("#menu, #paused, #settings, #finish")
+      event.target.closest("#menu, #paused, #settings, #finish, #whatsnew")
     ) {
       event.stopPropagation();
     }
@@ -472,6 +484,28 @@ const closeSettings = () => {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
 };
+// "What's new": from the "?" in Settings; Back and Esc return to Settings. The live check only runs
+// on the real address (a local server would always say Latest), and under ?test for the tests.
+const LIVE_HOST = "tabletop-racers.marcberthelette.com";
+const whatsNew = createWhatsNew({
+  canCheck: location.hostname === LIVE_HOST || params.has("test"),
+  onBack: () => closeVersion(),
+});
+const openVersion = () => {
+  if (document.body.dataset.dialog !== "settings") return;
+  document.body.dataset.dialog = "version";
+  whatsNew.show();
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+const closeVersion = () => {
+  if (document.body.dataset.dialog !== "version") return;
+  whatsNew.hide();
+  document.body.dataset.dialog = "settings";
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+onTap($("#open-version"), openVersion);
 onTap($("#open-settings"), openSettings);
 onTap($("#pause-settings"), openSettings);
 
@@ -534,6 +568,13 @@ const keyDown = (event) => {
     if (escape) {
       event.preventDefault();
       if (!event.repeat && !guarded()) press($("#settings-back"));
+    }
+    return;
+  }
+  if (document.body.dataset.dialog === "version") {
+    if (escape) {
+      event.preventDefault();
+      if (!event.repeat && !guarded()) press($("#whatsnew-back"));
     }
     return;
   }
