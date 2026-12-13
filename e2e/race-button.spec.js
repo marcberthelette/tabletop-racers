@@ -25,7 +25,7 @@ async function seed(page, items) {
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
 }
 
-test("obvious: Race is the largest button, bottom right, and names the choice", async ({
+test("obvious: Race is the tallest button, bottom right, and names the choice", async ({
   page,
 }) => {
   await open(page);
@@ -37,13 +37,15 @@ test("obvious: Race is the largest button, bottom right, and names the choice", 
   expect(box.y + box.height).toBeLessThanOrEqual(height);
   expect(box.x).toBeGreaterThan(width / 2);
   expect(box.y).toBeGreaterThan(height / 2);
-  const areas = await page.evaluate(() =>
+  // The track rows run the card's width (spec 07-01), so "largest" is the tallest, by a clear margin.
+  const heights = await page.evaluate(() =>
     [...document.querySelectorAll("#menu button")]
       .filter((b) => b.getClientRects().length > 0)
-      .map((b) => [b.id, b.getBoundingClientRect().width * b.getBoundingClientRect().height]),
+      .map((b) => [b.id, b.getBoundingClientRect().height]),
   );
-  const biggest = areas.sort((a, b) => b[1] - a[1])[0];
-  expect(biggest[0]).toBe("go");
+  const tallest = heights.sort((a, b) => b[1] - a[1]);
+  expect(tallest[0][0]).toBe("go");
+  expect(tallest[0][1]).toBeGreaterThanOrEqual(tallest[1][1] + 12);
   await expect(go(page)).toContainText("▶ Race");
   await expect(page.locator("#go-sub")).toHaveText("Short loop · 3 laps");
   await expect(page.getByRole("button", { name: "Race, Short loop, 3 laps" })).toBeVisible();

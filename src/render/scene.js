@@ -202,6 +202,9 @@ export async function createScene(host) {
   /** @type {Graphics[]} */
   let dashes = [];
   let dashesShown = 0;
+  /** Where the car is on the screen and how long, in pixels: the menu keeps it beside its card. */
+  let carOnScreen = { x: 0, y: 0, size: 0 };
+  let carLength = 0;
   // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
   /** @type {number[] | null} */
   let drawn = null;
@@ -254,6 +257,7 @@ export async function createScene(host) {
       car.root = new Container();
       car.root.label = "car";
       const { length, width } = model;
+      carLength = length;
       // A soft shadow: a wider, fainter shape under a darker one.
       const shade = world.colours.shadow;
       car.shadow = drawParts([
@@ -286,8 +290,10 @@ export async function createScene(host) {
      *   ghost is, if there is one
      * @param {{ x: number, y: number, alpha: number } | null} [mark] the tile to tint, and how much
      * @param {{ marks: ReturnType<typeof import("../game/marks.js").createMarks>, time: number } | null} [trail]
-     *   the tyre marks and the race's step count, which fades them */
-    render(pose, other = null, mark = null, trail = null) {
+     *   the tyre marks and the race's step count, which fades them
+     * @param {number | null} [anchor] pixels from the left where the car is held, beside the
+     *   menu; null keeps it in the middle */
+    render(pose, other = null, mark = null, trail = null, anchor = null) {
       const { width, height } = app.screen;
       const scale = pose.scale ?? 1;
       const now = [
@@ -308,10 +314,12 @@ export async function createScene(host) {
         mark?.alpha ?? 0,
         // Marks fading change the picture every step; once they are gone it stays still.
         trail?.marks.fading(trail.time) || dashesShown > 0 ? (trail?.time ?? -2) : -1,
+        anchor ?? width / 2,
       ];
       if (drawn && now.every((v, i) => v === drawn?.[i])) return;
       drawn = now;
-      const camera = view(width, height, pose.x, pose.y);
+      const camera = view(width, height, pose.x, pose.y, anchor ?? width / 2);
+      carOnScreen = { x: anchor ?? width / 2, y: height / 2, size: carLength * camera.scale };
       stage.scale.set(camera.scale);
       stage.position.set(camera.x, camera.y);
       car.root.position.set(pose.x, pose.y);
@@ -352,6 +360,7 @@ export async function createScene(host) {
         props,
         ghostVisible: ghost.root.visible,
         marks: dashesShown,
+        car: carOnScreen,
         tint: tint.visible ? { x: tint.x, y: tint.y, alpha: tint.alpha } : null,
         objects: count(app.stage),
         tableColour,

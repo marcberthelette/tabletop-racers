@@ -1,5 +1,6 @@
 // Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
 // pausing and saving.
+import { TILES_HIGH, menuLayout } from "./game/camera.js";
 import { RACE_BUTTON, TOY_CAR } from "./game/cars.js";
 import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
@@ -75,6 +76,46 @@ const screen = (name) => {
   if (name === "menu") guardUntil = performance.now() + TAP_GUARD;
   // Every screen starts with nothing focused.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+};
+
+// The menu card: where it goes, and where the car sits beside it (spec 07-01). Worked out again
+// when the screen changes size.
+const menuBox = $("#menu");
+let menuCarX = innerWidth / 2;
+const layoutMenu = () => {
+  const style = getComputedStyle(menuBox);
+  const inset = {
+    left: parseFloat(style.paddingLeft) || 0,
+    right: parseFloat(style.paddingRight) || 0,
+  };
+  const carSize = (car.length * innerHeight) / TILES_HIGH;
+  const layout = menuLayout(innerWidth, carSize, inset);
+  menuBox.style.setProperty("--card-left", `${layout.cardLeft}px`);
+  menuBox.style.setProperty("--card-width", `${layout.cardWidth}px`);
+  menuCarX = layout.carX;
+};
+/** The card fades in when the player comes back to the menu, not on the first load. */
+let fading = 0;
+const fadeMenu = () => {
+  document.body.dataset.fade = "";
+  clearTimeout(fading);
+  fading = window.setTimeout(() => delete document.body.dataset.fade, 200);
+};
+/** When Race is pressed the view glides from beside the card back to the car, if it fits. */
+const GLIDE = 400;
+/** @type {{ from: number, at: number } | null} */
+let glide = null;
+const calm = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Where the car is held across the screen now: beside the menu, gliding, or in the middle. */
+const anchorNow = (/** @type {number} */ now) => {
+  if (document.body.dataset.screen === "menu") return menuCarX;
+  if (!glide) return null;
+  const p = Math.min(1, (now - glide.at) / GLIDE);
+  if (p >= 1) {
+    glide = null;
+    return null;
+  }
+  return glide.from + (innerWidth / 2 - glide.from) * (1 - (1 - p) ** 2);
 };
 
 /** @param {HTMLElement} el @param {string} text */
@@ -174,6 +215,7 @@ const toMenu = () => {
   say("");
   fillMenu();
   screen("menu");
+  fadeMenu();
 };
 
 // Saved tracks that cannot be read, or that a newer version wrote: told once per load.
@@ -188,15 +230,19 @@ const lines = [
 $("#saves-text").textContent = lines.join(". ");
 deleteBroken.hidden = broken.length === 0;
 deleteBroken.textContent = broken.length > 1 ? "Delete them" : "Delete it";
-savesNotice.hidden = lines.length === 0;
-onTap($("#saves-ok"), () => {
-  savesNotice.hidden = true;
-});
+/** The notice is a dialog over the menu: the card and the gear behind it cannot be reached. */
+const showNotice = (/** @type {boolean} */ on) => {
+  savesNotice.hidden = !on;
+  menuBox.toggleAttribute("data-notice", on);
+  for (const el of [$("#menu-card"), $("#open-settings")]) el.inert = on;
+};
+showNotice(lines.length > 0);
+onTap($("#saves-ok"), () => showNotice(false));
 onTap(deleteBroken, async () => {
   const what =
     broken.length > 1 ? "the tracks that could not be read" : "the track that could not be read";
   if (!(await ask(`Delete ${what}?`, "Delete", "Cancel"))) return;
-  if (tracks.removeBroken()) savesNotice.hidden = true;
+  if (tracks.removeBroken()) showNotice(false);
   else say("Could not delete on this phone");
 });
 
@@ -259,6 +305,7 @@ const showPad = () => {
 /** @param {boolean} on */
 const setPaused = (on) => {
   paused = on;
+  if (on) glide = null;
   document.body.toggleAttribute("data-paused", on);
   // Auto is checked again on resume, so a change made from the pause menu shows at once.
   if (!on) showPad();
@@ -298,6 +345,7 @@ const start = (next) => {
     el.textContent = next.fromBuilder ? "Builder" : "Menu";
   }
   setPaused(false);
+  glide = document.body.dataset.screen === "menu" && calm() ? { from: menuCarX, at: -1 } : null;
   screen("race");
 };
 const leave = () => {
@@ -349,12 +397,17 @@ const pauseRace = () => {
 };
 const check = () => {
   notice.hidden = !portrait();
-  if (portrait()) pauseRace();
+  if (portrait()) {
+    glide = null;
+    pauseRace();
+  }
 };
 addEventListener("resize", check);
+addEventListener("resize", layoutMenu);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pauseRace();
 });
+layoutMenu();
 fillMenu();
 check();
 
@@ -481,6 +534,11 @@ const keyDown = (event) => {
     } else if (keys.keyDown(event)) event.preventDefault();
     return;
   }
+  if (where === "menu" && escape && !savesNotice.hidden) {
+    event.preventDefault();
+    if (!event.repeat && !guarded()) press($("#saves-ok"));
+    return;
+  }
   if (where === "menu" && event.key === "Enter") {
     event.preventDefault();
     if (!event.repeat && !guarded() && savesNotice.hidden && !go.disabled) press(go);
@@ -525,11 +583,13 @@ const frame = (now) => {
   // The next tile the race waits for, tinted as strongly as the player chose (0 is off).
   const tile = race && settings.nextTile > 0 ? nextTile(race) : null;
   tinted = tile && { x: tile.x, y: tile.y, alpha: settings.nextTile / 100 };
+  if (glide && glide.at < 0) glide.at = now;
   scene.render(
     race ? race.state.car : pose,
     ghostPose,
     tinted,
     race ? { marks, time: race.state.time } : null,
+    anchorNow(now),
   );
   frames += 1;
   requestAnimationFrame(frame);
@@ -562,6 +622,7 @@ if (params.has("test")) {
       useWorld: (test) => {
         world = test;
         shipped = false;
+        useWorldColours(world);
       },
       /** @param {import("./game/cars.js").Car} test */
       useCar: (test) => {
