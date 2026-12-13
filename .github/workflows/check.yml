@@ -1,5 +1,8 @@
 name: check
 
+# Three jobs run at the same time: `quality` (everything but the browser tests), `android` and
+# `iphone` (the browser tests, one phone each). `check` is the one required check: it waits for
+# the three and fails unless they all passed.
 on:
   push:
     branches: [main]
@@ -9,28 +12,88 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  # Only docs, skills or rules changed: the quick checks. Anything else: everything.
+  scope:
     runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Only docs, skills or rules changed: the quick checks. Anything else: everything.
       - id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if bash scripts/docs_only.sh "$BASE"; then full=false; else full=true; fi
           echo "full=$full" >> "$GITHUB_OUTPUT"
-      - if: steps.scope.outputs.full == 'false'
+
+  quality:
+    needs: scope
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - if: needs.scope.outputs.full == 'false'
         run: bash scripts/install-tools.sh gitleaks && make quick-check
-      - if: steps.scope.outputs.full == 'true'
+      - if: needs.scope.outputs.full == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
-      - if: steps.scope.outputs.full == 'true'
-        run: make setup PW_INSTALL="npx playwright install --with-deps"
-      - if: steps.scope.outputs.full == 'true'
-        run: make check
+      - if: needs.scope.outputs.full == 'true'
+        run: make setup-tools
+      - if: needs.scope.outputs.full == 'true'
+        run: make quality
+
+  android:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: make e2e-android
+
+  iphone:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: make e2e-iphone
+
+  # The one check the branch rule requires. A skipped browser job passes only for a docs-only change.
+  check:
+    needs: [scope, quality, android, iphone]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          FULL: ${{ needs.scope.outputs.full }}
+          QUALITY: ${{ needs.quality.result }}
+          ANDROID: ${{ needs.android.result }}
+          IPHONE: ${{ needs.iphone.result }}
+        run: |
+          echo "full=$FULL quality=$QUALITY android=$ANDROID iphone=$IPHONE"
+          [ "$QUALITY" = success ] || exit 1
+          [ "$FULL" = false ] && exit 0
+          [ "$ANDROID" = success ] && [ "$IPHONE" = success ]
