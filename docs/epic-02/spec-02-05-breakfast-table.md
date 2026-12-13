@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "02"
 updated: 2026-12-13
 ---
 # Spec 02-05: the breakfast table
 
-**Status:** Built — 2026-12-13 — owed: the owner looks at it on a real phone before merging
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-02]]
 **Pass:** first
 
@@ -75,5 +75,5 @@ Other worlds and cars, sound, props that the car can hit, animations beyond the 
 
 ## Definition of done
 - [x] Each scenario is a test, written first and seen failing
-- [ ] The owner has looked at it on a real phone and is happy with the look
+- [x] The owner has looked at it on a real phone and is happy with the look
 - [x] `make check` passes on both phones
