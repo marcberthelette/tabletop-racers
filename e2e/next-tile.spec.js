@@ -40,9 +40,8 @@ test("seen on a phone: at 40% one tile is tinted at 40% and it moves on as the c
   await choose(page, "40%");
   await race(page);
   // From the countdown on: the first tile to pass.
-  const first = await tile(page);
   const path = await page.evaluate(() => window.__game.race().path);
-  expect(first).toEqual({ x: path[1].x, y: path[1].y });
+  await expect.poll(() => tile(page)).toEqual({ x: path[1].x, y: path[1].y });
   await expect.poll(async () => (await tint(page))?.alpha).toBe(0.4);
   expect(await tint(page)).toMatchObject({ x: path[1].x, y: path[1].y });
   await skipCountdown(page);
@@ -52,8 +51,7 @@ test("seen on a phone: at 40% one tile is tinted at 40% and it moves on as the c
     const r = window.__game.race();
     for (let i = 0; i < 4000 && r.state.next === 1; i++) r.step(pilot(r));
   }, autopilot.toString());
-  const second = await tile(page);
-  expect(second).toEqual({ x: path[2].x, y: path[2].y });
+  await expect.poll(() => tile(page)).toEqual({ x: path[2].x, y: path[2].y });
   await expect.poll(async () => (await tint(page))?.x).toBe(path[2].x);
   expect(problems).toEqual([]);
 });

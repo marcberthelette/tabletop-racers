@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "05"
 updated: 2026-12-13
 ---
 # Spec 05-01: tint the next tile
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-05]]
 **Pass:** first
 
@@ -39,6 +39,7 @@ Tinting more than one tile, arrows or a route line, a gate drawn across the road
 - After a fall the tint returns with the car on the next tile to pass; on an A to B track that is the finish tile even if the car fell just before it.
 - Which tile follows the race's own count: in a lap race the start/finish tile once every other tile is passed; in A to B the finish tile once it is the one left.
 - A tinted run saves its best time like any other: the tint shows the way, it adds no shortcut.
+- With a third row the Settings screen needs the room: Back moves to the bottom middle, between the two preview pads (found while building).
 - `docs/current/settings.md` gets the row and the saved entry `{ v: 1, size, controls, nextTile }`; `docs/current/racing.md` gets the tint.
 
 ## Answered by the owner (2026-12-13)
@@ -60,6 +61,6 @@ Tinting more than one tile, arrows or a route line, a gate drawn across the road
 - **Never changes the race.** Given the same controls, when a race is run at Off and at 60%, then the times are the same (unit test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[settings]] and [[racing]] in `docs/current/` describe the setting and the tint
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[settings]] and [[racing]] in `docs/current/` describe the setting and the tint
+- [x] `make check` passes
