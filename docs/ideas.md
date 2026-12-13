@@ -7,12 +7,12 @@ updated: 2026-12-13
 Future features, not yet designed. One line each: the idea, and why it might matter. `/design-spec` with nothing left to design offers these as topics, and at the end of a design asks whether the ideas it touched are fully covered (the line goes) or partially (the line keeps what is left).
 
 - Sound: engine, countdown beeps and the finish, for feel; phones need a tap before sound can play.
-- More worlds and cars: boats in a bath, a pool table, a sandpit; worlds are already data, but saved tracks would need to remember their world.
+- More worlds and cars: boats in a bath, a pool table, a sandpit; worlds are already data, but saved tracks would need to remember their world; each world brings its own menu panel (a bar of soap, a sandcastle mould: epic 07).
 - Computer opponents: cars that drive themselves and race you; the biggest of these, since they must steer, pass and stay fair.
 - Sharing tracks: a link that holds the whole track, with no server; also a backup against the browser clearing saved tracks (spec 02-04, owner answer #10).
-- Restyle the screens: the menu, pause and finish screens and the builder look as finished as the breakfast table (epic 03 did the Race button and settings).
 - New tile kinds: crossings, junctions, wide or chicane pieces, for more varied tracks; the track check must learn paths that cross.
 - Surfaces on the track: a spill of milk or juice that makes the car slide, or crumbs that slow it, for tracks that need more than steering.
 - Mirrored and reversed tracks: race any track mirrored or the other way round, for more tracks from the same tiles.
 - Leaderboard: best times from other players, and their ghosts to race; needs a server and names or accounts, and sends player data, so it is the owner's call (epic 04 leaves room for other players' ghosts).
 - Drift boost: a short burst of speed after a long drift, so drifting becomes a skill (epic 06 has no reward).
+- Track pictures in the menu: a small drawing of each track's layout beside its name, so choosing is easier.
