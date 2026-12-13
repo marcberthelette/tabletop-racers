@@ -41,6 +41,17 @@ What any button does, where the pads sit, the size steps and the On-screen contr
 - The Settings preview of the buttons uses the same look, so a size change shows the new buttons.
 - Existing browser tests keep finding the buttons by their `data-control` names and labels; nothing about how they are found is weakened.
 - A-026 in `docs/decisions/agent.md` records the button look as world data.
+- The Settings screen's reserved space at the bottom follows the gas height, so the preview never covers the settings rows or Back at Large and Extra large.
+- The pedals line up on their bottom edge; brake keeps its own height rather than stretching to gas's.
+- A press shrinks an inner face, not the button itself, so the button's edge never moves away from a mouse pointer and lets go of gas.
+- The SVG icons take no pointer events, so a touch always lands on the button.
+- A unit test also holds the white rim at least 3 to 1 against the road, since the road passes under the buttons.
+- The pause button's press look is the steering key's: nearly white with a dark icon.
+- Every shipped world must have a `buttons` entry, held by a unit test; a world without one falls back to the breakfast colours.
+- Built after 07-01, as the epic orders it, since the world-colour path in `src/render/tiles.js` comes from there.
+- 07-04 owns the preview buttons in Settings; 07-02 restyles the rest of Settings and leaves them alone.
+- A keyboard press still does not light the on-screen button, as today.
+- At Extra large on a 568 by 320 phone, gas reaches just above the middle of the screen at the right edge; this follows answer #4 (the size setting scales every button).
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
