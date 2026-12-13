@@ -673,6 +673,8 @@ if (params.has("test")) {
         marks: race ? marks.count(race.state.time) : 0,
       }),
       nextTile: () => (tinted ? { x: tinted.x, y: tinted.y } : null),
+      /** Generate with a fixed seed, as a tap does with a new one. @param {number} seed */
+      generate: (seed) => builder.generate(seed >>> 0),
       /** One recorded step, as the game takes it. @param {import("./game/drive.js").Controls | null} input */
       step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),
       scene: () => scene.info(),
