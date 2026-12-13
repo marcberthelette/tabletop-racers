@@ -113,7 +113,7 @@ export function hud(state) {
   let message = "";
   if (state.phase === "countdown") message = String(Math.ceil(state.countdown / 60));
   else if (state.phase === "racing" && state.time < GO_FOR) message = "Go";
-  else if (state.phase === "racing" && state.time < state.missedUntil) message = "Stop cheating Eliot, you suck";
+  else if (state.phase === "racing" && state.time < state.missedUntil) message = "Missed a tile";
   return {
     time: formatTime(state.time),
     lap: state.mode === "laps" ? `Lap ${Math.min(state.lap + 1, state.laps)}/${state.laps}` : "",
