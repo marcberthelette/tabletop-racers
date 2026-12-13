@@ -4,45 +4,61 @@ status: Specified
 epic: "08"
 updated: 2026-12-13
 ---
-# Spec 08-01: the version in Settings
+# Spec 08-01: what's new and which version
 
 **Status:** Specified — 2026-12-13
 **Epic:** [[epic-08]]
 **Pass:** first
 
 ## Outcome
-At the bottom of Settings, a small line shows the git ref and build time of the code that is running, and says whether it matches the version live on the site. A phone showing an old ref with "A newer version is live" is serving a cached copy; reloading fixes it.
+A small "?" in Settings opens a "What's new" panel. At its top, the git ref and build time of the code that is running, and whether that matches the version live on the site; below, one line per feature epic built into that version, newest first. A phone showing an old ref with "A newer version is live" is serving a cached copy; Reload fixes it.
 
 ## Out of scope
-Reloading by itself, release notes, a version history, a check anywhere but Settings, sending anything about the player.
+Reloading by itself, a hand-written changelog, a line per pull request or per spec, notes for operations epics, a version check anywhere but this panel, sending anything about the player.
 
 ## Business rules
-- **What runs, not what was asked for:** the ref shown comes from a module of the running code, written at build time, so a cached script shows its own old ref even when the page around it is new.
-- **The live check:** each time Settings opens, the game asks its own site for the published version, bypassing every cache, and compares. It sends nothing but that request: no player data, no settings, no saved tracks.
+- **A "?" in Settings** (owner answer #1): it opens the "What's new" panel on phone and PC alike, by tap, click or keyboard. On a PC, hovering it also shows the ref and the live answer as a tooltip; nothing depends on hovering.
+- **What runs, not what was asked for:** the ref, build time and changelog come from a module of the running code, written at build time, so a cached script shows its own old ref and its own older list.
+- **The live check:** when the panel or the tooltip opens, the game asks its own site for the published version, bypassing every cache, and compares. It sends nothing but that request: no player data, no settings, no saved tracks.
 - **Three answers:** "Latest" when the refs match; "A newer version is live (`<ref>`)" with a Reload button when they differ; nothing extra when the check fails (offline, or a local build with no live version to compare).
 - **Local builds say so:** a build from uncommitted changes shows the ref followed by "+ local changes"; a build outside git shows "unknown".
-- The line never blocks or delays Settings; the check runs in the background and fills in when it answers.
+- **The changelog is made from the docs** (owner answer #2): at build time, one line per epic of kind Feature that has at least one spec Built or Complete, newest first. Nothing is written by hand.
+- **A line is the epic's name and a date** (owner answer #3): the name from the epic's heading without "Epic NN:", first letter capitalised, and the date the latest of its built specs reached Built or Complete. For example "Drifting · 2026-12-13".
+- The panel never blocks or delays anything; the check runs in the background and fills in when it answers.
 
 ## Decided by the agent
-- `scripts/build.mjs` writes the short commit hash and the build time (UTC) into `dist/version.json` and `dist/src/version.js`; nothing generated is committed. `make publish` already builds from a clean `main`, so the published ref is the merged commit.
-- Shown as "Version a1b2c3d · built 2026-12-13 14:05 UTC", in muted text under Back, small (13 pixels) and not a button.
-- The check fetches `./version.json` with `cache: "no-store"` and a query of the current time, so neither the browser nor the CDN can answer from a cache; a 3-second timeout counts as failed.
-- Reload calls `location.reload()`; it is a normal button, 44 pixels high, keyboard-reachable after Back.
-- The ref is read by `src/ui/settings.js`; `src/game/` is untouched.
-- Cloudflare is DNS only for the game's address ([[hosting]]), so it caches nothing; the caches that can be stale are the phone's browser and GitHub Pages' CDN (said to keep files about 10 minutes, unconfirmed for this site). The line tells them apart: an old ref with "newer is live" is the phone; a new ref that takes minutes to appear after publishing is the CDN.
+- `scripts/build.mjs` writes the short commit hash, the build time (UTC) and the changelog into `dist/src/version.js`, and the hash and build time into `dist/version.json`; nothing generated is committed. `make publish` already builds from a clean `main`, so the published ref is the merged commit.
+- A spec counts as built when its `**Status:**` line reads Built or Complete; its date is the one on that line. Operations epics (00, 01, 08) are left out: players never see them.
+- The "?" sits at the top right of the Settings panel, at least 44 by 44 pixels, labelled "What's new" for screen readers, reachable with Tab.
+- The panel follows Settings' current look (and 07-02's panel once built): the title "What's new", the version line ("Version a1b2c3d · built 2026-12-13 14:05 UTC · Latest") in muted text, the changelog as a list that scrolls inside the panel on a short phone, and Back as the main action. Back and Esc return to Settings.
+- The check fetches `./version.json` with `cache: "no-store"` and a query of the current time, so neither the browser nor the CDN can answer from a cache; a 3-second timeout counts as failed. Opening the panel twice runs it twice; that is harmless.
+- Reload calls `location.reload()`; a normal button, 44 pixels high, after the version line.
+- The panel's code lives in `src/ui/`; `src/game/` is untouched. Turning the docs into lines is a small function in `scripts/` with its own unit test.
+- Cloudflare is DNS only for the game's address ([[hosting]]), so it caches nothing; the caches that can be stale are the phone's browser and GitHub Pages' CDN (said to keep files about 10 minutes, unconfirmed for this site). An old ref with "newer is live" is the phone; a new ref that takes minutes to appear after publishing is the CDN.
 - The git ref is no secret: the repository is public.
-- With `?test`, the browser tests replace `version.json` through Playwright's routing to show each answer.
+- Browser tests replace `version.json` through Playwright's routing to show each answer.
+- A-027 in `docs/decisions/agent.md` records the build stamp.
+
+## Answered by the owner (2026-12-13)
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | How it works without mouse-over on a phone | A "?" in Settings opens a "What's new" panel with the ref at the top; hover on a PC is a bonus |
+| 2 | Where the changelog comes from | Made from the docs at build time: one line per epic with something built, newest first |
+| 3 | What a line says | The epic's name and date, such as "Drifting · 2026-12-13" |
 
 ## Acceptance scenarios
-- **Shows the ref.** Given a build from a clean commit, when Settings opens, then the line shows that commit's short hash and the build time (browser test).
-- **Latest.** Given the live `version.json` holds the same ref, when Settings opens, then the line says "Latest" (browser test).
-- **Newer is live.** Given the live `version.json` holds another ref, when Settings opens, then the line names it with a Reload button, and Reload reloads the page (browser test).
-- **No cache.** Given Settings opens twice, when the check runs, then each request bypasses the cache and has a different query (browser test).
-- **Offline.** Given the check fails or takes over 3 seconds, when Settings opens, then the ref shows with nothing extra and Settings works as usual (browser test).
-- **Local changes.** Given a build from a working tree with uncommitted changes, when the build runs, then the ref ends with "+ local changes" (unit test of the build's version step).
-- **Nothing else sent.** Given Settings opens, when the check runs, then the only request is a GET of `version.json` on the game's own address, with no body (browser test).
+- **Opens on a phone.** Given Settings on both emulated phones, when "?" is tapped, then the "What's new" panel shows the running build's short hash and build time (browser test).
+- **Tooltip on a PC.** Given Settings with a mouse, when the pointer rests on "?", then the ref shows without a click (browser test).
+- **Latest.** Given the live `version.json` holds the same ref, when the panel opens, then it says "Latest" (browser test).
+- **Newer is live.** Given the live `version.json` holds another ref, when the panel opens, then it names that ref with a Reload button, and Reload reloads the page (browser test).
+- **No cache.** Given the panel opens twice, when the check runs, then each request bypasses the cache and has a different query (browser test).
+- **Offline.** Given the check fails or takes over 3 seconds, when the panel opens, then the ref and changelog show with nothing extra (browser test).
+- **Nothing else sent.** Given the panel opens, when the check runs, then the only request is a GET of `version.json` on the game's own address, with no body (browser test).
+- **Changelog from the docs.** Given epics with built, complete and specified specs and an operations epic, when the changelog is made, then it has one line per feature epic with a built spec, named without "Epic NN:", newest first, and nothing for the others (unit test).
+- **Local changes.** Given a working tree with uncommitted changes, when the version is stamped, then the ref ends with "+ local changes" (unit test).
+- **Back.** Given the panel, when Back or Esc is pressed, then Settings shows again (browser test).
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
-- [ ] [[settings]] and [[hosting]] in `docs/current/` describe the version line and how to read it
+- [ ] [[settings]] and [[hosting]] in `docs/current/` describe the panel and how to read the version line
 - [ ] `make check` passes
