@@ -44,6 +44,13 @@ Holes, ramps or edges inside the table, falling in the builder's test drive bein
 - The builder's grid keeps its rim (changes to it are out of scope); only races, test drives included, lose it.
 - The car comes back with no speed and no slide, its pose set exactly to the lane's middle and heading.
 - Falling on purpose gains nothing: the car always comes back on a tile already passed, and pays 1.5 s and a standing start.
+- If the car crosses the finish line and leaves the table in the same step, the finish counts.
+- The fall starts only when the car's centre is strictly outside the grid (outside 0 to its width, 0 to its height).
+- Before the fall starts, a car hanging over the edge is drawn whole, at full size, over the floor.
+- The floor reaches far enough to fill the widest phone screen at the camera's 4 tiles high.
+- A "Missed a tile" message already showing keeps counting down through a fall.
+- Hiding the tab or turning the phone during a fall pauses the race and freezes the fall, as today.
+- `window.__game` reports the fall as `falling: true` or `false`.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
