@@ -22,7 +22,7 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - **Themed by the world** (owner answer #6): the panel's colours, corners, border and shadow come from the world's data, so a later world brings its own panel (a bar of soap, a sandcastle mould) with no code change.
 - **Order inside:** the title at the top; then the track list and the laps; then a line of secondary actions (Edit, Copy, Delete track, New track); the ▶ Race button at the card's bottom right (owner answer #3). On a short phone (640 by 320), Race shares the bottom row with the secondary actions, at its right end (owner answer #7).
 - **A steady height** (owner answer #8): the card keeps its height when the chosen track changes; for a track without laps, the laps space stays empty.
-- **Dialogs over the menu** (owner answer #9): the delete question and the saves notice show as small cards in the same panel style over the menu, not as a dark full-screen cover. The dialog is shared, so the builder's "Discard changes?" takes the same card style everywhere in this spec (owner answer #11); spec 07-03 need not restyle it. The saves notice card blocks the menu like the delete question: the menu behind is dimmed and cannot be used until OK or "Delete it" is pressed (owner answer #12).
+- **Dialogs over the menu** (owner answer #9): the delete question and the saves notice show as small cards in the same panel style over the menu, not as a dark full-screen cover. The dialog is shared, so the builder's "Discard changes?" takes the same card style everywhere in this spec (owner answer #11); spec 07-03 need not restyle it. The saves notice card blocks the menu like the delete question: the menu behind is dimmed and cannot be used until the notice is dismissed or the delete is done; Cancel on the delete question leaves it blocked (owner answer #12).
 - The settings gear stays at the screen's top right, outside the card.
 - **Everything works as today:** every button does the same thing, the 300 ms tap guard stays, and the keyboard and focus rules of [[spec-03-01-keyboard]] carry over.
 - **Touch rules:** targets at least 44 by 44 pixels, inside the safe area; the page never scrolls; on a short phone only the track list scrolls, inside the card.
@@ -54,7 +54,7 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - `panel` is a required field of `World`, so `tsc` rejects a world without one; the test-only world has its own panel and the contrast test covers it.
 - The dim behind the builder's "Discard changes?" is the same 30% world shadow as on the menu.
 - The card grows with saved tracks up to its height cap, then the track list scrolls inside it; choosing a different track never changes its height.
-- The disabled Race button for an unfinished track stays accent red, greyed out, inside the card (A-020).
+- The disabled Race button for an unfinished track is greyed out inside the card, as today.
 - The settings gear keeps at least 3 to 1 contrast against the dimmed table, held by the same unit test.
 - The fade does not play on first load; it plays only when the player comes back to the menu.
 - The menu message line under the actions keeps its space when empty, so the card's height does not change when a message shows.
@@ -63,6 +63,13 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - If the saves notice is showing when the player comes back from Settings, it stays shown.
 - `World.panel` is described in `docs/current/look.md` with the existing world-data line.
 - The building pull request is `guarded` because of answer #4; the `World` type change adds no further reason.
+- "Reduce motion" is the system's `prefers-reduced-motion` setting; the game adds no setting of its own.
+- The panel shadow is stored as numbers (offset, blur, alpha), like the colours, so no world data reaches CSS as raw text.
+- There is room for the car when the space right of a centred card is at least the car's size on screen plus a margin; otherwise the card moves left.
+- Browser tests also cover 568 by 320 (iPhone SE sideways), as `e2e/builder.spec.js` does: the one bottom row of four actions and Race fits with 44-pixel targets.
+- If Pause, Esc or turning to portrait happens during the glide back to the car, the glide stops and the view jumps to the car.
+- A double tap on Copy or New track behaves as today; this spec adds no guard.
+- Changing the chosen track moves the view behind the menu at once, with no glide, as today.
 - The pause, finish and settings screens keep their dark look until 07-02 ships; the owner's phone look (answer #4) covers the two styles side by side.
 - A dialog puts back the state that was there before it opened, so after Cancel over the saves notice the menu stays blocked; this keeps the dim and a dialog card from showing twice.
 - The saves notice is a dialog like the delete question (spec 03-01): Tab cannot reach the menu behind it, Esc means OK, and Enter on the menu stays ignored while it shows.
