@@ -17,6 +17,10 @@ export function createSettingsScreen({ settings, onChange, onBack }) {
   const modes = [...root.querySelectorAll("[data-controls]")].map(
     (el) => /** @type {HTMLElement} */ (el),
   );
+  /** @type {HTMLElement[]} */
+  const tints = [...root.querySelectorAll("[data-next-tile]")].map(
+    (el) => /** @type {HTMLElement} */ (el),
+  );
   let current = settings;
 
   /** Mark the chosen value in each row, as the laps row on the menu does. */
@@ -25,6 +29,9 @@ export function createSettingsScreen({ settings, onChange, onBack }) {
       el.setAttribute("aria-pressed", String(el.dataset.size === current.size));
     for (const el of modes) {
       el.setAttribute("aria-pressed", String(el.dataset.controls === current.controls));
+    }
+    for (const el of tints) {
+      el.setAttribute("aria-pressed", String(Number(el.dataset.nextTile) === current.nextTile));
     }
   };
   for (const el of sizes) {
@@ -43,6 +50,15 @@ export function createSettingsScreen({ settings, onChange, onBack }) {
       current = { ...current, controls };
       mark();
       onChange({ controls });
+    });
+  }
+  for (const el of tints) {
+    onTap(el, () => {
+      const nextTile = /** @type {Settings["nextTile"]} */ (Number(el.dataset.nextTile));
+      if (nextTile === current.nextTile) return;
+      current = { ...current, nextTile };
+      mark();
+      onChange({ nextTile });
     });
   }
   onTap(/** @type {HTMLElement} */ (document.getElementById("settings-back")), onBack);

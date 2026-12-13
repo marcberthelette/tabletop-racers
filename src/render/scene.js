@@ -37,6 +37,8 @@ const MID = [
  */
 const FINE = 100;
 
+/** The colour of the next-tile tint: the game's focus yellow. */
+const TINT = 0xffd166;
 /** How see-through the ghost car is: 40% opaque. */
 const GHOST_ALPHA = 0.4;
 
@@ -191,6 +193,8 @@ export async function createScene(host) {
   const car = { root: new Container(), shadow: new Graphics(), body: new Graphics() };
   // The ghost: the same car, see-through and with no shadow, below the player's car.
   const ghost = { root: new Container() };
+  // The next-tile tint: one square, moved to the tile and given its strength.
+  let tint = new Graphics();
   // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
   /** @type {number[] | null} */
   let drawn = null;
@@ -213,6 +217,10 @@ export async function createScene(host) {
       const pieces = new Graphics();
       pieces.label = "track";
       for (const tile of track.tiles) drawTile(pieces, tile, world);
+      // The tint is a child of the track, so it is drawn above the pieces and below the props.
+      tint = new Graphics().rect(0, 0, 1, 1).fill({ color: TINT });
+      tint.visible = false;
+      pieces.addChild(tint);
       const layer = new Container();
       layer.label = "props";
       const kinds = new Map(world.props.kinds.map((k) => [k.kind, k]));
@@ -257,8 +265,9 @@ export async function createScene(host) {
     /** @param {{ x: number, y: number, heading: number, scale?: number }} pose where the car is,
      *   and how big: it shrinks as it falls off the table
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [other] where the
-     *   ghost is, if there is one */
-    render(pose, other = null) {
+     *   ghost is, if there is one
+     * @param {{ x: number, y: number, alpha: number } | null} [mark] the tile to tint, and how much */
+    render(pose, other = null, mark = null) {
       const { width, height } = app.screen;
       const scale = pose.scale ?? 1;
       const now = [
@@ -273,6 +282,10 @@ export async function createScene(host) {
         other?.y ?? 0,
         other?.heading ?? 0,
         other?.scale ?? 0,
+        mark ? 1 : 0,
+        mark?.x ?? 0,
+        mark?.y ?? 0,
+        mark?.alpha ?? 0,
       ];
       if (drawn && now.every((v, i) => v === drawn?.[i])) return;
       drawn = now;
@@ -282,6 +295,11 @@ export async function createScene(host) {
       car.root.position.set(pose.x, pose.y);
       car.root.scale.set(scale);
       car.root.visible = scale > 0;
+      tint.visible = mark !== null;
+      if (mark) {
+        tint.position.set(mark.x, mark.y);
+        tint.alpha = mark.alpha;
+      }
       ghost.root.visible = other !== null && other.scale > 0;
       if (other) {
         ghost.root.position.set(other.x, other.y);
@@ -299,6 +317,7 @@ export async function createScene(host) {
         layers: stage.children.map((c) => c.label),
         props,
         ghostVisible: ghost.root.visible,
+        tint: tint.visible ? { x: tint.x, y: tint.y, alpha: tint.alpha } : null,
         objects: count(app.stage),
         tableColour,
         floorColour,
