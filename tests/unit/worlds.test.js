@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { CARS, TOY_CAR } from "../../src/game/cars.js";
+import { BREAKFAST, WORLDS } from "../../src/game/worlds.js";
+import { TEST_CAR, TEST_WORLD } from "../worlds.js";
+
+const SHAPES = ["circle", "ellipse", "rect", "roundRect"];
+const colour = (/** @type {unknown} */ c) => Number.isInteger(c) && c >= 0 && c <= 0xffffff;
+const positive = (/** @type {unknown} */ n) => typeof n === "number" && n > 0 && Number.isFinite(n);
+
+/** @param {import("../../src/game/worlds.js").Part[]} parts @param {string} where */
+function checkParts(parts, where) {
+  assert.ok(parts.length > 0, where);
+  for (const p of parts) {
+    assert.ok(SHAPES.includes(p.shape), `${where}: ${p.shape}`);
+    assert.ok(colour(p.colour), `${where}: colour`);
+    assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y), `${where}: place`);
+    if (p.shape === "circle") assert.ok(positive(p.r), `${where}: r`);
+    else assert.ok(positive(p.w) && positive(p.h), `${where}: size`);
+    assert.ok(p.alpha === undefined || (p.alpha > 0 && p.alpha <= 1), `${where}: alpha`);
+  }
+}
+
+/** Relative luminance and contrast ratio, as WCAG defines them. @param {number} c */
+const luminance = (c) => {
+  const [r, g, b] = [c >> 16, (c >> 8) & 0xff, c & 0xff].map((v) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** @param {number} a @param {number} b */
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+/** Clearly distinct shapes on a phone outdoors: WCAG's 3 to 1 for graphics. */
+const DISTINCT = 3;
+
+test("every world, the test one too, is valid data", () => {
+  assert.deepEqual(WORLDS, [BREAKFAST]);
+  for (const world of [...WORLDS, TEST_WORLD]) {
+    assert.ok(world.id && world.name);
+    for (const [name, c] of Object.entries(world.colours))
+      assert.ok(colour(c), `${world.id}.${name}`);
+    for (const surface of [world.surface.road, world.surface.offRoad]) {
+      assert.ok(positive(surface.grip) && positive(surface.speed) && surface.speed <= 1);
+    }
+    assert.ok(positive(world.track.edge));
+    const { props } = world;
+    assert.ok(Number.isInteger(props.onGrid) && props.onGrid >= 0);
+    assert.ok(Number.isInteger(props.offGrid) && props.offGrid >= 0);
+    assert.ok(
+      props.kinds.some((k) => k.radius <= 0.45),
+      "something small enough for a cell",
+    );
+    for (const kind of props.kinds) {
+      assert.ok(positive(kind.radius) && 2 * kind.radius < props.margin, kind.kind);
+      checkParts(kind.parts, kind.kind);
+    }
+  }
+});
+
+test("the breakfast world keeps the driving of spec 02-02: off road at 40%, grip unchanged", () => {
+  assert.deepEqual(BREAKFAST.surface, {
+    road: { grip: 1, speed: 1 },
+    offRoad: { grip: 1, speed: 0.4 },
+  });
+});
+
+test("every car, the test one too, is valid data with a shape of its own", () => {
+  assert.deepEqual(CARS, [TOY_CAR]);
+  for (const car of [...CARS, TEST_CAR]) {
+    for (const key of [
+      "topSpeed",
+      "acceleration",
+      "braking",
+      "coasting",
+      "turnRate",
+      "grip",
+      "length",
+      "width",
+    ]) {
+      assert.ok(positive(car[/** @type {keyof typeof car} */ (key)]), key);
+    }
+    checkParts(car.parts, "car");
+    for (const p of car.parts) {
+      const half = p.shape === "circle" ? p.r : Math.max(p.w, p.h) / 2;
+      assert.ok(Math.hypot(p.x, p.y) + half <= car.length, "the shape stays the car's size");
+    }
+  }
+});
+
+test("readable: road and table contrast, and some part of the car stands out on each", () => {
+  for (const world of WORLDS) {
+    const { road, table } = world.colours;
+    assert.ok(contrast(road, table) >= DISTINCT, `${world.id}: road on table`);
+    for (const car of CARS) {
+      for (const ground of [road, table]) {
+        const best = Math.max(...car.parts.map((p) => contrast(p.colour, ground)));
+        assert.ok(best >= DISTINCT, `${world.id}: car on ${ground.toString(16)}`);
+      }
+    }
+  }
+});
