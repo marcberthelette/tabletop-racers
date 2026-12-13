@@ -39,13 +39,21 @@ What a track, a lap, a size or a tint does; the On-screen controls switch's choi
 - Sliders are native `<input type="range">` elements, styled to the pictures, so the keyboard (arrows, Home, End) and screen readers work for free; each has a visible name and an `aria-valuetext` (such as "Kitchen run" or "3 laps").
 - A change applies live while dragging: the Race button's second line, the laps space, the button preview and the tint follow the handle.
 - Changing Track type picks the first track of that type, unless the player chose a track of that type before in this visit, which is picked again; changing Track name keeps the laps.
-- A saved track's type is what the track check finds: laps or A to B. An unfinished saved track is listed at the end of both types, its name followed by " · unfinished", so it can be edited from either; Race stays disabled for it, as today.
+- A saved track's type is the `mode` it is stored with in `src/storage.js` (the builder's Laps or A to B choice); the track check decides only when the mode is missing. An unfinished saved track is listed at the end of both types, its name followed by " · unfinished", so it can be edited from either; Race stays disabled for it, as today.
 - After New track, Copy or a save in the builder, the menu shows the type and name of that track.
 - With no saved tracks, Track name holds only the built-in tracks of the type (two stops for Loop, one for A to B); a one-stop slider shows its handle at the start and does nothing when moved.
 - Long names are cut with "…" on the right of the slider, as A-020 does on Race.
 - The slider's line is the panel border colour, filled with the accent up to the handle; the handle is white with an accent rim, 30 pixels across.
 - Existing browser tests that pick a track or laps by their buttons are rewritten to set the sliders; what they check is not weakened.
 - Built after 07-02, whose Settings panel the Settings picture shows.
+- The 300 ms tap guard after the menu or Settings appears also covers the sliders, so a double tap on Menu cannot move one.
+- Dragging applies live, but storage is written only when the handle is released (the `change` event), so the two-tab rule ("written from what is saved at that moment") still holds.
+- Enter on a focused menu slider starts the chosen race; arrows, Home and End only move the slider.
+- Deleting the chosen track picks the first track of the same type; a track deleted in another tab is handled as today.
+- Track names are set as text, never as HTML, both beside the slider and in `aria-valuetext`.
+- A saved Next tile value that is not 0 to 60 in steps of 10 reads as Off.
+- The sliders' `min`, `max` and `step` are rebuilt from the track list each time the menu shows, so a list changed in another tab never leaves the handle on a missing stop.
+- If the Settings panel does not fit at 640 by 320 with Extra large buttons, its rows scroll inside the panel, as today; the page never scrolls.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
