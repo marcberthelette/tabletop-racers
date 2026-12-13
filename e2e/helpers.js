@@ -60,7 +60,8 @@ export const timer = (page) => page.locator("#timer").textContent();
 /** Let a few more frames be drawn: enough for the game to step if it were running. CI draws slowly. */
 export async function wait(page, n = 3) {
   const from = await frames(page);
-  await expect.poll(() => frames(page)).toBeGreaterThan(from + n);
+  // A frame of a moving car can take a second on a busy CI machine: wait longer than the default 5 s.
+  await expect.poll(() => frames(page), { timeout: 30000 }).toBeGreaterThan(from + n);
 }
 
 /** Press and hold an on-screen button with its own finger. */

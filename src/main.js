@@ -4,6 +4,7 @@ import { RACE_BUTTON, TOY_CAR } from "./game/cars.js";
 import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
 import { createRecorder, poseAt } from "./game/ghost.js";
+import { createMarks } from "./game/marks.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { TRACKS } from "./game/tracks.js";
@@ -272,11 +273,15 @@ const setPaused = (on) => {
 let ghost = null;
 /** @type {ReturnType<typeof createRecorder> | null} */
 let recorder = null;
+/** The tyre marks of this race. */
+let marks = createMarks();
 /** One step of the race, recorded when this run may become the ghost. @param {import("./game/drive.js").Controls} input */
 const advance = (input) => {
   if (!race) return;
   race.step(input);
   recorder?.record(race.state);
+  if (race.state.car.sliding && race.state.phase === "racing")
+    marks.add(race.state.car, race.state.time);
 };
 /** @param {RaceSetup} next */
 const start = (next) => {
@@ -287,6 +292,7 @@ const start = (next) => {
   // The best run so far plays beside this one; this one is recorded to maybe replace it.
   ghost = next.ghost ? ghosts.start(next.ghost) : null;
   recorder = next.ghost ? createRecorder() : null;
+  marks = createMarks();
   showTrack(next.track, true);
   for (const el of document.querySelectorAll("[data-to-menu]")) {
     el.textContent = next.fromBuilder ? "Builder" : "Menu";
@@ -519,7 +525,12 @@ const frame = (now) => {
   // The next tile the race waits for, tinted as strongly as the player chose (0 is off).
   const tile = race && settings.nextTile > 0 ? nextTile(race) : null;
   tinted = tile && { x: tile.x, y: tile.y, alpha: settings.nextTile / 100 };
-  scene.render(race ? race.state.car : pose, ghostPose, tinted);
+  scene.render(
+    race ? race.state.car : pose,
+    ghostPose,
+    tinted,
+    race ? { marks, time: race.state.time } : null,
+  );
   frames += 1;
   requestAnimationFrame(frame);
 };
@@ -537,6 +548,12 @@ if (params.has("test")) {
       paused: () => paused,
       guarded: () => guarded(),
       ghost: () => (ghostPose ? { ...ghostPose } : null),
+      drift: () => ({
+        sliding: race?.state.car.sliding ?? false,
+        slide: race?.state.car.slide ?? 0,
+        hold: race?.state.car.hold ?? 0,
+        marks: race ? marks.count(race.state.time) : 0,
+      }),
       nextTile: () => (tinted ? { x: tinted.x, y: tinted.y } : null),
       /** One recorded step, as the game takes it. @param {import("./game/drive.js").Controls | null} input */
       step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),

@@ -8,6 +8,10 @@
  * @property {number} coasting slowing down with nothing held
  * @property {number} turnRate radians per second at full steering speed
  * @property {number} grip how fast a sideways slide dies away, per second
+ * @property {number} driftGrip the share of grip left in a drift: a hard turn held at speed
+ * @property {number} driftTurn how much faster it turns in a drift, as a multiple of turnRate
+ * @property {number} driftDrag speed lost in a drift, in tiles per second per second at a 90 degree
+ *   slide: sliding tyres scrub speed, so a drift is never a shortcut
  * @property {number} length from nose to tail, in tiles
  * @property {number} width side to side, in tiles
  * @property {import("./worlds.js").Part[]} parts its shape seen from above, nose up, in tiles
@@ -21,6 +25,9 @@ export const TOY_CAR = {
   coasting: 1.5,
   turnRate: 3,
   grip: 8,
+  driftGrip: 0.25,
+  driftTurn: 1,
+  driftDrag: 2,
   length: 0.32,
   width: 0.18,
   parts: [
