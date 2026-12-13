@@ -117,6 +117,8 @@ async function countDraws(page) {
 
 /** Let the screen settle, then check that ten more frames draw nothing. */
 async function still(page) {
+  // A race opens with the view gliding back to the car for 0.4 s: let it finish.
+  await page.waitForTimeout(500);
   await wait(page, 5);
   const before = await page.evaluate(() => window.__draws);
   await wait(page, 10);

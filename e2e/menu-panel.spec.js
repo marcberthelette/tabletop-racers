@@ -36,7 +36,22 @@ test("a panel: a card narrower and shorter than the screen, centred, with the ta
   const c = await box(page, "#menu-card");
   expect(c.width).toBeLessThan(width);
   expect(c.height).toBeLessThan(height);
-  expect(Math.abs(c.x + c.width / 2 - width / 2)).toBeLessThan(2);
+  const facts = await page.evaluate(() => {
+    const menu = document.getElementById("menu");
+    const style = getComputedStyle(menu);
+    return {
+      inner: [innerWidth, innerHeight],
+      pad: [style.paddingLeft, style.paddingRight],
+      vars: [
+        menu.style.getPropertyValue("--card-left"),
+        menu.style.getPropertyValue("--card-width"),
+      ],
+      scrollWidth: document.documentElement.scrollWidth,
+    };
+  });
+  expect(Math.abs(c.x + c.width / 2 - width / 2), JSON.stringify({ c, width, facts })).toBeLessThan(
+    2,
+  );
   const gaps = [c.y, height - c.bottom, c.x, width - c.right];
   expect(gaps.filter((g) => g >= 8).length).toBeGreaterThanOrEqual(2);
   expect(problems).toEqual([]);
