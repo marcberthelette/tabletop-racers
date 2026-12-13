@@ -13,4 +13,5 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Sharing tracks: a link that holds the whole track, with no server; also a backup against the browser clearing saved tracks (spec 02-04, owner answer #10).
 - Revamp the UI a little: menus, buttons and screens that look as finished as the breakfast table.
 - Race track improvements: more to the tracks themselves, such as new tile kinds, scenery or surfaces.
+- Drifting: the car slides a little through turns, so cornering feels more like a toy racer.
 - Mirrored and reversed tracks: race any track mirrored or the other way round, for more tracks from the same tiles.
