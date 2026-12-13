@@ -11,7 +11,7 @@ updated: 2026-12-13
 **Pass:** later
 
 ## Outcome
-On a PC, a player drives with WASD or the arrows, pauses with Esc or P, starts the chosen race with Enter, and sees no on-screen buttons. On a phone nothing changes.
+On a PC, a player drives with WASD or the arrows, pauses with Esc or P, starts the chosen race with Enter, and sees no on-screen driving buttons; the pause button stays. On a phone nothing changes.
 
 ## Out of scope
 Remapping keys, gamepads, keyboard control of the builder or of dialogs, the setting that overrides when the buttons show ([[spec-03-02-settings]]).
@@ -20,10 +20,11 @@ Remapping keys, gamepads, keyboard control of the builder or of dialogs, the set
 - **Driving keys** (owner answer #2): W or ↑ is gas, S or ↓ is brake, A or ← is left, D or → is right. Z (gas) and X (brake) keep working. Keys are matched by where they sit on the keyboard, not by their letter, so the same four keys work on any layout (ZQSD on a French keyboard).
 - Keys and on-screen buttons can be used together; a control is held while any key or finger holds it, as today.
 - **Pause:** Esc or P during a race pauses it, as the pause button does; on the pause menu, Esc or P resumes it.
-- **Enter** on the menu starts the chosen race, as the Race button does. When a button has the keyboard focus, Enter does what that button does instead.
+- **Enter** on the menu starts the chosen race, as the Race button does (owner answer #10).
+- **Tab and Enter** work every menu button, Delete track included: a button reached with Tab does its own action on Enter. A button that only has focus because it was clicked or tapped does not stop Enter from starting the race.
 - A driving key never scrolls the page or moves focus during a race.
 - **Which controls show** (owner answer #3): the on-screen driving buttons show only when the device's main pointer is a touch screen. The pause button always shows.
-- When the driving buttons are hidden, the countdown shows the hint "Arrows or WASD to drive · Esc to pause".
+- When the driving buttons are hidden, the countdown shows the hint "Arrows or WASD to drive · Esc to pause" (owner answer #11).
 - On a phone, everything works and looks as before.
 
 ## Decided by the agent
@@ -32,18 +33,36 @@ Remapping keys, gamepads, keyboard control of the builder or of dialogs, the set
 - Esc or P resumes from the pause menu as well as pausing, because players expect the same key to toggle it.
 - The hint is one line under the countdown and goes with "Go".
 - Keys held while the race is paused or before "Go" do nothing, as the buttons do today.
+- Driving keys, Esc and P act only on the race screen; the browser's own key behaviour is blocked only there, so typing in the track-name box works (today Z, X and the arrows are blocked everywhere, probably breaking that box: unconfirmed, fixed by this).
+- Keys pressed with Ctrl, Alt or Meta are ignored, so Ctrl+P still prints and Ctrl+W still closes the tab.
+- A held Esc, P or Enter that repeats is ignored, so it never flickers the pause or starts a race twice.
+- Enter does nothing while the delete question or the saves notice is open, or when an unfinished track is chosen.
+- Enter on a focused button is handled on key down, not with an extra click handler, so a tap never runs a button twice.
+- All held keys are let go when the window loses focus, so the car is never left on gas; that alone does not pause (the race pauses only when the tab is hidden, as today).
+- Esc or P during the countdown pauses, as the pause button does.
+- Esc, P and Enter do nothing on the finish screen and in the builder.
+- Keys are matched by position, so on a German keyboard the key labelled Y gives gas and the one labelled Z does not; W is the main gas key, so this is accepted.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
 | --- | --- | --- |
 | 2 | PC keys | WASD and the arrows drive, by key position; Z and X stay; Esc or P pauses; Enter starts the race from the menu |
 | 3 | PC or phone | The on-screen buttons hide when the main pointer is not a touch screen; Auto, Always, Never comes with settings |
+| 9 | Does "the on-screen buttons hide" include the pause button? (review round 1) | No: only the driving buttons hide; the pause button stays |
+| 10 | Should Tab and Enter work every menu button, Delete track included? (review round 1) | Yes, for a button reached with Tab; a button focused by a click or tap does not stop Enter from starting the race |
+| 11 | Keep the countdown hint "Arrows or WASD to drive · Esc to pause"? (review round 1) | Yes, as written |
 
 ## Acceptance scenarios
 - **WASD drives.** Given a race after "Go", when W is held, then the car speeds up; when A or D is held as well, it turns left or right; when S is held, it slows (browser test).
 - **Arrows still drive.** Given a race after "Go", when ↑ and ← are held, then the car speeds up and turns left (browser test).
 - **Any layout.** Given the key in the W position reports the letter "z" (a French keyboard), when it is held, then the car speeds up (unit test on the key map).
 - **Esc pauses and resumes.** Given a race, when Esc is pressed, then the pause menu shows; when Esc is pressed again, the race goes on. The same with P (browser test).
+- **Tab and Enter.** Given the menu, when Tab reaches Copy and Enter is pressed, then Copy runs and no race starts (browser test).
+- **Click then Enter.** Given a track was clicked on the menu, when Enter is pressed, then that race starts (browser test).
+- **Typing a name.** Given the builder's Save dialog, when "Zax" is typed with the keyboard, then the name box reads "Zax" (browser test).
+- **Browser keys kept.** Given a race, when Ctrl+P is pressed, then the race does not pause (browser test).
+- **No double pause.** Given a race, when Esc is held down so it repeats, then the race is paused once and stays paused (browser test).
+- **Let go on blur.** Given gas held with W, when the window loses focus, then gas is released and the race is not paused (browser test).
 - **Enter races.** Given the menu with a track chosen and no button focused, when Enter is pressed, then that race starts (browser test).
 - **No scrolling.** Given a race, when the arrow keys are pressed, then the page does not scroll (browser test).
 - **PC shows no driving buttons.** Given a desktop browser with a mouse and no touch screen, when a race starts, then the four driving buttons are hidden, the pause button shows, and the countdown shows the keyboard hint (browser test).
