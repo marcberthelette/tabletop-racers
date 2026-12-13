@@ -36,10 +36,22 @@ In the builder, the player taps Generate and the grid fills with a random lap tr
 - **Start/finish:** placed on a straight in the middle of the loop's longest straight run, so the race starts on a straight. The race direction is whatever `checkTrack` reads from that tile.
 - **Grid edge:** the loop may run along the grid edge. The car can fall off there, as on any track ([[driving]]).
 - **Seed:** the builder draws a new 32-bit seed for each tap with `crypto.getRandomValues`, using the existing seeded generator `mulberry32` in `src/game/rng.js`.
-- **No-repeat:** a tap never gives back exactly the tiles already on the grid. If the seed would, the generator tries the next seed.
-- **Speed:** generating takes under 50 ms on a mid-range phone. A unit test generates 1,000 seeds in Node in under 2 seconds in total.
+- **No-repeat:** a tap never gives back exactly the tiles already on the grid. The generator takes the current tiles as a second argument and, if the seed would give them back, tries the next seed; so the same seed and the same grid always give the same track.
+- **Never hangs:** the generator gives up after 1,000 tries at a seed and keeps the best valid loop it found; the 1,000-seed unit test shows it never needs to.
+- **Speed:** generating takes under 50 ms on a mid-range phone (unconfirmed: no test runs on a phone). The test that holds it is a unit test that generates 1,000 seeds in Node in under 2 seconds in total.
+- **"Changed since the last Generate":** the tiles are compared with the last generated ones, not a dirty flag, so a tile turned all the way round asks nothing.
+- **Double taps:** each tap is one Generate; taps do not stack while the question is open, and the builder's existing 300 ms shut after a dialog keeps a double tap off the grid.
+- **From A to B with edited tiles:** the question comes first; Replace switches to Laps and generates, Keep editing leaves the mode and the tiles as they were.
 - **Asking again:** a builder that has just opened an existing track counts it as "placed by the player", so Generate asks before replacing it.
-- **Under `?test`:** `window.__game` lets a browser test pass a fixed seed to Generate, so e2e runs give the same track each time.
+- **Under `?test`:** `window.__game` lets a browser test pass a fixed seed to Generate, so e2e runs give the same track each time; the seed is made a whole 32-bit number (`>>> 0`).
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Which epic | A new epic: generate a track ([[epic-10]]) |
+| 2 | Which track types | Laps only; no choice screen when the builder opens |
+
+Design review, round 1: no question met the decision rule.
 
 ## Acceptance scenarios
 - **Always valid.** Given seeds 1 to 1,000, when a track is generated from each, then every one passes `checkTrack` for laps, uses only straight, curve and one startFinish, fits the 12 by 8 grid, has no tile off the loop, and is 16 to 40 tiles long.
