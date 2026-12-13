@@ -17,7 +17,7 @@ The menu is a cream card, sized to what it holds and centred over the breakfast 
 Track pictures, other worlds' panels, the pause, finish, settings and builder screens (specs 07-02 and 07-03), a new font, sound, any change to what a button does.
 
 ## Business rules
-- **A panel, not a cover** (owner answers #1 and #2): the menu is one rounded card sized to its content, centred, with a soft shadow. The race scene behind it is dimmed by about 30% only, so the table and car show clearly around it. Behind the menu the view shifts so the car sits in the open space beside the card, not under it (owner answer #13).
+- **A panel, not a cover** (owner answers #1 and #2): the menu is one rounded card sized to its content, centred, with a soft shadow. The race scene behind it is dimmed by about 30% only, so the table and car show clearly around it. Behind the menu the view shifts so the car sits in the open space beside the card, not under it (owner answer #13). The card is centred where that leaves room for the car; where it does not (a phone held sideways, such as 664 by 390 or 640 by 320), the card moves to the left and the car sits on its right (owner answer #14). The car is always on the card's right. When Race is pressed the view jumps back to the car; it glides instead only when "reduce motion" is off and the glide fits inside the countdown (owner answer #15).
 - **The breakfast look** (owner answer #1): a cream card like a cereal box or paper menu, with dark text.
 - **Themed by the world** (owner answer #6): the panel's colours, corners, border and shadow come from the world's data, so a later world brings its own panel (a bar of soap, a sandcastle mould) with no code change.
 - **Order inside:** the title at the top; then the track list and the laps; then a line of secondary actions (Edit, Copy, Delete track, New track); the ▶ Race button at the card's bottom right (owner answer #3). On a short phone (640 by 320), Race shares the bottom row with the secondary actions, at its right end (owner answer #7).
@@ -57,6 +57,12 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 - The disabled Race button for an unfinished track stays accent red, greyed out, inside the card (A-020).
 - The settings gear keeps at least 3 to 1 contrast against the dimmed table, held by the same unit test.
 - The fade does not play on first load; it plays only when the player comes back to the menu.
+- The menu message line under the actions keeps its space when empty, so the card's height does not change when a message shows.
+- The gear cannot be used while the saves notice card shows, like the rest of the menu.
+- The car's shift behind the menu is a pure function in `src/game/camera.js` (screen size, card box, car position), with a unit test written first; it is worked out again when the screen changes size.
+- If the saves notice is showing when the player comes back from Settings, it stays shown.
+- `World.panel` is described in `docs/current/look.md` with the existing world-data line.
+- The building pull request is `guarded` because of answer #4; the `World` type change adds no further reason.
 - The pause, finish and settings screens keep their dark look until 07-02 ships; the owner's phone look (answer #4) covers the two styles side by side.
 - A dialog puts back the state that was there before it opened, so after Cancel over the saves notice the menu stays blocked; this keeps the dim and a dialog card from showing twice.
 - The saves notice is a dialog like the delete question (spec 03-01): Tab cannot reach the menu behind it, Esc means OK, and Enter on the menu stays ignored while it shows.
@@ -77,10 +83,12 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 | 11 | The shared dialog in the builder ("Discard changes?") | Restyled everywhere now, in this spec |
 | 12 | Does the saves notice card block the menu | Yes, until OK or "Delete it", like the delete question |
 | 13 | Where the car shows behind the menu | The view shifts so the car sits beside the card, not under it |
+| 14 | No room beside a centred card | The card moves left and the car sits on its right; centred on wider screens |
+| 15 | Car's side, and the view when Race is pressed | Car on the right; the view jumps back, gliding only with motion on and inside the countdown |
 
 ## Acceptance scenarios
 - **A panel.** Given the menu on both emulated phones, when it shows, then the card is narrower than the screen and shorter than it, centred, with the race scene visible on at least two sides (browser test).
-- **Car beside the card.** Given the menu on both emulated phones, when it shows, then the car's position on screen is outside the card (browser test).
+- **Car beside the card.** Given the menu on both emulated phones, when it shows, then the car's position on screen is outside the card, on its right; on a phone held sideways the card sits to the left (browser test).
 - **Lightly dimmed.** Given the menu, when it shows, then the dim over the scene is 30% opacity (browser test).
 - **The breakfast look.** Given the breakfast world, when the menu shows, then the card's background, text and corners are the world's panel values (browser test).
 - **Readable.** Given every world, when its panel colours are checked, then text and muted text are at least 4.5 to 1 against the background, and white on the accent at least 4.5 to 1 (unit test).
