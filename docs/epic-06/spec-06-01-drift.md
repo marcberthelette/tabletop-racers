@@ -18,23 +18,31 @@ A drift button, a boost, score or reward for drifting, sound or smoke, a drift s
 
 ## Business rules
 - **Automatic** (owner answer #1): the drift comes from steering hard at speed; there is no new button or key. At low speed, or steering gently, the car handles as today.
+- **Held turns drift, taps do not** (owner answer #6): steering is on or off, so the drift builds up over how long a turn is held at speed (about 0.3 s). Short taps steer as today; only a held turn slides.
 - **No reward** (owner answer #2): drifting changes only the feel; nothing is counted or boosted.
 - **Tyre marks** (owner answer #3): while the car slides, faint dark marks are left on the table under it; each fades away over about 2 seconds. They never slow or block anything.
 - **Best times kept** (owner answer #4): times saved before stay, and ghosts replay as recorded (they keep positions, spec 04-01).
-- **The owner drives it first** (owner answer #5): the pull request that builds this stays open until the owner has driven it on a real phone and says it feels right; `make start WIFI=1` serves it to the phone.
-- **Always catchable:** a drift never spins the car right round by itself, and letting go of the steering ends the slide within about half a second.
+- **The owner drives it first** (owner answer #5): the pull request that builds this stays open until the owner has driven it on a real phone and says it feels right; `make start WIFI=1` serves it to the phone. It is labelled `guarded` so no runner merges it first (owner answer #7).
+- **Always catchable:** the slide angle (between where the car points and where it moves) stays under 90 degrees, and letting go of the steering ends the slide within about half a second.
 - **Same every time:** the drift runs on the race's fixed steps (A-011), so the same controls always give the same drive and time.
 - Every built-in track can still be raced to the finish: the drift stays drivable.
 
 ## Decided by the agent
-- Grip falls as steering and speed rise together: full grip below half of top speed or with no steering; at top speed with full steering it drops to a share set in the car data (`driftGrip`, starting at 0.35 of normal), and comes back over about 0.3 s once the steering eases or the car slows. All the numbers are car data in `src/game/cars.js`, so the owner's tuning is a data change.
+- Grip falls as speed and how long the turn has been held rise together: full grip below half of top speed or with no steering; at top speed with a turn held 0.3 s or more it drops to a share set in the car data (`driftGrip`, starting at 0.35 of normal), and comes back over about 0.3 s once the steering is let go or the car slows. All the numbers are car data in `src/game/cars.js`, so the owner's tuning is a data change.
 - While drifting, the car turns a little faster (`driftTurn`, starting at 1.2 times the turn rate), so the nose swings in as the back slides out.
-- Off the road, the world's off-road grip already multiplies the car's, so the car slides more there; at 40% speed it stays gentle.
+- Off the road, the world's off-road grip multiplies the car's; on the breakfast table it is 1, so the car slides no differently off the road, and at 40% speed it rarely drifts at all.
 - "Sliding" means the angle between where the car points and where it moves is more than about 8 degrees; that is when marks are left.
 - Tyre marks: two short dashes (one per rear wheel) every second step while sliding, from a fixed pool of 200 that is reused oldest first; each fades from 25% opacity to none over 2 seconds; drawn above the track and below the props, ghost and car. Built once per race, so nothing new is made each frame. None in the builder.
 - The slide rule stays in `src/game/drive.js`; whether the car is sliding, and its slide angle, are part of the car's state, so `src/render/` only draws marks from it and `window.__game` (under `?test`) can report it.
 - A-001 gets a replacement entry (A-023) naming the drift.
 - The numbers are a first guess; the owner's drive on a phone (owner answer #5) tunes them, and the tuned values go in this list.
+- The issue stays `in-progress` while the pull request waits for the owner, so a second run skips it.
+- A-023 is already recorded; the build adds no second entry.
+- A sliding car keeps its speed, but a drift lap is never faster than a clean lap: a unit test holds it on each built-in track.
+- The ghost draws no tyre marks: it keeps only positions (A-021).
+- 60 frames a second on the emulated phones with all 200 marks showing, held by the "no new objects" browser test.
+- While any mark is still fading the scene redraws each frame, an exception to drawing only on change (A-014); once all have faded it stops.
+- `make start WIFI=1` already exists; nothing new is needed for the owner's drive.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
@@ -44,11 +52,15 @@ A drift button, a boost, score or reward for drifting, sound or smoke, a drift s
 | 3 | Shown on the table? | Faint tyre marks that fade after about 2 seconds |
 | 4 | Best times set before? | Kept |
 | 5 | Does the pull request wait for the owner? | Yes: it stays open until the owner has driven it on a real phone |
+| 6 | Steering is on or off: should every held turn above half speed drift? (review round 1) | No: the drift builds up over about 0.3 s of a held turn; short taps steer as today |
+| 7 | May the pull request be labelled `guarded` to wait for the owner's drive? (review round 1) | Yes |
 
 ## Acceptance scenarios
 - **Drifts in a hard turn.** Given the car at top speed on an open table, when full steering is held, then within half a second it slides by more than 8 degrees (unit test).
 - **Gentle driving unchanged.** Given the car below half of top speed, or at top speed with no steering, when it drives, then it slides no more than today (unit test against today's numbers).
-- **Catches.** Given a drifting car, when the steering is let go, then the slide is under 8 degrees within half a second, and the car never turns more than half a turn from where it was heading when the drift began (unit test).
+- **Taps do not drift.** Given the car at top speed, when steering is tapped for under 0.1 s at a time, then it never slides more than 8 degrees (unit test).
+- **Catches.** Given a drifting car, when the steering is let go, then the slide is under 8 degrees within half a second, and while drifting the slide angle never reaches 90 degrees (unit test).
+- **No faster.** Given each built-in track, when a lap with drifts and a clean lap are driven, then the drift lap is not faster (unit test).
 - **Same every time.** Given the same controls step by step, when a drive with drifts is run twice, then both end in exactly the same place (unit test).
 - **Still drivable.** Given each built-in track, when the test autopilot races it, then it finishes (unit test, as today).
 - **Marks.** Given a drifting car in a race on both emulated phones, when it slides, then tyre marks are drawn and they are gone about 2 seconds later (browser test).
