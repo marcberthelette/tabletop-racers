@@ -16,9 +16,20 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      # Only docs, skills or rules changed: the quick checks. Anything else: everything.
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if bash scripts/docs_only.sh "$BASE"; then echo "full=false"; else echo "full=true"; fi >> "$GITHUB_OUTPUT"
+      - if: steps.scope.outputs.full == 'false'
+        run: bash scripts/install-tools.sh gitleaks && make quick-check
+      - if: steps.scope.outputs.full == 'true'
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
-      - run: make setup PW_INSTALL="npx playwright install --with-deps"
-      - run: make check
+      - if: steps.scope.outputs.full == 'true'
+        run: make setup PW_INSTALL="npx playwright install --with-deps"
+      - if: steps.scope.outputs.full == 'true'
+        run: make check

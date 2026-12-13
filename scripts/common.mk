@@ -21,7 +21,10 @@ openapi-check:
 
 common-check: docs-check rules-check guard-check secrets-scan openapi-check
 
+# What CI runs when only docs, skills or rules changed (scripts/docs_only.sh).
+quick-check: docs-check rules-check guard-check secrets-scan
+
 github-setup:
 	bash scripts/github-setup.sh
 
-.PHONY: tools docs-check rules-check guard-check secrets-scan openapi-check common-check github-setup
+.PHONY: tools docs-check rules-check guard-check secrets-scan openapi-check common-check quick-check github-setup
