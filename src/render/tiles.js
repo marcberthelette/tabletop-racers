@@ -50,4 +50,15 @@ export function useWorldColours(world) {
   const { dx, dy, blur, alpha } = panel.shadow;
   root.setProperty("--panel-shadow", `${dx}px ${dy}px ${blur}px rgb(${rgb} / ${alpha})`);
   root.setProperty("--dim", `rgb(${rgb} / 30%)`);
+  // The driving and pause buttons (spec 07-04).
+  const b = world.buttons;
+  const rgba = (/** @type {{ colour: number, alpha: number }} */ c) =>
+    `rgb(${c.colour >> 16} ${(c.colour >> 8) & 0xff} ${c.colour & 0xff} / ${c.alpha * 100}%)`;
+  root.setProperty("--btn-glass", rgba(b.glass));
+  root.setProperty("--btn-rim", rgba(b.rim));
+  root.setProperty("--btn-icon", css(b.icon));
+  root.setProperty("--btn-icon-held", css(b.iconHeld));
+  root.setProperty("--btn-held", rgba(b.heldFill));
+  root.setProperty("--btn-brake", css(b.brake));
+  root.setProperty("--btn-gas", css(b.gas));
 }

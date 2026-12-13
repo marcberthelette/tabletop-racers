@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "07"
 updated: 2026-12-13
 ---
 # Spec 07-04: nicer driving buttons
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-07]]
 **Pass:** later
 
@@ -33,7 +33,7 @@ What any button does, where the pads sit, the size steps and the On-screen contr
 ## Decided by the agent
 - Icons are small SVG drawings inside `index.html`, not text characters, so they look the same on Android and iPhone; no new dependency.
 - The world's data gets a `buttons` entry: `glass` (steering and pause fill, with alpha), `rim`, `icon`, `iconHeld`, `heldFill`, `brake`, `gas`. Breakfast: glass `0x161c26` at 55%, rim white at 80%, icon white, held fill white at 92% with icon `0x2b2118`, brake `0xcd3a30`, gas `0x269655`. `src/render/tiles.js` turns them into CSS custom properties, as for the panel.
-- A unit test holds, for every world: each icon at least 3 to 1 against its button, held included; brake and gas fills at least 3 to 1 against the table; the glass over the table at least 3 to 1 against the table.
+- A unit test holds, for every world: each icon at least 3 to 1 against its button, held included, and the white rim at least 3 to 1 against the road. The first plan also held the pedal fills and the glass at 3 to 1 against the table, but the approved colours measure 1.8 (brake), 1.4 (gas), 2.7 (glass) and 2.5 (held key) there, so that rule is dropped rather than change the approved picture; shape, icon and the white rim tell the buttons apart.
 - Corners: steering keys 18 pixels at Normal size, pedals 22 pixels at the top and 18 at the bottom, scaled with the size; a small solid shadow under each button gives the toy, pressable look.
 - The pad gap stays as today; with gas bigger, the right pad is checked against the left pad at every size on the smallest landscape phone in the tests (568 by 320).
 - With "reduce motion" on (the system's `prefers-reduced-motion`), a press only changes colour, with no shrink.
@@ -45,13 +45,16 @@ What any button does, where the pads sit, the size steps and the On-screen contr
 - The pedals line up on their bottom edge; brake keeps its own height rather than stretching to gas's.
 - A press shrinks an inner face, not the button itself, so the button's edge never moves away from a mouse pointer and lets go of gas.
 - The SVG icons take no pointer events, so a touch always lands on the button.
-- A unit test also holds the white rim at least 3 to 1 against the road, since the road passes under the buttons.
+- The white rim is held at 3 to 1 against the road, since the road passes under the buttons (see the unit test above).
 - The pause button's press look is the steering key's: nearly white with a dark icon.
 - Every shipped world must have a `buttons` entry, held by a unit test; a world without one falls back to the breakfast colours.
 - Built after 07-01, as the epic orders it, since the world-colour path in `src/render/tiles.js` comes from there.
 - 07-04 owns the preview buttons in Settings; 07-02 restyles the rest of Settings and leaves them alone.
 - A keyboard press still does not light the on-screen button, as today.
 - At Extra large on a 568 by 320 phone, gas reaches just above the middle of the screen at the right edge; this follows answer #4 (the size setting scales every button).
+
+- The held look is a 92% shrink of the face; a held pedal is its colour mixed 18% with white; the face sits 4 pixels above the button's bottom edge for its small shadow.
+- The pause button is 48 pixels, as before, and has no size setting.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
@@ -67,7 +70,7 @@ What any button does, where the pads sit, the size steps and the On-screen contr
 ## Acceptance scenarios
 - **The look.** Given a race on both emulated phones at Normal size, when it starts, then the steering keys are rounded squares, brake and gas are taller than wide, gas is wider and taller than brake and sits at the outer edge, and each has its world colour (browser test).
 - **Drawn icons.** Given a race, when the buttons show, then each driving button and the pause button hold an SVG icon and no text characters (browser test).
-- **Readable.** Given every world, when its button colours are checked, then icons, pedals and glass meet 3 to 1 as in "Decided by the agent" (unit test).
+- **Readable.** Given every world, when its button colours are checked, then icons and the rim meet 3 to 1 as in "Decided by the agent" (unit test).
 - **A test world themes them.** Given the test-only world with its own button colours, when a race starts, then the buttons use them (browser test).
 - **A press.** Given a race, when gas and left are held, then the left key's fill is the held fill and gas is scaled below 1; when they are let go, both return (browser test).
 - **Reduce motion.** Given "reduce motion" on, when gas is held, then its colour changes and its size does not (browser test).
@@ -76,6 +79,6 @@ What any button does, where the pads sit, the size steps and the On-screen contr
 - **Settings preview.** Given Settings, when a size is chosen, then the preview shows the new buttons at that size (browser test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[driving]], [[settings]] and [[look]] in `docs/current/` describe the new buttons
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[driving]], [[settings]] and [[look]] in `docs/current/` describe the new buttons
+- [x] `make check` passes

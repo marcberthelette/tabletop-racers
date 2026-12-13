@@ -18,6 +18,15 @@ export const TEST_WORLD = {
     radius: 6,
     shadow: { dx: 2, dy: 4, blur: 10, alpha: 0.5 },
   },
+  buttons: {
+    glass: { colour: 0x0b1f33, alpha: 0.6 },
+    rim: { colour: 0xffe08a, alpha: 0.9 },
+    icon: 0xffe08a,
+    iconHeld: 0x0b1f33,
+    heldFill: { colour: 0xffe08a, alpha: 0.95 },
+    brake: 0x7a1f3d,
+    gas: 0x0f6b6b,
+  },
   surface: { road: { grip: 0.5, speed: 1 }, offRoad: { grip: 0.25, speed: 0.2 } },
   props: { ...BREAKFAST.props, onGrid: 2 },
 };

@@ -71,14 +71,17 @@ test("bigger buttons: Extra large makes the driving buttons 96 pixels, inside th
   expect(await pressed(page, "Extra large")).toBe("true");
   await resume(page);
   const { width, height } = page.viewportSize();
+  // The size is the keys' and the brake's width; the pedals are taller, gas 1.25 times wider too
+  // (spec 07-04).
+  const shapes = { Left: [96, 96], Right: [96, 96], Brake: [96, 120], Gas: [120, 149] };
   const boxes = {};
-  for (const name of ["Left", "Right", "Brake", "Gas"]) {
+  for (const [name, [w, h]] of Object.entries(shapes)) {
     boxes[name] = await box(page, name);
-    expect(boxes[name].width).toBe(96);
-    expect(boxes[name].height).toBe(96);
+    expect(boxes[name].width).toBe(w);
+    expect(Math.round(boxes[name].height)).toBe(h);
     expect(boxes[name].x).toBeGreaterThanOrEqual(0);
-    expect(boxes[name].y + 96).toBeLessThanOrEqual(height);
-    expect(boxes[name].x + 96).toBeLessThanOrEqual(width);
+    expect(boxes[name].y + boxes[name].height).toBeLessThanOrEqual(height);
+    expect(boxes[name].x + w).toBeLessThanOrEqual(width);
   }
   expect(boxes.Right.x + 96).toBeLessThan(boxes.Brake.x);
 });
@@ -97,8 +100,9 @@ test("every size keeps the buttons at least 44 pixels and the pads apart", async
     await tap(page, "Resume");
     const gas = await box(page, "Gas");
     const right = await box(page, "Right");
-    expect(gas.width).toBe(size);
-    expect(gas.width).toBeGreaterThanOrEqual(44);
+    expect(right.width).toBe(size);
+    expect(gas.width).toBe(size * 1.25);
+    expect(right.width).toBeGreaterThanOrEqual(44);
     expect(right.x + right.width).toBeLessThan((await box(page, "Brake")).x);
     await tap(page, "Pause");
     await tap(page, "Settings");
@@ -119,7 +123,7 @@ test("kept: Large survives a reload, in Settings and in the race", async ({ page
   await tap(page, "Back");
   await settle(page);
   await race(page);
-  expect((await box(page, "Gas")).width).toBe(80);
+  expect((await box(page, "Left")).width).toBe(80);
 });
 
 test("Never on a phone: the buttons are hidden and the keyboard hint shows", async ({ page }) => {
