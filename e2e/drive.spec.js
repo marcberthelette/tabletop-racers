@@ -1,37 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { hold, open as openMenu, press, race, skipCountdown, state, wait } from "./helpers.js";
 
-/** Turn the emulated phone on its side (or upright), keeping its size. */
-async function hold(page, orientation) {
-  const { width, height } = page.viewportSize();
-  const landscape = width > height;
-  if ((orientation === "landscape") !== landscape) {
-    await page.setViewportSize({ width: height, height: width });
-  }
-}
-
-/** @param {import("@playwright/test").Page} page */
-async function open(page, orientation = "landscape") {
-  const problems = [];
-  page.on("pageerror", (error) => problems.push(error.message));
-  page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
-  await hold(page, orientation);
-  await page.goto("/?test");
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+/** Open the game and start a race on the built-in track, past the countdown. */
+async function open(page) {
+  const problems = await openMenu(page);
+  await race(page);
+  await skipCountdown(page);
   return problems;
-}
-
-const state = (page) => page.evaluate(() => window.__game.state());
-const frames = (page) => page.evaluate(() => window.__game.frames());
-/** Let a few more frames be drawn: enough for the game to step if it were running. CI draws slowly. */
-async function wait(page, n = 3) {
-  const from = await frames(page);
-  await expect.poll(() => frames(page)).toBeGreaterThan(from + n);
-}
-/** Press and hold an on-screen button with its own finger. */
-async function press(page, name, pointerId) {
-  await page
-    .getByRole("button", { name })
-    .dispatchEvent("pointerdown", { pointerId, pointerType: "touch", isPrimary: pointerId === 1 });
 }
 
 test("loads with no errors and fills the screen without scrolling", async ({ page }) => {
@@ -101,7 +76,12 @@ test("phone: holding gas and right moves the car and turns it clockwise", async 
 });
 
 test("portrait: shows Turn your phone and the car does not move", async ({ page }) => {
-  await open(page, "portrait");
+  await openMenu(page, "portrait");
+  await expect(page.getByText("Turn your phone")).toBeVisible();
+  await hold(page, "landscape");
+  await race(page);
+  await skipCountdown(page);
+  await hold(page, "portrait");
   await expect(page.getByText("Turn your phone")).toBeVisible();
   const before = await state(page);
   await page.keyboard.down("ArrowUp");
@@ -109,7 +89,7 @@ test("portrait: shows Turn your phone and the car does not move", async ({ page 
   expect(await state(page)).toEqual(before);
 });
 
-test("back to landscape: the car stays put until the player taps to go on", async ({ page }) => {
+test("back to landscape: the car stays put until the player taps Resume", async ({ page }) => {
   await open(page);
   await hold(page, "portrait");
   await expect(page.getByText("Turn your phone")).toBeVisible();
@@ -118,10 +98,12 @@ test("back to landscape: the car stays put until the player taps to go on", asyn
   const before = await state(page);
   await wait(page);
   expect(await state(page)).toEqual(before);
-  await expect(page.getByText("Tap to go on")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
 
-  await page.getByText("Tap to go on").dispatchEvent("pointerdown", { pointerType: "touch" });
-  await expect(page.getByText("Tap to go on")).toBeHidden();
+  await page
+    .getByRole("button", { name: "Resume" })
+    .dispatchEvent("pointerdown", { pointerType: "touch" });
+  await expect(page.getByRole("button", { name: "Resume" })).toBeHidden();
   await expect.poll(async () => (await state(page)).tick).toBeGreaterThan(before.tick);
   await expect.poll(async () => (await state(page)).speed).toBeGreaterThan(0);
 });
