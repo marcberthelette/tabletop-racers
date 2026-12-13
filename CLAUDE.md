@@ -12,7 +12,7 @@
 ## How the game is built
 - Plain ES modules and one static site, no bundler. PixiJS is copied from `node_modules` by `scripts/build.mjs`.
 - `src/game/` is the rules: no browser, clock, `Math.random` or engine. Everything comes in as an argument. A test fails if that breaks.
-- `src/render/` is the only place that imports PixiJS. `src/input/` turns touches into world positions.
+- `src/render/` is the only place that imports PixiJS. `src/input/` turns touches into world positions. `src/ui/` holds the screens made of page elements, such as the builder and dialogs.
 - Types are JSDoc on `src/`, checked by `tsc`. Unit tests (`tests/`) cover the rules; Playwright (`e2e/`) plays the real game on an emulated Android and iPhone.
 - Add a rule in `src/game/` with a unit test first, then draw it in `src/render/`, then cover it in `e2e/`.
 

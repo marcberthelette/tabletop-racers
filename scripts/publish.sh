@@ -24,6 +24,7 @@ find "$site" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -r dist/. "$site"/
 touch "$site/.nojekyll"
 git -C "$site" add -A
-git -C "$site" commit -qm "Build of $sha" || { echo "nothing new to publish"; exit 0; }
+git -C "$site" diff --cached --quiet && { echo "nothing new to publish"; exit 0; }
+git -C "$site" commit -qm "Build of $sha"
 git -C "$site" push -q origin gh-pages
 echo "published $sha"
