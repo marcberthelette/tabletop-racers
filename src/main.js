@@ -1,6 +1,6 @@
 // Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
 // pausing and saving.
-import { TOY_CAR } from "./game/cars.js";
+import { RACE_BUTTON, TOY_CAR } from "./game/cars.js";
 import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
 import { createRace, formatTime, hud } from "./game/race.js";
@@ -10,7 +10,7 @@ import { BREAKFAST } from "./game/worlds.js";
 import { readControls } from "./input/controls.js";
 import { onTap, press } from "./input/tap.js";
 import { createScene } from "./render/scene.js";
-import { useWorldColours } from "./render/tiles.js";
+import { css, useWorldColours } from "./render/tiles.js";
 import { bestKey, createBests, createSettings, createTracks, savedTrackId } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
 import { ask } from "./ui/dialog.js";
@@ -49,14 +49,26 @@ const bests = createBests(() => localStorage);
 const tracks = createTracks(() => localStorage);
 const saved = createSettings(() => localStorage);
 /** The settings now: kept in memory too, so a choice applies even when it cannot be saved. */
+document.documentElement.style.setProperty("--race", css(RACE_BUTTON));
 let settings = saved.get();
 document.body.dataset.size = settings.size;
 
+/** Taps on the menu, its dialogs and Settings are ignored this long after one of them appears, so a
+ * second tap never lands on the button underneath. */
+const TAP_GUARD = 300;
+let guardUntil = 0;
+const guarded = () => performance.now() < guardUntil;
 /** @param {"menu" | "builder" | "race" | "finish"} name */
 const screen = (name) => {
   document.body.dataset.screen = name;
+  if (name === "menu") guardUntil = performance.now() + TAP_GUARD;
   // Every screen starts with nothing focused.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+};
+
+/** @param {HTMLElement} el @param {string} text */
+const write = (el, text) => {
+  if (el.textContent !== text) el.textContent = text;
 };
 
 // The menu: the built-in tracks, then the player's own; laps for a lap track.
@@ -72,6 +84,8 @@ const go = /** @type {HTMLButtonElement} */ ($("#go"));
 const editButton = /** @type {HTMLButtonElement} */ ($("#edit"));
 const deleteButton = /** @type {HTMLButtonElement} */ ($("#delete"));
 const menuMessage = $("#menu-message");
+const goName = $("#go-name");
+const goLaps = $("#go-laps");
 
 const fillMenu = () => {
   const saved = tracks.list().tracks;
@@ -124,6 +138,14 @@ const showChoice = () => {
   }
   lapChoice.hidden = c.mode !== "laps";
   go.disabled = !c.valid;
+  const count = c.mode === "laps" ? `${laps} ${laps === 1 ? "lap" : "laps"}` : "";
+  // The name is data, so it goes in as text; the laps are never cut.
+  write(goName, c.valid ? c.name : "Unfinished track");
+  write(goLaps, c.valid && count ? ` · ${count}` : "");
+  go.setAttribute(
+    "aria-label",
+    c.valid ? `Race, ${c.name}${count ? `, ${count}` : ""}` : "Race, Unfinished track",
+  );
   editButton.disabled = !c.saved;
   deleteButton.disabled = !c.saved;
   showTrack(c.track, true);
@@ -273,7 +295,7 @@ const finish = (done) => {
 
 onTap(go, () => {
   const c = choice();
-  if (!c.valid) return;
+  if (document.body.dataset.screen !== "menu" || !c.valid) return;
   const raceLaps = c.mode === "laps" ? laps : 1;
   const id = c.saved ? savedTrackId(c.id) : c.id;
   const best = shipped ? bestKey(id, c.mode, raceLaps) : null;
@@ -301,18 +323,8 @@ document.addEventListener("visibilitychange", () => {
 fillMenu();
 check();
 
-/** @param {HTMLElement} el @param {string} text */
-const write = (el, text) => {
-  if (el.textContent !== text) el.textContent = text;
-};
-
 // Settings: from the menu's gear or the pause menu. Back returns to whichever it came from, which
 // is still there underneath; a race opened from the pause menu stays paused.
-/** Taps on the screens around Settings are ignored this long after it opens or closes, so a second
- * tap on Back never lands on the button underneath. */
-const TAP_GUARD = 300;
-let guardUntil = 0;
-const guarded = () => performance.now() < guardUntil;
 addEventListener(
   "pointerdown",
   (event) => {
@@ -436,7 +448,7 @@ const keyDown = (event) => {
   }
   if (where === "menu" && event.key === "Enter") {
     event.preventDefault();
-    if (!event.repeat && savesNotice.hidden && !go.disabled) press(go);
+    if (!event.repeat && !guarded() && savesNotice.hidden && !go.disabled) press(go);
   }
 };
 addEventListener("keydown", keyDown);
@@ -485,6 +497,7 @@ if (params.has("test")) {
       frames: () => frames,
       controls: () => ({ ...controls }),
       paused: () => paused,
+      guarded: () => guarded(),
       scene: () => scene.info(),
       /** @param {import("./game/worlds.js").World} test */
       useWorld: (test) => {

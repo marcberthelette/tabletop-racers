@@ -53,7 +53,12 @@
             <button type="button" data-laps="4" aria-label="4 laps">4</button>
             <button type="button" data-laps="5" aria-label="5 laps">5</button>
           </div>
-          <button type="button" id="go" class="main">Race</button>
+          <button type="button" id="go" class="main">
+            <span><span aria-hidden="true">▶ </span>Race</span
+            ><span id="go-sub"
+              ><span id="go-name" dir="auto"></span><span id="go-laps"></span
+            ></span>
+          </button>
           <div class="row">
             <button type="button" id="edit">Edit</button>
             <button type="button" id="copy">Copy</button>
@@ -88,7 +93,9 @@
           <button type="button" data-mode="aToB">A to B</button>
         </div>
         <button type="button" id="build-save">Save</button>
-        <button type="button" id="build-race" class="main">Race</button>
+        <button type="button" id="build-race" class="main">
+          <span aria-hidden="true">▶ </span>Race
+        </button>
       </div>
       <div id="ghost" hidden></div>
     </section>
