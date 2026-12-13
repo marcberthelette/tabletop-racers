@@ -831,6 +831,16 @@ body[data-screen="builder"] #builder {
   justify-content: space-between;
 }
 
+#finish-track {
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+}
+
+#finish-track:empty {
+  display: none;
+}
+
 #new-best {
   align-self: center;
   padding: 2px 14px;

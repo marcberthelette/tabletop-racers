@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "10"
 updated: 2026-12-13
 ---
 # Spec 10-02: six more loops and a Random choice
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-10]]
 **Pass:** first
 
@@ -34,12 +34,14 @@ The menu offers eight built-in lap tracks instead of two: Short loop, Long loop 
 - **List order:** Random first, then Short loop, Long loop, the six by length, A to B, then the saved tracks. Short loop stays the choice when the menu first opens.
 - **On the menu**, Random reads "Random". Race's second line reads "Random · 3 laps". Edit, Copy and Delete track are disabled while Random is chosen. The table behind the menu shows no track for Random, only the table and the car.
 - **No repeat:** Random never picks the track it picked last time during this visit, so two Randoms in a row always differ.
-- **Under `?test`:** `window.__game` reports which track Random picked, and lets a browser test fix the pick.
+- **Under `?test`:** `window.__game.picked()` reports which track Random picked, and `window.__game.fixPick(n)` fixes the number it picks with.
 - **One pick per Race:** a double tap or Enter on Race picks once; the menu hides on the first press and the 300 ms guard stays.
 - **Restart** from the pause menu keeps the picked track, like Race again.
 - **The pick rule** takes the list, the last pick and a number in [0, 1); a number out of range is clamped, so it always returns a track.
 - **The last pick** is kept in memory for this visit only, never saved.
 - **Ghost space:** six more tracks means more ghosts sharing the 1 MB limit (A-022); the ones raced longest ago go first, as today. No change.
+- **The seeds:** Egg cup 51 (18 tiles), Butter dish 13 (22), Jam jar 43 (26), Toast rack 29 (28), Cereal bowl 30 (32), Teapot 58 (40); picked by eye from seeds 1 to 60 for different shapes.
+- **Finish screen:** the picked loop's name is a line under "Finished", for every race started from the menu (nothing for the builder's test drive). The spec asks for the name on the finish screen; the race screen itself has no name line, so none was added there.
 - **With the 07-05 sliders,** if they ship first, Random is the first stop of Track name under Loop.
 
 ## Answered by the owner
@@ -62,6 +64,6 @@ Design review, round 1: no question met the decision rule.
 - **Back to the menu.** Given a finished Random race, when the player taps Menu, then Random is still chosen, and Edit, Copy and Delete track are disabled.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first: the tracks and the pick rule in `tests/`, the menu and Random races in `e2e/` on both phones.
-- [ ] `docs/current/tracks.md` and `docs/current/racing.md` describe the new tracks and Random.
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first: the tracks and the pick rule in `tests/`, the menu and Random races in `e2e/` on both phones.
+- [x] `docs/current/tracks.md` and `docs/current/racing.md` describe the new tracks and Random.
+- [x] `make check` passes.
