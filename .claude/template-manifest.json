@@ -8,7 +8,7 @@
   ".claude/skills/project-status/templates/workflows/report-to-main.yml": "03b3f1f2845d93d6287b34b212366d86a4cf307e5a1efc71578d8adc2e6cb533",
   ".claude/skills/security-concerns/CONTEXT.md": "2cd03ff668e1f08f03eafb39d766a11dac4177b8d66ae990ec017c4fd721fe99",
   ".claude/skills/security-concerns/SKILL.md": "6dcb9355c781b5071023d54e8b8a727fa16f2a2d66dffafa44de44918a20fde3",
-  ".claude/skills/work-issue/SKILL.md": "ed3be994601eaeaa57b1d19655d162ee7e615c0b02431284e23faf2460c1c86b",
+  ".claude/skills/work-issue/SKILL.md": "8a1787c868d0525e9ae042efc821baa03c302434469dbd469d66f2dc7bd059dd",
   ".claude/template-version": "5717e7c840171019a4eeab5b79a7f894a4986eaff93d04ec5b12c9a189f594bf",
   ".github/guard.py": "4b6604c3c556d5924f415ff62e2f1137cd81bfdb6d8d2652f9cf427ca7e6b040",
   ".github/workflows/guard.yml": "06649ce3cef56e216d6b99861b82b87cced55cc9aa928fa47699f5443a4eac47",

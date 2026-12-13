@@ -16,7 +16,7 @@ Push only to your own branches (`auto/issue-NN-…`).
 1. List open issues labelled `ready`: `gh api -X GET "repos/{owner}/{repo}/issues?labels=ready&state=open&per_page=100"`. Skip pull requests in that list, anything labelled `blocked` or `in-progress`, and anything with neither `feature` nor `bug` (a draft).
 2. `feature` is new work. `bug` is something shipped that is broken. Under the wrong label: comment that it looks mislabelled and leave it.
 3. Skip an issue whose files overlap an open pull request: one pull request at a time for a chain of work, never stacked.
-4. Take the number you were given, otherwise the lowest left. If you were given one that is `in-progress`, resume it.
+4. Take the number you were given, otherwise bugs first: the lowest-numbered `bug` left, and only when there is none, the lowest-numbered `feature`. If you were given one that is `in-progress`, resume it.
 
 ## Work it
 1. Read the issue, its comments and the spec it links. A feature with no spec is not ready: label it `blocked` and say why.
