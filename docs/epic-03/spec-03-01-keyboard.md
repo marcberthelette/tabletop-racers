@@ -11,7 +11,7 @@ updated: 2026-12-13
 **Pass:** later
 
 ## Outcome
-On a PC, a player drives with WASD or the arrows, pauses with Esc or P, starts the chosen race with Enter, and sees no on-screen driving buttons; the pause button stays. On a phone nothing changes.
+On a PC, a player drives with WASD or the arrows, pauses with Esc or P, starts the chosen race with Enter, and sees no on-screen driving buttons; the pause button stays. On a phone without a keyboard nothing changes.
 
 ## Out of scope
 Remapping keys, gamepads, keyboard control of the builder or of its dialogs (only the delete question is in scope), the setting that overrides when the buttons show ([[spec-03-02-settings]]).
@@ -63,6 +63,16 @@ Remapping keys, gamepads, keyboard control of the builder or of its dialogs (onl
 - Esc and P are matched by the key's letter, not its position, since P is chosen for its letter; driving keys stay matched by position.
 - The desktop browser tests run under both Playwright projects (Chromium and WebKit, so desktop Safari is covered), with the configuration unchanged (A-018).
 - Safari on a Mac skips buttons on Tab unless the player turns on "Press Tab to highlight each item"; the game leaves that setting alone and `docs/current/` says so (unconfirmed for current Safari).
+- While the delete question is open, the menu and the saves notice behind it are `inert`, so Tab never reaches Race, Copy or Delete track behind it and a second question never stacks on the first.
+- While the pause menu shows, the pause button and driving buttons behind it are `inert`.
+- The driving buttons are never reached with Tab (`tabindex="-1"`) and no key presses them, so a key can never leave one held.
+- Enter and Space call the button's action directly, never a made-up `pointerdown`.
+- Enter and Space act only on a focused button that is visible and enabled.
+- Every screen change drops focus, so each screen starts with nothing focused.
+- When the delete question closes, focus returns to the button that opened it if it is still enabled, otherwise nowhere.
+- The builder's "Discard changes?" question keeps working as today; only the delete question answers to keys.
+- The one key-down handler that knows the screens lives in `src/main.js`; `src/input/controls.js` keeps the key map and the held keys.
+- Pausing over and over to steady a lap is allowed: best times stay on this device, with no leaderboard.
 - Keys are matched by position, so on a German keyboard the key labelled Y gives gas and the one labelled Z does not; W is the main gas key, so this is accepted.
 
 ## Answered by the owner (2026-12-13)
