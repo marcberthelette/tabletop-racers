@@ -1,9 +1,14 @@
 // Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
 // pausing and saving.
+import { TILES_HIGH, menuLayout } from "./game/camera.js";
 import { RACE_BUTTON, TOY_CAR } from "./game/cars.js";
+import { emptyTrack } from "./game/builder.js";
 import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
 import { createRecorder, poseAt } from "./game/ghost.js";
+import { createMarks } from "./game/marks.js";
+import { pickTrack } from "./game/pick.js";
+import { mulberry32 } from "./game/rng.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { TRACKS } from "./game/tracks.js";
@@ -23,13 +28,14 @@ import {
 } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
 import { ask } from "./ui/dialog.js";
+import { createWhatsNew } from "./ui/whatsnew.js";
 import { createSettingsScreen } from "./ui/settings.js";
 
 /**
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
- * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean }} Choice
- * @typedef {{ track: Track, mode: Mode, laps: number, best: string | null, ghost: string | null, fromBuilder: boolean }} RaceSetup
+ * @typedef {{ key: string, saved: boolean, random?: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean }} Choice
+ * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, fromBuilder: boolean }} RaceSetup
  */
 
 const params = new URLSearchParams(location.search);
@@ -71,9 +77,71 @@ const guarded = () => performance.now() < guardUntil;
 /** @param {"menu" | "builder" | "race" | "finish"} name */
 const screen = (name) => {
   document.body.dataset.screen = name;
-  if (name === "menu") guardUntil = performance.now() + TAP_GUARD;
+  if (name === "menu" || name === "finish") guardUntil = performance.now() + TAP_GUARD;
   // Every screen starts with nothing focused.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+};
+
+// The menu card: where it goes, and where the car sits beside it (spec 07-01). Worked out again
+// when the screen changes size.
+const menuBox = $("#menu");
+const finishBox = $("#finish");
+/** The finish panel is narrower than the menu card; it shifts by the same rule. */
+const FINISH_CARD = 360;
+let menuCarX = innerWidth / 2;
+let finishCarX = innerWidth / 2;
+const layoutMenu = () => {
+  const style = getComputedStyle(menuBox);
+  const inset = {
+    left: parseFloat(style.paddingLeft) || 0,
+    right: parseFloat(style.paddingRight) || 0,
+  };
+  const carSize = (car.length * innerHeight) / TILES_HIGH;
+  for (const [box, max] of /** @type {const} */ ([
+    [menuBox, undefined],
+    [finishBox, FINISH_CARD],
+  ])) {
+    const layout = menuLayout(innerWidth, carSize, inset, max);
+    box.style.setProperty("--card-left", `${layout.cardLeft}px`);
+    box.style.setProperty("--card-width", `${layout.cardWidth}px`);
+    if (box === menuBox) menuCarX = layout.carX;
+    else finishCarX = layout.carX;
+  }
+};
+/** A panel fades in when it appears: the menu on coming back, the pause and finish panels. */
+let fading = 0;
+const fadeIn = (/** @type {"menu" | "paused" | "finish"} */ name) => {
+  document.body.dataset.fade = name;
+  clearTimeout(fading);
+  // The marker goes when the fade ends, so a slow frame cannot remove it before the panel is drawn;
+  // the timer only covers a fade that never starts (the panel hidden again, "reduce motion").
+  fading = window.setTimeout(() => delete document.body.dataset.fade, 1000);
+};
+addEventListener("animationend", (event) => {
+  if (
+    event.target instanceof Element &&
+    event.target.matches("#menu-card, #paused-card, #finish-card")
+  ) {
+    clearTimeout(fading);
+    delete document.body.dataset.fade;
+  }
+});
+/** When Race is pressed the view glides from beside the card back to the car, if it fits. */
+const GLIDE = 400;
+/** @type {{ from: number, at: number } | null} */
+let glide = null;
+const calm = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Where the car is held across the screen now: beside the menu, gliding, or in the middle. */
+const anchorNow = (/** @type {number} */ now) => {
+  if (document.body.dataset.screen === "menu") return menuCarX;
+  if (document.body.dataset.screen === "finish") return finishCarX;
+  if (!glide) return null;
+  const p = Math.min(1, (now - glide.at) / GLIDE);
+  if (p >= 1) {
+    glide = null;
+    return null;
+  }
+  return glide.from + (innerWidth / 2 - glide.from) * (1 - (1 - p) ** 2);
 };
 
 /** @param {HTMLElement} el @param {string} text */
@@ -92,6 +160,7 @@ let pose = { x: 0, y: 0, heading: 0 };
 const lapButtons = [...lapChoice.querySelectorAll("button")];
 const go = /** @type {HTMLButtonElement} */ ($("#go"));
 const editButton = /** @type {HTMLButtonElement} */ ($("#edit"));
+const copyButton = /** @type {HTMLButtonElement} */ ($("#copy"));
 const deleteButton = /** @type {HTMLButtonElement} */ ($("#delete"));
 const menuMessage = $("#menu-message");
 const goName = $("#go-name");
@@ -100,6 +169,17 @@ const goLaps = $("#go-laps");
 const fillMenu = () => {
   const saved = tracks.list().tracks;
   choices = [
+    // Random races one of the built-in loops, picked when Race is pressed (spec 10-02).
+    {
+      key: "random",
+      saved: false,
+      random: true,
+      id: "random",
+      name: "Random",
+      mode: "laps",
+      track: emptyTrack(),
+      valid: true,
+    },
     ...TRACKS.map((t) => ({ key: t.id, saved: false, ...t, valid: true })),
     ...saved.map((t) => ({
       key: `saved:${t.id}`,
@@ -158,10 +238,12 @@ const showChoice = () => {
   );
   editButton.disabled = !c.saved;
   deleteButton.disabled = !c.saved;
+  copyButton.disabled = c.random === true;
   showTrack(c.track, true);
-  pose = c.valid
-    ? startPose(c.track, c.mode)
-    : { x: c.track.cols / 2, y: c.track.rows / 2, heading: 0 };
+  pose =
+    c.valid && !c.random
+      ? startPose(c.track, c.mode)
+      : { x: c.track.cols / 2, y: c.track.rows / 2, heading: 0 };
 };
 /** @param {string} text */
 const say = (text) => {
@@ -173,6 +255,7 @@ const toMenu = () => {
   say("");
   fillMenu();
   screen("menu");
+  fadeIn("menu");
 };
 
 // Saved tracks that cannot be read, or that a newer version wrote: told once per load.
@@ -187,15 +270,19 @@ const lines = [
 $("#saves-text").textContent = lines.join(". ");
 deleteBroken.hidden = broken.length === 0;
 deleteBroken.textContent = broken.length > 1 ? "Delete them" : "Delete it";
-savesNotice.hidden = lines.length === 0;
-onTap($("#saves-ok"), () => {
-  savesNotice.hidden = true;
-});
+/** The notice is a dialog over the menu: the card and the gear behind it cannot be reached. */
+const showNotice = (/** @type {boolean} */ on) => {
+  savesNotice.hidden = !on;
+  menuBox.toggleAttribute("data-notice", on);
+  for (const el of [$("#menu-card"), $("#open-settings")]) el.inert = on;
+};
+showNotice(lines.length > 0);
+onTap($("#saves-ok"), () => showNotice(false));
 onTap(deleteBroken, async () => {
   const what =
     broken.length > 1 ? "the tracks that could not be read" : "the track that could not be read";
   if (!(await ask(`Delete ${what}?`, "Delete", "Cancel"))) return;
-  if (tracks.removeBroken()) savesNotice.hidden = true;
+  if (tracks.removeBroken()) showNotice(false);
   else say("Could not delete on this phone");
 });
 
@@ -204,7 +291,7 @@ const builder = createBuilder({
   tracks,
   world,
   onRace: (track, mode) =>
-    start({ track, mode, laps: 1, best: null, ghost: null, fromBuilder: true }),
+    start({ track, mode, laps: 1, name: null, best: null, ghost: null, fromBuilder: true }),
   onLeave: toMenu,
 });
 /** @param {import("./storage.js").SavedTrack | null} entry */
@@ -219,7 +306,8 @@ onTap(editButton, () => {
   const c = choice();
   if (c.saved) build(c);
 });
-onTap($("#copy"), () => {
+onTap(copyButton, () => {
+  if (copyButton.disabled) return;
   const result = tracks.copy(choice());
   if (!result.ok) {
     say(
@@ -258,6 +346,10 @@ const showPad = () => {
 /** @param {boolean} on */
 const setPaused = (on) => {
   paused = on;
+  if (on) {
+    glide = null;
+    fadeIn("paused");
+  }
   document.body.toggleAttribute("data-paused", on);
   // Auto is checked again on resume, so a change made from the pause menu shows at once.
   if (!on) showPad();
@@ -272,11 +364,15 @@ const setPaused = (on) => {
 let ghost = null;
 /** @type {ReturnType<typeof createRecorder> | null} */
 let recorder = null;
+/** The tyre marks of this race. */
+let marks = createMarks();
 /** One step of the race, recorded when this run may become the ghost. @param {import("./game/drive.js").Controls} input */
 const advance = (input) => {
   if (!race) return;
   race.step(input);
   recorder?.record(race.state);
+  if (race.state.car.sliding && race.state.phase === "racing")
+    marks.add(race.state.car, race.state.time);
 };
 /** @param {RaceSetup} next */
 const start = (next) => {
@@ -287,11 +383,14 @@ const start = (next) => {
   // The best run so far plays beside this one; this one is recorded to maybe replace it.
   ghost = next.ghost ? ghosts.start(next.ghost) : null;
   recorder = next.ghost ? createRecorder() : null;
+  marks = createMarks();
   showTrack(next.track, true);
   for (const el of document.querySelectorAll("[data-to-menu]")) {
     el.textContent = next.fromBuilder ? "Builder" : "Menu";
   }
   setPaused(false);
+  const from = { menu: menuCarX, finish: finishCarX }[document.body.dataset.screen ?? ""];
+  glide = from !== undefined && calm() ? { from, at: -1 } : null;
   screen("race");
 };
 const leave = () => {
@@ -310,6 +409,7 @@ const finish = (done) => {
   // Its own comparison with what is stored: saved even if the best time could not be.
   const run = setup?.ghost ? recorder?.samples(time) : null;
   if (setup?.ghost && run) ghosts.finish(setup.ghost, time, run);
+  $("#finish-track").textContent = setup?.name ?? "";
   $("#finish-time").textContent = formatTime(time);
   const lap = $("#finish-lap");
   lap.hidden = mode !== "laps";
@@ -319,19 +419,42 @@ const finish = (done) => {
   $("#finish-best dd").textContent = best === null ? "" : formatTime(best);
   $("#new-best").hidden = !isNew;
   screen("finish");
+  fadeIn("finish");
 };
 
+/** The loop Random picked last this visit (never saved), and a number a browser test fixes. */
+let lastPick = /** @type {string | null} */ (null);
+let fixedPick = /** @type {number | null} */ (null);
+const randomNumber = () => fixedPick ?? mulberry32(crypto.getRandomValues(new Uint32Array(1))[0])();
 onTap(go, () => {
-  const c = choice();
-  if (document.body.dataset.screen !== "menu" || !c.valid) return;
+  const chosenTrack = choice();
+  if (document.body.dataset.screen !== "menu" || !chosenTrack.valid) return;
+  // Random races one of the built-in loops, with that loop's own best time and ghost.
+  const c = chosenTrack.random
+    ? pickTrack(
+        TRACKS.filter((t) => t.mode === "laps"),
+        lastPick,
+        randomNumber(),
+      )
+    : chosenTrack;
+  if (chosenTrack.random) lastPick = c.id;
   const raceLaps = c.mode === "laps" ? laps : 1;
-  const id = c.saved ? savedTrackId(c.id) : c.id;
+  const id = chosenTrack.saved ? savedTrackId(chosenTrack.id) : c.id;
   const best = shipped ? bestKey(id, c.mode, raceLaps) : null;
   const ghost = shipped ? ghostKey(id, c.mode, raceLaps) : null;
-  start({ track: c.track, mode: c.mode, laps: raceLaps, best, ghost, fromBuilder: false });
+  start({
+    track: c.track,
+    mode: c.mode,
+    laps: raceLaps,
+    name: c.name,
+    best,
+    ghost,
+    fromBuilder: false,
+  });
 });
-onTap($("#again"), () => setup && start(setup));
-onTap($("#restart"), () => setup && start(setup));
+// Race again and Restart act only while their own screen shows, so a double tap starts one race.
+onTap($("#again"), () => setup && document.body.dataset.screen === "finish" && start(setup));
+onTap($("#restart"), () => setup && paused && start(setup));
 onTap($("#pause"), () => setPaused(true));
 onTap($("#resume"), () => setPaused(false));
 for (const el of document.querySelectorAll("[data-to-menu]")) onTap(el, leave);
@@ -343,12 +466,17 @@ const pauseRace = () => {
 };
 const check = () => {
   notice.hidden = !portrait();
-  if (portrait()) pauseRace();
+  if (portrait()) {
+    glide = null;
+    pauseRace();
+  }
 };
 addEventListener("resize", check);
+addEventListener("resize", layoutMenu);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pauseRace();
 });
+layoutMenu();
 fillMenu();
 check();
 
@@ -360,7 +488,7 @@ addEventListener(
     if (
       guarded() &&
       event.target instanceof Element &&
-      event.target.closest("#menu, #paused, #settings")
+      event.target.closest("#menu, #paused, #settings, #finish, #whatsnew")
     ) {
       event.stopPropagation();
     }
@@ -396,6 +524,28 @@ const closeSettings = () => {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
 };
+// "What's new": from the "?" in Settings; Back and Esc return to Settings. The live check only runs
+// on the real address (a local server would always say Latest), and under ?test for the tests.
+const LIVE_HOST = "tabletop-racers.marcberthelette.com";
+const whatsNew = createWhatsNew({
+  canCheck: location.hostname === LIVE_HOST || params.has("test"),
+  onBack: () => closeVersion(),
+});
+const openVersion = () => {
+  if (document.body.dataset.dialog !== "settings") return;
+  document.body.dataset.dialog = "version";
+  whatsNew.show();
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+const closeVersion = () => {
+  if (document.body.dataset.dialog !== "version") return;
+  whatsNew.hide();
+  document.body.dataset.dialog = "settings";
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+onTap($("#open-version"), openVersion);
 onTap($("#open-settings"), openSettings);
 onTap($("#pause-settings"), openSettings);
 
@@ -461,6 +611,13 @@ const keyDown = (event) => {
     }
     return;
   }
+  if (document.body.dataset.dialog === "version") {
+    if (escape) {
+      event.preventDefault();
+      if (!event.repeat && !guarded()) press($("#whatsnew-back"));
+    }
+    return;
+  }
   if (document.body.dataset.dialog === "confirm") {
     if (escape) {
       event.preventDefault();
@@ -473,6 +630,11 @@ const keyDown = (event) => {
       event.preventDefault();
       if (!event.repeat && !guarded()) setPaused(!paused);
     } else if (keys.keyDown(event)) event.preventDefault();
+    return;
+  }
+  if (where === "menu" && escape && !savesNotice.hidden) {
+    event.preventDefault();
+    if (!event.repeat && !guarded()) press($("#saves-ok"));
     return;
   }
   if (where === "menu" && event.key === "Enter") {
@@ -519,7 +681,14 @@ const frame = (now) => {
   // The next tile the race waits for, tinted as strongly as the player chose (0 is off).
   const tile = race && settings.nextTile > 0 ? nextTile(race) : null;
   tinted = tile && { x: tile.x, y: tile.y, alpha: settings.nextTile / 100 };
-  scene.render(race ? race.state.car : pose, ghostPose, tinted);
+  if (glide && glide.at < 0) glide.at = now;
+  scene.render(
+    race ? race.state.car : pose,
+    ghostPose,
+    tinted,
+    race ? { marks, time: race.state.time } : null,
+    anchorNow(now),
+  );
   frames += 1;
   requestAnimationFrame(frame);
 };
@@ -537,7 +706,19 @@ if (params.has("test")) {
       paused: () => paused,
       guarded: () => guarded(),
       ghost: () => (ghostPose ? { ...ghostPose } : null),
+      drift: () => ({
+        sliding: race?.state.car.sliding ?? false,
+        slide: race?.state.car.slide ?? 0,
+        hold: race?.state.car.hold ?? 0,
+        marks: race ? marks.count(race.state.time) : 0,
+      }),
+      /** The track Random picked last, and a fixed number for its next picks (null: chance). */
+      picked: () => lastPick,
+      /** @param {number | null} n */
+      fixPick: (n) => (fixedPick = n),
       nextTile: () => (tinted ? { x: tinted.x, y: tinted.y } : null),
+      /** Generate with a fixed seed, as a tap does with a new one. @param {number} seed */
+      generate: (seed) => builder.generate(seed >>> 0),
       /** One recorded step, as the game takes it. @param {import("./game/drive.js").Controls | null} input */
       step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),
       scene: () => scene.info(),
@@ -545,6 +726,7 @@ if (params.has("test")) {
       useWorld: (test) => {
         world = test;
         shipped = false;
+        useWorldColours(world);
       },
       /** @param {import("./game/cars.js").Car} test */
       useCar: (test) => {

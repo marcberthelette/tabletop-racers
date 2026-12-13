@@ -33,9 +33,32 @@ export function tileSvg(type, world) {
   return `<svg viewBox="0 0 1 1" aria-hidden="true">${path(edge, LANE + 2 * world.track.edge)}${path(road, LANE)}${mark}</svg>`;
 }
 
-/** Give the page the world's table, for the builder's grid. @param {import("../game/worlds.js").World} world */
+/** Give the page the world's table, for the builder's grid, and its menu panel (spec 07-01). @param {import("../game/worlds.js").World} world */
 export function useWorldColours(world) {
   const root = document.documentElement.style;
   root.setProperty("--table", css(world.colours.table));
   root.setProperty("--rim", css(world.colours.rim));
+  const { panel } = world;
+  const shadow = world.colours.shadow;
+  const rgb = `${shadow >> 16} ${(shadow >> 8) & 0xff} ${shadow & 0xff}`;
+  root.setProperty("--panel-bg", css(panel.background));
+  root.setProperty("--panel-text", css(panel.text));
+  root.setProperty("--panel-muted", css(panel.muted));
+  root.setProperty("--panel-border", css(panel.border));
+  root.setProperty("--panel-accent", css(panel.accent));
+  root.setProperty("--panel-radius", `${panel.radius}px`);
+  const { dx, dy, blur, alpha } = panel.shadow;
+  root.setProperty("--panel-shadow", `${dx}px ${dy}px ${blur}px rgb(${rgb} / ${alpha})`);
+  root.setProperty("--dim", `rgb(${rgb} / 30%)`);
+  // The driving and pause buttons (spec 07-04).
+  const b = world.buttons;
+  const rgba = (/** @type {{ colour: number, alpha: number }} */ c) =>
+    `rgb(${c.colour >> 16} ${(c.colour >> 8) & 0xff} ${c.colour & 0xff} / ${c.alpha * 100}%)`;
+  root.setProperty("--btn-glass", rgba(b.glass));
+  root.setProperty("--btn-rim", rgba(b.rim));
+  root.setProperty("--btn-icon", css(b.icon));
+  root.setProperty("--btn-icon-held", css(b.iconHeld));
+  root.setProperty("--btn-held", rgba(b.heldFill));
+  root.setProperty("--btn-brake", css(b.brake));
+  root.setProperty("--btn-gas", css(b.gas));
 }

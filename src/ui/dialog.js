@@ -21,7 +21,9 @@ export function ask(question, yes, no) {
   const opener = document.activeElement;
   if (opener instanceof HTMLElement) opener.blur();
   const menu = byId("menu");
+  const builder = byId("builder");
   menu.inert = true;
+  builder.inert = true;
   document.body.dataset.dialog = "confirm";
   return new Promise((resolve) => {
     /** @param {boolean} answer */
@@ -30,6 +32,8 @@ export function ask(question, yes, no) {
       offCancel();
       delete document.body.dataset.dialog;
       menu.inert = false;
+      // The builder stays shut a moment longer, so a second tap cannot reach a tile under the dim.
+      setTimeout(() => (builder.inert = false), 300);
       // Focus goes back to the button that asked, if it can still be used.
       if (opener instanceof HTMLButtonElement && opener.isConnected && !opener.disabled) {
         opener.focus();

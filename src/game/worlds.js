@@ -14,6 +14,14 @@
  * @property {{ table: number, grain: number, rim: number, road: number, edge: number,
  *   line: number, shadow: number, floor: number, joint: number }} colours rim: the builder's grid
  *   border; floor and joint: the tiled floor far below the table's edge
+ * @property {{ background: number, text: number, muted: number, border: number, accent: number,
+ *   radius: number, shadow: { dx: number, dy: number, blur: number, alpha: number } }} panel the
+ *   menu's card: colours, corner radius in pixels, and a soft shadow (offset and blur in pixels)
+ * @property {{ glass: { colour: number, alpha: number }, rim: { colour: number, alpha: number },
+ *   icon: number, iconHeld: number, heldFill: { colour: number, alpha: number }, brake: number,
+ *   gas: number }} buttons the driving and pause buttons (spec 07-04): steering keys and pause are
+ *   glass with a rim and an icon, lit by `heldFill` and `iconHeld` when held; brake and gas are
+ *   solid pedals with the same icon colour
  * @property {{ edge: number }} track the width of the road's raised edges, in tiles
  * @property {{ road: Surface, offRoad: Surface }} surface
  * @property {{ onGrid: number, kinds: PropKind[] }} props how many props go on empty cells, and
@@ -34,6 +42,25 @@ export const BREAKFAST = {
     shadow: 0x000000,
     floor: 0x3a3f47,
     joint: 0x2c3036,
+  },
+  // A cream card like a cereal box or a paper menu (spec 07-01). The accent is the Race red.
+  panel: {
+    background: 0xfbf3e4,
+    text: 0x2b2118,
+    muted: 0x7a6a58,
+    border: 0xe0cfb1,
+    accent: 0xd62828,
+    radius: 18,
+    shadow: { dx: 0, dy: 8, blur: 24, alpha: 0.35 },
+  },
+  buttons: {
+    glass: { colour: 0x161c26, alpha: 0.55 },
+    rim: { colour: 0xffffff, alpha: 0.8 },
+    icon: 0xffffff,
+    iconHeld: 0x2b2118,
+    heldFill: { colour: 0xffffff, alpha: 0.92 },
+    brake: 0xcd3a30,
+    gas: 0x269655,
   },
   track: { edge: 0.05 },
   // Off the road the top speed stays at 40% (A-002), so the driving of spec 02-02 is unchanged.

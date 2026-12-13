@@ -1,14 +1,18 @@
 # `make setup` once, then `make check` decides whether a change is mergeable.
 include scripts/common.mk
 
-# Locally `make check E2E_ARGS=--project=pixel` runs one phone; CI sets PW_INSTALL to add system libraries.
+# Locally `make check E2E_ARGS=--project=pixel` runs one phone; CI sets PW_INSTALL to add system
+# libraries. CI runs three jobs at the same time (`quality`, `android`, `iphone`); `make check` is
+# all of them, one after another.
 E2E_ARGS ?=
 PW_INSTALL ?= npx playwright install
 PW_BROWSERS ?= chromium webkit
 
-setup:
+setup-tools:
 	bash scripts/install-tools.sh gitleaks
 	npm ci
+
+setup: setup-tools
 	$(PW_INSTALL) $(PW_BROWSERS)
 
 lint:
@@ -36,7 +40,17 @@ e2e: build
 deps-scan:
 	npm audit --audit-level=high
 
-check: docs-check rules-check guard-check secrets-scan lint format types unit budget e2e deps-scan
+# The browser tests on one phone: Android is Chromium (`pixel`), iPhone is WebKit (`iphone`).
+e2e-android:
+	$(MAKE) e2e E2E_ARGS=--project=pixel
+
+e2e-iphone:
+	$(MAKE) e2e E2E_ARGS=--project=iphone
+
+# Everything except the browser tests.
+quality: docs-check rules-check guard-check secrets-scan lint format types unit budget deps-scan
+
+check: quality e2e
 
 # `make start WIFI=1` also serves the Wi-Fi network, so a phone on it can open the game.
 start:
@@ -46,4 +60,4 @@ start:
 publish:
 	bash scripts/publish.sh
 
-.PHONY: setup lint format types unit build budget e2e deps-scan check start publish
+.PHONY: setup-tools setup lint format types unit build budget e2e e2e-android e2e-iphone deps-scan quality check start publish

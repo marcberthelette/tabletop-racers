@@ -108,3 +108,75 @@ test("the table's edge reads clearly: the floor below is far darker than the tab
     assert.ok(contrast(floor, table) >= DISTINCT, `${world.id}: table on floor`);
   }
 });
+
+test("every world's menu panel is readable: text, muted text and white on the accent", () => {
+  for (const world of [...WORLDS, TEST_WORLD]) {
+    const { panel } = world;
+    for (const name of ["background", "text", "muted", "border", "accent"])
+      assert.ok(colour(panel[name]), `${world.id}.panel.${name}`);
+    assert.ok(positive(panel.radius), "radius");
+    const { dx, dy, blur, alpha } = panel.shadow;
+    assert.ok([dx, dy, blur].every(Number.isFinite) && blur >= 0, "shadow offset and blur");
+    assert.ok(alpha > 0 && alpha <= 1, "shadow alpha");
+    assert.ok(contrast(panel.text, panel.background) >= 4.5, `${world.id}: text`);
+    assert.ok(contrast(panel.muted, panel.background) >= 4.5, `${world.id}: muted text`);
+    assert.ok(contrast(0xffffff, panel.accent) >= 4.5, `${world.id}: white on the accent`);
+    // The gear sits on the dimmed table, outside the card.
+    const dimmed = (/** @type {number} */ c) =>
+      [16, 8, 0].reduce((sum, s) => sum + ((((c >> s) & 0xff) * 0.7) << s), 0);
+    assert.ok(contrast(0xffffff, dimmed(world.colours.table)) >= 3, `${world.id}: gear`);
+  }
+});
+
+/** A colour laid over another at an opacity, as the screen shows it. */
+const over = (/** @type {{ colour: number, alpha: number }} */ top, /** @type {number} */ under) =>
+  [16, 8, 0].reduce(
+    (sum, s) =>
+      sum +
+      (Math.round(
+        ((top.colour >> s) & 0xff) * top.alpha + ((under >> s) & 0xff) * (1 - top.alpha),
+      ) <<
+        s),
+    0,
+  );
+
+test("every world's driving buttons are readable: each icon on its button, held included, and the rim on the road", () => {
+  for (const world of [...WORLDS, TEST_WORLD]) {
+    const b = world.buttons;
+    const { table, road } = world.colours;
+    for (const c of [
+      b.icon,
+      b.iconHeld,
+      b.brake,
+      b.gas,
+      b.glass.colour,
+      b.rim.colour,
+      b.heldFill.colour,
+    ])
+      assert.ok(colour(c), `${world.id}.buttons colours`);
+    for (const a of [b.glass.alpha, b.rim.alpha, b.heldFill.alpha])
+      assert.ok(a > 0 && a <= 1, `${world.id}.buttons alpha`);
+    const glass = over(b.glass, table);
+    const held = over(b.heldFill, table);
+    assert.ok(contrast(b.icon, glass) >= 3, `${world.id}: icon on glass`);
+    assert.ok(contrast(b.iconHeld, held) >= 3, `${world.id}: held icon on the held key`);
+    assert.ok(contrast(b.icon, b.brake) >= 3, `${world.id}: icon on brake`);
+    assert.ok(contrast(b.icon, b.gas) >= 3, `${world.id}: icon on gas`);
+    // The road passes under the buttons: the rim shows against it too.
+    assert.ok(
+      contrast(over(b.rim, over(b.glass, road)), over(b.glass, road)) >= 3,
+      `${world.id}: rim`,
+    );
+  }
+});
+
+test("the builder's problem line is readable on its dark background (spec 07-03)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../../src/style.css", import.meta.url), "utf8");
+  const hex = (/** @type {string} */ name) => {
+    const m = new RegExp(`${name}:\\s*#([0-9a-f]{6})`, "i").exec(css);
+    assert.ok(m, `${name} is set in style.css`);
+    return parseInt(m[1], 16);
+  };
+  assert.ok(contrast(hex("--problem"), hex("--builder-bg")) >= 4.5, "problem text on the builder");
+});
