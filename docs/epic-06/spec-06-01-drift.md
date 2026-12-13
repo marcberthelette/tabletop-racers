@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "06"
 updated: 2026-12-13
 ---
 # Spec 06-01: drifting
 
-**Status:** Specified — 2026-12-13
+**Status:** Built — owner's drive on a real phone — 2026-12-13
 **Epic:** [[epic-06]]
 **Pass:** later
 
@@ -28,17 +28,17 @@ A drift button, a boost, score or reward for drifting, sound or smoke, a drift s
 - Every built-in track can still be raced to the finish: the drift stays drivable.
 
 ## Decided by the agent
-- Grip falls as speed and how long the turn has been held rise together: full grip below half of top speed or with no steering; at top speed with a turn held 0.3 s or more it drops to a share set in the car data (`driftGrip`, starting at 0.35 of normal), and comes back over about 0.3 s once the steering is let go or the car slows. All the numbers are car data in `src/game/cars.js`, so the owner's tuning is a data change.
-- While drifting, the car turns a little faster (`driftTurn`, starting at 1.2 times the turn rate), so the nose swings in as the back slides out.
+- Grip falls as speed and how long the turn has been held rise together: full grip below half of top speed or with no steering; at top speed with a turn held 0.3 s or more it drops to a share set in the car data (`driftGrip`, set to 0.25 of normal), and comes back over about 0.3 s once the steering is let go or the car slows. All the numbers are car data in `src/game/cars.js`, so the owner's tuning is a data change.
+- `driftTurn` (a faster turn while drifting) is set to 1, so the turn rate is unchanged, and sliding tyres scrub speed: `driftDrag`, 2 tiles per second per second at a 90 degree slide. Found while building: with `driftGrip` 0.35 and `driftTurn` 1.2 the autopilot's drift laps were up to 5 steps faster than clean laps on all three built-in tracks, which breaks "never faster"; these three numbers (0.25, 1, 2) keep every built-in track at 4 steps or more slower than clean. The car data keeps all three, so the owner's tuning is a data change.
 - Off the road, the world's off-road grip multiplies the car's; on the breakfast table it is 1, so the car slides no differently off the road, and at 40% speed it rarely drifts at all.
-- "Sliding" means the angle between where the car points and where it moves is more than about 8 degrees; that is when marks are left.
+- "Sliding" means the angle between where the car points and where it moves is more than 25 degrees; that is when marks are left. (Found while building: the "about 8 degrees" first written cannot hold, since today's handling already slides about 11 degrees on a 0.1 s tap and 18 degrees in a long turn, so 25 is the first angle only a drift reaches.)
 - Tyre marks: two short dashes (one per rear wheel) every second step while sliding, from a fixed pool of 200 that is reused oldest first; each fades from 25% opacity to none over 2 seconds; drawn above the track and below the props, ghost and car. Built once per race, so nothing new is made each frame. None in the builder.
 - The slide rule stays in `src/game/drive.js`; whether the car is sliding, and its slide angle, are part of the car's state, so `src/render/` only draws marks from it and `window.__game` (under `?test`) can report it.
 - A-001 gets a replacement entry (A-023) naming the drift.
 - The numbers are a first guess; the owner's drive on a phone (owner answer #5) tunes them, and the tuned values go in this list.
 - The issue stays `in-progress` while the pull request waits for the owner, so a second run skips it.
 - A-023 is already recorded; the build adds no second entry.
-- A sliding car keeps its speed, but a drift lap is never faster than a clean lap: a unit test holds it on each built-in track.
+- A drift lap is never faster than a clean lap: a unit test holds it on each built-in track (see `driftDrag` above).
 - The ghost draws no tyre marks: it keeps only positions (A-021).
 - 60 frames a second on the emulated phones with all 200 marks showing, held by the "no new objects" browser test.
 - While any mark is still fading the scene redraws each frame, an exception to drawing only on change (A-014); once all have faded it stops.
@@ -64,10 +64,10 @@ A drift button, a boost, score or reward for drifting, sound or smoke, a drift s
 | 7 | May the pull request be labelled `guarded` to wait for the owner's drive? (review round 1) | Yes |
 
 ## Acceptance scenarios
-- **Drifts in a hard turn.** Given the car at top speed on an open table, when full steering is held, then within half a second it slides by more than 8 degrees (unit test).
+- **Drifts in a hard turn.** Given the car at top speed on an open table, when full steering is held, then within half a second it slides by more than 25 degrees (unit test).
 - **Gentle driving unchanged.** Given the car below half of top speed, or at top speed with no steering, when it drives, then it slides no more than today (unit test against today's numbers).
-- **Taps do not drift.** Given the car at top speed, when steering is tapped for under 0.1 s at a time, then it never slides more than 8 degrees (unit test).
-- **Catches.** Given a drifting car, when the steering is let go, then the slide is under 8 degrees within half a second, and while drifting the slide angle never reaches 90 degrees (unit test).
+- **Taps do not drift.** Given the car at top speed, when steering is tapped for under 0.1 s at a time, then it never slides more than 25 degrees (unit test).
+- **Catches.** Given a drifting car, when the steering is let go, then the slide is under 25 degrees within half a second, and while drifting the slide angle never reaches 90 degrees (unit test).
 - **No faster.** Given each built-in track, when a lap with drifts and a clean lap are driven, then the drift lap is not faster (unit test).
 - **Same every time.** Given the same controls step by step, when a drive with drifts is run twice, then both end in exactly the same place (unit test).
 - **Still drivable.** Given each built-in track, when the test autopilot races it, then it finishes (unit test, as today).
@@ -76,7 +76,7 @@ A drift button, a boost, score or reward for drifting, sound or smoke, a drift s
 - **Owner's drive.** Given the pull request, when the owner has driven it on a real phone, then they say it feels right before it merges (owner check).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] The owner has driven it on a real phone and approved the feel
-- [ ] [[driving]] and [[look]] in `docs/current/` describe the drift and the marks
-- [ ] `make check` passes
+- [x] [[driving]] and [[look]] in `docs/current/` describe the drift and the marks
+- [x] `make check` passes

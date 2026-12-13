@@ -3,8 +3,9 @@
 // The fixed parts are built once when a race or the builder opens and destroyed when the next one
 // opens; each frame only the car and the camera move, so drawing allocates nothing per frame.
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
-import { Application, Container, Graphics } from "pixi.js";
+import { Application, Container, Graphics, GraphicsContext } from "pixi.js";
 import { view } from "../game/camera.js";
+import { POOL } from "../game/marks.js";
 import { edges } from "../game/track.js";
 import { LANE } from "./tiles.js";
 
@@ -39,6 +40,8 @@ const FINE = 100;
 
 /** The colour of the next-tile tint: the game's focus yellow. */
 const TINT = 0xffd166;
+/** A tyre mark: one short dash, in tiles, along the way the car pointed. */
+const DASH = { w: 0.025, h: 0.07, colour: 0x1a1a1a };
 /** How see-through the ghost car is: 40% opaque. */
 const GHOST_ALPHA = 0.4;
 
@@ -195,6 +198,10 @@ export async function createScene(host) {
   const ghost = { root: new Container() };
   // The next-tile tint: one square, moved to the tile and given its strength.
   let tint = new Graphics();
+  // The tyre marks: a fixed pool of dashes made when the scene is built, moved and faded as needed.
+  /** @type {Graphics[]} */
+  let dashes = [];
+  let dashesShown = 0;
   // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
   /** @type {number[] | null} */
   let drawn = null;
@@ -217,6 +224,17 @@ export async function createScene(host) {
       const pieces = new Graphics();
       pieces.label = "track";
       for (const tile of track.tiles) drawTile(pieces, tile, world);
+      // The tyre marks: above the track, below everything else, all made now and none later.
+      const dash = new GraphicsContext()
+        .rect(-DASH.w / 2, -DASH.h / 2, DASH.w, DASH.h)
+        .fill({ color: DASH.colour });
+      dashes = Array.from({ length: POOL }, () => {
+        const g = new Graphics(dash);
+        g.visible = false;
+        pieces.addChild(g);
+        return g;
+      });
+      dashesShown = 0;
       // The tint is a child of the track, so it is drawn above the pieces and below the props.
       tint = new Graphics().rect(0, 0, 1, 1).fill({ color: TINT });
       tint.visible = false;
@@ -266,8 +284,10 @@ export async function createScene(host) {
      *   and how big: it shrinks as it falls off the table
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [other] where the
      *   ghost is, if there is one
-     * @param {{ x: number, y: number, alpha: number } | null} [mark] the tile to tint, and how much */
-    render(pose, other = null, mark = null) {
+     * @param {{ x: number, y: number, alpha: number } | null} [mark] the tile to tint, and how much
+     * @param {{ marks: ReturnType<typeof import("../game/marks.js").createMarks>, time: number } | null} [trail]
+     *   the tyre marks and the race's step count, which fades them */
+    render(pose, other = null, mark = null, trail = null) {
       const { width, height } = app.screen;
       const scale = pose.scale ?? 1;
       const now = [
@@ -286,6 +306,8 @@ export async function createScene(host) {
         mark?.x ?? 0,
         mark?.y ?? 0,
         mark?.alpha ?? 0,
+        // Marks fading change the picture every step; once they are gone it stays still.
+        trail?.marks.fading(trail.time) || dashesShown > 0 ? (trail?.time ?? -2) : -1,
       ];
       if (drawn && now.every((v, i) => v === drawn?.[i])) return;
       drawn = now;
@@ -299,6 +321,18 @@ export async function createScene(host) {
       if (mark) {
         tint.position.set(mark.x, mark.y);
         tint.alpha = mark.alpha;
+      }
+      if (trail) {
+        dashesShown = 0;
+        for (let i = 0; i < POOL; i++) {
+          const a = trail.marks.alpha(i, trail.time);
+          dashes[i].visible = a > 0;
+          if (a <= 0) continue;
+          dashes[i].position.set(trail.marks.x[i], trail.marks.y[i]);
+          dashes[i].rotation = trail.marks.heading[i];
+          dashes[i].alpha = a;
+          dashesShown += 1;
+        }
       }
       ghost.root.visible = other !== null && other.scale > 0;
       if (other) {
@@ -317,6 +351,7 @@ export async function createScene(host) {
         layers: stage.children.map((c) => c.label),
         props,
         ghostVisible: ghost.root.visible,
+        marks: dashesShown,
         tint: tint.visible ? { x: tint.x, y: tint.y, alpha: tint.alpha } : null,
         objects: count(app.stage),
         tableColour,
