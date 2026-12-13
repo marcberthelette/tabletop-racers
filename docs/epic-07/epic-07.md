@@ -17,8 +17,10 @@ The menu, pause, finish and settings screens are tidy panels that belong to the 
 2. [[spec-07-02-pause-finish-settings]]: the pause, finish and settings screens in the same panels.
 3. [[spec-07-03-builder-style]]: the builder's palette and buttons in the same style.
 4. [[spec-07-04-controls]]: the driving and pause buttons as toy controls, themed by the world.
+5. [[spec-07-05-sliders]]: sliders for the track type, track name and laps on the menu.
+6. [[spec-07-06-settings-sliders]]: sliders for Button size and Next tile in Settings, after 07-02 and 07-05.
 
-All four are later passes: they change what is already shipped. The pull requests for 07-01 to 07-03 wait for the owner's look on a phone; 07-04's look was approved as a picture in its spec, so it does not.
+All six are later passes: they change what is already shipped. The pull requests for 07-01 to 07-03 wait for the owner's look on a phone; 07-04's, 07-05's and 07-06's looks were approved as pictures in their specs, so they do not.
 
 ## Answered by the owner (2026-12-13)
 All as the agent recommended, plus a note on worlds.
