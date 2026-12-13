@@ -58,3 +58,14 @@ test("the view can hold the car away from the middle of the screen", () => {
   assert.equal(3 * shifted.scale + shifted.x, 620);
   assert.equal(shifted.y, plain.y);
 });
+
+test("a narrower panel, such as the finish panel, shifts by the same rule with its own width", () => {
+  const car = carOn(390);
+  const wide = menuLayout(915, car, { left: 0, right: 0 }, 360);
+  assert.equal(wide.cardWidth, 360);
+  assert.equal(wide.cardLeft, (915 - 360) / 2);
+  const tight = menuLayout(420, car, { left: 0, right: 0 }, 360);
+  assert.equal(tight.cardLeft, MARGIN);
+  assert.ok(tight.carX - car / 2 >= tight.cardLeft + tight.cardWidth - 0.001);
+  assert.ok(tight.carX + car / 2 <= 420 - MARGIN + 0.001);
+});

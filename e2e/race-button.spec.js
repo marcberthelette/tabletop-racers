@@ -100,6 +100,8 @@ test("no double tap through: two quick taps on Menu never start a race", async (
     for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) r.step(pilot(r));
   }, autopilot.toString());
   await expect(page.locator("#finish")).toBeVisible();
+  // The finish panel ignores taps for 300 ms; the double tap comes after that.
+  await page.waitForTimeout(400);
   await page.evaluate(() => {
     const down = () => new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" });
     const menu = [...document.querySelectorAll("#finish [data-to-menu]")][0];

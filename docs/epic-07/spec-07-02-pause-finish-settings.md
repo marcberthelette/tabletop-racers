@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built — owner's look on a phone
 epic: "07"
 updated: 2026-12-13
 ---
 # Spec 07-02: pause, finish and settings as panels
 
-**Status:** Specified — 2026-12-13
+**Status:** Built — owner's look on a phone — 2026-12-13
 **Epic:** [[epic-07]]
 **Pass:** later
 
@@ -34,6 +34,8 @@ New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07
 - The HUD (timer, laps) stays visible above the dim while paused.
 - The real driving buttons and the pause button are hidden under the pause, finish and settings panels, as the dark cover hides them today.
 - Settings opened from the menu keeps the menu's view behind it, dimmed 30%; opened from the pause menu, it keeps the paused race behind it.
+- On a short phone (under 340 pixels high) the panels tighten: smaller padding and gaps, the time at 36 pixels, so the finish panel fits 568 by 320.
+- The finish panel is 360 pixels wide at most; the car sits beside it by `menuLayout` with that width. The tab order puts the main action last in the pause panel and first in the finish panel's row, while the screen shows Resume and Race again as the main action.
 - Race again and Restart do nothing unless their screen is showing, the same check as 07-01's Race, so a double tap starts one race.
 - On the pause panel, Resume sits on its own row at the bottom right, with Restart, Settings and Menu in one row of secondary buttons; Tab follows the reading order.
 - On the finish panel, best lap shows only for lap races; the panel may grow by one line when "New best!" shows.
@@ -92,7 +94,7 @@ New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07
 - **Owner's look.** Given the pull request, when the owner has seen it on a phone, then they approve it before it merges (owner check).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] The owner has seen it on a phone and approved it
-- [ ] [[racing]] and [[settings]] in `docs/current/` describe the panels
-- [ ] `make check` passes
+- [x] [[racing]] and [[settings]] in `docs/current/` describe the panels
+- [x] `make check` passes

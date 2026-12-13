@@ -176,6 +176,7 @@ body .pad button[data-look="gas"] {
 #hud,
 #banner,
 #hint {
+  z-index: 1;
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
@@ -223,7 +224,11 @@ body #pause {
   border-radius: 50%;
 }
 
-body:not([data-screen="race"]) .race-only,
+/* The timer and the banner stay above the panels' dim, on pause and at the finish; the buttons do not. */
+body:not([data-screen="race"]):not([data-screen="finish"]) .race-only,
+body[data-screen="finish"] :is(#pause, .pad.race-only, #hint),
+body[data-paused] :is(#pause, .pad.race-only),
+body[data-dialog="settings"] :is(#hud, #banner),
 body[data-pad="keys"] .pad.race-only {
   display: none;
 }
@@ -548,13 +553,15 @@ button:disabled {
   }
 }
 
-body[data-fade] #menu-card {
+body[data-fade="menu"] #menu-card,
+body[data-fade="paused"] #paused-card,
+body[data-fade="finish"] #finish-card {
   animation: card-in 150ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body[data-fade] #menu-card {
-    animation: none;
+  body[data-fade] .card {
+    animation: none !important;
   }
 }
 
@@ -705,9 +712,80 @@ body[data-screen="builder"] #builder {
   display: none;
 }
 
-#new-best {
-  color: #ffd166;
+/* Pause, finish and Settings: panels like the menu's, over the race lightly dimmed (spec 07-02). */
+#paused,
+#finish,
+#settings {
+  background: var(--dim);
+}
+
+#paused,
+#finish {
+  padding-top: calc(env(safe-area-inset-top) + 44px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
+}
+
+#paused-card,
+#finish-card,
+#settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: calc(100% - 24px);
+  max-height: 100%;
+  padding: 16px 20px;
+}
+
+#paused-card h2,
+#finish-card h2,
+#settings-card h2 {
   font-size: 24px;
+  line-height: 1.1;
+}
+
+#paused-card .row {
+  flex-wrap: wrap;
+}
+
+#paused-card button,
+#finish-card button {
+  min-height: 44px;
+}
+
+#paused-card .main,
+#finish-card .main,
+#settings-back {
+  min-height: 48px;
+}
+
+#resume {
+  align-self: flex-end;
+}
+
+/* The finish panel shifts like the menu card, so the car sits beside it (src/game/camera.js). */
+#finish-card {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 44px);
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  left: var(--card-left, 50%);
+  width: var(--card-width, 360px);
+  height: fit-content;
+  max-width: none;
+  margin: auto 0;
+}
+
+#finish-card .row {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+
+#new-best {
+  align-self: center;
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: var(--panel-accent);
+  color: #fff;
+  font-size: 16px;
   font-weight: bold;
 }
 
@@ -715,16 +793,67 @@ body[data-screen="builder"] #builder {
   display: flex;
   gap: 16px;
   justify-content: space-between;
-  min-width: 220px;
-  font-size: 20px;
+  font-size: 18px;
   font-variant-numeric: tabular-nums;
+}
+
+#finish dt {
+  color: var(--panel-muted);
 }
 
 #finish dd {
   margin: 0;
 }
 
+#finish-time-row {
+  flex-direction: column;
+  align-items: center;
+}
+
+#finish-time-row #finish-time {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+#settings-card {
+  min-height: 0;
+}
+
+/* A short phone on its side: the panels tighten up so they fit under the timer. */
+@media (max-height: 340px) {
+  #paused,
+  #finish {
+    padding-top: calc(env(safe-area-inset-top) + 36px);
+  }
+
+  #finish-card {
+    top: calc(env(safe-area-inset-top) + 36px);
+  }
+
+  #paused-card,
+  #finish-card,
+  #settings-card {
+    gap: 6px;
+    padding: 10px 16px;
+  }
+
+  #finish-time-row #finish-time {
+    font-size: 36px;
+  }
+
+  #finish dl div {
+    font-size: 16px;
+  }
+
+  #new-best {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+}
+
 #notice {
+  z-index: 2;
   position: fixed;
   inset: 0;
   display: grid;
@@ -765,22 +894,35 @@ body[data-screen="builder"] #builder {
 
 #settings-rows {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 12px;
-  max-height: calc(100vh - var(--reserved) - 70px);
+  min-height: 0;
   overflow-y: auto;
   touch-action: pan-y;
 }
 
 .setting {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
+}
+
+.setting .row {
+  flex-wrap: wrap;
 }
 
 .setting-name {
   width: 150px;
   text-align: right;
+}
+
+@media (max-width: 700px) {
+  .setting-name {
+    width: 100%;
+    text-align: left;
+  }
 }
 
 /* The preview is the real look (see .pad above) and lights up when touched; it drives nothing. */

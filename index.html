@@ -125,34 +125,38 @@
       <div id="ghost" hidden></div>
     </section>
     <section id="paused" class="screen">
-      <h2>Paused</h2>
-      <div class="row">
+      <div id="paused-card" class="card">
+        <h2>Paused</h2>
+        <div class="row">
+          <button type="button" id="restart">Restart</button>
+          <button type="button" id="pause-settings">Settings</button>
+          <button type="button" data-to-menu>Menu</button>
+        </div>
         <button type="button" id="resume" class="main">Resume</button>
-        <button type="button" id="restart">Restart</button>
-        <button type="button" id="pause-settings">Settings</button>
-        <button type="button" data-to-menu>Menu</button>
       </div>
     </section>
     <section id="finish" class="screen">
-      <h2>Finished</h2>
-      <p id="new-best">New best!</p>
-      <dl>
-        <div>
-          <dt>Time</dt>
-          <dd id="finish-time"></dd>
+      <div id="finish-card" class="card">
+        <h2>Finished</h2>
+        <p id="new-best">New best!</p>
+        <dl>
+          <div id="finish-time-row">
+            <dt>Time</dt>
+            <dd id="finish-time"></dd>
+          </div>
+          <div id="finish-lap">
+            <dt>Best lap</dt>
+            <dd></dd>
+          </div>
+          <div id="finish-best">
+            <dt>Best so far</dt>
+            <dd></dd>
+          </div>
+        </dl>
+        <div class="row">
+          <button type="button" id="again" class="main">Race again</button>
+          <button type="button" data-to-menu>Menu</button>
         </div>
-        <div id="finish-lap">
-          <dt>Best lap</dt>
-          <dd></dd>
-        </div>
-        <div id="finish-best">
-          <dt>Best so far</dt>
-          <dd></dd>
-        </div>
-      </dl>
-      <div class="row">
-        <button type="button" id="again" class="main">Race again</button>
-        <button type="button" data-to-menu>Menu</button>
       </div>
     </section>
     <section id="save-dialog" class="screen">
@@ -174,32 +178,34 @@
       </div>
     </section>
     <section id="settings" class="screen">
-      <h2>Settings</h2>
-      <div id="settings-rows">
-        <div class="setting" role="group" aria-label="Button size">
-          <span class="setting-name" aria-hidden="true">Button size</span>
-          <div class="row">
-            <button type="button" data-size="small">Small</button>
-            <button type="button" data-size="normal">Normal</button>
-            <button type="button" data-size="large">Large</button>
-            <button type="button" data-size="xlarge">Extra large</button>
+      <div id="settings-card" class="card">
+        <h2>Settings</h2>
+        <div id="settings-rows">
+          <div class="setting" role="group" aria-label="Button size">
+            <span class="setting-name" aria-hidden="true">Button size</span>
+            <div class="row">
+              <button type="button" data-size="small">Small</button>
+              <button type="button" data-size="normal">Normal</button>
+              <button type="button" data-size="large">Large</button>
+              <button type="button" data-size="xlarge">Extra large</button>
+            </div>
           </div>
-        </div>
-        <div class="setting" role="group" aria-label="On-screen controls">
-          <span class="setting-name" aria-hidden="true">On-screen controls</span>
-          <div class="row">
-            <button type="button" data-controls="auto">Auto</button>
-            <button type="button" data-controls="always">Always</button>
-            <button type="button" data-controls="never">Never</button>
+          <div class="setting" role="group" aria-label="On-screen controls">
+            <span class="setting-name" aria-hidden="true">On-screen controls</span>
+            <div class="row">
+              <button type="button" data-controls="auto">Auto</button>
+              <button type="button" data-controls="always">Always</button>
+              <button type="button" data-controls="never">Never</button>
+            </div>
           </div>
-        </div>
-        <div class="setting" role="group" aria-label="Next tile">
-          <span class="setting-name" aria-hidden="true">Next tile</span>
-          <div class="row">
-            <button type="button" data-next-tile="0">Off</button>
-            <button type="button" data-next-tile="20">20%</button>
-            <button type="button" data-next-tile="40">40%</button>
-            <button type="button" data-next-tile="60">60%</button>
+          <div class="setting" role="group" aria-label="Next tile">
+            <span class="setting-name" aria-hidden="true">Next tile</span>
+            <div class="row">
+              <button type="button" data-next-tile="0">Off</button>
+              <button type="button" data-next-tile="20">20%</button>
+              <button type="button" data-next-tile="40">40%</button>
+              <button type="button" data-next-tile="60">60%</button>
+            </div>
           </div>
         </div>
       </div>
