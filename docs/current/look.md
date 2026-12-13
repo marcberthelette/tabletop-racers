@@ -8,6 +8,7 @@ What the game looks like today. The rules: [[spec-02-05-breakfast-table]].
 
 - Races happen on a breakfast table: a light oak top with grain that ends at the edge of the grid, with no rim; past it, far below, a dark tiled kitchen floor with the table's soft shadow on it, so the edge reads as a drop ([[spec-03-04-fall-off]]). The track is drawn as dark toy pieces with light raised edges, a seam between pieces and a chequered finish line.
 - Crumbs, a spoon and glasses of juice lie on empty cells of the table as flat decoration, beneath the car, never on the road and never off the table, and in the same places every time for the same tiles. The car drives over them; they never slow or stop it. The builder shows the table and pieces with no props, and keeps its rim-coloured grid border.
+- The ghost of a best run is the same toy car at 40% opacity with no shadow, drawn above the props and below the player's car.
 - The car is a small red toy with a white stripe and a soft shadow. Falling off the table, it spins and shrinks to nothing.
 - A world is data in `src/game/worlds.js` (colours, track edge, grip and top speed on and off the road, props and how many); a car is data in `src/game/cars.js` (handling and shape). Props are placed by `src/game/props.js`. Only `src/render/` reads the colours.
 - The fixed parts are built once when a race or the builder opens and destroyed when the next one opens; each frame only the car and the camera move.

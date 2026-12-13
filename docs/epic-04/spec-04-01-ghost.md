@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "04"
 updated: 2026-12-13
 ---
 # Spec 04-01: ghost of the best run
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-04]]
 **Pass:** first
 
@@ -85,6 +85,6 @@ Leaderboards and other players' ghosts, sharing or exporting a ghost, several gh
 - **Not in a test drive.** Given the builder's test drive, when it is finished, then no ghost is saved (browser test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[racing]] and [[look]] in `docs/current/` describe the ghost
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[racing]] and [[look]] in `docs/current/` describe the ghost
+- [x] `make check` passes

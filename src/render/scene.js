@@ -37,11 +37,15 @@ const MID = [
  */
 const FINE = 100;
 
+/** How see-through the ghost car is: 40% opaque. */
+const GHOST_ALPHA = 0.4;
+
 /**
  * A Graphics of shapes, in tiles from its middle.
  * @param {Part[]} parts
+ * @param {number} [fade] how much of each part's own opacity is kept
  */
-function drawParts(parts) {
+function drawParts(parts, fade = 1) {
   const g = new Graphics();
   for (const p of parts) {
     const [x, y] = [p.x * FINE, p.y * FINE];
@@ -52,7 +56,7 @@ function drawParts(parts) {
       if (p.shape === "rect") g.rect(x - w / 2, y - h / 2, w, h);
       else g.roundRect(x - w / 2, y - h / 2, w, h, (p.r ?? 0) * FINE);
     }
-    g.fill({ color: p.colour, alpha: p.alpha ?? 1 });
+    g.fill({ color: p.colour, alpha: (p.alpha ?? 1) * fade });
   }
   g.scale.set(1 / FINE);
   return g;
@@ -185,6 +189,8 @@ export async function createScene(host) {
   let tableColour = 0;
   let floorColour = 0;
   const car = { root: new Container(), shadow: new Graphics(), body: new Graphics() };
+  // The ghost: the same car, see-through and with no shadow, below the player's car.
+  const ghost = { root: new Container() };
   // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
   /** @type {number[] | null} */
   let drawn = null;
@@ -240,16 +246,34 @@ export async function createScene(host) {
       car.shadow.position.set(SHADOW.x, SHADOW.y);
       car.body = drawParts(model.parts);
       car.root.addChild(car.shadow, car.body);
-      stage.addChild(floor, table, pieces, layer, car.root);
+      ghost.root = new Container();
+      ghost.root.label = "ghost";
+      ghost.root.addChild(drawParts(model.parts, GHOST_ALPHA));
+      ghost.root.visible = false;
+      stage.addChild(floor, table, pieces, layer, ghost.root, car.root);
       drawn = null;
     },
 
     /** @param {{ x: number, y: number, heading: number, scale?: number }} pose where the car is,
-     *   and how big: it shrinks as it falls off the table */
-    render(pose) {
+     *   and how big: it shrinks as it falls off the table
+     * @param {{ x: number, y: number, heading: number, scale: number } | null} [other] where the
+     *   ghost is, if there is one */
+    render(pose, other = null) {
       const { width, height } = app.screen;
       const scale = pose.scale ?? 1;
-      const now = [pose.x, pose.y, pose.heading, scale, width, height];
+      const now = [
+        pose.x,
+        pose.y,
+        pose.heading,
+        scale,
+        width,
+        height,
+        other ? 1 : 0,
+        other?.x ?? 0,
+        other?.y ?? 0,
+        other?.heading ?? 0,
+        other?.scale ?? 0,
+      ];
       if (drawn && now.every((v, i) => v === drawn?.[i])) return;
       drawn = now;
       const camera = view(width, height, pose.x, pose.y);
@@ -258,6 +282,12 @@ export async function createScene(host) {
       car.root.position.set(pose.x, pose.y);
       car.root.scale.set(scale);
       car.root.visible = scale > 0;
+      ghost.root.visible = other !== null && other.scale > 0;
+      if (other) {
+        ghost.root.position.set(other.x, other.y);
+        ghost.root.rotation = other.heading;
+        ghost.root.scale.set(other.scale);
+      }
       car.shadow.rotation = pose.heading;
       car.body.rotation = pose.heading;
       app.render();
@@ -268,6 +298,7 @@ export async function createScene(host) {
       return {
         layers: stage.children.map((c) => c.label),
         props,
+        ghostVisible: ghost.root.visible,
         objects: count(app.stage),
         tableColour,
         floorColour,
