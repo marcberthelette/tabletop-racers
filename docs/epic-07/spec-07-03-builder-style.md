@@ -17,7 +17,7 @@ The builder's palette, buttons, messages and save dialog look like the menu's pa
 Changes to how building works (drag, turn, check, save), a bigger or smaller grid, new pieces, track pictures.
 
 ## Business rules
-- **The same style** as [[spec-07-01-menu-panel]], from the world's panel data (owner answers #1, #6): the palette and the side buttons sit on world-themed panels beside the grid; the save dialog and "Dispanel changes?" are panels.
+- **The same style** as [[spec-07-01-menu-panel]], from the world's panel data (owner answers #1, #6): the palette and the side buttons sit on world-themed panels beside the grid; the save dialog and "Discard changes?" are panels.
 - The grid keeps its table look and stays as large as today: no panel covers it.
 - Race keeps the accent style of [[spec-03-03-race-button]]; Laps and A to B are one joined row; Menu and Save are secondary buttons.
 - Problem messages under the grid read clearly on the dark background.
@@ -27,7 +27,7 @@ Changes to how building works (drag, turn, check, save), a bigger or smaller gri
 ## Decided by the agent
 - Two panels: the palette on the left, the actions on the right, each the height of its content and at most the grid's height.
 - No dim in the builder: there is no race behind it.
-- The save dialog and the dispanel question are 07-01's panel, centred, over a 30% dim.
+- The save dialog and the discard question are 07-01's panel, centred, over a 30% dim.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
