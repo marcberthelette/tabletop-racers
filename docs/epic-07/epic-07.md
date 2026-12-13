@@ -16,8 +16,9 @@ The menu, pause, finish and settings screens are tidy panels that belong to the 
 1. [[spec-07-01-menu-panel]]: the shared panel style, themed by the world, and the menu in it.
 2. [[spec-07-02-pause-finish-settings]]: the pause, finish and settings screens in the same panels.
 3. [[spec-07-03-builder-style]]: the builder's palette and buttons in the same style.
+4. [[spec-07-04-controls]]: the driving and pause buttons as toy controls, themed by the world.
 
-All three are later passes: they change screens already shipped. Each pull request waits for the owner's look on a phone.
+All four are later passes: they change what is already shipped. The pull requests for 07-01 to 07-03 wait for the owner's look on a phone; 07-04's look was approved as a picture in its spec, so it does not.
 
 ## Answered by the owner (2026-12-13)
 All as the agent recommended, plus a note on worlds.
@@ -32,4 +33,4 @@ All as the agent recommended, plus a note on worlds.
 | 6 | Other worlds? (owner's note) | The panels match the world: a bar of soap in a bath, a plastic sandcastle mould in a sandpit, and so on. The look comes from the world's data |
 
 ## Out of scope
-Other worlds' panel looks (they come with each world), track pictures in the menu, new fonts, sound, changes to what any button does.
+Other worlds' panel and button looks (they come with each world), track pictures in the menu, new fonts, sound, changes to what any button does.
