@@ -313,6 +313,7 @@ if (params.has("test")) {
       race: () => race,
       screen: () => document.body.dataset.screen,
       frames: () => frames,
+      controls: () => ({ ...controls }),
       paused: () => paused,
       scene: () => scene.info(),
       /** @param {import("./game/worlds.js").World} test */
