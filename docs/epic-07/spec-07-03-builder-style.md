@@ -18,7 +18,7 @@ Changes to how building works (drag, turn, check, save), a bigger or smaller gri
 
 ## Business rules
 - **The same style** as [[spec-07-01-menu-panel]], from the world's panel data (owner answers #1, #6): the palette and the side buttons sit on world-themed panels beside the grid; the save dialog and "Discard changes?" are panels.
-- The grid keeps its table look and stays as large as today: no panel covers it. On the smallest phone (568 by 320) the cells may shrink from 32 to about 30 pixels so the panels get padding and 44-pixel targets; larger phones keep today's size (owner answer #7).
+- The grid keeps its table look and stays as large as today: no panel covers it. On the smallest phone (568 by 320) the cells may shrink from 32 to about 30 pixels so the panels get padding and 44-pixel targets; larger phones keep today's size (owner answer #7). On any phone where the width sets the cell size (such as 664 by 390, 640 by 360, 667 by 375), the cells shrink by just the panels' padding, about 40 to 37 pixels; where the height sets it (such as Pixel 7), they stay the same (owner answer #8).
 - Race keeps the accent style of [[spec-03-03-race-button]]; Laps and A to B are one joined row; Menu and Save are secondary buttons.
 - Problem messages under the grid read clearly on the dark background.
 - **Everything works as today:** same buttons, same building, same touch rules (the grid's cells may still shrink on small phones).
@@ -40,6 +40,11 @@ Changes to how building works (drag, turn, check, save), a bigger or smaller gri
 - A second tap on Save while the dialog is open lands on the dim and does nothing.
 - The existing 568 by 320 test in `e2e/builder.spec.js` stays as written; a new check adds that each panel lies inside the screen and does not overlap the grid.
 - `docs/current/builder.md` gets one line on the panels.
+- A double tap on "Save track" or "Save anyway" saves once: the first tap closes the dialog, and the builder stays `inert` until it has closed.
+- The palette panel may be as tall as the grid plus the problem line (at 568 by 320, five 44-pixel pieces need about 260 pixels against a 240-pixel grid); this replaces "at most the grid's height" for the palette.
+- Laps and A to B are one joined row in the actions panel, each half at least 44 pixels wide, with a smaller font if "A to B" does not fit.
+- The panels' padding and gaps are set so the existing 568 by 320 test in `e2e/builder.spec.js` passes as written.
+- Race in the builder keeps its second line and its "…" cut (A-020), whatever width the actions panel gives it.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
@@ -48,9 +53,10 @@ Changes to how building works (drag, turn, check, save), a bigger or smaller gri
 | 4 | Owner looks first | Yes: `guarded`, waits for the owner's look on a phone |
 | 6 | Other worlds | The panel matches the world, from the world's data |
 | 7 | Smaller cells on the smallest phone | Yes: about 30 pixels on 568 by 320 only; larger phones keep today's size |
+| 8 | Shrink cells by the panels' padding on other width-bound phones | Yes, wherever width sets the cell size; height-bound phones keep today's size |
 
 ## Acceptance scenarios
-- **Builder panels.** Given the builder on both emulated phones, when it shows, then the palette and the actions are on panels in the world's panel colours, and the grid is as large as before on Pixel 7 and iPhone 14; on 568 by 320 each panel is inside the screen, does not overlap the grid, and every button is at least 44 pixels (browser test).
+- **Builder panels.** Given the builder on both emulated phones, when it shows, then the palette and the actions are on panels in the world's panel colours, and the grid is as large as before on Pixel 7, and on iPhone 14 every cell still shows with the cells shrunk by no more than the panels' padding; on 568 by 320 each panel is inside the screen, does not overlap the grid, and every button is at least 44 pixels (browser test).
 - **Dialogs.** Given Save, and leaving with unsaved changes, when the dialog or question shows, then it is a panel over a dim (browser test).
 - **Works as before.** Given the builder, when tiles are placed, turned, moved and removed and the track is saved and test-driven, then all of it works as before (existing browser tests pass).
 - **Small phone.** Given the smallest phone the builder supports today, when it shows, then the whole grid, palette and buttons fit and every target is at least 44 pixels (browser test, as today).
