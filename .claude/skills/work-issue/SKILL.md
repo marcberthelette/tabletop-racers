@@ -42,6 +42,6 @@ A run that is missing is not green. Then squash: `gh api -X PUT repos/{owner}/{r
 ## When to stop
 - A question meets the decision rule: label the issue `blocked`, comment the question with your recommendation and what goes wrong if it is the wrong choice, remove `in-progress`, and take the next independent `ready` issue.
 - Three failed attempts at the same thing: label `blocked`, comment what you tried, and move on.
-- Nothing `ready` and independent is left: say so and stop.
+- Nothing `ready` and independent is left: say "Nothing left to build", name what is `blocked` or waiting on a pull request, point to `/design-review` for specs with no issue, and stop.
 
 Finish with the issue, the pull request, the checks, whether it merged or why not, and what is `blocked`.

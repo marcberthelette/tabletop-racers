@@ -1,13 +1,20 @@
 ---
 name: design-spec
-description: "Design session for an idea or an epic: ask only what meets the decision rule, in one table, and end with the spec and decisions written to files. Builds and files nothing. Manual only; run with /design-spec <idea, or epic number>."
-argument-hint: "<the idea in a sentence, or an epic number>"
+description: "Design session for an idea or an epic: ask only what meets the decision rule, in one table, and end with the spec and decisions written to files. Builds and files nothing. Manual only; run with /design-spec [idea, epic or spec]; with none it takes the next unfinished design."
+argument-hint: "[the idea in a sentence, an epic number or a spec path]"
 disable-model-invocation: true
 ---
 
 # Design spec
 
-The rules in `docs/shared/agent-rules.md` apply, the decision rule first. `$ARGUMENTS` is the idea or an epic number. One session per epic; split at a spec boundary if it grows.
+The rules in `docs/shared/agent-rules.md` apply, the decision rule first. `$ARGUMENTS` is an idea, an epic number, a spec path, or empty. One session per epic; split at a spec boundary if it grows.
+
+## 0. Pick
+A design is unfinished while its epic is `Planned` or its build order names a spec with no file yet. Sessions do not remember each other: resume from the files (the epic, spec drafts, `Answered by the owner`, `Decided by the agent`, `docs/decisions/`) and say where it left off.
+- **An epic or spec, unfinished:** resume it.
+- **An epic or spec, finished:** ask "Already designed. Go over it again?" If yes and it is not merged yet, reopen the spec; `/design-review` runs again after. If it is merged, leave it and write a new later-pass spec.
+- **Nothing given:** the lowest unfinished epic or spec, by number. None: say "Nothing left to design. What is the next feature?" and wait.
+- **An idea:** design it.
 
 ## 1. Read
 `docs/spec-template.md`, `docs/product_overview.md`, `docs/current/` for the area touched, `docs/decisions/`, and the epic file if there is one. Read code only as far as a question needs it.
