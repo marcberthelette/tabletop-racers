@@ -1,6 +1,12 @@
-// Best times, kept only in this browser and never sent anywhere. The one place the game reads
-// or writes storage. Every key starts with the game's name: on github.io all of the owner's
-// sites share one storage (spec 02-03).
+// Best times and saved tracks, kept only in this browser and never sent anywhere. The one place
+// the game reads or writes storage. Every key starts with the game's name: on github.io all of
+// the owner's sites share one storage (spec 02-03).
+import { cleanName, copyName, nameKey, sameTiles } from "./game/builder.js";
+import { VERSION, readTrack, writeTrack } from "./game/track.js";
+import { TRACKS } from "./game/tracks.js";
+
+/** @typedef {import("./game/track.js").Track} Track */
+/** @typedef {import("./game/track.js").Mode} Mode */
 
 const PREFIX = "tabletop-racers:";
 
@@ -44,6 +50,176 @@ export function createBests(open) {
         return { best: time, isNew: true };
       } catch {
         return { best: null, isNew: false };
+      }
+    },
+  };
+}
+
+/** The most tracks a player can save. */
+export const MAX_TRACKS = 50;
+const TRACK = `${PREFIX}track:`;
+const MODES = ["laps", "aToB"];
+
+/** The track id a saved track's best times are kept under. @param {string} id */
+export const savedTrackId = (id) => `saved-${id}`;
+
+/**
+ * @typedef {Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">} TrackStore
+ * @typedef {{ id: string, name: string, mode: Mode, track: Track }} SavedTrack
+ * @typedef {"name" | "taken" | "full" | "newer" | "failed"} Refusal
+ * @typedef {{ ok: true, id: string, cleared: boolean } | { ok: false, reason: Refusal }} SaveResult
+ */
+
+/**
+ * One saved entry: a track, one written by a newer version of the game, or one that cannot be read.
+ * @param {string} text
+ * @returns {{ kind: "track", name: string, mode: Mode, track: Track } | { kind: "newer" | "broken" }}
+ */
+function readEntry(text) {
+  const broken = { kind: /** @type {const} */ ("broken") };
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return broken;
+  }
+  if (typeof data !== "object" || data === null) return broken;
+  if (typeof data.version === "number" && data.version > VERSION) return { kind: "newer" };
+  const read = readTrack(text);
+  const name = typeof data.name === "string" ? cleanName(data.name) : null;
+  if (!read.ok || name === null || !MODES.includes(data.mode)) return broken;
+  return { kind: "track", name, mode: data.mode, track: read.track };
+}
+
+/** @param {TrackStore} store @param {string} prefix */
+const keysStarting = (store, prefix) => {
+  const keys = [];
+  for (let i = 0; i < store.length; i++) {
+    const key = store.key(i);
+    if (key?.startsWith(prefix)) keys.push(key);
+  }
+  return keys;
+};
+
+/** @param {TrackStore} store */
+function scan(store) {
+  /** @type {SavedTrack[]} */
+  const tracks = [];
+  /** @type {string[]} */
+  const broken = [];
+  /** @type {string[]} */
+  const newer = [];
+  for (const key of keysStarting(store, TRACK)) {
+    const entry = readEntry(store.getItem(key) ?? "");
+    if (entry.kind === "track") {
+      const { name, mode, track } = entry;
+      tracks.push({ id: key.slice(TRACK.length), name, mode, track });
+    } else (entry.kind === "newer" ? newer : broken).push(key);
+  }
+  tracks.sort((a, b) => a.name.localeCompare(b.name));
+  return { tracks, broken, newer };
+}
+
+/** @param {TrackStore} store @param {string} id */
+const bestsOf = (store, id) => keysStarting(store, `${PREFIX}best:${savedTrackId(id)}:`);
+
+const randomId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/**
+ * The player's saved tracks. Every rule is checked against storage at the moment it is used, so
+ * two tabs saving the same track leave the last save.
+ * @param {() => TrackStore} open gives the storage; it may throw, as browsers do when storage is off
+ * @param {() => string} [newId] a new track's id
+ */
+export function createTracks(open, newId = randomId) {
+  const builtInNames = TRACKS.map((t) => nameKey(t.name));
+  /** @param {Refusal} reason @returns {SaveResult} */
+  const refuse = (reason) => ({ ok: false, reason });
+
+  /**
+   * Save a track, new when it has no id. Unfinished tracks are saved too.
+   * @param {{ id?: string, name: string, mode: Mode, track: Track }} entry
+   * @returns {SaveResult}
+   */
+  function save({ id, name, mode, track }) {
+    const clean = cleanName(name);
+    if (clean === null) return refuse("name");
+    try {
+      const store = open();
+      const { tracks, newer } = scan(store);
+      if (id !== undefined && newer.includes(TRACK + id)) return refuse("newer");
+      const others = tracks.filter((t) => t.id !== id);
+      const taken = [...builtInNames, ...others.map((t) => nameKey(t.name))];
+      if (taken.includes(nameKey(clean))) return refuse("taken");
+      const before = tracks.find((t) => t.id === id);
+      if (!before && others.length >= MAX_TRACKS) return refuse("full");
+      const saved = id ?? newId();
+      const text = JSON.stringify({ ...JSON.parse(writeTrack(track)), name: clean, mode });
+      store.setItem(TRACK + saved, text);
+      const cleared = before !== undefined && !sameTiles(before.track, track);
+      if (cleared) for (const key of bestsOf(store, saved)) store.removeItem(key);
+      return { ok: true, id: saved, cleared };
+    } catch {
+      return refuse("failed");
+    }
+  }
+
+  return {
+    save,
+
+    /** @returns {{ tracks: SavedTrack[], broken: string[], newer: number }} */
+    list() {
+      try {
+        const { tracks, broken, newer } = scan(open());
+        return { tracks, broken, newer: newer.length };
+      } catch {
+        return { tracks: [], broken: [], newer: 0 };
+      }
+    },
+
+    /**
+     * Save a copy under the next free name: "Short loop copy".
+     * @param {{ name: string, mode: Mode, track: Track }} from
+     */
+    copy({ name, mode, track }) {
+      const names = [...builtInNames, ...this.list().tracks.map((t) => nameKey(t.name))];
+      return save({ name: copyName(name, names), mode, track });
+    },
+
+    /**
+     * Whether saving these tiles would clear best times: the tiles differ from the saved ones
+     * and there is a best time to lose.
+     * @param {string} id @param {Track} track
+     */
+    clearsBests(id, track) {
+      try {
+        const store = open();
+        const before = scan(store).tracks.find((t) => t.id === id);
+        return !!before && !sameTiles(before.track, track) && bestsOf(store, id).length > 0;
+      } catch {
+        return false;
+      }
+    },
+
+    /** Delete a track and its best times. @param {string} id */
+    remove(id) {
+      try {
+        const store = open();
+        for (const key of [TRACK + id, ...bestsOf(store, id)]) store.removeItem(key);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    /** Delete the entries that cannot be read; never those of a newer version. */
+    removeBroken() {
+      try {
+        const store = open();
+        for (const key of scan(store).broken) store.removeItem(key);
+        return true;
+      } catch {
+        return false;
       }
     },
   };

@@ -6,11 +6,11 @@ updated: 2026-12-13
 
 What the game does today. The rules: [[spec-02-03-race]].
 
-- The game opens on a menu: three built-in tracks ("Short loop", "Long loop", "A to B") and, for a lap track, 1 to 5 laps (3 at first). Race starts it.
+- The game opens on a menu: three built-in tracks ("Short loop", "Long loop", "A to B"), then the player's saved tracks ([[builder]]), and, for a lap track, 1 to 5 laps (3 at first). Race starts it; an unfinished saved track cannot be raced.
 - A countdown of 3, 2, 1, Go; the car does not move before Go. The timer counts game steps from Go and shows m:ss.hh at the top centre, with "Lap 2/3" beside it in a lap race.
 - A lap, or an A to B run, counts only once every tile of the track has been passed in order. Crossing the line with a tile missed shows "Missed a tile" for 2 seconds and the race goes on.
 - The pause button, top right, stops the race and offers Resume, Restart and Menu. Turning to portrait or hiding the tab pauses too, and the race waits on the pause menu.
 - The finish screen shows the time, the best lap of a lap race, the best so far and "New best!", with Race again and Menu.
-- Best times are kept per track, mode and laps in this browser's storage only, through `src/storage.js`; every key starts with `tabletop-racers:`. A quit or restarted race saves nothing. Storage that is off or broken means no best time.
+- Best times are kept per track (built-in or saved), mode and laps in this browser's storage only, through `src/storage.js`; every key starts with `tabletop-racers:`. A quit or restarted race saves nothing. Storage that is off or broken means no best time.
 - The rules are `src/game/race.js` and `src/game/tracks.js`: pure and step by step, so the same controls always give the same time.
 - With `?test` in the address, `window.__game` also gives the browser tests the live race and which screen shows.

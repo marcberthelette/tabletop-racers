@@ -1,0 +1,276 @@
+import { expect, test } from "@playwright/test";
+import { checkTrack } from "../src/game/track.js";
+import { A_TO_B, SHORT_LOOP } from "../src/game/tracks.js";
+import { autopilot } from "../tests/autopilot.js";
+import { drag, open, skipCountdown, tap, touch } from "./helpers.js";
+
+const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
+const marked = (page) => page.locator("#grid [data-problem]");
+const keys = (page, prefix) =>
+  page.evaluate((p) => Object.keys(localStorage).filter((k) => k.startsWith(p)), prefix);
+/** A saved track as the game writes it. */
+const entry = (name, mode, track, version = 1) =>
+  JSON.stringify({ version, name, mode, cols: track.cols, rows: track.rows, tiles: track.tiles });
+
+/** Put saved tracks in storage, then load the game again as a player coming back would. */
+async function seed(page, items) {
+  await page.evaluate((all) => {
+    for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
+  }, items);
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+}
+
+/** Open a saved track from the menu in the builder. */
+async function edit(page, name) {
+  await tap(page, name);
+  await tap(page, "Edit");
+  await expect(page.locator("#grid")).toBeVisible();
+}
+
+/** Finish a race at once with the test driver. */
+async function finishRace(page) {
+  await skipCountdown(page);
+  await page.evaluate((source) => {
+    const pilot = new Function(`return ${source}`)();
+    const r = window.__game.race();
+    for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) r.step(pilot(r));
+  }, autopilot.toString());
+  await expect(page.locator("#finish")).toBeVisible();
+}
+
+const gapped = { ...SHORT_LOOP, tiles: SHORT_LOOP.tiles.filter((t) => !(t.x === 5 && t.y === 0)) };
+
+test("place and turn: a curve dragged onto a cell and tapped twice is turned 180 degrees", async ({
+  page,
+}) => {
+  const problems = await open(page);
+  await tap(page, "New track");
+  await drag(page, page.getByRole("button", { name: "Curve" }), cell(page, 3, 2));
+  await expect(cell(page, 3, 2)).toHaveAttribute("data-type", "curve");
+  await expect(cell(page, 3, 2)).toHaveAttribute("data-rotation", "0");
+  await touch(page, cell(page, 3, 2));
+  await touch(page, cell(page, 3, 2));
+  await expect(cell(page, 3, 2)).toHaveAttribute("data-rotation", "180");
+
+  // A drag never turns: the tile moves to the new cell as it was, then off the grid it goes.
+  await drag(page, cell(page, 3, 2), cell(page, 6, 5));
+  await expect(cell(page, 6, 5)).toHaveAttribute("data-rotation", "180");
+  await expect(cell(page, 3, 2)).not.toHaveAttribute("data-type");
+  await drag(page, cell(page, 6, 5), page.getByRole("button", { name: "Straight" }));
+  await expect(cell(page, 6, 5)).not.toHaveAttribute("data-type");
+  expect(problems).toEqual([]);
+});
+
+test("live problems, then fix it: the cells beside a gap are marked until it is filled", async ({
+  page,
+}) => {
+  await open(page);
+  await seed(page, { "tabletop-racers:track:gap": entry("Gap", "laps", gapped) });
+  await edit(page, "Gap");
+  await expect(marked(page)).toHaveCount(2);
+  await expect(cell(page, 4, 0)).toHaveAttribute("data-problem", /leads nowhere/);
+  await expect(page.getByRole("button", { name: "Race" })).toBeDisabled();
+
+  await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 5, 0));
+  await touch(page, cell(page, 5, 0));
+  await expect(marked(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Race" })).toBeEnabled();
+});
+
+test("mode matters: a valid A to B track shows problems as laps", async ({ page }) => {
+  await open(page);
+  await seed(page, { "tabletop-racers:track:ab": entry("Run", "aToB", A_TO_B) });
+  await edit(page, "Run");
+  await expect(page.getByRole("button", { name: "Race" })).toBeEnabled();
+  await tap(page, "Laps");
+  await expect(page.locator("#problems")).not.toBeEmpty();
+  await expect(page.getByRole("button", { name: "Race" })).toBeDisabled();
+});
+
+test("test drive: a race of unsaved tiles records no best and comes back to them, unsaved", async ({
+  page,
+}) => {
+  await open(page);
+  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP) });
+  await edit(page, "Kitchen");
+  // Turn a straight twice: still valid, but changed.
+  await touch(page, cell(page, 1, 4));
+  await touch(page, cell(page, 1, 4));
+  await expect(cell(page, 1, 4)).toHaveAttribute("data-rotation", "270");
+  await tap(page, "Race");
+  await finishRace(page);
+  await expect(page.locator("#new-best")).toBeHidden();
+  expect(await keys(page, "tabletop-racers:best:")).toEqual([]);
+  await tap(page, "Builder");
+  await expect(cell(page, 1, 4)).toHaveAttribute("data-rotation", "270");
+  await tap(page, "Menu");
+  await expect(page.getByText("Discard changes?")).toBeVisible();
+});
+
+test("save and reopen: Kitchen comes back with the same tiles after a reload", async ({ page }) => {
+  await open(page);
+  await tap(page, "New track");
+  await drag(page, page.getByRole("button", { name: "Curve" }), cell(page, 2, 3));
+  await touch(page, cell(page, 2, 3));
+  await tap(page, "Save");
+  await page.getByLabel("Name").fill("Kitchen");
+  await tap(page, "Save track");
+  await expect(page.getByLabel("Name")).toBeHidden();
+  await tap(page, "Menu");
+  await expect(page.getByText("Discard changes?")).toBeHidden();
+
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await edit(page, "Kitchen");
+  await expect(cell(page, 2, 3)).toHaveAttribute("data-type", "curve");
+  await expect(cell(page, 2, 3)).toHaveAttribute("data-rotation", "90");
+});
+
+test("unsaved: leaving asks Discard changes? and nothing is saved without Save", async ({
+  page,
+}) => {
+  await open(page);
+  await tap(page, "New track");
+  await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 1, 1));
+  await tap(page, "Menu");
+  await expect(page.getByText("Discard changes?")).toBeVisible();
+  await tap(page, "Keep editing");
+  await expect(cell(page, 1, 1)).toHaveAttribute("data-type", "straight");
+  await tap(page, "Menu");
+  await tap(page, "Discard");
+  await expect(page.getByRole("button", { name: "New track" })).toBeVisible();
+  expect(await keys(page, "tabletop-racers:track:")).toEqual([]);
+});
+
+test("name taken: saving as ' kitchen ' says so and saves nothing", async ({ page }) => {
+  await open(page);
+  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP) });
+  await tap(page, "New track");
+  await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 1, 1));
+  await tap(page, "Save");
+  await page.getByLabel("Name").fill(" kitchen ");
+  await tap(page, "Save track");
+  await expect(page.getByText("That name is taken")).toBeVisible();
+  expect(await keys(page, "tabletop-racers:track:")).toEqual(["tabletop-racers:track:k"]);
+});
+
+test("save fails: with storage refusing writes, the builder says so and keeps the tiles", async ({
+  page,
+}) => {
+  await open(page);
+  await tap(page, "New track");
+  await drag(page, page.getByRole("button", { name: "Curve" }), cell(page, 4, 4));
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await tap(page, "Save");
+  await page.getByLabel("Name").fill("Kitchen");
+  await tap(page, "Save track");
+  await expect(page.getByText("Could not save on this phone")).toBeVisible();
+  await tap(page, "Cancel");
+  await expect(cell(page, 4, 4)).toHaveAttribute("data-type", "curve");
+});
+
+test("copy built-in, then race it: the copy races and the finish screen shows a time", async ({
+  page,
+}) => {
+  await open(page);
+  await tap(page, "Short loop");
+  await tap(page, "Copy");
+  await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
+  await tap(page, "Menu");
+  await tap(page, "Short loop copy");
+  await tap(page, "1 lap");
+  await tap(page, "Race");
+  await finishRace(page);
+  await expect(page.locator("#finish")).toContainText(/Time\s*\d:\d\d\.\d\d/);
+  const best = await keys(page, "tabletop-racers:best:");
+  expect(best).toHaveLength(1);
+  expect(best[0]).toMatch(/^tabletop-racers:best:saved-/);
+  // The built-in track is still there, unchanged.
+  await tap(page, "Menu");
+  await tap(page, "Short loop");
+  await tap(page, "Copy");
+  await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
+  expect(checkTrack(SHORT_LOOP, "laps").ok).toBe(true);
+});
+
+test("broken save: the other tracks show, a notice offers Delete it, and the game goes on", async ({
+  page,
+}) => {
+  const problems = await open(page);
+  await seed(page, {
+    "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP),
+    "tabletop-racers:track:bad": "{not a track",
+  });
+  await expect(page.getByRole("button", { name: "Kitchen" })).toBeVisible();
+  await expect(page.getByText("1 saved track could not be read")).toBeVisible();
+  expect(await keys(page, "tabletop-racers:track:bad")).toHaveLength(1);
+  await tap(page, "Delete it");
+  await tap(page, "Delete");
+  await expect(page.locator("#saves-notice")).toBeHidden();
+  expect(await keys(page, "tabletop-racers:track:")).toEqual(["tabletop-racers:track:k"]);
+  expect(problems).toEqual([]);
+});
+
+test("newer save: the notice says to reload, offers no Delete, and the entry stays", async ({
+  page,
+}) => {
+  await open(page);
+  await seed(page, {
+    "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP),
+    "tabletop-racers:track:new": entry("Future", "laps", SHORT_LOOP, 2),
+  });
+  await expect(page.getByRole("button", { name: "Kitchen" })).toBeVisible();
+  await expect(page.getByText("Saved by a newer version: reload")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete it" })).toBeHidden();
+  expect(await keys(page, "tabletop-racers:track:new")).toHaveLength(1);
+});
+
+test("small phone: the whole grid shows, with palette and buttons of at least 44 pixels", async ({
+  page,
+}) => {
+  await open(page);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await tap(page, "New track");
+  const { width, height } = page.viewportSize();
+  for (const [x, y] of [
+    [0, 0],
+    [11, 0],
+    [0, 7],
+    [11, 7],
+  ]) {
+    const box = await cell(page, x, y).boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+  }
+  for (const name of [
+    "Straight",
+    "Curve",
+    "Start/finish",
+    "Start",
+    "Finish",
+    "Menu",
+    "Laps",
+    "A to B",
+    "Save",
+    "Race",
+  ]) {
+    const box = await page.getByRole("button", { name, exact: true }).boundingBox();
+    expect(box.width, name).toBeGreaterThanOrEqual(44);
+    expect(box.height, name).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(width);
+    expect(box.y + box.height, name).toBeLessThanOrEqual(height);
+  }
+  const scrolls = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth > innerWidth ||
+      document.documentElement.scrollHeight > innerHeight,
+  );
+  expect(scrolls).toBe(false);
+});

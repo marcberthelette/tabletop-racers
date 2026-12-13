@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "02"
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 # Spec 02-04: build your own track
 
-**Status:** Specified — 2026-12-12
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-02]]
 
 ## Outcome
@@ -23,6 +23,36 @@ Sharing tracks, undo history, choosing the grid size, crossings and junctions. R
 - **Built-in tracks** cannot be changed, but can be copied into a new track.
 - **Racing:** a valid saved track appears in the race menu and races as in [[spec-02-03-race]], with its own best times. Saving a track whose tiles differ from its saved version clears its best times, after a warning before the save; renaming keeps them.
 - Storage goes through the module from [[spec-02-03-race]]. A broken saved entry is skipped in the list, kept in storage, not counted toward the 50, and reported with a short notice once per load that offers "Delete it", with a confirmation; it never crashes the list. An entry saved by a newer version of the game is not broken: it is skipped and kept the same way, but its notice says "Saved by a newer version: reload" and offers no Delete.
+
+## Decided by the agent
+- **Builder layout:**
+  - the palette is a column on the left;
+  - Menu, Laps, A to B, Save and Race are a column on the right;
+  - the grid takes what is left, square cells sized to fit;
+  - the problems sit in one line under the grid, after the track's name.
+  
+  On a 568 by 320 phone the cells are about 32 CSS pixels.
+- **Problem cells:** a red outline. The line under the grid lists each different message once; a problem with no cell, such as a missing start/finish, shows only there.
+- **Touch:**
+  - a finger that moves more than 10 CSS pixels is a drag, not a tap;
+  - a placed tile dragged onto another cell moves there, turned as it was, replacing what was there;
+  - dropped anywhere off the grid, it is removed.
+- **New tracks:** start empty, in laps mode. The mode is saved with the track.
+- **Saving:**
+  - Save opens a small dialog for the name;
+  - the best-times warning shows in that dialog only when the track has a best time to lose, and the button becomes "Save anyway";
+  - a full list says "The list is full: delete a track to save another".
+- **Names:** a track cannot take the name of a built-in track either.
+- **Test drive:** a race of 1 lap, or the A to B run. Its finish screen shows no best time, and its Menu buttons read "Builder".
+- **Race menu:**
+  - built-in tracks first, then saved ones by name, in a list that scrolls;
+  - an unfinished saved track shows "· unfinished": it can be edited but not raced;
+  - Edit and Delete track work on saved tracks, Copy on any track, New track opens an empty grid.
+- **Copying:** saves at once under the next free name ("Short loop copy", then "Short loop copy 2") and opens the copy in the builder.
+- **Unreadable saves:**
+  - the menu notice offers "Delete it" (or "Delete them" for several) and OK, and stays until one is tapped;
+  - a track a newer version wrote is never deleted.
+- **Storage:** each saved track is one storage entry, `tabletop-racers:track:<id>`, in the track file format with its name and mode added. Its best times use the track id `saved-<id>`, and deleting a track deletes them too.
 
 ## Answered by the owner (2026-12-12)
 | # | Question | Answer |
@@ -63,7 +93,7 @@ Sharing tracks, undo history, choosing the grid size, crossings and junctions. R
 - **Small phone.** Given the smallest emulated phone in landscape, when the builder opens, then the whole grid shows and the palette and buttons are at least 44 by 44 CSS pixels (browser test).
 
 ## Definition of done
-- [ ] Each scenario is a test, written first and seen failing
-- [ ] Placing, turning and removing work by touch on both phones (browser tests)
-- [ ] `make check` passes on both phones
-- [ ] `docs/current/` says saved tracks live only in this browser on this phone and may be cleared by the browser (owner answer #10)
+- [x] Each scenario is a test, written first and seen failing
+- [x] Placing, turning and removing work by touch on both phones (browser tests)
+- [x] `make check` passes on both phones
+- [x] `docs/current/` says saved tracks live only in this browser on this phone and may be cleared by the browser (owner answer #10)

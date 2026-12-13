@@ -3,13 +3,9 @@
 import { Application, Container, Graphics } from "pixi.js";
 import { view } from "../game/camera.js";
 import { edges } from "../game/track.js";
+import { CAR, GLASS, GROUND, LINE, ROAD, TABLE } from "./colours.js";
+import { LANE } from "./tiles.js";
 
-const TABLE = 0x101820;
-const GROUND = 0x2d4a3a;
-const ROAD = 0x8a8f98;
-const LINE = 0xffffff;
-const CAR = 0xe63946;
-const LANE = 0.5;
 const MID = [
   [0.5, 0],
   [1, 0.5],
@@ -74,7 +70,7 @@ export async function createScene(host, car) {
     .roundRect(-car.width / 2, -car.length / 2, car.width, car.length, car.width / 4)
     .fill(CAR)
     .rect(-car.width / 2 + 0.02, -car.length / 2 + 0.04, car.width - 0.04, car.length / 5)
-    .fill(0x1d3557);
+    .fill(GLASS);
   world.addChild(body);
 
   return {
