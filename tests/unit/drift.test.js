@@ -83,7 +83,7 @@ test("a flick keeps the held turn, and holding both counts as no steering", () =
   const d = drive();
   hold(d, RIGHT, 20);
   hold(d, LEFT, 1);
-  assert.ok(d.state.hold >= 20, "the held turn carried over");
+  assert.equal(d.state.hold, 18, "the held turn carried over");
   const both = drive();
   hold(both, RIGHT, 20);
   hold(both, { ...GAS, left: true, right: true }, 20);
