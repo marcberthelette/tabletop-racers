@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built — owner's look on a phone
 epic: "07"
 updated: 2026-12-13
 ---
 # Spec 07-03: the builder in the same style
 
-**Status:** Specified — 2026-12-13
+**Status:** Built — owner's look on a phone — 2026-12-13
 **Epic:** [[epic-07]]
 **Pass:** later
 
@@ -51,6 +51,10 @@ Changes to how building works (drag, turn, check, save), a bigger or smaller gri
 - Android back or Escape while a dialog shows behaves as today; no new handling.
 - The panel colours reach CSS from `World.panel` through `src/render/tiles.js`, as 07-01 does; no new module or setting.
 
+- The grid's room is 212 pixels wide beside the panels (184 before): 568 by 320 gets cells of about 29.7 pixels, 664 by 390 about 37.7; Pixel 7 is unchanged.
+- The problem line is yellow (`#ffd166`, `--problem`) on the builder's `#101820`; a unit test holds 4.5 to 1.
+- After a dialog closes the builder stays `inert` for 300 ms, so a double tap cannot reach a tile; "Discard changes?" shuts the builder the same way.
+
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
 | --- | --- | --- |
@@ -68,7 +72,7 @@ Changes to how building works (drag, turn, check, save), a bigger or smaller gri
 - **Owner's look.** Given the pull request, when the owner has seen it on a phone, then they approve it before it merges (owner check).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] The owner has seen it on a phone and approved it
-- [ ] [[builder]] in `docs/current/` describes the style
-- [ ] `make check` passes
+- [x] [[builder]] in `docs/current/` describes the style
+- [x] `make check` passes

@@ -594,8 +594,18 @@ body[data-dialog="confirm"] #menu {
   background: transparent;
 }
 
-#confirm {
+#confirm,
+#save-dialog {
   background: var(--dim);
+}
+
+#save-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: min(420px, calc(100vw - 48px));
+  padding: 16px 20px;
 }
 
 .screen input {
@@ -610,8 +620,10 @@ body[data-dialog="confirm"] #menu {
 
 /* The builder: the whole 12 by 8 grid, sized to fit beside the palette and the buttons. */
 #builder {
+  --builder-bg: #101820;
+  --problem: #ffd166;
   --cell: min(
-    calc((100vw - 184px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 12),
+    calc((100vw - 212px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 12),
     calc((100vh - 44px) / 8)
   );
 
@@ -622,7 +634,7 @@ body[data-dialog="confirm"] #menu {
   justify-content: center;
   gap: 8px;
   padding: 8px calc(env(safe-area-inset-right) + 8px) 8px calc(env(safe-area-inset-left) + 8px);
-  background: #101820;
+  background: var(--builder-bg);
   color: #fff;
 }
 
@@ -631,11 +643,50 @@ body[data-screen="builder"] #builder {
 }
 
 #palette,
-.build-side,
-.build-side > div {
+.build-side {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 6px;
+  border-radius: calc(var(--panel-radius) / 2);
+}
+
+/* Laps and A to B: one joined row, each half at least 44 pixels wide (spec 07-03). */
+.modes {
+  display: flex;
+}
+
+#builder .build-side .modes button {
+  width: 50%;
+  min-width: 44px;
+  padding: 0;
+  font-size: 13px;
+}
+
+#builder .build-side .modes button:first-child {
+  border-radius: 22px 0 0 22px;
+}
+
+#builder .build-side .modes button:last-child {
+  margin-left: -2px;
+  border-radius: 0 22px 22px 0;
+}
+
+/* On the panels the buttons are the panel's: outlined in its border colour, the chosen one filled. */
+#builder .card button {
+  border-color: var(--panel-border);
+  color: var(--panel-text);
+}
+
+#builder .card button[aria-pressed="true"] {
+  border-color: var(--panel-accent);
+  background: var(--panel-accent);
+  color: #fff;
+}
+
+#builder .card button.main {
+  border-color: var(--race);
+  color: #fff;
 }
 
 #builder #palette button {
@@ -686,6 +737,7 @@ body[data-screen="builder"] #builder {
 }
 
 #problems {
+  color: var(--problem);
   max-width: calc(var(--cell) * 12);
   height: 20px;
   margin: 0;

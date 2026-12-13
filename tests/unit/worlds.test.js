@@ -169,3 +169,14 @@ test("every world's driving buttons are readable: each icon on its button, held 
     );
   }
 });
+
+test("the builder's problem line is readable on its dark background (spec 07-03)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../../src/style.css", import.meta.url), "utf8");
+  const hex = (/** @type {string} */ name) => {
+    const m = new RegExp(`${name}:\\s*#([0-9a-f]{6})`, "i").exec(css);
+    assert.ok(m, `${name} is set in style.css`);
+    return parseInt(m[1], 16);
+  };
+  assert.ok(contrast(hex("--problem"), hex("--builder-bg")) >= 4.5, "problem text on the builder");
+});

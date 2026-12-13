@@ -47,6 +47,7 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 export function createBuilder({ tracks, world, onRace, onLeave }) {
   const grid = byId("grid");
   const problems = byId("problems");
+  const builderEl = byId("builder");
   const raceButton = /** @type {HTMLButtonElement} */ (byId("build-race"));
   const ghost = byId("ghost");
   const nameInput = /** @type {HTMLInputElement} */ (byId("track-name"));
@@ -225,9 +226,14 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
     saveMessage.textContent = "";
     saveConfirm.textContent = "Save track";
     warned = false;
+    builderEl.inert = true;
     document.body.dataset.dialog = "save";
   });
-  const close = () => delete document.body.dataset.dialog;
+  const close = () => {
+    delete document.body.dataset.dialog;
+    // Shut a moment longer, so a double tap on Save track cannot land on a tile under the dim.
+    setTimeout(() => (builderEl.inert = false), 300);
+  };
   const confirm = () => {
     if (!warned && id !== undefined && tracks.clearsBests(id, track)) {
       warned = true;
