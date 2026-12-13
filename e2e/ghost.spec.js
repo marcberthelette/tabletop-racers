@@ -88,7 +88,10 @@ test("pause freezes it, and it goes on from where it stopped", async ({ page }) 
 test("it is gone after its finish", async ({ page }) => {
   await open(page);
   await again(page);
-  await idle(page, 30000);
+  const time = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("tabletop-racers:ghost:short-loop:laps:1")).time,
+  );
+  await idle(page, time + 10);
   await wait(page);
   expect(await ghost(page)).toBeNull();
   expect((await scene(page)).ghostVisible).toBe(false);
@@ -121,6 +124,8 @@ test("kept on this phone: a finish saves one ghost entry, and a reload still has
   await race(page, "Short loop", 1);
   await toGo(page);
   await finish(page);
+  // The game saves from its frame loop, when it sees the race is over.
+  await expect(page.locator("#finish")).toBeVisible();
   expect(await ghostKeys(page)).toEqual(["tabletop-racers:ghost:short-loop:laps:1"]);
   await page.reload();
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
