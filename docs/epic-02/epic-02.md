@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "02"
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 # Epic 02: race your own tile track
 
-**Status:** Specified
+**Status:** Complete — 2026-12-13
 **Kind:** Feature
 
 ## Goal
