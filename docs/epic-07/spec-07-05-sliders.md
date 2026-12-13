@@ -59,6 +59,14 @@ What a track or a lap does; Settings (spec 07-06); the builder; track pictures; 
 - Tab order: Track type, Track name, Laps, then the action row and Race, following 07-01's reading order.
 - The value column on the right has a fixed width, so the sliders do not move when the name changes.
 - A track the player names with " · unfinished" in it is shown as typed.
+- The Laps slider shows 1 to 5 under its stops, as in the picture; one lap reads "1 lap", beside the slider and in `aria-valuetext`.
+- One tap gives one change: the tap-anywhere handler and the native slider never both apply the same tap.
+- The table behind is redrawn only when the slider lands on a new stop, not on every pointer move.
+- The 60 fps test measures frame times during a scripted drag across the stops on the Android (Chromium) project with the CPU slowed; it is weaker evidence than a real phone (unconfirmed until tried on one).
+- Coming back from a race shows the type, track and laps just raced, as today.
+- If the track remembered for a type was deleted, switching to that type lands on its first track.
+- The menu says "Loop" where the builder says "Laps" (owner answer #7); renaming the builder's choice is left for later.
+- A-028 in `docs/decisions/agent.md` records the shared slider style.
 - 07-01's "only the track list scrolls" becomes "nothing scrolls"; `docs/current/racing.md` says so once built.
 - The 300 ms tap guard after the menu appears also covers the sliders, so a double tap on Menu cannot move one.
 - Enter on a focused menu slider starts the chosen race; arrows, Home and End only move the slider.
