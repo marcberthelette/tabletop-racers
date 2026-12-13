@@ -33,7 +33,7 @@ What a size or a tint does, the On-screen controls switch's choices, the button 
 - Sliders are native `<input type="range">` elements with a visible name and an `aria-valuetext` (such as "Large" or "30%").
 - A change applies live while dragging: the button preview and the tint follow the handle.
 - Dragging applies live, but storage is written only when the handle is released (the `change` event), so the two-tab rule ("written from what is saved at that moment") still holds.
-- A saved Next tile value that is not 0 to 60 in steps of 10 reads as Off; an older copy of the game reads the new 10, 30 and 50 as Off, which is harmless.
+- A saved Next tile value that is not 0 to 60 in steps of 10 reads as Off; an older copy of the game reads the new 10, 30 and 50 as Off; a tab left open across a publish can write Off back over them if another setting is changed there, a small one-time loss (there is no service worker, so only such a tab can).
 - The 300 ms tap guard after Settings appears also covers the sliders: the touch is cancelled (`preventDefault`) and the handle put back, since stopping the event alone does not stop a native slider.
 - If the Settings panel does not fit at 640 by 320 with Extra large buttons, its rows scroll inside the panel, as today; the page never scrolls.
 - Arrow keys on a focused slider move only the slider, never the car, even when Settings opened from a paused race; a browser test holds it.
@@ -44,6 +44,12 @@ What a size or a tint does, the On-screen controls switch's choices, the button 
 - Both sliders show tick marks at every stop, without number labels, as in the picture.
 - Button size keeps storing today's four values; only the control changes.
 - 10, 30 and 50 join the allowed Next tile steps in `src/storage.js`, with a unit test written first.
+- While Button size is dragged, the panel's layout is held fixed until the handle is let go, so the slider does not move under the finger as the preview grows.
+- The tap-anywhere handler from 07-05 is reused, not written again.
+- Slider positions map to saved values through the shared lists in `src/storage.js` (the sizes and `NEXT_TILE_STEPS`), so the slider and storage cannot disagree.
+- A test checks that Next tile's value reads "Off" at 0 and "10%" to "60%" at each step.
+- Rows keep the picture's order: Button size, On-screen controls, Next tile.
+- The preview buttons use 07-04's look, not the round ones in the picture, which predates 07-04.
 - Existing browser tests that set a size or tint by their buttons are rewritten to set the sliders; what they check is not weakened.
 
 ## Acceptance scenarios
