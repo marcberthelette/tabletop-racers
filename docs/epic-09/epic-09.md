@@ -2,7 +2,7 @@
 type: epic
 status: Specified
 epic: "09"
-updated: 2026-12-13
+updated: 2026-12-15
 ---
 # Epic 09: a server, a leaderboard and sharing
 
@@ -14,7 +14,7 @@ The game gets its own server, on the owner's machine behind a Cloudflare Tunnel,
 
 ## Specs, in build order
 1. [[spec-09-01-server]]: the server, a racer name, and sync that players turn on and off.
-2. [[spec-09-02-leaderboard]]: top times and their ghosts for the three built-in tracks, checked by the server.
+2. [[spec-09-02-leaderboard]]: top times and their ghosts for every built-in track, checked by the server; players' own tracks get boards once published.
 3. Sharing tracks and ghosts through the server: not designed yet (see `docs/ideas.md`).
 
 A first pass: nothing like it is shipped. Every pull request in this epic is `guarded`: a new service, player data, and a new owner command.
@@ -25,7 +25,8 @@ A first pass: nothing like it is shipped. Every pull request in this epic is `gu
 | 1 | Which epic | A new epic: server, leaderboard and sharing; built before other work, so the server is always the middle man |
 | 2 | First delivery | The server and a leaderboard for the three built-in tracks, with ghosts; share links later |
 | 3 | Where it runs | The owner's Unix machine, reached through a Cloudflare Tunnel |
+| 40 | Which tracks get boards, now that there are nine built-in (2026-12-15) | Every built-in track; players' own tracks once published (#41) |
 | 9 | Who deploys | The owner, by cloning the repo on the machine and running `make server`; no key in GitHub |
 
 ## Out of scope
-Accounts, email, passwords, chat, friends, leaderboards for saved tracks (they come with sharing), paid hosting.
+Email, passwords other than the PIN (spec 09-01), chat, friends, boards for players' own tracks until they are published (they come with sharing), paid hosting.
