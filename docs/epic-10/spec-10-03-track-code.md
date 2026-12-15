@@ -43,7 +43,7 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 - **The move, one entry at a time:** write the new entry, read it back, delete the old one, so a nearly full storage needs room for one extra entry only. Before writing it reads the new key again and never replaces a faster best time or ghost, so it is safe run twice or in two tabs.
 - **An older tab** still running cached code may write `best:short-loop` or `best:saved-<id>` after the move; the next load moves them too, finding a saved track's code through its version 2 entry. Old `saved-<id>` times whose track no longer exists are deleted, as the old game would have.
 - **Ghost clock:** the entries that say which ghost was raced longest ago move with their ghosts, so the 1 MB limit still drops the oldest first (A-022).
-- **Reading:** a string longer than the longest possible code is refused before it is read. A straight or start/finish turned 0 or 180 degrees on the same path gives the same code, and reading it back always gives one fixed rotation.
+- **Reading:** a string longer than the longest possible code is refused before it is read. A straight turned 0 or 180 degrees on the same path gives the same code (a start/finish turned round races the other way, so it is a different track), and reading it back always gives one fixed rotation.
 - **Faked times:** a player can edit their own storage; that matters only once the server exists, and the server must not trust a time from a phone (server epic).
 - **Under `?test`:** `window.__game` reports the code of the chosen track, so browser tests can check the keys.
 
