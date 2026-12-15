@@ -25,3 +25,4 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Daily race challenge: a race to beat each day, which could have a limit of tries.
 - Multiplayer: players compete on the same track; peer to peer, updating each other's location, or centralized with the servers is to be researched and determined; comes after collision is in the game.
 - Collision between racers: an option the player can turn on and off; if collision is on with no other car, no impact will be seen.
+- Which name a merged track keeps: when spec 10-03 merges saved tracks of the same layout, the one saved first keeps its name; revisit (the one with the best time, or asking the player).

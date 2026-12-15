@@ -34,7 +34,7 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 - **One saved track per code** (owner answer #6): a phone holds each track once, whoever built it. Saving a track whose code is a built-in track's or another saved track's saves nothing new and says "This track already exists: <name>", with its best time (owner answer #9). The edits stay in the builder. Copy no longer saves at once: it opens the copy in the builder unsaved, with the next free name ("Short loop copy") offered when it is saved. Unfinished tracks have no code, so this never applies to them.
 - **Saying what was saved** (owner answer #9): after a save of a valid track, the builder says "New track: no best time yet", or, when its code already has a best time (tiles put back as they were), "Saved: best <time>". A track that already exists says so, as above, with its best time or "no best time yet". When contributors come (server epic), this message can say the player was added as one.
 - **Where a track sits:** a saved track keeps its grid size and where its layout sits, so it races as it was built, but these are not part of its code. A track made from its code alone (later, from the server) sits in the middle of the full 12 by 8 grid. So two players on the same code can have the table's edge at different distances; accepted (owner answer #10).
-- **Duplicates already saved** are merged by the move: a saved track with the same code as a built-in track is removed and its best times and ghosts join the built-in one's; of several saved tracks with one code, the first by name is kept, the others are removed and their times merged (the faster kept). The player is told once, at that load, in a notice like the saves notice: "Mine is the same as Short loop: its times joined it", one line per track removed, with OK (owner answer #11).
+- **Duplicates already saved** are merged by the move: a saved track with the same code as a built-in track is removed and its best times and ghosts join the built-in one's; of several saved tracks with one code, the one saved first is kept, with its name (owner answer #13), the others are removed and their times merged (the faster kept). The player is told once, at that load, in a notice like the saves notice: "Mine is the same as Short loop: its times joined it", one line per track removed, with OK (owner answer #11).
 - **Deleting a saved track** deletes the best times and ghosts under its current code. Built-in tracks cannot be deleted, so their times stay.
 
 ## Decided by the agent
@@ -58,6 +58,7 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 - **The merge notice** names only the tracks removed at that load; a move that fails partway names the rest at the next load, and no line repeats. An older tab that later saves a duplicate version 1 track gets it merged at the next load, with the same notice.
 - **Storage ids** stay through the move, renames and tile edits, so none of them makes a second entry. Tracks removed by the merge free their places under the 50-track limit.
 - **No rollback:** if the move goes wrong after release, the fix goes forward with a version 3 move (A-034).
+- **Which was saved first** comes from the storage id, which starts with the time it was made (`Date.now()` in base 36).
 - **Old layouts' times** show again on any saved track that rebuilds that layout ("Saved: best <time>").
 - **Which best time a save message shows:** for a lap track, the best for the laps last chosen on the menu (3 at first), named with its laps ("best 0:38.20 · 3 laps"); for A to B, the run's best. The message shows in the line under the grid for 4 seconds, or until the next edit.
 - **Under `?test`:** `window.__game` reports the code of the chosen track, so browser tests can check the keys.
@@ -77,6 +78,7 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 | 10 | The same loop elsewhere on the grid, or on another grid size: the same track? | Yes |
 | 11 | Tell the player when the move merges a duplicate saved track away? | Yes, once |
 | 12 | A track turned or mirrored: a different track? | Yes. One layout can give four tracks: forward, backward, mirrored forward and mirrored backward |
+| 13 | Two saved tracks merged by the move: which keeps its name? | The one saved first; to revisit later (in the ideas) |
 
 ## Acceptance scenarios
 - **Round trip.** Given every built-in track and 1,000 generated tracks, when each is written as a code and read back, then the same track comes back.
@@ -89,7 +91,7 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 - **A failed move loses nothing.** Given storage that fails after the first write, when the game loads twice (the second time working), then every track, best time and ghost is found in the new format, and none was lost in between.
 - **Same track refused.** Given Short loop and a saved track "Mine", when the player builds the same tiles as either and saves, then nothing new is saved, the builder says "This track already exists: Short loop" (or "Mine") with its best time or "no best time yet", and the edits stay.
 - **Copy opens unsaved.** Given Short loop, when the player taps Copy, then the builder opens the copy with nothing saved, and saving it unchanged says "This track already exists: Short loop" and saves nothing.
-- **Duplicates merged.** Given old storage with two saved tracks of the same layout, one with a best time of 40 s and one of 38 s, and a saved track with Short loop's tiles, when the new game loads, then one of the two is left (the first by name) with 38 s and its ghost, and the Short loop copy is gone with its times joined to Short loop's, and one notice names both removed tracks.
+- **Duplicates merged.** Given old storage with two saved tracks of the same layout, one with a best time of 40 s and one of 38 s, and a saved track with Short loop's tiles, when the new game loads, then the one saved first is left, with its name, 38 s and its ghost, and the Short loop copy is gone with its times joined to Short loop's, and one notice names both removed tracks.
 - **Editing keeps times.** Given a saved track with a best time, when the player changes one tile and saves, then no warning shows, the builder says "New track: no best time yet", and turning the tile back and saving says "Saved: best <time>" with the old best time.
 - **Deleting keeps other times.** Given a saved track whose tiles were edited after a best time was set, when the player deletes it, then the times under its current code are deleted and the times of its earlier tiles stay.
 
