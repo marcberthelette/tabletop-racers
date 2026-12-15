@@ -121,50 +121,20 @@ test("saved values: 40% and Large show on the sliders; 35 reads as Off", async (
 test("a tap anywhere on a line moves the handle there and saves it", async ({ page }) => {
   await open(page);
   await openSettings(page);
-  await page.evaluate(() => {
-    window.__log = [];
-    for (const type of [
-      "pointerdown",
-      "pointerup",
-      "pointercancel",
-      "touchstart",
-      "touchend",
-      "input",
-      "change",
-    ]) {
-      document.addEventListener(
-        type,
-        (e) =>
-          window.__log.push(
-            `${type}:${e.target.id || e.target.tagName}:${e.clientX ?? ""}:${document.getElementById("slide-tint").value}:${window.__game.guarded()}`,
-          ),
-        true,
-      );
-    }
-  });
-  const b = await slider(page, "Next tile").boundingBox();
-  const room = b.width - 30;
-  const y = b.y + b.height / 2;
-  await page.touchscreen.tap(b.x + 15 + room, y);
-  await page.waitForTimeout(500);
-  const diag = await page.evaluate(
-    ([x, y]) => ({
-      log: window.__log,
-      at: document.elementFromPoint(x, y)?.id || document.elementFromPoint(x, y)?.tagName,
-      rows: [
-        document.getElementById("settings-rows").scrollHeight,
-        document.getElementById("settings-rows").clientHeight,
-      ],
-    }),
-    [b.x + 15 + room, y],
-  );
-  expect(await page.locator("#tint-value").textContent(), JSON.stringify({ b, diag })).toBe("60%");
+  // A real finger taps what shows: on a narrow phone the rows scroll inside the panel.
+  const tapAlong = async (name, along) => {
+    const line = slider(page, name);
+    await line.scrollIntoViewIfNeeded();
+    const b = await line.boundingBox();
+    await page.touchscreen.tap(b.x + 15 + (b.width - 30) * along, b.y + b.height / 2);
+  };
+  await tapAlong("Next tile", 1);
+  await expect(page.locator("#tint-value")).toHaveText("60%");
   expect(await saved(page)).toMatchObject({ nextTile: 60 });
-  await page.touchscreen.tap(b.x + 15 + room / 2, y);
+  await tapAlong("Next tile", 0.5);
   await expect(page.locator("#tint-value")).toHaveText("30%");
   expect(await saved(page)).toMatchObject({ nextTile: 30 });
-  const s = await slider(page, "Button size").boundingBox();
-  await page.touchscreen.tap(s.x + 15 + (s.width - 30), s.y + s.height / 2);
+  await tapAlong("Button size", 1);
   await expect(page.locator("#size-value")).toHaveText("Extra large");
   expect(await saved(page)).toMatchObject({ size: "xlarge", nextTile: 30 });
 });
