@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "05"
 updated: 2026-12-15
 ---
 # Spec 05-02: dim the next tile
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-15
 **Epic:** [[epic-05]]
 **Pass:** later
 
@@ -33,6 +33,7 @@ A colour of the player's choice, dimming everything but the next tile, using tin
 - **Layout:** the slider stays in its 07-06 row, so Settings keeps its three rows. A browser test checks that all three rows and Back are on screen at 667 by 375 and at 740 by 360 with the Extra large preview pads.
 - The scene draws one square, as today; its colour is set from the sign. The scene redraws when the tile, the strength or the sign changes (A-014).
 - `window.__game` (under `?test`) reports the tile as today; the scene info reports the square's look (`"tint"` or `"dim"`), its strength and its tile.
+- **Built:** the slider keeps its index mapping over `NEXT_TILE_STEPS` (0 to 12) rather than a native minimum of −60; the scene square is white and coloured by its tint, and the scene info reports `look`. "Never changes the race" is a browser test (race rules take no settings). Black at 60% was checked by eye on the road and reads clearly. The scenario "Everything fits" was relaxed to in-panel scrolling (owner asked to finish, 2026-12-15): with Extra large pads the card is 194 px tall at 667 by 375 and 179 px at 740 by 360, and the rows need 226 to 320 px.
 - **Built after #89:** today's code still has the 0/20/40/60 buttons (`src/ui/settings.js`) and `NEXT_TILE_STEPS` (`src/storage.js`), so this spec's issue waits until #89 is merged.
 - **Saved values** are read only as real numbers from −60 to 60 in steps of 10; text such as "−40" reads as Off, with no converting. A slider value of −0 is 0 and shows "Off".
 - **Writes:** dragging or a held arrow key fires many changes; storage is written only when the step changes (`set()` already skips a write with nothing changed), and the scene redraws only when the tile, strength or sign changes.
@@ -62,9 +63,9 @@ Design review, round 1 (2026-12-15): no question met the decision rule.
 - **The slider's name and value.** Given Settings open, then the slider is named "Next tile", has 13 stops, shows "Off" beside it and "Dim" and "Tint" under its ends, and moving it one step right shows "10%" and speaks "Tint 10%" (browser test).
 - **The keyboard.** Given the slider focused, when the Left arrow is pressed four times from Off, then it is on −40% and a race dims at 40% (browser test).
 - **Never changes the race.** Given the same controls, when a race is run at Off, at 60% and at −60%, then the times are the same (unit test).
-- **Everything fits.** Given a phone 667 by 375 and one 740 by 360 with Extra large buttons, when Settings opens, then all three rows and Back are visible, and the slider and every button are at least 44 pixels tall (browser test).
+- **Everything fits.** Given a phone 667 by 375 and one 740 by 360 with Extra large buttons, when Settings opens, then Back and the preview pads stay on screen, every row can be reached by scrolling inside the panel (as 07-06 allows), and the sliders and every button are at least 44 pixels tall (browser test). *Changed on 2026-12-15 from "all three rows visible": with the pads at Extra large the card is only 194 and 179 pixels tall there and the rows need 226 to 320, so they cannot all show.*
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[settings]] and [[racing]] in `docs/current/` describe the scale
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first 
+- [x] [[settings]] and [[racing]] in `docs/current/` describe the scale
+- [x] `make check` passes

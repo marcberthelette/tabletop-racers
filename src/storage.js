@@ -338,8 +338,10 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
 export const SIZES = /** @type {const} */ (["small", "normal", "large", "xlarge"]);
 /** When the driving buttons show: Auto follows the device (touch screen or not). */
 export const CONTROL_MODES = /** @type {const} */ (["auto", "always", "never"]);
-/** How strong the next-tile tint is, in percent: 0 is Off. */
-export const NEXT_TILE_STEPS = /** @type {const} */ ([0, 10, 20, 30, 40, 50, 60]);
+/** How strong the next-tile mark is, in percent: 0 is Off, above it tints, below it dims. */
+export const NEXT_TILE_STEPS = /** @type {const} */ ([
+  -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60,
+]);
 /** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number] }} Settings */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */

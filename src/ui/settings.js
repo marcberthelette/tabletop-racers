@@ -7,8 +7,12 @@ import { makeTicks, setSlider, tapAnywhere } from "./slider.js";
 
 /** What each size is called beside its slider. @type {Record<(typeof SIZES)[number], string>} */
 const SIZE_WORDS = { small: "Small", normal: "Normal", large: "Large", xlarge: "Extra large" };
-/** @param {number} percent */
-const tintWords = (percent) => (percent === 0 ? "Off" : `${percent}%`);
+/** The value beside Next tile: "Off", "40%" and, with a true minus sign (U+2212), "−40%". @param {number} percent */
+const tintText = (percent) =>
+  percent === 0 ? "Off" : `${percent < 0 ? "−" : ""}${Math.abs(percent)}%`;
+/** What a screen reader says: which way the slider points. @param {number} percent */
+const tintSpoken = (percent) =>
+  percent === 0 ? "Off" : `${percent < 0 ? "Dim" : "Tint"} ${Math.abs(percent)}%`;
 
 /**
  * A change applies while a slider is dragged (`onChange`); it is saved when the handle is let go
@@ -51,14 +55,13 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
     const sizeWords = SIZE_WORDS[current.size];
     setSlider(sizeLine, SIZES.indexOf(current.size), SIZES.length - 1, sizeWords);
     sizeValue.textContent = sizeWords;
-    const tintText = tintWords(current.nextTile);
     setSlider(
       tintLine,
       NEXT_TILE_STEPS.indexOf(current.nextTile),
       NEXT_TILE_STEPS.length - 1,
-      tintText,
+      tintSpoken(current.nextTile),
     );
-    tintValue.textContent = tintText;
+    tintValue.textContent = tintText(current.nextTile);
   };
 
   for (const el of modes) {

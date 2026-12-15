@@ -38,8 +38,9 @@ const MID = [
  */
 const FINE = 100;
 
-/** The colour of the next-tile tint: the game's focus yellow. */
+/** The colour of the next-tile tint: the game's focus yellow; a dim is black. */
 const TINT = 0xffd166;
+const DIM = 0x000000;
 /** A tyre mark: one short dash, in tiles, along the way the car pointed. */
 const DASH = { w: 0.025, h: 0.07, colour: 0x1a1a1a };
 /** How see-through the ghost car is: 40% opaque. */
@@ -196,7 +197,7 @@ export async function createScene(host) {
   const car = { root: new Container(), shadow: new Graphics(), body: new Graphics() };
   // The ghost: the same car, see-through and with no shadow, below the player's car.
   const ghost = { root: new Container() };
-  // The next-tile tint: one square, moved to the tile and given its strength.
+  // The next-tile mark: one square, moved to the tile, given its strength and its colour.
   let tint = new Graphics();
   // The tyre marks: a fixed pool of dashes made when the scene is built, moved and faded as needed.
   /** @type {Graphics[]} */
@@ -239,7 +240,7 @@ export async function createScene(host) {
       });
       dashesShown = 0;
       // The tint is a child of the track, so it is drawn above the pieces and below the props.
-      tint = new Graphics().rect(0, 0, 1, 1).fill({ color: TINT });
+      tint = new Graphics().rect(0, 0, 1, 1).fill({ color: 0xffffff });
       tint.visible = false;
       pieces.addChild(tint);
       const layer = new Container();
@@ -288,7 +289,8 @@ export async function createScene(host) {
      *   and how big: it shrinks as it falls off the table
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [other] where the
      *   ghost is, if there is one
-     * @param {{ x: number, y: number, alpha: number } | null} [mark] the tile to tint, and how much
+     * @param {{ x: number, y: number, alpha: number, look: "tint" | "dim" } | null} [mark] the
+     *   tile to mark, how strongly, and whether it is tinted or darkened
      * @param {{ marks: ReturnType<typeof import("../game/marks.js").createMarks>, time: number } | null} [trail]
      *   the tyre marks and the race's step count, which fades them
      * @param {number | null} [anchor] pixels from the left where the car is held, beside the
@@ -329,6 +331,7 @@ export async function createScene(host) {
       if (mark) {
         tint.position.set(mark.x, mark.y);
         tint.alpha = mark.alpha;
+        tint.tint = mark.look === "dim" ? DIM : TINT;
       }
       if (trail) {
         dashesShown = 0;
@@ -361,7 +364,9 @@ export async function createScene(host) {
         ghostVisible: ghost.root.visible,
         marks: dashesShown,
         car: carOnScreen,
-        tint: tint.visible ? { x: tint.x, y: tint.y, alpha: tint.alpha } : null,
+        tint: tint.visible
+          ? { x: tint.x, y: tint.y, alpha: tint.alpha, look: tint.tint === DIM ? "dim" : "tint" }
+          : null,
         objects: count(app.stage),
         tableColour,
         floorColour,
