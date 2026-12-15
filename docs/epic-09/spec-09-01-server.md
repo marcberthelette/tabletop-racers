@@ -26,7 +26,7 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **Tracks are sent as a fingerprint** (owner answer #4): a run names its track by a SHA-256 hash of its code from [[spec-10-03-track-code]], never the code. The same track gives the same fingerprint on every phone, and the server is not sent the track itself. Publishing a track (a later spec) sends the code, and the server checks it against the fingerprint.
 - **A token on every write** (owner answer #24): the server issues a token at claim and at login; every write carries it. The server keeps tokens only hashed; log out and Opt out revoke them (there is no PIN change for now, owner answer #30). Logs may then name the ID, which is no key.
 - **Stronger PIN limits** (owner answer #26): each new lock on a name lasts longer than the last (15 minutes, then 1 hour, then 24 hours), and the whole server allows a capped number of failed logins an hour. A lock blocks new logins only, never devices already logged in.
-- **A pepper** (owner answer #27): PIN hashes also use a secret file on the owner's machine, made on the first `make server`, outside the repo and outside backups. Losing it breaks every PIN, with no recovery.
+- **A pepper** (owner answer #27): PIN hashes also use a secret file on the owner's machine, made on the first `make server`, in the server's data folder outside the repo (owner answer #37), never copied by a backup. Losing it breaks every PIN, with no recovery.
 - **Backups** are not built in this spec (owner answer #32). Any backup the owner keeps follows owner answer #28: 30 days at most, said on the privacy page.
 - **A contact for deletion** (owner answer #29): the privacy page gives an email address made just for the game, not the owner's own. Making it is an owner step.
 - **Sync starts off** (owner answer #10): nothing is sent until the player turns it on. After the 8th finished race, a panel offers the racer name (change it or keep it) and Sync on or off. The same controls stay in Settings, so the player can turn Sync on at any time, before the panel too.
@@ -36,11 +36,17 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **Opt out deletes the player** (owner answer #17): Opt out deletes the player's ID, name, entries and ghosts from the server and frees the name. A player with no activity for 12 months is deleted the same way (to revisit). A player who claimed a name but sent no run within 7 days is deleted the same way, freeing the name (owner answer #34).
 - **No stored IPs** (owner answers #15 and #18): the server keeps no IP address on disk. Its logs name the ID only and are deleted after 30 days. Limits by IP are counted in memory only and reset when the server restarts.
 - **Abuse limits** (owner answer #15): beyond 10 calls a minute per ID, each IP gets a cap on calls a minute and on new players a day, the database has a size cap past which new players are refused, and a free Cloudflare rate-limit rule sits in front.
-- **A privacy page** (owner answer #19): one page on the site, linked from Settings and the 8th-race panel, says what is sent, where, for how long and how to delete it. No age check. It names the role "the developer" and the game's email address as responsible, never the owner's name, and says the data is held in Ontario, Canada (owner answer #35), where federal privacy law (PIPEDA) applies to it (unconfirmed).
+- **A privacy page** (owner answer #19): one page on the site, linked from Settings and the 8th-race panel, says what is sent, where, for how long and how to delete it. No age check. It names the role "the developer" and the game's email address as responsible, never the owner's name, and says the data is held in Ontario, Canada (owner answer #35), where federal privacy law (PIPEDA) applies to it (unconfirmed). Both web addresses keep the owner's domain, so they show the owner's name; the page does not repeat it (owner answer #36).
 - **Code the server runs is reviewed** (owner answer #14): any pull request that changes code the server imports, `src/game/` included, is `guarded`. The server runs as its own user that can write only its database folder. The owner creates that user and starts the server by hand for now (owner answer #33), following steps in `docs/current/`; `make server` never uses sudo.
 - **What crosses the network:** the ID, the racer name, and finished runs (the track's fingerprint, mode, laps, time, ghost), and at login the name and PIN. Never saved tracks, settings or anything else.
 
 ## Decided by the agent
+- **More caps:** about 2 MB per player on top of the 500 MB database cap; new players counted per IPv6 /48, and at most about 200 new players a day server-wide; about 5 renames a day per player; at most 4 scrypt hashes at once, the rest queued; at most 10 tokens per player, the oldest dropped past that. A locked name also blocks the claim retry. Whether Cloudflare's free rule counts IPv6 by address or by /64 is unconfirmed.
+- **Logs:** the server writes its own daily log files in the data folder, deletes them after 30 days and prints nothing per request.
+- **Database version:** the database records its format version; an older server refuses to start on a newer one.
+- **Split batches:** each part marks its runs as sent only once the server confirms; a failed part is retried later. Two tabs claiming at once: the last write to storage wins and the other tab picks it up from the storage event.
+- **The API contract** is written in `api/openapi.json`, which the repo already guards and checks for breaking changes; `docs/current/` links to it.
+- **The guard:** this spec's pull request adds `server/` and `src/game/` to the paths in `.github/guard.py` (owner answer #14).
 - **Write caps:** each player holds at most the built-in tracks plus 50 saved tracks × modes × laps (A-009). Past the 500 MB cap every new write is refused, not only new players, and the screen says so with its own message.
 - **Ghosts** have a strict format and a size limit well under 256 KB; anything else gets 400, since 09-02 shows them to other players.
 - **IPv6** addresses are counted by their /64 for per-IP limits.
@@ -73,7 +79,7 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **The address is fixed at build;** `?test` can point only to `localhost`.
 - **The 8th-race panel flag** is saved on the phone; two open tabs may both show it once.
 - **A send waits at most 5 seconds** (an abort timer); a failed send leaves the `synced` mark unset.
-- **The database** is one SQLite file in a git-ignored folder; a backup is a copy of it; both are in `docs/current/`. CORS is not a security boundary, and `docs/current/` says so.
+- **The data folder** (owner answer #37) is one folder outside the repo, owned by the server's user (mode 700): the database and logs in one subfolder, the pepper (mode 600) beside it; a backup copies only the database; `docs/current/` gives the steps. CORS is not a security boundary, and `docs/current/` says so.
 - **Checks:** adding `server/` to lint, types and unit tests changes the check configuration, so it is in this spec's `guarded` pull request. Node's built-in SQLite may print an experimental warning (unconfirmed); accepted.
 - The server uses Node (the version CI runs) and its built-in SQLite module, so `server/` adds no package; the game's rules in `src/game/` run on the server unchanged (09-02 needs them).
 - The API is versioned under `/api/v1/` and written down in `docs/current/` as the contract: `PUT /players/<id>` (create or rename, answers the name or "taken" with a free suggestion), `POST /login`, `DELETE /players/<id>` (Opt out), `DELETE /players/<id>/runs`, `POST /runs`. 09-02 adds the board calls.
@@ -125,6 +131,8 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 | 33 | Who creates the server's user and keeps it running | The owner, by hand for now |
 | 34 | Delete a claimed name with no run sooner than 12 months? | Yes: after 7 days with no run |
 | 35 | Who the privacy page names as responsible, and where | "The developer" and the game's email; Ontario, Canada |
+| 36 | Both addresses contain the owner's name: keep them? | Yes, keep the domain |
+| 37 | Where the data and the pepper go | One folder outside the repo, owned by the server's user: database and logs in a subfolder, the pepper beside it |
 | 29 | Contact for deletion | An email address made just for the game |
 
 ## Acceptance scenarios
