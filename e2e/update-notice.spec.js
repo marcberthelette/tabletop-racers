@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, tap } from "./helpers.js";
+import { open, pick, race, tap } from "./helpers.js";
 
 // Spec 08-02: a notice with an Update button when a newer version is live, and versioned files.
 
@@ -87,7 +87,7 @@ test("a slow check never blocks the menu, and an answer after 3 seconds shows no
     await route.fulfill({ json: NEWER }).catch(() => {});
   });
   await open(page);
-  await tap(page, "Jam jar");
+  await pick(page, "Jam jar");
   await page.waitForTimeout(4200);
   await expect(notice(page, "menu")).toBeHidden();
 });

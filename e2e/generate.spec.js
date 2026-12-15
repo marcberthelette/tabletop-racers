@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { checkTrack } from "../src/game/track.js";
 import { autopilot } from "../tests/autopilot.js";
-import { drag, open, skipCountdown, tap, touch } from "./helpers.js";
+import { drag, open, pick, skipCountdown, tap, touch } from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
 const generate = (page, seed) => page.evaluate((s) => window.__game.generate(s), seed);
@@ -124,13 +124,13 @@ test("save it: a generated track saved under a new name is listed and races", as
   await newTrack(page);
   await generate(page, 21);
   await tap(page, "Save");
-  await page.getByLabel("Name").fill("Lucky loop");
+  await page.getByLabel("Name", { exact: true }).fill("Lucky loop");
   await tap(page, "Save track");
-  await expect(page.getByLabel("Name")).toBeHidden();
+  await expect(page.getByLabel("Name", { exact: true })).toBeHidden();
   await tap(page, "Menu");
   await expect(page.getByText("Discard changes?")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Lucky loop", exact: true })).toBeVisible();
-  await tap(page, "Lucky loop");
+  await expect(page.locator("#name-value")).toHaveText("Lucky loop");
+  await pick(page, "Lucky loop");
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
 });
@@ -148,10 +148,10 @@ test("a saved track opened in the builder is asked about before Generate replace
   await newTrack(page);
   await generate(page, 3);
   await tap(page, "Save");
-  await page.getByLabel("Name").fill("Mine");
+  await page.getByLabel("Name", { exact: true }).fill("Mine");
   await tap(page, "Save track");
   await tap(page, "Menu");
-  await tap(page, "Mine");
+  await pick(page, "Mine");
   await tap(page, "Edit");
   await expect(page.locator("#grid")).toBeVisible();
   await tap(page, "Generate");

@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
-import { frames, open, race, skipCountdown, state, tap, wait } from "./helpers.js";
+import { frames, open, pick, race, skipCountdown, state, tap, wait } from "./helpers.js";
 
 test.use({
   hasTouch: false,
@@ -114,10 +114,13 @@ test("Tab and Enter: the pause button works during a race", async ({ page }) => 
 
 test("click then Enter: the clicked track races", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "Long loop" }).click();
+  // A click at the far end of Track name lands on Teapot, the last Loop stop; Enter then races it.
+  const slider = await page.locator("#slide-name").boundingBox();
+  await page.mouse.click(slider.x + slider.width - 4, slider.y + slider.height / 2);
+  await expect(page.locator("#name-value")).toHaveText("Teapot");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("race");
-  expect(await page.evaluate(() => window.__game.race().path.length)).toBe(36);
+  expect(await page.evaluate(() => window.__game.race().path.length)).toBe(40);
 });
 
 test("Enter alone starts the chosen race", async ({ page }) => {
@@ -130,9 +133,9 @@ test("typing a name: Zax reaches the name box", async ({ page }) => {
   await open(page);
   await tap(page, "New track");
   await tap(page, "Save");
-  await page.getByLabel("Name").click();
+  await page.getByLabel("Name", { exact: true }).click();
   await page.keyboard.type("Zax");
-  await expect(page.getByLabel("Name")).toHaveValue("Zax");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Zax");
 });
 
 test("browser keys are kept: Ctrl+P does not pause", async ({ page }) => {
@@ -219,7 +222,7 @@ test("delete question by keyboard: Enter alone deletes nothing, Esc cancels, Tab
   await page.reload();
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
   const saved = () => page.evaluate(() => localStorage.getItem("tabletop-racers:track:k") !== null);
-  await page.getByRole("button", { name: "Kitchen" }).click();
+  await pick(page, "Kitchen");
   await tabTo(page, "Delete track");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Delete Kitchen?")).toBeVisible();

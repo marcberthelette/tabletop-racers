@@ -64,18 +64,43 @@
       <button type="button" id="open-settings" aria-label="Settings">⚙</button>
       <div id="menu-card" class="card">
         <h1>Tabletop Racers</h1>
-        <p id="menu-update" class="update-line" hidden>
-          <span>New version available</span><span aria-hidden="true"> · </span>
-          <button type="button">Update</button>
-        </p>
-        <div id="tracks" role="group" aria-label="Track"></div>
-        <div id="laps" class="row" role="group" aria-label="Laps">
-          <span class="laps-name" aria-hidden="true">Laps</span>
-          <button type="button" data-laps="1" aria-label="1 lap">1</button>
-          <button type="button" data-laps="2" aria-label="2 laps">2</button>
-          <button type="button" data-laps="3" aria-label="3 laps">3</button>
-          <button type="button" data-laps="4" aria-label="4 laps">4</button>
-          <button type="button" data-laps="5" aria-label="5 laps">5</button>
+        <div id="sliders">
+          <div class="slide-row" id="row-type">
+            <label for="slide-type">Track type</label>
+            <div class="slide has-marks">
+              <span class="ticks" aria-hidden="true"></span>
+              <input type="range" id="slide-type" min="0" max="1" step="1" value="0" />
+              <span class="marks" aria-hidden="true">
+                <span style="--p: 0">Loop</span><span style="--p: 1">A to B</span>
+              </span>
+            </div>
+            <output id="type-value" for="slide-type">Loop</output>
+          </div>
+          <div class="slide-row" id="row-name">
+            <label for="slide-name">Track name</label>
+            <div class="slide">
+              <span class="ticks" aria-hidden="true"></span>
+              <input type="range" id="slide-name" min="0" max="1" step="1" value="0" />
+            </div>
+            <output id="name-value" for="slide-name" dir="auto"></output>
+          </div>
+          <div class="slide-row" id="laps">
+            <label for="slide-laps">Laps</label>
+            <div class="slide has-marks">
+              <span class="ticks" aria-hidden="true"></span>
+              <input type="range" id="slide-laps" min="1" max="5" step="1" value="3" />
+              <span class="marks" aria-hidden="true">
+                <span style="--p: 0">1</span><span style="--p: 0.25">2</span
+                ><span style="--p: 0.5">3</span><span style="--p: 0.75">4</span
+                ><span style="--p: 1">5</span>
+              </span>
+            </div>
+            <output id="laps-value" for="slide-laps">3 laps</output>
+          </div>
+          <p id="menu-update" class="update-line" hidden>
+            <span>New version available</span><span aria-hidden="true"> · </span>
+            <button type="button">Update</button>
+          </p>
         </div>
         <div id="menu-actions">
           <div class="row">

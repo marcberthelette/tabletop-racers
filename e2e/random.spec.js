@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { open, tap } from "./helpers.js";
+import { open, pick, race, slide, tap } from "./helpers.js";
 
 const NAMES = [
   "Random",
@@ -14,6 +14,19 @@ const NAMES = [
   "Teapot",
   "A to B",
 ];
+/** The stops of Track name under Loop, then under A to B: each read from the slider's own names. */
+const stopNames = async (page) => {
+  const out = [];
+  for (const type of [0, 1]) {
+    await slide(page, "slide-type", type);
+    const last = Number(await page.locator("#slide-name").getAttribute("max"));
+    for (let i = 0; i <= last; i++) {
+      await slide(page, "slide-name", i);
+      out.push(await page.locator("#name-value").textContent());
+    }
+  }
+  return out;
+};
 const keys = (page, prefix) =>
   page.evaluate((p) => Object.keys(localStorage).filter((k) => k.startsWith(p)), prefix);
 
@@ -38,8 +51,10 @@ test("menu list: Random first, the eight loops, then A to B, with Short loop cho
   page,
 }) => {
   const problems = await open(page);
-  await expect(page.locator("#tracks button")).toHaveText(NAMES);
-  await expect(page.locator("#tracks [aria-pressed=true]")).toHaveText("Short loop");
+  expect(await stopNames(page)).toEqual(NAMES);
+  await slide(page, "slide-type", 0);
+  await slide(page, "slide-name", 1);
+  await expect(page.locator("#name-value")).toHaveText("Short loop");
   expect(problems).toEqual([]);
 });
 
@@ -47,9 +62,7 @@ test("race a new loop: Jam jar with 2 laps keeps a best time and a ghost for Jam
   page,
 }) => {
   await open(page);
-  await tap(page, "Jam jar");
-  await tap(page, "2 laps");
-  await raceIt(page);
+  await race(page, "Jam jar", 2);
   await finishRace(page);
   await expect(page.locator("#finish-track")).toHaveText("Jam jar");
   expect(await keys(page, "tabletop-racers:best:")).toEqual([
@@ -64,7 +77,7 @@ test("random picks a loop: its name shows on the finish screen and its times are
   page,
 }) => {
   await open(page);
-  await tap(page, "Random");
+  await pick(page, "Random");
   await expect(page.locator("#go-name")).toHaveText("Random");
   await expect(page.locator("#go-laps")).toHaveText(" · 3 laps");
   await expect(page.getByRole("button", { name: "Edit" })).toBeDisabled();
@@ -91,7 +104,7 @@ test("random picks a loop: its name shows on the finish screen and its times are
 
   // Back on the menu Random is still chosen, and the next pick is another loop.
   await tap(page, "Menu");
-  await expect(page.locator("#tracks [aria-pressed=true]")).toHaveText("Random");
+  await expect(page.locator("#name-value")).toHaveText("Random");
   await expect(page.getByRole("button", { name: "Edit" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Copy" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Delete track" })).toBeDisabled();
@@ -104,7 +117,7 @@ test("random keeps the track's times: a faster run than the stored best replaces
 }) => {
   await open(page);
   const key = "tabletop-racers:best:toast-rack:laps:3";
-  await tap(page, "Random");
+  await pick(page, "Random");
   // With no last pick the eight loops are in play: floor(0.7 * 8) = 5, the sixth, Toast rack.
   await page.evaluate(() => window.__game.fixPick(0.7));
   await raceIt(page);

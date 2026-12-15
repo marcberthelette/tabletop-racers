@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { open, race, tap, touch } from "./helpers.js";
+import { open, race, tap, touch, pick } from "./helpers.js";
 
 const card = (page) => page.locator("#menu-card");
 const box = async (page, selector) => {
@@ -109,7 +109,7 @@ test("Race in the corner: inside the card, at its bottom right", async ({ page }
   expect(c.bottom - go.bottom).toBeLessThanOrEqual(56);
 });
 
-test("short phone: 20 saved tracks scroll inside the card, buttons stay 44 pixels, Race shares the bottom row", async ({
+test("short phone: 20 saved tracks, nothing scrolls, buttons stay 44 pixels, Race shares the bottom row", async ({
   page,
 }) => {
   await open(page);
@@ -122,18 +122,18 @@ test("short phone: 20 saved tracks scroll inside the card, buttons stay 44 pixel
   await size(page, 640, 320);
   await expect(card(page)).toBeVisible();
   const facts = await page.evaluate(() => {
-    const list = document.getElementById("tracks");
+    const menu = document.getElementById("menu-card");
     const small = [...document.querySelectorAll("#menu button")]
       .filter((b) => b.getClientRects().length > 0)
       .map((b) => b.getBoundingClientRect())
       .filter((r) => r.width < 44 || r.height < 44).length;
     return {
       scrolls: document.documentElement.scrollHeight > innerHeight,
-      listScrolls: list.scrollHeight > list.clientHeight,
+      cardScrolls: menu.scrollHeight > menu.clientHeight,
       small,
     };
   });
-  expect(facts).toEqual({ scrolls: false, listScrolls: true, small: 0 });
+  expect(facts).toEqual({ scrolls: false, cardScrolls: false, small: 0 });
   const c = await box(page, "#menu-card");
   expect(c.y).toBeGreaterThanOrEqual(0);
   expect(c.bottom).toBeLessThanOrEqual(320);
@@ -170,7 +170,7 @@ test("steady height: the card keeps its height from a lap track to an A to B tra
 }) => {
   await open(page);
   const lap = (await box(page, "#menu-card")).height;
-  await tap(page, "A to B");
+  await pick(page, "A to B");
   await expect(page.locator("#laps")).toBeHidden();
   expect((await box(page, "#menu-card")).height).toBe(lap);
 });
@@ -180,7 +180,7 @@ test("a dialog is a small card in the panel colours, with the table still showin
 }) => {
   await open(page);
   await seed(page, { "tabletop-racers:track:k": entry("Kitchen") });
-  await tap(page, "Kitchen");
+  await pick(page, "Kitchen");
   await settle(page);
   await tap(page, "Delete track");
   const dialog = page.locator("#confirm-card");
@@ -204,7 +204,7 @@ test("a dialog is a small card in the panel colours, with the table still showin
 
 test("Discard changes? in the builder is the same card", async ({ page }) => {
   await open(page);
-  await tap(page, "Short loop");
+  await pick(page, "Short loop");
   await tap(page, "Copy");
   await expect(page.locator("#grid")).toBeVisible();
   // Turn a straight twice: changed.
@@ -227,24 +227,21 @@ test("the saves notice blocks the menu until OK", async ({ page }) => {
   const notice = page.locator("#saves-notice");
   await expect(notice).toBeVisible();
   await settle(page);
-  // A finger on the gear and on a track: the dim catches both.
+  // A finger on the gear and on the end of Track name: the dim catches both.
   const gear = await box(page, "#open-settings");
   await page.touchscreen.tap(gear.x + gear.width / 2, gear.y + gear.height / 2);
-  const kitchen = await box(page, '#tracks [data-key^="saved"]');
-  await page.touchscreen.tap(kitchen.x + 4, kitchen.y + kitchen.height / 2);
+  const names = await box(page, "#slide-name");
+  await page.touchscreen.tap(names.x + names.width - 4, names.y + names.height / 2);
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => document.body.dataset.dialog ?? "")).toBe("");
-  await expect(page.locator('#tracks [data-key^="saved"]')).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
+  await expect(page.locator("#name-value")).toHaveText("Short loop");
   // Tab cannot reach the menu behind it, and Esc means OK.
   expect(await page.locator("#menu-card").evaluate((el) => el.inert)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(notice).toBeHidden();
   expect(await page.locator("#menu-card").evaluate((el) => el.inert)).toBe(false);
-  await tap(page, "Kitchen");
-  await expect(page.locator('#tracks [data-key^="saved"]')).toHaveAttribute("aria-pressed", "true");
+  await pick(page, "Kitchen");
+  await expect(page.locator("#name-value")).toHaveText("Kitchen");
 });
 
 test("Cancel on the delete question over the saves notice leaves the menu blocked", async ({

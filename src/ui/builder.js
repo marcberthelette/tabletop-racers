@@ -42,10 +42,11 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   tracks: ReturnType<typeof import("../storage.js").createTracks>,
  *   world: import("../game/worlds.js").World,
  *   onRace: (track: Track, mode: Mode) => void,
+ *   onSaved: (id: string) => void,
  *   onLeave: () => void,
  * }} options
  */
-export function createBuilder({ tracks, world, onRace, onLeave }) {
+export function createBuilder({ tracks, world, onRace, onSaved, onLeave }) {
   const grid = byId("grid");
   const problems = byId("problems");
   const builderEl = byId("builder");
@@ -266,6 +267,7 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
       return;
     }
     id = result.id;
+    onSaved(id);
     name = cleanName(nameInput.value) ?? name;
     saved = { mode, track };
     close();

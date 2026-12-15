@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, tap, wait } from "./helpers.js";
+import { open, race, tap, wait, pick } from "./helpers.js";
 
 const ghost = (page) => page.evaluate(() => window.__game.ghost());
 const scene = (page) => page.evaluate(() => window.__game.scene());
@@ -107,7 +107,7 @@ test("not in a test drive: finishing from the builder saves no ghost", async ({ 
   }, SHORT_LOOP);
   await page.reload();
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
-  await tap(page, "Kitchen");
+  await pick(page, "Kitchen");
   await tap(page, "Edit");
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
