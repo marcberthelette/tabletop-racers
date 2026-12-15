@@ -1,6 +1,6 @@
 ---
 type: ideas
-updated: 2026-12-13
+updated: 2026-12-15
 ---
 # Ideas
 
@@ -8,7 +8,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 
 - Sound: engine, countdown beeps and the finish, for feel; phones need a tap before sound can play.
 - More worlds and cars: boats in a bath, a pool table, a sandpit; worlds are already data, but saved tracks would need to remember their world; each world brings its own menu panel (a bar of soap, a sandcastle mould: epic 07).
-- Computer opponents: cars that drive themselves and race you; the biggest of these, since they must steer, pass and stay fair.
+- Computer opponents: cars that drive themselves and race you; the biggest of these, since they must steer, pass and stay fair. First version: basic AI only (one level), no collisions at first, and the player chooses how many opponents to race against.
 - Sharing tracks and ghosts: a link that holds the whole track, with no server; also a backup against the browser clearing saved tracks (spec 02-04, owner answer #10). A player builds a track, sets a good time and shares it with a friend; opening the link imports the track if the friend does not have it, and imports the ghost too, as an extra ghost beside the friend's own. Each imported ghost gets its own colour, so no two ghosts share one. A ghost section in Settings sets each ghost's colour and visibility and deletes imported ghosts; your own ghost can be hidden but never deleted. No leaderboard and no server in this one: try the track and ghost inside the link first (compressed, fewer samples), and a small shared file if links prove unreliable.
 - New tile kinds: crossings, junctions, wide or chicane pieces, for more varied tracks; the track check must learn paths that cross.
 - Surfaces and objects on the track, in a second editing layer: first the tile layer as today, then a layer of "crap" placed on top of the base tiles. Surfaces: honey slows you down, milk or juice makes the car stickier or more slippery, crumbs slow it. Objects: an orange juice cup that cannot be moved, cereal pieces that are pushed away when touched and slow you down a bit. For tracks that need more than steering.
@@ -23,3 +23,5 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Level-up choices, like Vampire Survivors: you level up and are offered 3 choices that give an ability or level up one you have; maybe tournament style, picking after every race, or after a lap in single player; the what and where need more thought, to explore once the game has more stuff.
 - A server: the owner wants one anyway for the leaderboard; it could also give short share links and keep shared ghosts, so a ghost never has to fit in a link. It costs money, holds player data and is hard to undo, so it is the owner's call (see Leaderboard and Sharing tracks and ghosts).
 - Daily race challenge: a race to beat each day, which could have a limit of tries.
+- Multiplayer: players compete on the same track; peer to peer, updating each other's location, or centralized with the servers is to be researched and determined; comes after collision is in the game.
+- Collision between racers: an option the player can turn on and off; if collision is on with no other car, no impact will be seen.

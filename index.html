@@ -64,6 +64,10 @@
       <button type="button" id="open-settings" aria-label="Settings">⚙</button>
       <div id="menu-card" class="card">
         <h1>Tabletop Racers</h1>
+        <p id="menu-update" class="update-line" hidden>
+          <span>New version available</span><span aria-hidden="true"> · </span>
+          <button type="button">Update</button>
+        </p>
         <div id="tracks" role="group" aria-label="Track"></div>
         <div id="laps" class="row" role="group" aria-label="Laps">
           <span class="laps-name" aria-hidden="true">Laps</span>
@@ -139,6 +143,11 @@
     <section id="finish" class="screen">
       <div id="finish-card" class="card">
         <h2>Finished</h2>
+        <p id="finish-track"></p>
+        <p id="finish-update" class="update-line" hidden>
+          <span>New version available</span><span aria-hidden="true"> · </span>
+          <button type="button">Update</button>
+        </p>
         <p id="new-best">New best!</p>
         <dl>
           <div id="finish-time-row">
