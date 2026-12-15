@@ -14,7 +14,7 @@ updated: 2026-12-15
 The game can talk to its own server. Each player has a random racer name such as "Crunchy Toaster", can change it at any time, and chooses whether their finished runs are sent (Sync), held back (Pause) or never sent (Opt out). Nothing is sent until the player turns Sync on. When the server is off, the game says so and plays as usual.
 
 ## Out of scope
-The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and publishing tracks, email, passwords other than the PIN, recovering a forgotten PIN (owner answer #23), free-text names, any analytics.
+The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and publishing tracks, email, passwords other than the PIN, recovering a forgotten PIN (owner answer #23), changing the PIN (owner answer #30), handling deletion requests sent to the game's email address (owner answer #31), backups (owner answer #32), starting the server on its own after a reboot (owner answer #33), free-text names, any analytics.
 
 ## Business rules
 - **The server** (owner answers #3 and #9): a Node program in `server/` in this repository, run on the owner's machine with `make server` and reached through a Cloudflare Tunnel. It is deployed only by the owner: no agent, workflow or GitHub secret can start, update or reach it.
@@ -24,10 +24,10 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **The racer name is the username** (owner answer #20): two words, a noun and a prefix or suffix from the lists, as above.
 - **Log in with a PIN** (owner answers #20 to #22): when Sync is first turned on, the player picks a 6-digit PIN with their name. On another device, Settings has Log in: the racer name (picked from the lists) and the PIN. Logged in, that device sends as the same player. The server keeps the PIN only as a slow hash (scrypt, built into Node), never as typed. 5 wrong PINs lock that name for 15 minutes, counted per name, whatever the IP. A forgotten PIN cannot be recovered (owner answer #23).
 - **Tracks are sent as a fingerprint** (owner answer #4): a run names its track by a SHA-256 hash of its code from [[spec-10-03-track-code]], never the code. The same track gives the same fingerprint on every phone, and the server cannot rebuild a track from it. Publishing a track (a later spec) sends the code, and the server checks it against the fingerprint.
-- **A token on every write** (owner answer #24): the server issues a token at claim and at login; every write carries it. The server keeps tokens only hashed; log out, a PIN change and Opt out revoke them. Logs may then name the ID, which is no key.
+- **A token on every write** (owner answer #24): the server issues a token at claim and at login; every write carries it. The server keeps tokens only hashed; log out and Opt out revoke them (there is no PIN change for now, owner answer #30). Logs may then name the ID, which is no key.
 - **Stronger PIN limits** (owner answer #26): each new lock on a name lasts longer than the last (15 minutes, then 1 hour, then 24 hours), and the whole server allows a capped number of failed logins an hour. A lock blocks new logins only, never devices already logged in.
 - **A pepper** (owner answer #27): PIN hashes also use a secret file on the owner's machine, made on the first `make server`, outside the repo and outside backups. Losing it breaks every PIN, with no recovery.
-- **Backups** (owner answer #28) are kept 30 days at most, like logs, and the privacy page says so.
+- **Backups** are not built in this spec (owner answer #32). Any backup the owner keeps follows owner answer #28: 30 days at most, said on the privacy page.
 - **A contact for deletion** (owner answer #29): the privacy page gives an email address made just for the game, not the owner's own. Making it is an owner step.
 - **Sync starts off** (owner answer #10): nothing is sent until the player turns it on. After the 8th finished race, a panel offers the racer name (change it or keep it) and Sync on or off. The same controls stay in Settings, so the player can turn Sync on at any time, before the panel too.
 - **Three choices** (owner answers #4 and #11): **Sync**: after each finished race, the run is sent if the server is up. **Pause**: nothing is sent. **Opt out**: nothing is sent and the player's entries are deleted from the server. In every choice, runs stay on the phone as today (best times and ghosts), so when Sync is on and the server is back, everything not yet sent goes up.
@@ -37,11 +37,17 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **No stored IPs** (owner answers #15 and #18): the server keeps no IP address on disk. Its logs name the ID only and are deleted after 30 days. Limits by IP are counted in memory only and reset when the server restarts.
 - **Abuse limits** (owner answer #15): beyond 10 calls a minute per ID, each IP gets a cap on calls a minute and on new players a day, the database has a size cap past which new players are refused, and a free Cloudflare rate-limit rule sits in front.
 - **A privacy page** (owner answer #19): one page on the site, linked from Settings and the 8th-race panel, says what is sent, where, for how long and how to delete it. No age check.
-- **Code the server runs is reviewed** (owner answer #14): any pull request that changes code the server imports, `src/game/` included, is `guarded`. The server runs as its own user that can write only its database folder.
+- **Code the server runs is reviewed** (owner answer #14): any pull request that changes code the server imports, `src/game/` included, is `guarded`. The server runs as its own user that can write only its database folder. The owner creates that user and starts the server by hand for now (owner answer #33), following steps in `docs/current/`; `make server` never uses sudo.
 - **What crosses the network:** the ID, the racer name, and finished runs (the track's fingerprint, mode, laps, time, ghost), and at login the name and PIN. Never saved tracks, settings or anything else.
 
 ## Decided by the agent
-- **Names:** the lists aim for about 300 nouns by 300 prefixes and suffixes, so names do not run out; the owner reviews the lists.
+- **Server-wide failed-login cap:** 100 failures an hour, then new logins are refused until the hour ends; devices already logged in keep working. A name's growing lock goes back to 15 minutes after a successful login or 7 days with no failure.
+- **Weak PINs** (000000, 123456, one digit repeated, straight runs) are refused when the PIN is set. An unknown name and a wrong PIN get the same answer, and both count toward the caps.
+- **IDs:** `PUT /players/<id>` on an existing ID without its token gets 401. A claim retried after a lost reply, with the same ID and PIN, gets a new token instead of "taken", and counts toward the lock. A login retried gets a new token. Tokens never expire on their own; they end at log out, Opt out or the 12-month deletion.
+- **Big backlog:** the batch sent when Sync turns on is split into calls under 256 KB.
+- **Lost pepper:** if the pepper file is missing and the database holds PINs, the server refuses to start rather than make a new one.
+- **One server:** `docs/current/` says only one copy runs per tunnel, warns that `git clean -fdx` or a fresh clone deletes the database, and says to run `cloudflared` without request logs (whether it logs IPs by default is unconfirmed).
+- **Owner steps, not questions:** making the game's email address, setting up the tunnel and the free rate-limit rule, installing Node 24, creating the server's user.
 - **Behind the tunnel:** the server listens only on 127.0.0.1 and takes the IP from Cloudflare's `CF-Connecting-IP` header, which is safe because nothing else can reach it.
 - **Abuse numbers:** 60 calls a minute and 5 new players a day per IP; a 500 MB database cap; easy to change.
 - **`make server` twice:** the second stops because the port is in use; SQLite runs in WAL mode with one writer. `make server` checks for Node 24, the version CI runs (built-in SQLite without a flag, unconfirmed).
@@ -65,7 +71,7 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - The game reaches the server at `https://api-tabletop-racers.marcberthelette.com`, a Cloudflare Tunnel hostname; the server accepts calls only from the game's address and `localhost` (CORS).
 - The ID is only a label: it is sent only to the server, never shown, and never appears on any board. What proves a call is the player's is the token (owner answer #24).
 - A name is free when no other ID holds it; renaming frees the old one. When the chosen name is taken, the server answers with a free one and the panel shows it.
-- The two lists hold about 100 adjectives and 100 nouns each, toy and kitchen themed, reviewed by the owner in the pull request.
+- The two lists aim for about 300 words each (prefixes and suffixes; nouns), toy and kitchen themed, reviewed by the owner in the pull request. A word later removed from a list leaves names already taken valid.
 - "After each finished race" means a finished run that is a new best for its track, mode and laps; only bests are sent, so nothing piles up.
 - Unsent bests are found by comparing the phone's best times with a `synced` mark saved beside each; no separate queue.
 - Each call waits at most 5 seconds; a failure is retried at the next finished race or when Settings opens, never in a loop.
@@ -99,11 +105,15 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 | 21 | The PIN | 6 digits, kept only as a slow hash |
 | 22 | Guessing a PIN | 5 wrong tries lock the name for 15 minutes |
 | 23 | A forgotten PIN | Nothing for now |
-| 24 | What proves a call is the player's? | A server-issued token on every write, kept hashed, revoked by log out, PIN change and Opt out; the ID is a label |
+| 24 | What proves a call is the player's? | A server-issued token on every write, kept hashed, revoked by log out, PIN change and Opt out; the ID is a label (no PIN change for now: #30) |
 | 25 | Hash the ID in logs? | Not needed: with the token as key, logs can name the ID |
 | 26 | Stronger PIN limits? | Yes: locks grow longer each round, plus a server-wide cap on failed logins an hour |
 | 27 | A pepper for PIN hashes? | Yes: a secret file on the owner's machine, made on the first `make server`, outside the repo and backups |
 | 28 | How long are backups kept? | 30 days at most; the privacy page says so |
+| 30 | Changing the PIN | Not supported for now |
+| 31 | Proof for a deletion asked by email | Out of scope for this spec |
+| 32 | Where backups go and what makes them | Out of scope for this spec |
+| 33 | Who creates the server's user and keeps it running | The owner, by hand for now |
 | 29 | Contact for deletion | An email address made just for the game |
 
 ## Acceptance scenarios
