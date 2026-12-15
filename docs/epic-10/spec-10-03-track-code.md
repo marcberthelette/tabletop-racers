@@ -80,6 +80,7 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 | 12 | A track turned or mirrored: a different track? | Yes. One layout can give four tracks: forward, backward, mirrored forward and mirrored backward |
 | 13 | Two saved tracks merged by the move: which keeps its name? | The one saved first; to revisit later (in the ideas) |
 | 14 | Copy opens the copy unsaved in the builder? | Yes: it is saved only when Save is tapped |
+| 15 | Save also creates a track's backward and mirrored versions? | No: that is the \"Mirrored and reversed tracks\" idea |
 
 ## Acceptance scenarios
 - **Round trip.** Given every built-in track and 1,000 generated tracks, when each is written as a code and read back, then the same track comes back.
