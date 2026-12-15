@@ -97,6 +97,10 @@
             </div>
             <output id="laps-value" for="slide-laps">3 laps</output>
           </div>
+          <p id="menu-update" class="update-line" hidden>
+            <span>New version available</span><span aria-hidden="true"> · </span>
+            <button type="button">Update</button>
+          </p>
         </div>
         <div id="menu-actions">
           <div class="row">
@@ -142,6 +146,7 @@
           <button type="button" data-mode="laps">Laps</button>
           <button type="button" data-mode="aToB">A to B</button>
         </div>
+        <button type="button" id="build-generate">Generate</button>
         <button type="button" id="build-save">Save</button>
         <button type="button" id="build-race" class="main">
           <span aria-hidden="true">▶ </span>Race
@@ -163,6 +168,11 @@
     <section id="finish" class="screen">
       <div id="finish-card" class="card">
         <h2>Finished</h2>
+        <p id="finish-track"></p>
+        <p id="finish-update" class="update-line" hidden>
+          <span>New version available</span><span aria-hidden="true"> · </span>
+          <button type="button">Update</button>
+        </p>
         <p id="new-best">New best!</p>
         <dl>
           <div id="finish-time-row">

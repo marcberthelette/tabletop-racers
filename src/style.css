@@ -919,6 +919,45 @@ body[data-screen="builder"] #builder {
   justify-content: space-between;
 }
 
+.update-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--panel-muted);
+  font-size: 14px;
+}
+
+.update-line[hidden] {
+  display: none;
+}
+
+.update-line button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--panel-border);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--panel-text);
+  font: inherit;
+  font-weight: bold;
+}
+
+.update-line button:disabled {
+  opacity: 0.5;
+}
+
+#finish-track {
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+}
+
+#finish-track:empty {
+  display: none;
+}
+
 #new-best {
   align-self: center;
   padding: 2px 14px;

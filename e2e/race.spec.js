@@ -24,9 +24,11 @@ async function hide(page, hidden) {
 /** Saved best-time keys in this browser. */
 const saved = (page) => page.evaluate(() => Object.keys(localStorage));
 
-test("menu: three tracks; a lap track asks for 1 to 5 laps, 3 by default", async ({ page }) => {
+test("menu: Loop holds Random and the eight loops; A to B holds one track; a lap track asks for 1 to 5 laps, 3 by default", async ({
+  page,
+}) => {
   const problems = await open(page);
-  // Loop holds Short loop and Long loop; A to B holds the A to B track.
+  // Loop holds Random and the eight loops (its stops are the Track name slider); A to B holds the A to B track.
   const stops = async (type) => {
     await page.evaluate((t) => {
       const el = document.getElementById("slide-type");
@@ -35,7 +37,7 @@ test("menu: three tracks; a lap track asks for 1 to 5 laps, 3 by default", async
     }, type);
     return Number(await page.locator("#slide-name").getAttribute("max")) + 1;
   };
-  expect(await stops(0)).toBe(2);
+  expect(await stops(0)).toBe(9);
   expect(await stops(1)).toBe(1);
   await stops(0);
   const laps = page.locator("#slide-laps");

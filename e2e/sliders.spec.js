@@ -52,8 +52,8 @@ test("track type: A to B holds the built-in A to B then the saved ones, and Laps
     "tabletop-racers:track:r": entry("Route", "aToB", A_TO_B),
   });
   const before = (await box(page, "#menu-card")).height;
-  // Loop: Short loop, Long loop, Kitchen.
-  expect(await page.locator("#slide-name").getAttribute("max")).toBe("2");
+  // Loop: Random, the eight loops, Kitchen.
+  expect(await page.locator("#slide-name").getAttribute("max")).toBe("9");
   await slide(page, "slide-type", 1);
   expect(await page.locator("#type-value").textContent()).toBe("A to B");
   expect(await page.locator("#slide-name").getAttribute("max")).toBe("1");
@@ -86,7 +86,7 @@ test("track name: a saved loop shows on the right, Race names it, Edit and Delet
   await tap(page, "Delete track");
   await settle(page);
   await tap(page, "Delete");
-  expect(await names(page)).toBe("Short loop");
+  expect(await names(page)).toBe("Random");
 });
 
 test("switching type picks the track last chosen under it, and keeps the laps", async ({
@@ -115,9 +115,9 @@ test("the table behind follows Track name, stop by stop", async ({ page }) => {
   await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP) });
   const shown = () => page.evaluate(() => window.__game.shown());
   const first = await shown();
-  await slide(page, "slide-name", 1);
-  const second = await shown();
   await slide(page, "slide-name", 2);
+  const second = await shown();
+  await slide(page, "slide-name", 9);
   const third = await shown();
   expect(new Set([first.key, second.key, third.key]).size).toBe(3);
   expect(third.key).toMatch(/^saved:/);
@@ -136,21 +136,21 @@ test("many tracks: 20 saved loops, no tick marks, and the slider still snaps to 
     );
   }
   await seed(page, items);
-  expect(await page.locator("#slide-name").getAttribute("max")).toBe("21");
+  expect(await page.locator("#slide-name").getAttribute("max")).toBe("28");
   expect(await page.locator("#slide-name").getAttribute("step")).toBe("1");
   await expect(page.locator("#row-name .ticks i")).toHaveCount(0);
-  // Every stop is a track: the two built-in loops, then all 20 of the player's.
+  // Every stop is a track: Random and the eight built-in loops, then all 20 of the player's.
   const seen = new Set();
-  for (let i = 0; i <= 21; i++) {
+  for (let i = 0; i <= 28; i++) {
     await slide(page, "slide-name", i);
     seen.add(await names(page));
   }
-  expect(seen.size).toBe(22);
+  expect(seen.size).toBe(29);
 });
 
 test("few tracks: tick marks show while a type has 10 stops or fewer", async ({ page }) => {
   await open(page);
-  await expect(page.locator("#row-name .ticks i")).toHaveCount(2);
+  await expect(page.locator("#row-name .ticks i")).toHaveCount(9);
 });
 
 test("unfinished track: last under both types with its note, and Race is disabled", async ({
@@ -161,8 +161,8 @@ test("unfinished track: last under both types with its note, and Race is disable
     "tabletop-racers:track:g": entry("Gap", "laps", gapped),
     "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP),
   });
-  // Loop: Short loop, Long loop, Kitchen, Gap.
-  await slide(page, "slide-name", 3);
+  // Loop: Random, the eight loops, Kitchen, Gap.
+  await slide(page, "slide-name", 10);
   expect(await names(page)).toBe("Gap · unfinished");
   await expect(page.getByRole("button", { name: /^Race/ })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Edit" })).toBeEnabled();

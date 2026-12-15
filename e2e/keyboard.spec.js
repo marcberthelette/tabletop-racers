@@ -114,13 +114,13 @@ test("Tab and Enter: the pause button works during a race", async ({ page }) => 
 
 test("click then Enter: the clicked track races", async ({ page }) => {
   await open(page);
-  // A click at the far end of Track name lands on Long loop; Enter then races it.
+  // A click at the far end of Track name lands on Teapot, the last Loop stop; Enter then races it.
   const slider = await page.locator("#slide-name").boundingBox();
   await page.mouse.click(slider.x + slider.width - 4, slider.y + slider.height / 2);
-  await expect(page.locator("#name-value")).toHaveText("Long loop");
+  await expect(page.locator("#name-value")).toHaveText("Teapot");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("race");
-  expect(await page.evaluate(() => window.__game.race().path.length)).toBe(36);
+  expect(await page.evaluate(() => window.__game.race().path.length)).toBe(40);
 });
 
 test("Enter alone starts the chosen race", async ({ page }) => {
