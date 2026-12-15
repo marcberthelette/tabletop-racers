@@ -31,16 +31,21 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **A contact for deletion** (owner answer #29): the privacy page gives an email address made just for the game, not the owner's own. Making it is an owner step.
 - **Sync starts off** (owner answer #10): nothing is sent until the player turns it on. After the 8th finished race, a panel offers the racer name (change it or keep it) and Sync on or off. The same controls stay in Settings, so the player can turn Sync on at any time, before the panel too.
 - **Three choices** (owner answers #4 and #11): **Sync**: after each finished race, the run is sent if the server is up. **Pause**: nothing is sent. **Opt out**: nothing is sent and the player's entries are deleted from the server. In every choice, runs stay on the phone as today (best times and ghosts), so when Sync is on and the server is back, everything not yet sent goes up.
-- **Delete my times** (owner answer #8): Settings has a button that deletes the player's entries and ghosts from the server, and a short note saying what is kept: the racer name, times and ghosts, nothing else.
+- **Delete my times** (owner answer #8): Settings has a button that deletes the player's entries and ghosts from the server, and a short note saying what is kept: the the ID, the racer name, the PIN and token hashes, times and ghosts, and that logs keep the ID 30 days.
 - **Nothing before Sync** (owner answer #16): the ID and the racer name are sent only once Sync is on. The name is claimed when Sync is first turned on; if it is taken, the panel shows a free one then.
 - **Opt out deletes the player** (owner answer #17): Opt out deletes the player's ID, name, entries and ghosts from the server and frees the name. A player with no activity for 12 months is deleted the same way (to revisit). A player who claimed a name but sent no run within 7 days is deleted the same way, freeing the name (owner answer #34).
 - **No stored IPs** (owner answers #15 and #18): the server keeps no IP address on disk. Its logs name the ID only and are deleted after 30 days. Limits by IP are counted in memory only and reset when the server restarts.
 - **Abuse limits** (owner answer #15): beyond 10 calls a minute per ID, each IP gets a cap on calls a minute and on new players a day, the database has a size cap past which new players are refused, and a free Cloudflare rate-limit rule sits in front.
-- **A privacy page** (owner answer #19): one page on the site, linked from Settings and the 8th-race panel, says what is sent, where, for how long and how to delete it. No age check. It names the role "the developer" and the game's email address as responsible, never the owner's name, and says the data is held in Ontario, Canada (owner answer #35), where federal privacy law (PIPEDA) applies to it (unconfirmed). Both web addresses keep the owner's domain, so they show the owner's name; the page does not repeat it (owner answer #36). It also covers players elsewhere, such as the EU (GDPR) and Quebec (Law 25), whether or not those laws apply (unconfirmed): consent is turning Sync on, the rights are deletion and Opt out, the contact is the game's email, and the traffic passes through Cloudflare, a US company (owner answer #38). The owner reviews its text, and the name lists, in this spec's pull request.
+- **A privacy page** (owner answer #19): one page on the site, linked from Settings and the 8th-race panel, says what is sent, where, for how long and how to delete it. No age check. It names the role "the developer" and the game's email address as responsible, never the owner's name, and says the data is held in Ontario, Canada (owner answer #35), where federal privacy law (PIPEDA) applies to it (unconfirmed). Both web addresses keep the owner's domain, so they show the owner's name; the page does not repeat it (owner answer #36). It also covers players elsewhere, such as the EU (GDPR) and Quebec (Law 25), whether or not those laws apply (unconfirmed): consent is turning Sync on, the rights are deletion and Opt out, the contact is the game's email, and the traffic passes through Cloudflare, a US company (owner answer #38). The owner reviews its text, and the name lists, in this spec's pull request. It says the game is not aimed at children under 13, and that a parent can use Opt out or the game's email to delete a child's data; there is no age check (owner answer #39). This line is revisited when weapons come to the game.
 - **Code the server runs is reviewed** (owner answer #14): any pull request that changes code the server imports, `src/game/` included, is `guarded`. The server runs as its own user that can write only its database folder. The owner creates that user and starts the server by hand for now (owner answer #33), following steps in `docs/current/`; `make server` never uses sudo.
 - **What crosses the network:** the ID, the racer name, and finished runs (the track's fingerprint, mode, laps, time, ghost), and at login the name and PIN. Never saved tracks, settings or anything else.
 
 ## Decided by the agent
+- **Log files** are capped in size per day, so a flood cannot fill the disk within 30 days.
+- **Name locks** are counted in SQLite, so a restart does not reset them; the server-wide hourly cap and per-IP counts stay in memory.
+- **PIN hashes:** scrypt with a salt per PIN plus the pepper, its parameters stored with each hash so they can be raised later.
+- **The token is the proof:** a rename or an Opt out needs only the token, not the PIN. After Opt out, a run batch still on its way gets 401 and stops.
+- **Accepted:** another local user on the owner's machine could reach 127.0.0.1 and fake `CF-Connecting-IP`; `docs/current/` says so, and says a backup must use SQLite's backup or `VACUUM INTO`, not a plain copy, because of WAL mode.
 - **Built after spec 10-03** ([[spec-10-03-track-code]]): no track code exists in `src/` yet.
 - **The fingerprint** hashes the code with its format version, so a later code format gives new fingerprints on purpose.
 - **The data folder** defaults to a path in the server user's home, overridable by one environment variable. The pepper file is created only if it does not exist, so two first runs cannot write two peppers.
@@ -56,7 +61,7 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **Ghosts** have a strict format and a size limit well under 256 KB; anything else gets 400, since 09-02 shows them to other players.
 - **IPv6** addresses are counted by their /64 for per-IP limits.
 - **Retries end:** an Opt out or "Delete my times" retry that gets 404, or 401 for a revoked token, counts as done. A device whose token was revoked elsewhere drops it and shows itself logged out, with Sync off. A claim that gets 401 when the phone no longer has the PIN (the phone never stores it) starts again with a new ID; the old one falls to the 7-day cleanup.
-- **Tokens** are 32 random bytes, kept as SHA-256 on the server and through `src/storage.js` on the phone.
+- **Tokens** are 32 random bytes; the phone keeps the token itself through `src/storage.js` (it must send it), and the server keeps only its SHA-256.
 - **Timing:** an unknown name still runs a dummy scrypt, so its answer takes as long as a wrong PIN; once the server-wide failure cap is hit, logins are refused before scrypt runs.
 - **Cleanups** (12 months, 7 days, 30-day logs) run when the server starts and then hourly.
 - **What is kept** is said accurately in the note and the privacy page: the ID, the name, the PIN hash, token hashes, entries and ghosts; logs keep the ID 30 days after Opt out. A small track might be found from its fingerprint by trying every code (unconfirmed), so the page does not promise it cannot.
@@ -137,9 +142,12 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 | 34 | Delete a claimed name with no run sooner than 12 months? | Yes: after 7 days with no run |
 | 35 | Who the privacy page names as responsible, and where | "The developer" and the game's email; Ontario, Canada |
 | 36 | Both addresses contain the owner's name: keep them? | Yes, keep the domain |
+| 39 | An age check? | No age check; the privacy page says the game is not aimed at children under 13 and how a parent deletes a child's data; revisit when weapons are added |
 | 38 | Privacy page beyond Ontario? (2026-12-15) | Yes: EU and Quebec basics, and that Cloudflare, a US company, carries the traffic |
 | 37 | Where the data and the pepper go | One folder outside the repo, owned by the server's user: database and logs in a subfolder, the pepper beside it |
 | 29 | Contact for deletion | An email address made just for the game |
+
+Design review: 7 rounds (2026-12-13 and 2026-12-15); the owner ended it with no question open.
 
 ## Acceptance scenarios
 - **Nothing sent at first.** Given a new player, when they finish 7 races, then no call reaches the server (browser test).
