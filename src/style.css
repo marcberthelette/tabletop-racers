@@ -996,6 +996,7 @@ body[data-screen="builder"] #builder {
 }
 
 #settings-card {
+  width: 640px;
   min-height: 0;
 }
 
@@ -1088,19 +1089,57 @@ body[data-screen="builder"] #builder {
   gap: 8px 16px;
 }
 
-.setting .row {
-  flex-wrap: wrap;
+/* On-screen controls: one joined switch of three, as in the approved picture (spec 07-06). */
+#controls-row .row {
+  flex: 1 1 0;
+  gap: 0;
+}
+
+#controls-row .row button {
+  flex: 1;
+  min-width: 44px;
+  padding: 0;
+  border-radius: 0;
+  font-size: 17px;
+}
+
+#controls-row .row button + button {
+  margin-left: -2px;
+}
+
+#controls-row .row button:first-child {
+  border-radius: 24px 0 0 24px;
+}
+
+#controls-row .row button:last-child {
+  border-radius: 0 24px 24px 0;
 }
 
 .setting-name {
-  width: 150px;
-  text-align: right;
+  width: 160px;
+  color: var(--panel-muted);
+  font-size: 17px;
+}
+
+/* The slider rows line up with the switch: name, line, value (spec 07-06). */
+#settings-rows .slide-row {
+  grid-template-columns: 160px minmax(0, 1fr) 110px;
+  gap: 8px 16px;
 }
 
 @media (max-width: 700px) {
   .setting-name {
     width: 100%;
-    text-align: left;
+  }
+
+  /* The name takes the full width over its slider, as the rows do. */
+  #settings-rows .slide-row {
+    grid-template-columns: minmax(0, 1fr) 110px;
+    gap: 0 8px;
+  }
+
+  #settings-rows .slide-row label {
+    grid-column: 1 / -1;
   }
 }
 

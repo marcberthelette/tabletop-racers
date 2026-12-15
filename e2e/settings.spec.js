@@ -1,6 +1,6 @@
 // Settings: the size of the driving buttons and when they show, from the menu and the pause menu.
 import { expect, test } from "@playwright/test";
-import { frames, open, race, skipCountdown, state, tap, wait } from "./helpers.js";
+import { frames, open, race, sizeTo, skipCountdown, state, tap, wait } from "./helpers.js";
 
 const screen = (page) => page.evaluate(() => window.__game.screen());
 const paused = (page) => page.evaluate(() => window.__game.paused());
@@ -39,9 +39,9 @@ test("from the menu: Settings shows Normal and Auto chosen; Back returns to the 
   await tap(page, "Settings");
   await expect(settingsScreen(page)).toBeVisible();
   await expect(page.locator("#menu")).toBeHidden();
-  expect(await pressed(page, "Normal")).toBe("true");
+  await expect(page.locator("#size-value")).toHaveText("Normal");
+  await expect(page.locator("#slide-size")).toHaveValue("1");
   expect(await pressed(page, "Auto")).toBe("true");
-  expect(await pressed(page, "Large")).toBe("false");
   await settle(page);
   await tap(page, "Back");
   await expect(settingsScreen(page)).toBeHidden();
@@ -67,8 +67,8 @@ test("bigger buttons: Extra large makes the driving buttons 96 pixels, inside th
   page,
 }) => {
   await settingsFromPause(page);
-  await tap(page, "Extra large");
-  expect(await pressed(page, "Extra large")).toBe("true");
+  await sizeTo(page, "Extra large");
+  await expect(page.locator("#size-value")).toHaveText("Extra large");
   await resume(page);
   const { width, height } = page.viewportSize();
   // The size is the keys' and the brake's width; the pedals are taller, gas 1.25 times wider too
@@ -94,7 +94,7 @@ test("every size keeps the buttons at least 44 pixels and the pads apart", async
     ["Large", 80],
     ["Extra large", 96],
   ]) {
-    await tap(page, name);
+    await sizeTo(page, name);
     await tap(page, "Back");
     await settle(page);
     await tap(page, "Resume");
@@ -114,11 +114,11 @@ test("kept: Large survives a reload, in Settings and in the race", async ({ page
   await open(page);
   await tap(page, "Settings");
   await settle(page);
-  await tap(page, "Large");
+  await sizeTo(page, "Large");
   await page.reload();
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
   await tap(page, "Settings");
-  expect(await pressed(page, "Large")).toBe("true");
+  await expect(page.locator("#size-value")).toHaveText("Large");
   await settle(page);
   await tap(page, "Back");
   await settle(page);
@@ -200,7 +200,7 @@ test.describe("on a PC", () => {
     await expect(page.locator("#hint")).toBeHidden();
   });
 
-  test("keyboard: Tab and Enter choose Large, Esc goes Back to the pause menu, Enter and P do nothing", async ({
+  test("keyboard: the arrows on Button size choose Large, Esc goes Back to the pause menu, Enter and P do nothing", async ({
     page,
   }) => {
     await open(page);
@@ -214,9 +214,9 @@ test.describe("on a PC", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.press("KeyP");
     await expect(settingsScreen(page)).toBeVisible();
-    await tabTo(page, "Large");
-    await page.keyboard.press("Enter");
-    expect(await pressed(page, "Large")).toBe("true");
+    await page.getByRole("slider", { name: "Button size", exact: true }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator("#size-value")).toHaveText("Large");
     await page.keyboard.press("Escape");
     await expect(settingsScreen(page)).toBeHidden();
     await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();

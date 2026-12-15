@@ -48,6 +48,27 @@ export const slide = (page, id, value) =>
     [id, value],
   );
 
+/** The names of Button size, smallest first; its slider's value is the position in this list. */
+export const SIZE_NAMES = ["Small", "Normal", "Large", "Extra large"];
+
+/** Set a Settings slider and let go, as a finger or a key would: the input event, then change. */
+export const release = (page, id, value) =>
+  page.evaluate(
+    ([id, value]) => {
+      const el = /** @type {HTMLInputElement} */ (document.getElementById(id));
+      el.value = String(value);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    },
+    [id, value],
+  );
+
+/** In Settings, set Button size by its name. */
+export const sizeTo = (page, name) => release(page, "slide-size", SIZE_NAMES.indexOf(name));
+
+/** In Settings, set Next tile by its percent (0 to 60 in steps of 10; its slider counts the steps). */
+export const tintTo = (page, percent) => release(page, "slide-tint", percent / 10);
+
 /** On the menu, choose a track by its name: Track type first, then Track name through its stops. */
 export async function pick(page, name) {
   await page.waitForFunction(() => !window.__game || !window.__game.guarded());

@@ -31,6 +31,7 @@ import { ask } from "./ui/dialog.js";
 import { createUpdateNotice } from "./ui/update-notice.js";
 import { createWhatsNew } from "./ui/whatsnew.js";
 import { createSettingsScreen } from "./ui/settings.js";
+import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js";
 
 /**
  * @typedef {import("./game/track.js").Track} Track
@@ -182,16 +183,6 @@ const slideName = /** @type {HTMLInputElement} */ ($("#slide-name"));
 const slideLaps = /** @type {HTMLInputElement} */ ($("#slide-laps"));
 const nameTicks = $("#row-name .ticks");
 
-/** Tick marks along a slider's line, one per stop. @param {Element} where @param {number} count */
-const makeTicks = (where, count) =>
-  where.replaceChildren(
-    ...Array.from({ length: count }, (_, i) => {
-      const tick = document.createElement("i");
-      // A line with one stop shows its tick at the far end, as in the approved picture.
-      tick.style.setProperty("--p", String(count > 1 ? i / (count - 1) : 1));
-      return tick;
-    }),
-  );
 makeTicks($("#row-type .ticks"), 2);
 makeTicks($("#laps .ticks"), 5);
 /** The mark under the handle shows in bold. @param {string} where @param {number} index */
@@ -199,19 +190,6 @@ const boldMark = (where, index) =>
   $(where)
     .querySelectorAll(".marks span")
     .forEach((m, i) => m.classList.toggle("on", i === index));
-
-/** Put a slider's handle at a value, with the words a screen reader says. */
-const setSlider = (
-  /** @type {HTMLInputElement} */ input,
-  /** @type {number} */ index,
-  /** @type {number} */ last,
-  /** @type {string} */ words,
-) => {
-  input.max = String(last);
-  input.value = String(index);
-  input.setAttribute("aria-valuetext", words);
-  input.parentElement?.style.setProperty("--f", String(last > 0 ? index / last : 0));
-};
 
 const fillMenu = () => {
   const saved = tracks.list().tracks;
@@ -310,23 +288,7 @@ slideLaps.addEventListener("input", () => {
   laps = Number(slideLaps.value);
   showChoice();
 });
-// A tap anywhere on a line moves the handle there, on iOS too (its native slider only drags).
-// A touch on the handle itself is a drag, left to the slider.
-const THUMB = 30;
-for (const input of [slideType, slideName, slideLaps]) {
-  input.addEventListener("pointerdown", (event) => {
-    const box = input.getBoundingClientRect();
-    const [min, max] = [Number(input.min), Number(input.max)];
-    const room = box.width - THUMB;
-    const now = (Number(input.value) - min) / Math.max(1, max - min);
-    if (Math.abs(event.clientX - (box.left + THUMB / 2 + now * room)) <= THUMB / 2) return;
-    const along = Math.min(1, Math.max(0, (event.clientX - box.left - THUMB / 2) / room));
-    const next = String(Math.round(min + along * (max - min)));
-    if (next === input.value) return;
-    input.value = next;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-}
+for (const input of [slideType, slideName, slideLaps]) tapAnywhere(input);
 /** @param {string} text */
 const say = (text) => {
   menuMessage.textContent = text;
@@ -592,11 +554,13 @@ addEventListener(
 );
 const settingsScreen = createSettingsScreen({
   settings,
+  guarded,
+  // Applied while a handle is dragged; saved when it is let go.
   onChange: (patch) => {
     settings = { ...settings, ...patch };
-    saved.set(patch);
     document.body.dataset.size = settings.size;
   },
+  onCommit: (patch) => saved.set(patch),
   onBack: () => closeSettings(),
 });
 /** What Settings covers: unreachable with Tab while it shows. */
