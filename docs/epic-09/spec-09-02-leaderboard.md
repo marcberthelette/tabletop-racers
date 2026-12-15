@@ -21,7 +21,7 @@ Boards for players' own tracks until they are published (owner answer #41; publi
 - **Players' own tracks** (owner answer #41): their synced runs are stored from 09-01 on, under the track's fingerprint, but no board shows until the track is published (sharing). The server then has the track's code, checks the stored runs, and the board appears already filled. Players who built the same layout meet on one board (spec 10-03, owner answer #7).
 - **Ghosts of the board:** each board time keeps its ghost; the player can pick one to race against, beside their own ghost (epic 04).
 - **The server checks every run on a board** (owner answer #6): it knows each built-in track's code, and replays the ghost through the rules in `src/game/`: the car never goes faster than the car's top speed allows between samples, every tile is passed in order, and the time matches the ghost's length. A run that fails is flagged and kept off the board.
-- **Log only, for now** (owner answer #13): a flag is written to the server's log with the ID, racer name, run and reason. Nothing different is sent back: the client gets the same answer as for an accepted run. The planned warning at the first flag and the block after 3 are a later pass, once the log shows the check is fair.
+- **Log only, for now** (owner answers #13 and #42): a flag is written to the server's log with the ID, the reason and a reference to the run; the racer name is read from the database when needed. The flag log follows 09-01's log rules: kept 30 days, capped in size, and a player's flags go with Opt out. Nothing different is sent back: the client gets the same answer as for an accepted run. The planned warning at the first flag and the block after 3 are a later pass, once the log shows the check is fair.
 - **Not available is normal:** when the server is off, the board says "Not available right now" and racing, ghosts and best times work as today.
 - **Synced players only:** a player on Pause or Opt out still sees the board but appears on it only while Sync is on.
 
@@ -49,6 +49,7 @@ Boards for players' own tracks until they are published (owner answer #41; publi
 | 13 | Repeat offenders | One warning, then blocked after 3; for now the server only logs flags and sends nothing different back |
 | 40 | Which tracks, now that there are nine built-in (2026-12-15) | Every built-in track |
 | 41 | Players' own tracks: a board now or once published? (2026-12-15) | Once published; their runs are stored meanwhile |
+| 42 | The flag log and 09-01's log rules | Same rules: 30 days, capped, the ID and a run reference, cleared by Opt out |
 
 ## Acceptance scenarios
 - **Every built-in track.** Given the nine built-in tracks, when a board is asked for each one's fingerprint, then each answers a board, and a fingerprint of a player's own track answers "no board" (unit test).
