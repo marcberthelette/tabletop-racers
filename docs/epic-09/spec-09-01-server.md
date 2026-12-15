@@ -97,6 +97,10 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **Server off.** Given Sync on and the server unreachable, when a race finishes, then the game plays as usual, Settings says "Not available right now", and the run is sent once the server answers (browser test).
 - **Opt out.** Given entries on the server, when the player opts out, then their ID, name, entries and ghosts are deleted, the name is free, and nothing more is sent (browser test).
 - **Delete my times.** Given entries on the server, when "Delete my times" is pressed, then the server holds none for that ID (unit test).
+- **Log in on another device.** Given a player with Sync on and a PIN, when they log in on a second phone with their racer name and PIN, then a run there is saved on the server under the same player (browser test).
+- **Locked after 5 wrong PINs.** Given a racer name, when 5 wrong PINs are tried, then a 6th try, even with the right PIN, is refused for 15 minutes (unit test).
+- **PIN never kept.** Given a player who set a PIN, when the database is read, then it holds a scrypt hash and not the PIN (unit test).
+- **Same track, same fingerprint.** Given the same layout saved on two phones under different names, when a run is sent from each, then both are under one fingerprint, and the body holds no track code (unit test).
 - **Only what is listed.** Given Sync on, when a run is sent, then the body holds only the ID, track fingerprint, mode, laps, time and ghost, and no track code (browser test).
 - **Limits.** Given one ID, when it makes 11 calls in a minute or sends a body over 256 KB, then the server answers 429 or 413 (unit test).
 
