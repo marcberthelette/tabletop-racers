@@ -2,7 +2,7 @@
 type: spec
 status: Specified
 epic: "09"
-updated: 2026-12-13
+updated: 2026-12-15
 ---
 # Spec 09-01: the server, your racer name and sync
 
@@ -24,7 +24,7 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing, accou
 - **Sync starts off** (owner answer #10): nothing is sent until the player turns it on. After the 8th finished race, a panel offers the racer name (change it or keep it) and Sync on or off. The same controls stay in Settings, so the player can turn Sync on at any time, before the panel too.
 - **Three choices** (owner answers #4 and #11): **Sync**: after each finished race, the run is sent if the server is up. **Pause**: nothing is sent. **Opt out**: nothing is sent and the player's entries are deleted from the server. In every choice, runs stay on the phone as today (best times and ghosts), so when Sync is on and the server is back, everything not yet sent goes up.
 - **Delete my times** (owner answer #8): Settings has a button that deletes the player's entries and ghosts from the server, and a short note saying what is kept: the racer name, times and ghosts, nothing else.
-- **What crosses the network:** the ID, the racer name, and finished runs (track, mode, laps, time, ghost). Never saved tracks, settings or anything else.
+- **What crosses the network:** the ID, the racer name, and finished runs (the track as its code from [[spec-10-03-track-code]], mode, laps, time, ghost). Never saved tracks, settings or anything else.
 
 ## Decided by the agent
 - The server uses Node (the version CI runs) and its built-in SQLite module, so `server/` adds no package; the game's rules in `src/game/` run on the server unchanged (09-02 needs them).
@@ -65,7 +65,7 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing, accou
 - **Server off.** Given Sync on and the server unreachable, when a race finishes, then the game plays as usual, Settings says "Not available right now", and the run is sent once the server answers (browser test).
 - **Opt out.** Given entries on the server, when the player opts out, then their entries are deleted and nothing more is sent (browser test).
 - **Delete my times.** Given entries on the server, when "Delete my times" is pressed, then the server holds none for that ID (unit test).
-- **Only what is listed.** Given Sync on, when a run is sent, then the body holds only the ID, track, mode, laps, time and ghost (browser test).
+- **Only what is listed.** Given Sync on, when a run is sent, then the body holds only the ID, track code, mode, laps, time and ghost (browser test).
 - **Limits.** Given one ID, when it makes 11 calls in a minute or sends a body over 256 KB, then the server answers 429 or 413 (unit test).
 
 ## Definition of done
