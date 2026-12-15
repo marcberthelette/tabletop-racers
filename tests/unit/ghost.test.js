@@ -7,6 +7,7 @@ import {
   isFaster,
   poseAt,
   readGhost,
+  readSamples,
   writeGhost,
 } from "../../src/game/ghost.js";
 import { FALL_STEPS, GONE_STEPS, createRace } from "../../src/game/race.js";
@@ -177,4 +178,16 @@ test("an A to B run is kept and read back like a lap run", () => {
   const a = recorded(A_TO_B, "aToB", 1);
   const read = readGhost(writeGhost({ time: a.time, samples: a.samples }, 1));
   assert.equal(read.kind, "ghost");
+});
+
+test("the samples of a run, as sent to the server, fit its time or are refused", () => {
+  const time = 5;
+  const samples = new Int16Array([1, 2, 3, 100, 4, 5, 6, 100, 7, 8, 9, 100]);
+  const text = JSON.parse(writeGhost({ time, samples }, 0)).samples;
+  assert.deepEqual(readSamples(text, time), samples);
+  assert.equal(readSamples(text, 7), null, "a time with more samples");
+  assert.equal(readSamples(text, 1), null, "a time with fewer samples");
+  assert.equal(readSamples("not base64!", time), null);
+  assert.equal(readSamples(/** @type {any} */ (12), time), null);
+  assert.equal(readSamples(text, MAX_STEPS + 1), null, "longer than the longest run");
 });

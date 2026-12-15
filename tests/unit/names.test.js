@@ -74,6 +74,12 @@ test("a random name is a valid adjective-first name, the same for the same numbe
   const random = mulberry32(1);
   for (let i = 0; i < 200; i++) seen.add(randomName(random));
   assert.ok(seen.size > 190, "names spread over the lists");
-  assert.equal(randomName(() => 0), `${ADJECTIVES[0]} ${NOUNS[0]}`);
-  assert.equal(randomName(() => 0.999999), `${ADJECTIVES.at(-1)} ${NOUNS.at(-1)}`);
+  assert.equal(
+    randomName(() => 0),
+    `${ADJECTIVES[0]} ${NOUNS[0]}`,
+  );
+  assert.equal(
+    randomName(() => 0.999999),
+    `${ADJECTIVES.at(-1)} ${NOUNS.at(-1)}`,
+  );
 });

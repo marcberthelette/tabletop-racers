@@ -123,12 +123,22 @@ export function readGhost(text) {
   const { time, raced } = data;
   if (!Number.isInteger(time) || time < 1 || time > MAX_STEPS) return broken;
   if (!Number.isInteger(raced) || raced < 0) return broken;
-  if (typeof data.samples !== "string") return broken;
-  const samples = unpack(data.samples);
-  if (samples === null || samples.length !== (Math.floor(time / EVERY) + 1) * FIELDS) {
-    return broken;
-  }
+  const samples = readSamples(data.samples, time);
+  if (samples === null) return broken;
   return { kind: "ghost", time, raced, samples };
+}
+
+/**
+ * The recording of a run of this time from its packed text, as an entry holds it and as a run is
+ * sent to the server, or null when it is not text or does not fit the time.
+ * @param {unknown} text @param {number} time a whole number of steps
+ * @returns {Int16Array | null}
+ */
+export function readSamples(text, time) {
+  if (typeof text !== "string" || time > MAX_STEPS) return null;
+  const samples = unpack(text);
+  if (samples === null || samples.length !== (Math.floor(time / EVERY) + 1) * FIELDS) return null;
+  return samples;
 }
 
 /**
