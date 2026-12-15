@@ -21,7 +21,7 @@ Deleting, skipping or loosening any test; changing a test's timeout; the hourly 
 - Every test still runs in `make check` and `make e2e`. Only the CI jobs for pull requests and pushes to `main` run the smoke set.
 - A smoke test does not wait on frame timing: it checks what the player sees and can do, not how fast the page drew it.
 - **Built after the lab runs.** This spec is built after spec 11-02, and its pull request is merged only once the hourly lab run of spec 11-02 is running on the owner's machine. Until then, pushes to `main` keep the full suite. (Owner answer #1.)
-- **The set is guarded.** A pull request that adds or removes `@smoke` on a test makes `.github/guard.py` mark it `guarded`, so only the owner can change what blocks a merge. (Owner answer #2.)
+- **The set is guarded.** A pull request that adds or removes `@smoke` on a test makes `.github/guard.py` mark it `guarded`, so only the owner can change what blocks a merge. (Owner answer #2.) Editing a smoke test's body or a helper it uses is not guarded. (Owner answer #3.)
 
 ## Decided by the agent
 - The set is about ten tests, one or two per area, on both phones: the menu opens and lists the tracks; Settings opens and a slider changes; a race starts and the countdown runs out; one drive (gas and steering move the car); one race run to its finish screen; the pause menu resumes; the builder opens and saves a track; a saved setting survives a reload; the version line shows. A test that polls the frame counter is not a smoke test.
@@ -33,12 +33,21 @@ Deleting, skipping or loosening any test; changing a test's timeout; the hourly 
 - The count test checks that both phones (`pixel` and `iphone`) list the same smoke tests, and that no smoke test calls the frame-counter helper.
 - `check.yml` gets a concurrency group that cancels an older pull-request run when a newer commit arrives, in the same pull request.
 - The build pull request is labelled `guarded`: it touches `Makefile`, `.github/` and `guard.py`.
+- The count test lists tests with `--list` and accepts only a literal `tag: '@smoke'`; a constant or variable holding the tag, or `@smoke` in a title or `describe` name, fails it.
+- `guard.py` flags any added or removed line in `e2e/` that contains `@smoke` (a deleted, renamed or moved test included), with a self-test. CI runs `main`'s copy of `guard.py`, so the check works from the merge on.
+- The concurrency group is keyed by the pull request number, and `cancel-in-progress` applies to pull-request runs only, so no push to `main` loses its run.
+- "Polls the frame counter" means calling `frames` or the frame-wait helper in `e2e/helpers.js`; the boot wait every test uses does not count.
+- "Nothing is lost" is checked by comparing `npx playwright test --list` counts with `main`, both numbers in the pull request description.
+- A failed smoke job is fixed in its pull request, not re-run until it passes; Playwright's single retry stays.
+- Whether 11-02 is running is the owner's call when merging; the agent cannot check the machine.
+- `docs/current/` gets a short section: CI runs `@smoke` on both phones, the lab and `make check` run everything.
 
 ## Answered by the owner (2026-12-15)
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | Can a pull request that breaks a test outside the smoke set merge? | Yes, but 11-01 is merged only once 11-02 runs on the owner's machine; until then pushes to `main` keep the full suite |
 | 2 | Is a pull request that adds or removes `@smoke` guarded? | Yes: `guard.py` spots a `@smoke` change in `e2e/`, and the 8 to 14 count test stays |
+| 3 | Is a pull request that edits a smoke test's body, or a helper it uses, guarded? | No: only the tag is guarded; the never-weaken rule, the count test and the hourly full run cover the rest |
 
 ## Acceptance scenarios
 - **The set is small.** Given the e2e folder, when tests with `@smoke` in their title are counted for one phone, then there are 8 to 14 and none polls the frame counter (a test checks this).
