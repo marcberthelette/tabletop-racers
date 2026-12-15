@@ -15,13 +15,14 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 
 ## Out of scope
 - Showing, copying or pasting a code: nothing in the game shows it for now (owner answer #3).
-- Publishing a track, and the leaderboard: the server epic (owner answer #5). Spec 09-02, still on an unmerged branch, names tracks by their built-in ids; it should use the code instead. Whoever races a track joins its leaderboard; a player who builds a track someone already published becomes one of its contributors (owner answer #7). Contributors, and searching tracks by them, are a separate idea.
+- Publishing a track, and the leaderboard: the server epic (owner answer #5). Spec 09-02, still on an unmerged branch, names tracks by their built-in ids; it switches to codes when that branch is next worked on. Whoever races a track joins its leaderboard; a player who builds a track someone already published becomes one of its contributors (owner answer #7). Contributors, and searching tracks by them, are a separate idea.
 - Codes for unfinished tracks: they exist only on the player's phone (owner answer #5).
 - Generator seeds as codes (owner answer #2).
 - Ghosts and best times inside the code.
+- Racing a saved track's mirrored or backward versions from the menu: the "Mirrored and reversed tracks" idea. Each would be its own track with its own code.
 
 ## Business rules
-- **One code per track, one track per code** (owner answer #2): every valid track, whether laps or A to B, at any grid size up to 12 by 8, has exactly one code. Two tracks have the same code only when they are the same track: the same mode, pieces and turns in the same layout. Where the layout sits on the grid, and the grid's size, are not part of the track (owner answer #10): the same loop moved over, or on a smaller table, has the same code. A track turned or mirrored is a different track. A string that is not exactly the code of a valid track is refused, never read as a track. Every valid track that can be built can be written as a code (no layout is left out).
+- **One code per track, one track per code** (owner answer #2): every valid track, whether laps or A to B, at any grid size up to 12 by 8, has exactly one code. Two tracks have the same code only when they are the same track: the same mode, pieces and turns in the same layout. Where the layout sits on the grid, and the grid's size, are not part of the track (owner answer #10): the same loop moved over, or on a smaller table, has the same code. A track turned, mirrored or raced the other way round is a different track, with its own code and best times (owner answer #12): one layout can give a forward, backward, mirrored forward and mirrored backward track. A string that is not exactly the code of a valid track is refused, never read as a track. Every valid track that can be built can be written as a code (no layout is left out).
 - **Only valid tracks** (owner answer #5): a track has a code only when `checkTrack` passes for its mode. A valid track has no piece off its path, so the route from its start tile covers every tile.
 - **Pure:** making and reading codes are pure functions in `src/game/`. Reading a code never throws: a refused string comes back as a problem, like `readTrack`.
 - **Codes never change meaning:** a code starts with a format version. A later format gets a new version, and the game keeps reading every older one, since codes will be kept by the server.
@@ -52,6 +53,12 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 - **Names in messages** are set as plain text, never as HTML.
 - **Merging runs at every load,** so a later built-in track that matches a saved one is merged the same way. A built-in track whose tiles change in a later release gets a new code, and its old times stay under the old code (A-034).
 - **Old layouts' times** stay forever; best times are a few bytes, and ghosts are already held to 1 MB (A-022).
+- **Mode of an old saved track** at the move comes from its tiles: a start/finish means laps, a start and a finish mean A to B; an unfinished track with neither keeps its saved mode, or laps.
+- **A broken version 2 entry** (a code that does not read, or a layout that does not fit its grid at its x and y) is unreadable, with today's "Delete it" notice.
+- **The merge notice** names only the tracks removed at that load; a move that fails partway names the rest at the next load, and no line repeats. An older tab that later saves a duplicate version 1 track gets it merged at the next load, with the same notice.
+- **Storage ids** stay through the move, renames and tile edits, so none of them makes a second entry. Tracks removed by the merge free their places under the 50-track limit.
+- **No rollback:** if the move goes wrong after release, the fix goes forward with a version 3 move (A-034).
+- **Old layouts' times** show again on any saved track that rebuilds that layout ("Saved: best <time>").
 - **Which best time a save message shows:** for a lap track, the best for the laps last chosen on the menu (3 at first), named with its laps ("best 0:38.20 · 3 laps"); for A to B, the run's best. The message shows in the line under the grid for 4 seconds, or until the next edit.
 - **Under `?test`:** `window.__game` reports the code of the chosen track, so browser tests can check the keys.
 
@@ -69,6 +76,7 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 | 9 | What does saving say? | A new track: \"New track\", no best time yet. A track that already exists: says it exists, with its best time (or the same as a new track when it has none). Later, with contributors, it can say the player was added as one |
 | 10 | The same loop elsewhere on the grid, or on another grid size: the same track? | Yes |
 | 11 | Tell the player when the move merges a duplicate saved track away? | Yes, once |
+| 12 | A track turned or mirrored: a different track? | Yes. One layout can give four tracks: forward, backward, mirrored forward and mirrored backward |
 
 ## Acceptance scenarios
 - **Round trip.** Given every built-in track and 1,000 generated tracks, when each is written as a code and read back, then the same track comes back.
