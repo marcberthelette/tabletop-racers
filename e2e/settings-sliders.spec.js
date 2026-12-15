@@ -121,11 +121,44 @@ test("saved values: 40% and Large show on the sliders; 35 reads as Off", async (
 test("a tap anywhere on a line moves the handle there and saves it", async ({ page }) => {
   await open(page);
   await openSettings(page);
+  await page.evaluate(() => {
+    window.__log = [];
+    for (const type of [
+      "pointerdown",
+      "pointerup",
+      "pointercancel",
+      "touchstart",
+      "touchend",
+      "input",
+      "change",
+    ]) {
+      document.addEventListener(
+        type,
+        (e) =>
+          window.__log.push(
+            `${type}:${e.target.id || e.target.tagName}:${e.clientX ?? ""}:${document.getElementById("slide-tint").value}:${window.__game.guarded()}`,
+          ),
+        true,
+      );
+    }
+  });
   const b = await slider(page, "Next tile").boundingBox();
   const room = b.width - 30;
   const y = b.y + b.height / 2;
   await page.touchscreen.tap(b.x + 15 + room, y);
-  await expect(page.locator("#tint-value")).toHaveText("60%");
+  await page.waitForTimeout(500);
+  const diag = await page.evaluate(
+    ([x, y]) => ({
+      log: window.__log,
+      at: document.elementFromPoint(x, y)?.id || document.elementFromPoint(x, y)?.tagName,
+      rows: [
+        document.getElementById("settings-rows").scrollHeight,
+        document.getElementById("settings-rows").clientHeight,
+      ],
+    }),
+    [b.x + 15 + room, y],
+  );
+  expect(await page.locator("#tint-value").textContent(), JSON.stringify({ b, diag })).toBe("60%");
   expect(await saved(page)).toMatchObject({ nextTile: 60 });
   await page.touchscreen.tap(b.x + 15 + room / 2, y);
   await expect(page.locator("#tint-value")).toHaveText("30%");
@@ -176,7 +209,8 @@ test("while Button size is dragged the panel's layout is held, and moves on when
     page.evaluate(() => {
       const card = document.getElementById("settings-card").getBoundingClientRect();
       const line = document.getElementById("slide-size").getBoundingClientRect();
-      return { card: [card.top, card.height], line: [line.top, line.height] };
+      const room = getComputedStyle(document.getElementById("settings")).paddingBottom;
+      return { card: [card.top, card.height], line: [line.top, line.height], room };
     });
   const before = await layout();
   await page.evaluate(() => {
@@ -197,7 +231,10 @@ test("while Button size is dragged the panel's layout is held, and moves on when
   expect(await layout()).toEqual(before);
   await page.locator("#slide-size").dispatchEvent("pointerup", { pointerType: "touch" });
   await release(page, "slide-size", 3);
-  await expect.poll(async () => (await layout()).card[0]).not.toBe(before.card[0]);
+  // The room kept for the preview follows the bigger buttons again.
+  await expect
+    .poll(async () => parseFloat((await layout()).room))
+    .toBeGreaterThan(parseFloat(before.room));
 });
 
 test.describe("on a PC", () => {
