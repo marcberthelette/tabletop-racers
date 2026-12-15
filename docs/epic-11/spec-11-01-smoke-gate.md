@@ -43,6 +43,12 @@ Deleting, skipping or loosening any test; changing a test's timeout; the hourly 
 - `make e2e-smoke` matches the tag exactly (`--grep "@smoke\b"`), so `@smoke-x` or `@smokey` is not smoke; the count test has a case for it.
 - If GitHub sends a file in `e2e/` without its patch, `guard.py` treats the pull request as guarded, with a self-test.
 - Skipping a smoke test with `describe.skip`, `fixme` or a CI-only skip is a body edit (owner answer #3); the count test still lists it, so nothing more is added. Changing the grep in `Makefile`, `playwright.config.js` or `check.yml` is already guarded by path.
+- The count test lives in `tests/gates/`, which `guard.py` already guards, and also fails if the frame-wait helper in `e2e/helpers.js` is renamed.
+- Publish runs `make e2e` with a fresh server (`CI=1`), after its check that `main` is level with `origin/main` and before building, so a failure leaves `gh-pages` untouched. No extra lock: git already stops a second publish.
+- The final `check` job in `check.yml` uses `!cancelled()` instead of `always()`, so a run cancelled by a newer commit does not post a red `check`.
+- The `guard.py` self-tests cover `@smoke` added, removed, on a `describe` block, in `helpers.js`, and a renamed `e2e/` file sent without its patch.
+- The set is taken from existing tests that never call the frame-wait helper; for drive and race, the nearest such test, not a new one.
+- Publishing now needs Chromium and WebKit on the machine that publishes; `SKIP_E2E=1` is for when they are missing.
 - Whether 11-02 is running is the owner's call when merging; the agent cannot check the machine.
 - `docs/current/` gets a short section: CI runs `@smoke` on both phones, the lab and `make check` run everything; while the lab is silent, `main` is checked by the smoke set only.
 
