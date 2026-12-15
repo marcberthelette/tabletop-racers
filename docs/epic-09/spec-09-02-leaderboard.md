@@ -20,13 +20,20 @@ Boards for players' own tracks until they are published (owner answer #41; publi
 - **Every built-in track** (owner answers #2 and #40): one board per built-in track and laps (the code already says the mode), holding each player's best time; the top 10 are shown. A race started through Random counts for the track it picked.
 - **Players' own tracks** (owner answer #41): their synced runs are stored from 09-01 on, under the track's fingerprint, but no board shows until the track is published (sharing). The server then has the track's code, checks the stored runs, and the board appears already filled. Players who built the same layout meet on one board (spec 10-03, owner answer #7).
 - **Ghosts of the board:** each board time keeps its ghost; the player can pick one to race against, beside their own ghost (epic 04).
-- **The server checks every run on a board** (owner answer #6): it knows each built-in track's code, and replays the ghost through the rules in `src/game/`: the car never goes faster than the car's top speed allows between samples, every tile is passed in order, and the time matches the ghost's length. A run that fails is flagged and kept off the board.
+- **The server checks every run on a board** (owner answer #6): it knows each built-in track's code, and replays the ghost through the rules in `src/game/`: the car never goes faster than the car's top speed allows between samples, every tile is passed in order, and the time matches the ghost's length. A run that fails is flagged and kept off the board. The check is strict (owner answer #46): beyond top speed, it tests speeding up, turning and the off-road speed (40%) against the car's data, with slack only for rounding. A careful fake can still pass; the docs say so.
 - **Log only, for now** (owner answers #13 and #42): a flag is written to the server's log with the ID, the reason and a reference to the run; the racer name is read from the database when needed. The flag log follows 09-01's log rules: kept 30 days, capped in size, and a player's flags go with Opt out. Nothing different is sent back: the client gets the same answer as for an accepted run. The planned warning at the first flag and the block after 3 are a later pass, once the log shows the check is fair.
 - **Not available is normal:** when the server is off, the board says "Not available right now" and racing, ghosts and best times work as today.
-- **Synced players only:** a player on Pause or Opt out still sees the board but appears on it only while Sync is on.
+- **Synced players only** (owner answer #45): a player appears on boards once Sync is on. Picking Pause in Settings stops new sends but keeps their entries on the boards until "Delete my times" or Opt out, and Settings says so.
+- **Boards are public** (owner answer #44): the privacy page, the 8th-race panel and Settings say that Sync puts the racer name, best times and tries on public boards.
+- **Tries** (owner answer #43): with Sync on, every finish, quit or restart adds 1 to the player's tries for that track and laps. Nothing is sent during a race: at the end of a race the phone sends the tries counted since the last send, and, when the run is a new best, its time and ghost. Quits and restarts are counted on the phone and go with the next race end. The board shows each player's tries beside their time. This adds tries to what 09-01 sends.
 
 ## Decided by the agent
 - Built after 09-01 and after [[spec-10-03-track-code]].
+- **Falls** are accepted only after the car's middle passes the grid edge, about 1.5 s out, coming back in the middle of the last tile passed; any other jump is flagged. A run's time must match its ghost within one sample.
+- **Flagged runs** never replace a player's honest entry, do not count for 09-01's 7-day name cleanup, are stored in the database and go with "Delete my times" and Opt out; the flag file is capped in size. Runs stored before this spec are checked once when the server starts, safely run twice. Each entry stores the rules version and car it was checked against; a rules change does not re-check old entries.
+- **Writes and reads:** a faster best replaces the old in one conditional write, so two sends at once keep the faster; tries are added in the same way, so a resent count is not added twice (each send carries a number the server has not seen). Opt out and "Delete my times" clear the board cache at once. Ghost entry ids are random. The rank call sends the player ID in a header. An unknown fingerprint and a player's own track both answer "no board". Board and ghost reads fall under 09-01's per-IP limits and ghost cap.
+- **Board ghosts** stay in memory, never saved on the phone, so A-022's 1 MB limit is unchanged.
+- **09-01 extended:** what crosses the network gains the layout position (for shifting ghosts) and tries.
 - **Boards are addressed by fingerprint:** the server holds a table of the built-in tracks' codes and fingerprints, made from `src/game/tracks.js`; a board is `GET /api/v1/boards/<fingerprint>/<laps>`, and a fingerprint not on that table answers "no board" (it has runs stored only).
 - **Ghosts follow the layout:** a run also sends where its layout sat on the grid (spec 10-03 stores it), so a board ghost from a layout placed elsewhere is shifted onto the player's layout before it plays.
 - **Ghost size:** the strict format and size limit of 09-01 apply; one rule, not two.
@@ -35,7 +42,6 @@ Boards for players' own tracks until they are published (owner answer #41; publi
 - The board shows on the finish panel and under a "Leaderboard" button on the menu, for the chosen track, mode and laps: rank, racer name, time; the player's own row is highlighted, with their rank shown below the 10 when they are lower.
 - API: the board call answers the top 10 and, with the player's ID, their rank; `GET /api/v1/ghosts/<entry>` answers one ghost. Boards are cached by the server for 10 seconds.
 - A newer best from the same player replaces their entry; a slower run changes nothing.
-- The speed check allows 10% over the car's top speed between two samples, for rounding; falls and respawns (spec 03-04) are allowed jumps back to the road.
 - Ghosts are stored as the phone sends them (A-021's format).
 - A board ghost raced against plays like the player's own ghost, in a different colour; it never changes the race (epic 04's rules).
 - The flag log is a plain file beside the database, one line per flag, readable by the owner on the machine.
@@ -49,6 +55,10 @@ Boards for players' own tracks until they are published (owner answer #41; publi
 | 13 | Repeat offenders | One warning, then blocked after 3; for now the server only logs flags and sends nothing different back |
 | 40 | Which tracks, now that there are nine built-in (2026-12-15) | Every built-in track |
 | 41 | Players' own tracks: a board now or once published? (2026-12-15) | Once published; their runs are stored meanwhile |
+| 43 | Count tries? | Yes: every finish, quit or restart counts; sent with the next race end; shown on the board |
+| 44 | Say that boards are public? | Yes: on the privacy page, the 8th-race panel and Settings |
+| 45 | Pause in Settings: do entries stay on boards? | Yes, until "Delete my times" or Opt out |
+| 46 | How strict is the cheat check? | Strict: speeding up, turning and off-road speed too, slack only for rounding |
 | 42 | The flag log and 09-01's log rules | Same rules: 30 days, capped, the ID and a run reference, cleared by Opt out |
 
 ## Acceptance scenarios
@@ -60,7 +70,8 @@ Boards for players' own tracks until they are published (owner answer #41; publi
 - **Faked time.** Given a run whose ghost moves faster than the car can, or skips a tile, when it is sent, then it is not on the board, the flag log has a line for it, and the client's answer is the same as for an accepted run (unit test).
 - **Honest run with a fall.** Given a real run with a fall off the table, when it is sent, then it is accepted (unit test).
 - **Server off.** Given the server unreachable, when the board is opened, then it says "Not available right now" and racing works as usual (browser test).
-- **Not synced.** Given a player on Pause, when they finish a best, then it is not on the board, and the board still shows to them (browser test).
+- **Tries.** Given Sync on, when a player quits one race, restarts one and finishes one without a best, then after the finish the board shows 3 more tries for them on that track and laps, and nothing was sent before the finish (browser test).
+- **Not synced.** Given a player on Pause, when they finish a best, then it is not sent, their earlier entries stay on the board, and the board still shows to them (browser test).
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
