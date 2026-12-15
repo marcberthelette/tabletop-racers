@@ -129,8 +129,8 @@ test("save it: a generated track saved under a new name is listed and races", as
   await expect(page.getByLabel("Name", { exact: true })).toBeHidden();
   await tap(page, "Menu");
   await expect(page.getByText("Discard changes?")).toBeHidden();
-  await pick(page, "Lucky loop");
   await expect(page.locator("#name-value")).toHaveText("Lucky loop");
+  await pick(page, "Lucky loop");
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
 });

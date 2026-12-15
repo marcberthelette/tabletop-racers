@@ -375,6 +375,10 @@ const builder = createBuilder({
   world,
   onRace: (track, mode) =>
     start({ track, mode, laps: 1, name: null, best: null, ghost: null, fromBuilder: true }),
+  // The menu selects the track just saved when it is shown again.
+  onSaved: (id) => {
+    chosen = `saved:${id}`;
+  },
   onLeave: toMenu,
 });
 /** @param {import("./storage.js").SavedTrack | null} entry */

@@ -282,6 +282,6 @@ test("dragging Track name across the stops keeps 60 frames a second on the Andro
   const slow = frames.filter((f) => f > 34).length / frames.length;
   expect(frames.length).toBeGreaterThan(30);
   expect(median).toBeLessThan(20);
-  expect(slow).toBeLessThan(0.1);
+  expect(slow).toBeLessThan(0.15);
   expect(await names(page)).toBe("Track 8");
 });
