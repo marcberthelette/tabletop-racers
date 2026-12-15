@@ -1,7 +1,7 @@
 // Pause, finish and Settings as panels over the dimmed race (spec 07-02).
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, skipCountdown, tap } from "./helpers.js";
+import { open, race, sizeTo, skipCountdown, tap } from "./helpers.js";
 
 const box = async (page, selector) => {
   const b = await page.locator(selector).boundingBox();
@@ -153,7 +153,7 @@ test("short phone Settings: 640 by 320 with Extra large buttons, the rows scroll
   await page.setViewportSize({ width: 640, height: 320 });
   await tap(page, "Settings");
   await page.waitForTimeout(350);
-  await tap(page, "Extra large");
+  await sizeTo(page, "Extra large");
   const facts = await page.evaluate(() => {
     const rows = document.getElementById("settings-rows");
     const small = [...document.querySelectorAll("#settings button")]

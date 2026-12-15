@@ -222,16 +222,15 @@
           <span id="version-tip" role="tooltip" hidden></span>
         </div>
         <div id="settings-rows">
-          <div class="setting" role="group" aria-label="Button size">
-            <span class="setting-name" aria-hidden="true">Button size</span>
-            <div class="row">
-              <button type="button" data-size="small">Small</button>
-              <button type="button" data-size="normal">Normal</button>
-              <button type="button" data-size="large">Large</button>
-              <button type="button" data-size="xlarge">Extra large</button>
+          <div class="slide-row" id="row-size">
+            <label for="slide-size">Button size</label>
+            <div class="slide">
+              <span class="ticks" aria-hidden="true"></span>
+              <input type="range" id="slide-size" min="0" max="3" step="1" value="1" />
             </div>
+            <output id="size-value" for="slide-size">Normal</output>
           </div>
-          <div class="setting" role="group" aria-label="On-screen controls">
+          <div class="setting" id="controls-row" role="group" aria-label="On-screen controls">
             <span class="setting-name" aria-hidden="true">On-screen controls</span>
             <div class="row">
               <button type="button" data-controls="auto">Auto</button>
@@ -239,14 +238,13 @@
               <button type="button" data-controls="never">Never</button>
             </div>
           </div>
-          <div class="setting" role="group" aria-label="Next tile">
-            <span class="setting-name" aria-hidden="true">Next tile</span>
-            <div class="row">
-              <button type="button" data-next-tile="0">Off</button>
-              <button type="button" data-next-tile="20">20%</button>
-              <button type="button" data-next-tile="40">40%</button>
-              <button type="button" data-next-tile="60">60%</button>
+          <div class="slide-row" id="row-tint">
+            <label for="slide-tint">Next tile</label>
+            <div class="slide">
+              <span class="ticks" aria-hidden="true"></span>
+              <input type="range" id="slide-tint" min="0" max="6" step="1" value="0" />
             </div>
+            <output id="tint-value" for="slide-tint">Off</output>
           </div>
         </div>
       </div>

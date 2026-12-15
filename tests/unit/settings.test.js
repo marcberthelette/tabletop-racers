@@ -26,7 +26,7 @@ const broken = {
 test("the four sizes and three control choices, Normal and Auto first by default", () => {
   assert.deepEqual(SIZES, ["small", "normal", "large", "xlarge"]);
   assert.deepEqual(CONTROL_MODES, ["auto", "always", "never"]);
-  assert.deepEqual(NEXT_TILE_STEPS, [0, 20, 40, 60]);
+  assert.deepEqual(NEXT_TILE_STEPS, [0, 10, 20, 30, 40, 50, 60]);
   assert.deepEqual(createSettings(() => memory()).get(), DEFAULTS);
 });
 
@@ -101,9 +101,13 @@ test("choosing the value already saved writes nothing", () => {
   assert.equal(writes, 0);
 });
 
-test("Next tile: Off by default, 20, 40 and 60 kept, any other value reads Off, the rest kept", () => {
+test("Next tile: Off by default, 0 to 60 in steps of 10 kept, any other value reads Off, the rest kept", () => {
   const store = memory();
   const settings = createSettings(() => store);
+  for (const step of [0, 10, 20, 30, 40, 50, 60]) {
+    settings.set({ nextTile: step });
+    assert.equal(createSettings(() => store).get().nextTile, step, String(step));
+  }
   settings.set({ nextTile: 40 });
   assert.equal(createSettings(() => store).get().nextTile, 40);
   settings.set({ nextTile: 60 });
