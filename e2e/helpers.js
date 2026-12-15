@@ -37,10 +37,49 @@ export async function tap(page, name) {
     .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
 }
 
+/** Set a menu slider by its value, as a finger or a key would: the input event carries it. */
+export const slide = (page, id, value) =>
+  page.evaluate(
+    ([id, value]) => {
+      const el = /** @type {HTMLInputElement} */ (document.getElementById(id));
+      el.value = String(value);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    [id, value],
+  );
+
+/** On the menu, choose a track by its name: Track type first, then Track name through its stops. */
+export async function pick(page, name) {
+  await page.waitForFunction(() => !window.__game || !window.__game.guarded());
+  const found = await page.evaluate((wanted) => {
+    const set = (id, value) => {
+      const el = /** @type {HTMLInputElement} */ (document.getElementById(id));
+      el.value = String(value);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    for (const type of [0, 1]) {
+      set("slide-type", type);
+      const last = Number(
+        /** @type {HTMLInputElement} */ (document.getElementById("slide-name")).max,
+      );
+      for (let i = 0; i <= last; i++) {
+        set("slide-name", i);
+        const text = document.getElementById("name-value")?.textContent;
+        if (text === wanted || text === `${wanted} · unfinished`) return true;
+      }
+    }
+    return false;
+  }, name);
+  expect(found, `a track named ${name}`).toBe(true);
+}
+
+/** On the menu, set the laps slider. */
+export const pickLaps = (page, laps) => slide(page, "slide-laps", laps);
+
 /** From the menu, pick a track (and laps) and race. Stays in the countdown. */
 export async function race(page, track = "Short loop", laps) {
-  await tap(page, track);
-  if (laps) await tap(page, `${laps} ${laps === 1 ? "lap" : "laps"}`);
+  await pick(page, track);
+  if (laps) await pickLaps(page, laps);
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
 }

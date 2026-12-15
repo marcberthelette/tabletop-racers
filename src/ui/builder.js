@@ -10,6 +10,7 @@ import {
   tileAt,
   turn,
 } from "../game/builder.js";
+import { generateLap } from "../game/generate.js";
 import { checkTrack } from "../game/track.js";
 import { tileSvg } from "../render/tiles.js";
 import { ask } from "./dialog.js";
@@ -41,10 +42,11 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   tracks: ReturnType<typeof import("../storage.js").createTracks>,
  *   world: import("../game/worlds.js").World,
  *   onRace: (track: Track, mode: Mode) => void,
+ *   onSaved: (id: string) => void,
  *   onLeave: () => void,
  * }} options
  */
-export function createBuilder({ tracks, world, onRace, onLeave }) {
+export function createBuilder({ tracks, world, onRace, onSaved, onLeave }) {
   const grid = byId("grid");
   const problems = byId("problems");
   const builderEl = byId("builder");
@@ -79,6 +81,9 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
   let track = emptyTrack();
   /** What was last saved, to tell unsaved changes. @type {{ mode: Mode, track: Track } | null} */
   let saved = null;
+
+  /** The tiles Generate last put on the grid, to tell whether the player has changed them. @type {Track | null} */
+  let generated = null;
 
   const dirty = () =>
     saved ? saved.mode !== mode || !sameTiles(saved.track, track) : track.tiles.length > 0;
@@ -212,6 +217,21 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
       render();
     });
   }
+  /**
+   * Fill the grid with a random lap track. Tiles the player placed are replaced only after asking.
+   * @param {number} [seed] a whole 32-bit number; a new one for every tap unless a test gives it
+   */
+  async function generate(seed) {
+    const untouched = track.tiles.length === 0 || (generated && sameTiles(generated, track));
+    if (!untouched && !(await ask("Replace the tiles on the grid?", "Replace", "Keep editing"))) {
+      return;
+    }
+    mode = "laps";
+    track = generateLap(seed ?? crypto.getRandomValues(new Uint32Array(1))[0], track);
+    generated = track;
+    render();
+  }
+  onTap("build-generate", () => generate());
   onTap("build-race", () => {
     if (!raceButton.disabled) onRace(track, mode);
   });
@@ -247,6 +267,7 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
       return;
     }
     id = result.id;
+    onSaved(id);
     name = cleanName(nameInput.value) ?? name;
     saved = { mode, track };
     close();
@@ -269,7 +290,9 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
       mode = entry?.mode ?? "laps";
       track = entry?.track ?? emptyTrack();
       saved = entry ? { mode, track } : null;
+      generated = null;
       render();
     },
+    generate,
   };
 }
