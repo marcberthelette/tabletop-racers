@@ -32,20 +32,25 @@ Boards for players' own tracks until they are published (owner answer #41; publi
 
 ## Decided by the agent
 - Built after 09-01 and after [[spec-10-03-track-code]].
+- **Checking the version first:** before sending, the phone asks the server's rules version with a GET carrying no player data, so a refused race sends nothing at all (#47). "Update" shows only when a newer game is live; otherwise the card says "Leaderboard not available right now". Bests from before the rules version existed go up tagged with the current version, and the check catches any that fail.
+- **The strict check** needs no slack beyond rounding: the rules run in fixed 60-a-second steps and ghosts are rounded to 0.01. Checks run in the background, one at a time, in a Node worker thread with a queue. The minimum race time for the tries cap is the countdown plus the fastest possible lap from the car's data. Copied ghosts are compared against every stored entry on that board, not only the top 10.
+- **A flagged player's own rank** counts only accepted entries, which looks the same as a run still being checked.
+- **Board ghosts** load under their own `owner` value, since `src/game/ghost.js` today accepts only "me". A player not on Sync has their own row found by racer name on the phone, since no ID is sent.
+- **Tests:** each server test gets its own data folder.
 - **Caching:** only the top 10 is cached, for 10 s; the player's own rank is worked out per request, marked `Cache-Control: private, no-store`.
 - **What counts:** a flagged run's ghost is never served; only accepted runs count for 09-01's 7-day name cleanup, not a send of tries alone. Copied ghosts are compared against other players' entries only, so a player's own resend is not flagged.
 - **Long or old runs:** going over the check's time limit means checking again later, not a flag; the limit sits well above a 10-minute run. Runs over the 10-minute ghost limit are stored but kept off boards without a flag. Runs sent before this spec carry no rules version; one that fails stays off boards with no flag line.
-- **Rules version:** one constant in `src/game/`, changed only when handling or race rules change. Tries counted before a refused race go with it. Send IDs are one counter per device.
+- **Rules version:** one constant in `src/game/`, changed only when handling or race rules change. Tries counted before a refused race go with it.
 - **Text:** the privacy page, the 8th-race panel and Settings say ghosts are public too; Settings says Pause keeps entries until "Delete my times", Opt out or 12 months with no activity; the privacy page says runs are checked automatically and may be kept off boards.
 - **Room for layers:** the board address leaves room for a layer code later (10-03 owner answer #16); the fingerprint stays as it is.
-- **Removing a player** from boards is a manual step on the server machine, in `docs/current/`; no admin endpoint. "Delete my times" also removes the player's flag lines, like Opt out.
+- **Removing a player** from boards is a manual step on the server machine, in `docs/current/`; no admin endpoint. "Delete my times" removes entries but keeps flag lines; only Opt out clears them (#42).
 - **Known, for the later warn-and-block pass:** since Opt out clears flags (#42), a cheater can dodge a block by opting out and syncing again with a new ID.
 - **09-01 extended:** its "what crosses the network" list and "Only what is listed" test gain the rules version, send ID, layout position and tries.
 - **A server older than the game** (published before the server was updated) refuses the same way, but the finish card says "Leaderboard not available right now" instead of asking for an update.
 - **Copied ghosts:** a ghost matching one already on that board within the check's slack is refused and flagged.
-- **Tries:** at most 50 per send, and no more races than fit in the time since the last send; more is flagged. Each send carries a random ID, so a resend is not counted twice, and two devices logged in as one player never clash. Tries go with "Delete my times" and Opt out; a player with tries but no time is not listed. Equal times rank whoever set it first higher.
+- **Tries:** at most 50 per send, and no more races than fit in the time since the last send; more is flagged. Each send carries a random ID kept with the unsent batch and reused on every retry, so a resend is not counted twice and two devices logged in as one player never clash; the server keeps send IDs 30 days per player. Tries go with "Delete my times" and Opt out; a player with tries but no time is not listed. Equal times rank whoever set it first higher.
 - **The board answer** holds rank, name, time, tries and the random ghost ID, never the player ID.
-- **The check** reads the ghost's positions without re-running the race, with a time limit per run (over it is flagged). Tests feed recorded honest runs (falls, drifts, off-road) through it, and none may be flagged. When the checker's version changes, flagged runs still kept are checked again, so a wrong flag clears itself; each entry stores the checker version it passed, so a second start skips it.
+- **The check** reads the ghost's positions without re-running the race, with a time limit per run; going over it means checking again later, never a flag. Tests feed recorded honest runs (falls, drifts, off-road) through it, and none may be flagged. When the checker's version changes, flagged runs still kept are checked again, so a wrong flag clears itself; each entry stores the checker version it passed, so a second start skips it.
 - **Accepted for now:** many accounts on one board (09-01's caps limit it), runs made by a bot using the game's rules, and a handling change not resetting boards.
 - **Falls** are accepted only after the car's middle passes the grid edge, about 1.5 s out, coming back in the middle of the last tile passed; any other jump is flagged. A run's time must match its ghost within one sample.
 - **Flagged runs** never replace a player's honest entry, do not count for 09-01's 7-day name cleanup, are stored in the database and go with "Delete my times" and Opt out; the flag file is capped in size. Runs stored before this spec are checked once when the server starts, safely run twice. Each entry stores the rules version and car it was checked against; a rules change does not re-check old entries.
@@ -81,7 +86,7 @@ Boards for players' own tracks until they are published (owner answer #41; publi
 | 49 | Players not on Sync: can they see boards? | Yes, only by tapping Leaderboard, sending no ID; the finish panel shows a board only with Sync on |
 | 42 | The flag log and 09-01's log rules | Same rules: 30 days, capped, the ID and a run reference, cleared by Opt out |
 
-Design review: 3 rounds (2026-12-15); round 3's one question answered, none open.
+Design review: 4 rounds (2026-12-15); round 4 found no question for the owner.
 
 ## Acceptance scenarios
 - **Every built-in track.** Given the nine built-in tracks, when a board is asked for each one's fingerprint, then each answers a board, and a fingerprint of a player's own track answers "no board" (unit test).
