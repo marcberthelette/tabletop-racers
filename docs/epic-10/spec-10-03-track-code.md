@@ -29,8 +29,9 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 - **Saved tracks move to the new format** (owner answer #4): a saved track that is valid is stored by its code (with its name), and its best times and ghosts are moved to keys under that code. The best times and ghosts of the built-in tracks move from their old ids (`short-loop` and the others) to their codes. After this, only the new format is written.
 - **Unfinished tracks** (owner answer #5) stay on the phone as their tiles, since they have no code. Once saved valid, they are stored by their code.
 - **Nothing is lost moving:** the move runs at every load while old keys remain. An old entry is deleted only after its new one has been written and read back. If storage fails partway, what is not yet moved stays as it was and is moved at the next load. When two old entries move to the same key, the faster best time and its ghost are kept.
-- **Editing a saved track** changes its code when its tiles change: the edited track has its own best times, and the old ones stay with the old tiles (they come back if the tiles are put back). So saving changed tiles no longer clears best times, and the "Save anyway" warning goes.
-- **One saved track per code** (owner answer #6): a phone holds each track once, whoever built it. Saving a track whose code is a built-in track's or another saved track's is refused with "Same track as <name>", and the edits are kept. Copy no longer saves at once: it opens the copy in the builder unsaved, with the next free name ("Short loop copy") offered when it is saved. Unfinished tracks have no code, so they are never refused.
+- **Editing a saved track** (owner answer #8) changes its code when its tiles change: the edited track has its own best times, and the old ones stay with the old layout (they come back if the tiles are put back). So saving changed tiles no longer clears best times, and the "Save anyway" warning goes.
+- **One saved track per code** (owner answer #6): a phone holds each track once, whoever built it. Saving a track whose code is a built-in track's or another saved track's saves nothing new and says "This track already exists: <name>", with its best time (owner answer #9). The edits stay in the builder. Copy no longer saves at once: it opens the copy in the builder unsaved, with the next free name ("Short loop copy") offered when it is saved. Unfinished tracks have no code, so this never applies to them.
+- **Saying what was saved** (owner answer #9): after a save of a valid track, the builder says "New track: no best time yet", or, when its code already has a best time (tiles put back as they were), "Saved: best <time>". A track that already exists says so, as above, with its best time or "no best time yet". When contributors come (server epic), this message can say the player was added as one.
 - **Duplicates already saved** are merged by the move: a saved track with the same code as a built-in track is removed and its best times and ghosts join the built-in one's; of several saved tracks with one code, the first by name is kept, the others are removed and their times merged (the faster kept).
 - **Deleting a saved track** deletes the best times and ghosts under its current code. Built-in tracks cannot be deleted, so their times stay.
 
@@ -45,6 +46,7 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 - **Ghost clock:** the entries that say which ghost was raced longest ago move with their ghosts, so the 1 MB limit still drops the oldest first (A-022).
 - **Reading:** a string longer than the longest possible code is refused before it is read. A straight turned 0 or 180 degrees on the same path gives the same code (a start/finish turned round races the other way, so it is a different track), and reading it back always gives one fixed rotation.
 - **Faked times:** a player can edit their own storage; that matters only once the server exists, and the server must not trust a time from a phone (server epic).
+- **Which best time a save message shows:** for a lap track, the best for the laps last chosen on the menu (3 at first), named with its laps ("best 0:38.20 · 3 laps"); for A to B, the run's best. The message shows in the line under the grid for 4 seconds, or until the next edit.
 - **Under `?test`:** `window.__game` reports the code of the chosen track, so browser tests can check the keys.
 
 ## Answered by the owner
@@ -57,6 +59,8 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 | 5 | Every track, or only valid ones? | Only valid tracks; unfinished tracks exist only on the player's phone. Publishing a finished track belongs to the server epic. |
 | 6 | One track saved more than once? | No: the same track is saved only once, whoever built it |
 | 7 | Two players build the same track? | It is one track: anyone who races it joins its leaderboard, and a player who builds a track that exists becomes a contributor to it. Contributors are another idea, out of scope here |
+| 8 | Editing a saved track: do its old times stay with the old layout, with no \"Save anyway\" warning? | Yes: old times stay with the old layout, no warning |
+| 9 | What does saving say? | A new track: \"New track\", no best time yet. A track that already exists: says it exists, with its best time (or the same as a new track when it has none). Later, with contributors, it can say the player was added as one |
 
 ## Acceptance scenarios
 - **Round trip.** Given every built-in track and 1,000 generated tracks, when each is written as a code and read back, then the same track comes back.
@@ -66,10 +70,10 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 - **Unfinished has no code.** Given a track that fails `checkTrack`, when its code is asked for, then there is none.
 - **Saved tracks move.** Given storage from the current game with a valid saved track with a best time and ghost, an unfinished saved track, and a best time on Short loop, when the new game loads, then the valid track is stored by its code, the unfinished one by its tiles, and every best time and ghost is found under the new keys, with the old keys gone.
 - **A failed move loses nothing.** Given storage that fails after the first write, when the game loads twice (the second time working), then every track, best time and ghost is found in the new format, and none was lost in between.
-- **Same track refused.** Given Short loop and a saved track "Mine", when the player builds the same tiles as either and saves, then the save is refused with "Same track as Short loop" (or "Same track as Mine") and the edits are kept.
-- **Copy opens unsaved.** Given Short loop, when the player taps Copy, then the builder opens the copy with nothing saved, and saving it unchanged is refused with "Same track as Short loop".
+- **Same track refused.** Given Short loop and a saved track "Mine", when the player builds the same tiles as either and saves, then nothing new is saved, the builder says "This track already exists: Short loop" (or "Mine") with its best time or "no best time yet", and the edits stay.
+- **Copy opens unsaved.** Given Short loop, when the player taps Copy, then the builder opens the copy with nothing saved, and saving it unchanged says "This track already exists: Short loop" and saves nothing.
 - **Duplicates merged.** Given old storage with two saved tracks of the same tiles, one with a best time of 40 s and one of 38 s, and a saved track with Short loop's tiles, when the new game loads, then one of the two is left (the first by name) with 38 s and its ghost, and the Short loop copy is gone with its times joined to Short loop's.
-- **Editing keeps times.** Given a saved track with a best time, when the player changes one tile and saves, then no warning shows, the edited track has no best time, and turning the tile back and saving brings the old best time back.
+- **Editing keeps times.** Given a saved track with a best time, when the player changes one tile and saves, then no warning shows, the builder says "New track: no best time yet", and turning the tile back and saving says "Saved: best <time>" with the old best time.
 - **Deleting keeps other times.** Given a saved track whose tiles were edited after a best time was set, when the player deletes it, then the times under its current code are deleted and the times of its earlier tiles stay.
 
 ## Definition of done
