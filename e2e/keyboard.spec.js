@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
-import { frames, open, pick, race, skipCountdown, state, tap, wait } from "./helpers.js";
+import { frames, open, pick, race, skipCountdown, state, tap, wait, KITCHEN } from "./helpers.js";
 
 test.use({
   hasTouch: false,
@@ -22,7 +22,7 @@ const entry = (name) =>
     mode: "laps",
     cols: SHORT_LOOP.cols,
     rows: SHORT_LOOP.rows,
-    tiles: SHORT_LOOP.tiles,
+    tiles: KITCHEN.tiles,
   });
 
 /** Press Tab until the button with this name has focus. */

@@ -1,8 +1,12 @@
 // The ghost of the best run: a see-through car that replays it (spec 04-01).
 import { expect, test } from "@playwright/test";
+import { writeCode } from "../src/game/code.js";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, tap, wait, pick } from "./helpers.js";
+import { KITCHEN, open, race, tap, wait, pick } from "./helpers.js";
+
+/** Short loop's ghost at 1 lap, kept under its code (spec 10-03). */
+const SHORT_GHOST = `tabletop-racers:ghost:${writeCode(SHORT_LOOP, "laps")}:laps:1`;
 
 const ghost = (page) => page.evaluate(() => window.__game.ghost());
 const scene = (page) => page.evaluate(() => window.__game.scene());
@@ -89,7 +93,8 @@ test("it is gone after its finish", async ({ page }) => {
   await open(page);
   await again(page);
   const time = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("tabletop-racers:ghost:short-loop:laps:1")).time,
+    (key) => JSON.parse(localStorage.getItem(key)).time,
+    SHORT_GHOST,
   );
   await idle(page, time + 10);
   await wait(page);
@@ -104,7 +109,7 @@ test("not in a test drive: finishing from the builder saves no ghost", async ({ 
       "tabletop-racers:track:k",
       JSON.stringify({ version: 1, name: "Kitchen", mode: "laps", ...track }),
     );
-  }, SHORT_LOOP);
+  }, KITCHEN);
   await page.reload();
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
   await pick(page, "Kitchen");
@@ -126,7 +131,7 @@ test("kept on this phone: a finish saves one ghost entry, and a reload still has
   await finish(page);
   // The game saves from its frame loop, when it sees the race is over.
   await expect(page.locator("#finish")).toBeVisible();
-  expect(await ghostKeys(page)).toEqual(["tabletop-racers:ghost:short-loop:laps:1"]);
+  expect(await ghostKeys(page)).toEqual([SHORT_GHOST]);
   await page.reload();
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
   await race(page, "Short loop", 1);

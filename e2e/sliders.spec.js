@@ -1,7 +1,7 @@
 // Spec 07-05: the menu chooses a race with three sliders: Track type, Track name and Laps.
 import { expect, test } from "@playwright/test";
-import { A_TO_B, SHORT_LOOP } from "../src/game/tracks.js";
-import { open, pick, slide, tap } from "./helpers.js";
+import { SHORT_LOOP } from "../src/game/tracks.js";
+import { KITCHEN, RUN, loops, open, pick, slide, tap } from "./helpers.js";
 
 const entry = (name, mode, track) =>
   JSON.stringify({
@@ -48,8 +48,8 @@ test("track type: A to B holds the built-in A to B then the saved ones, and Laps
 }) => {
   await open(page);
   await seed(page, {
-    "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP),
-    "tabletop-racers:track:r": entry("Route", "aToB", A_TO_B),
+    "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN),
+    "tabletop-racers:track:r": entry("Route", "aToB", RUN),
   });
   const before = (await box(page, "#menu-card")).height;
   // Loop: Random, the eight loops, Kitchen.
@@ -73,7 +73,7 @@ test("track name: a saved loop shows on the right, Race names it, Edit and Delet
   page,
 }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen run", "laps", SHORT_LOOP) });
+  await seed(page, { "tabletop-racers:track:k": entry("Kitchen run", "laps", KITCHEN) });
   await expect(page.getByRole("button", { name: "Edit" })).toBeDisabled();
   await pick(page, "Kitchen run");
   expect(await names(page)).toBe("Kitchen run");
@@ -94,8 +94,8 @@ test("switching type picks the track last chosen under it, and keeps the laps", 
 }) => {
   await open(page);
   await seed(page, {
-    "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP),
-    "tabletop-racers:track:r": entry("Route", "aToB", A_TO_B),
+    "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN),
+    "tabletop-racers:track:r": entry("Route", "aToB", RUN),
   });
   await pick(page, "Kitchen");
   await slide(page, "slide-laps", 4);
@@ -112,7 +112,7 @@ test("switching type picks the track last chosen under it, and keeps the laps", 
 
 test("the table behind follows Track name, stop by stop", async ({ page }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP) });
+  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN) });
   const shown = () => page.evaluate(() => window.__game.shown());
   const first = await shown();
   await slide(page, "slide-name", 2);
@@ -132,7 +132,7 @@ test("many tracks: 20 saved loops, no tick marks, and the slider still snaps to 
     items[`tabletop-racers:track:t${String(i).padStart(2, "0")}`] = entry(
       `Track ${i}`,
       "laps",
-      SHORT_LOOP,
+      loops(20)[i - 1],
     );
   }
   await seed(page, items);
@@ -159,7 +159,7 @@ test("unfinished track: last under both types with its note, and Race is disable
   await open(page);
   await seed(page, {
     "tabletop-racers:track:g": entry("Gap", "laps", gapped),
-    "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP),
+    "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN),
   });
   // Loop: Random, the eight loops, Kitchen, Gap.
   await slide(page, "slide-name", 10);
@@ -213,7 +213,7 @@ test("short phones: nothing scrolls, with many tracks too", async ({ page }) => 
   await open(page);
   const items = {};
   for (let i = 1; i <= 12; i++)
-    items[`tabletop-racers:track:t${i}`] = entry(`Track ${i}`, "laps", SHORT_LOOP);
+    items[`tabletop-racers:track:t${i}`] = entry(`Track ${i}`, "laps", loops(12)[i - 1]);
   await seed(page, items);
   for (const [width, height] of [
     [640, 320],
@@ -248,7 +248,7 @@ test("dragging Track name across the stops keeps 60 frames a second on the Andro
   await open(page);
   const items = {};
   for (let i = 1; i <= 8; i++)
-    items[`tabletop-racers:track:t${i}`] = entry(`Track ${i}`, "laps", SHORT_LOOP);
+    items[`tabletop-racers:track:t${i}`] = entry(`Track ${i}`, "laps", loops(12)[i - 1]);
   await seed(page, items);
   await settle(page);
   const cdp = await page.context().newCDPSession(page);

@@ -3,6 +3,7 @@
 import { TILES_HIGH, menuLayout } from "./game/camera.js";
 import { RACE_BUTTON, TOY_CAR } from "./game/cars.js";
 import { emptyTrack } from "./game/builder.js";
+import { boxOf, writeCode } from "./game/code.js";
 import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
 import { createRecorder, poseAt } from "./game/ghost.js";
@@ -24,7 +25,6 @@ import {
   createSettings,
   createTracks,
   ghostKey,
-  savedTrackId,
 } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
 import { ask } from "./ui/dialog.js";
@@ -36,8 +36,8 @@ import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js";
 /**
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
- * @typedef {{ key: string, saved: boolean, random?: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean }} Choice
- * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, fromBuilder: boolean }} RaceSetup
+ * @typedef {{ key: string, saved: boolean, random?: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null }} Choice
+ * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, fromBuilder: boolean }} RaceSetup
  */
 
 const params = new URLSearchParams(location.search);
@@ -65,6 +65,10 @@ const showTrack = (track, props) =>
 const bests = createBests(() => localStorage);
 const ghosts = createGhosts(() => localStorage);
 const tracks = createTracks(() => localStorage);
+// What older versions saved moves to keys under each track's code, at every load (spec 10-03).
+const merged = tracks.move();
+/** The built-in tracks' codes: their best times and ghosts are kept under them. */
+const CODES = new Map(TRACKS.map((t) => [t.id, writeCode(t.track, t.mode)]));
 const saved = createSettings(() => localStorage);
 /** The settings now: kept in memory too, so a choice applies even when it cannot be saved. */
 document.documentElement.style.setProperty("--race", css(RACE_BUTTON));
@@ -204,8 +208,15 @@ const fillMenu = () => {
       mode: "laps",
       track: emptyTrack(),
       valid: true,
+      code: null,
     },
-    ...TRACKS.map((t) => ({ key: t.id, saved: false, ...t, valid: true })),
+    ...TRACKS.map((t) => ({
+      key: t.id,
+      saved: false,
+      ...t,
+      valid: true,
+      code: CODES.get(t.id) ?? null,
+    })),
     ...saved.map((t) => ({
       key: `saved:${t.id}`,
       saved: true,
@@ -312,7 +323,8 @@ const lines = [
   broken.length > 1 ? `${broken.length} saved tracks could not be read` : "",
   newer > 0 ? "Saved by a newer version: reload" : "",
 ].filter(Boolean);
-$("#saves-text").textContent = lines.join(". ");
+// One line per saved track the move merged away; told once, at the load that merged it.
+$("#saves-text").textContent = [lines.join(". "), ...merged].filter(Boolean).join("\n");
 deleteBroken.hidden = broken.length === 0;
 deleteBroken.textContent = broken.length > 1 ? "Delete them" : "Delete it";
 /** The notice is a dialog over the menu: the card and the gear behind it cannot be reached. */
@@ -321,7 +333,7 @@ const showNotice = (/** @type {boolean} */ on) => {
   menuBox.toggleAttribute("data-notice", on);
   for (const el of [$("#menu-card"), $("#open-settings")]) el.inert = on;
 };
-showNotice(lines.length > 0);
+showNotice(lines.length > 0 || merged.length > 0);
 onTap($("#saves-ok"), () => showNotice(false));
 onTap(deleteBroken, async () => {
   const what =
@@ -336,14 +348,31 @@ const builder = createBuilder({
   tracks,
   world,
   onRace: (track, mode) =>
-    start({ track, mode, laps: 1, name: null, best: null, ghost: null, fromBuilder: true }),
+    start({
+      track,
+      mode,
+      laps: 1,
+      name: null,
+      best: null,
+      ghost: null,
+      at: boxOf(track),
+      fromBuilder: true,
+    }),
   // The menu selects the track just saved when it is shown again.
   onSaved: (id) => {
     chosen = `saved:${id}`;
   },
   onLeave: toMenu,
+  // A save says the best time for the laps last chosen on the menu (3 at first).
+  bestText: (code, mode) => {
+    const raceLaps = mode === "laps" ? laps : 1;
+    const best = bests.get(bestKey(code, mode, raceLaps));
+    if (best === null) return null;
+    const count = mode === "laps" ? ` · ${raceLaps} ${raceLaps === 1 ? "lap" : "laps"}` : "";
+    return `best ${formatTime(best)}${count}`;
+  },
 });
-/** @param {import("./storage.js").SavedTrack | null} entry */
+/** @param {{ id?: string, name: string, mode: Mode, track: Track } | null} entry */
 const build = (entry) => {
   builder.open(entry);
   updateNotice.cancel();
@@ -356,20 +385,11 @@ onTap(editButton, () => {
   const c = choice();
   if (c.saved) build(c);
 });
+// Copy opens the copy in the builder, unsaved, offered under the next free name (spec 10-03).
 onTap(copyButton, () => {
   if (copyButton.disabled) return;
-  const result = tracks.copy(choice());
-  if (!result.ok) {
-    say(
-      result.reason === "full"
-        ? "The list is full: delete a track to save another"
-        : "Could not save on this phone",
-    );
-    return;
-  }
-  chosen = `saved:${result.id}`;
-  fillMenu();
-  build(/** @type {import("./storage.js").SavedTrack} */ (choice()));
+  const c = choice();
+  build({ name: tracks.copyName(c.name), mode: c.mode, track: c.track });
 });
 onTap(deleteButton, async () => {
   const c = choice();
@@ -432,7 +452,7 @@ const start = (next) => {
   keys.releaseKeys();
   race = createRace({ track: next.track, mode: next.mode, laps: next.laps, car, world });
   // The best run so far plays beside this one; this one is recorded to maybe replace it.
-  ghost = next.ghost ? ghosts.start(next.ghost) : null;
+  ghost = next.ghost ? ghosts.start(next.ghost, next.at) : null;
   recorder = next.ghost ? createRecorder() : null;
   marks = createMarks();
   showTrack(next.track, true);
@@ -459,7 +479,7 @@ const finish = (done) => {
     : { best: null, isNew: false };
   // Its own comparison with what is stored: saved even if the best time could not be.
   const run = setup?.ghost ? recorder?.samples(time) : null;
-  if (setup?.ghost && run) ghosts.finish(setup.ghost, time, run);
+  if (setup?.ghost && run) ghosts.finish(setup.ghost, time, run, setup.at);
   $("#finish-track").textContent = setup?.name ?? "";
   $("#finish-time").textContent = formatTime(time);
   const lap = $("#finish-lap");
@@ -492,9 +512,10 @@ onTap(go, () => {
     : chosenTrack;
   if (chosenTrack.random) lastPick = c.id;
   const raceLaps = c.mode === "laps" ? laps : 1;
-  const id = chosenTrack.saved ? savedTrackId(chosenTrack.id) : c.id;
-  const best = shipped ? bestKey(id, c.mode, raceLaps) : null;
-  const ghost = shipped ? ghostKey(id, c.mode, raceLaps) : null;
+  // Best times and ghosts are kept under the track's code (spec 10-03).
+  const code = chosenTrack.random ? (CODES.get(c.id) ?? null) : chosenTrack.code;
+  const best = shipped && code ? bestKey(code, c.mode, raceLaps) : null;
+  const ghost = shipped && code ? ghostKey(code, c.mode, raceLaps) : null;
   start({
     track: c.track,
     mode: c.mode,
@@ -502,6 +523,7 @@ onTap(go, () => {
     name: c.name,
     best,
     ghost,
+    at: boxOf(c.track),
     fromBuilder: false,
   });
 });
@@ -771,6 +793,8 @@ if (params.has("test")) {
       paused: () => paused,
       guarded: () => guarded(),
       shown: () => ({ key: shownKey }),
+      /** The code of the track chosen on the menu (null for Random). */
+      code: () => choice().code,
       ghost: () => (ghostPose ? { ...ghostPose } : null),
       drift: () => ({
         sliding: race?.state.car.sliding ?? false,

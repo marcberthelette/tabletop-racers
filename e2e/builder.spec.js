@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { checkTrack } from "../src/game/track.js";
-import { A_TO_B, SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
-import { drag, open, skipCountdown, tap, touch, pick, pickLaps } from "./helpers.js";
+import { writeCode } from "../src/game/code.js";
+import { KITCHEN, RUN, drag, open, skipCountdown, tap, touch, pick, pickLaps } from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
 const marked = (page) => page.locator("#grid [data-problem]");
@@ -80,7 +81,7 @@ test("live problems, then fix it: the cells beside a gap are marked until it is 
 
 test("mode matters: a valid A to B track shows problems as laps", async ({ page }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:ab": entry("Run", "aToB", A_TO_B) });
+  await seed(page, { "tabletop-racers:track:ab": entry("Run", "aToB", RUN) });
   await edit(page, "Run");
   await expect(page.getByRole("button", { name: "Race" })).toBeEnabled();
   await tap(page, "Laps");
@@ -92,7 +93,7 @@ test("test drive: a race of unsaved tiles records no best and comes back to them
   page,
 }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP) });
+  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN) });
   await edit(page, "Kitchen");
   // Turn a straight twice: still valid, but changed.
   await touch(page, cell(page, 1, 4));
@@ -145,7 +146,7 @@ test("unsaved: leaving asks Discard changes? and nothing is saved without Save",
 
 test("name taken: saving as ' kitchen ' says so and saves nothing", async ({ page }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP) });
+  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN) });
   await tap(page, "New track");
   await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 1, 1));
   await tap(page, "Save");
@@ -174,27 +175,33 @@ test("save fails: with storage refusing writes, the builder says so and keeps th
   await expect(cell(page, 4, 4)).toHaveAttribute("data-type", "curve");
 });
 
-test("copy built-in, then race it: the copy races and the finish screen shows a time", async ({
+test("copy built-in, change it, then race it: its best time is kept under its own code", async ({
   page,
 }) => {
   await open(page);
   await pick(page, "Short loop");
   await tap(page, "Copy");
   await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
+  // Turned round, it is another track: Short loop raced the other way.
+  await touch(page, cell(page, 3, 4));
+  await touch(page, cell(page, 3, 4));
+  await tap(page, "Save");
+  await tap(page, "Save track");
+  await expect(page.locator("#problems")).toHaveText("New track: no best time yet");
   await tap(page, "Menu");
   await pick(page, "Short loop copy");
   await pickLaps(page, 1);
   await tap(page, "Race");
   await finishRace(page);
   await expect(page.locator("#finish")).toContainText(/Time\s*\d:\d\d\.\d\d/);
-  const best = await keys(page, "tabletop-racers:best:");
-  expect(best).toHaveLength(1);
-  expect(best[0]).toMatch(/^tabletop-racers:best:saved-/);
+  expect(await keys(page, "tabletop-racers:best:")).toEqual([
+    `tabletop-racers:best:${writeCode(KITCHEN, "laps")}:laps:1`,
+  ]);
   // The built-in track is still there, unchanged.
   await tap(page, "Menu");
   await pick(page, "Short loop");
   await tap(page, "Copy");
-  await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
+  await expect(cell(page, 3, 4)).toHaveAttribute("data-rotation", "270");
   expect(checkTrack(SHORT_LOOP, "laps").ok).toBe(true);
 });
 
@@ -203,7 +210,7 @@ test("broken save: the other tracks show, a notice offers Delete it, and the gam
 }) => {
   const problems = await open(page);
   await seed(page, {
-    "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP),
+    "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN),
     "tabletop-racers:track:bad": "{not a track",
   });
   // The readable track is a stop on Track name; the broken one is not.
@@ -223,8 +230,8 @@ test("newer save: the notice says to reload, offers no Delete, and the entry sta
 }) => {
   await open(page);
   await seed(page, {
-    "tabletop-racers:track:k": entry("Kitchen", "laps", SHORT_LOOP),
-    "tabletop-racers:track:new": entry("Future", "laps", SHORT_LOOP, 2),
+    "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN),
+    "tabletop-racers:track:new": entry("Future", "laps", SHORT_LOOP, 3),
   });
   // The readable track is a stop on Track name; the broken one is not.
   await pick(page, "Kitchen");

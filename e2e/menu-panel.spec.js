@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { open, race, tap, touch, pick } from "./helpers.js";
+import { open, race, tap, touch, pick, KITCHEN } from "./helpers.js";
 
 const card = (page) => page.locator("#menu-card");
 const box = async (page, selector) => {
@@ -16,7 +16,7 @@ const entry = (name, mode = "laps") =>
     mode,
     cols: SHORT_LOOP.cols,
     rows: SHORT_LOOP.rows,
-    tiles: SHORT_LOOP.tiles,
+    tiles: KITCHEN.tiles,
   });
 async function seed(page, items) {
   await page.evaluate((all) => {

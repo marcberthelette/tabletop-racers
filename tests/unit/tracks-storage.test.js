@@ -3,7 +3,7 @@ import test from "node:test";
 import { emptyTrack, place, remove, sameTiles } from "../../src/game/builder.js";
 import { writeCode } from "../../src/game/code.js";
 import { generateLap } from "../../src/game/generate.js";
-import { A_TO_B, TRACKS } from "../../src/game/tracks.js";
+import { A_TO_B } from "../../src/game/tracks.js";
 import { FORMAT, MAX_TRACKS, bestKey, createBests, createTracks } from "../../src/storage.js";
 
 /** A stand-in for the browser's localStorage, shared by every "tab" made from it. */
