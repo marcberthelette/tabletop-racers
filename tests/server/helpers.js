@@ -59,6 +59,7 @@ export async function start(t) {
 
   return {
     db,
+    base,
     call,
     claim,
     /** Move the clock on. @param {number} ms */

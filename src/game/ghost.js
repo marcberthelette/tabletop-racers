@@ -61,8 +61,8 @@ export function createRecorder() {
  */
 export const isFaster = (ghost, time) => ghost === null || time < ghost.time;
 
-/** @param {Int16Array} samples */
-function pack(samples) {
+/** The samples packed as text, as an entry holds them and a run is sent. @param {Int16Array} samples */
+export function writeSamples(samples) {
   let text = "";
   const bytes = new Uint8Array(samples.length * 2);
   samples.forEach((n, i) => {
@@ -100,7 +100,7 @@ export const writeGhost = (ghost, raced) =>
     owner: OWNER,
     time: ghost.time,
     raced,
-    samples: pack(ghost.samples),
+    samples: writeSamples(ghost.samples),
   });
 
 /**

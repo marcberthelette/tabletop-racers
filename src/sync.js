@@ -1,0 +1,242 @@
+// Sync with the game's server (spec 09-01): claim the racer name, send finished bests, Opt out and
+// "Delete my times". Every call can fail, and then the game plays as usual and says "Not available
+// right now". Only bests are sent, each naming its track by the fingerprint of its code, never
+// the code. Nothing is sent while Sync is off. Each call waits at most 5 seconds, and a failure is
+// retried at the next finished race or when the screen opens, never in a loop.
+
+/** The server's address, fixed at build. */
+export const API = "https://api-tabletop-racers.marcberthelette.com/api/v1";
+const TIMEOUT = 5000;
+/** A batch of runs stays under the server's 256 KB limit. */
+const BATCH = 250_000;
+const TRIES = 5;
+
+/**
+ * The fingerprint of a track: the SHA-256 of its code in URL-safe base64. The code starts with its
+ * format version, so a later format gives new fingerprints on purpose.
+ * @param {string} code
+ */
+export async function fingerprint(code) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+  return btoa(String.fromCharCode(...new Uint8Array(digest)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+/**
+ * @typedef {ReturnType<typeof import("./storage.js").createAccount>} AccountStore
+ * @typedef {(typeof import("./storage.js").SYNC_CHOICES)[number]} Choice
+ * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean }} Status
+ * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed
+ */
+
+/**
+ * @param {{
+ *   account: AccountStore,
+ *   fetch: typeof globalThis.fetch,
+ *   base?: string,
+ *   newId?: () => string,
+ *   onChange?: () => void,
+ * }} options
+ */
+export function createSync({
+  account,
+  fetch,
+  base = API,
+  newId = () => crypto.randomUUID(),
+  onChange = () => {},
+}) {
+  /** @type {Status} */
+  let status = { available: null, taken: null, loggedOut: false };
+  /** @param {Partial<Status>} patch */
+  const report = (patch) => {
+    status = { ...status, ...patch };
+    onChange();
+  };
+
+  /**
+   * One call: its status and JSON body, or null when the server cannot be reached in time or
+   * answers that it cannot take the call now.
+   * @param {string} method @param {string} path @param {unknown} [body] @param {string | null} [token]
+   * @returns {Promise<{ status: number, body: any } | null>}
+   */
+  async function call(method, path, body, token) {
+    const control = new AbortController();
+    const timer = setTimeout(() => control.abort(), TIMEOUT);
+    try {
+      /** @type {Record<string, string>} */
+      const headers = {};
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const response = await fetch(base + path, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: control.signal,
+      });
+      const text = await response.text();
+      if (response.status >= 500 || response.status === 429) {
+        report({ available: false });
+        return null;
+      }
+      report({ available: true });
+      return { status: response.status, body: text ? JSON.parse(text) : null };
+    } catch {
+      report({ available: false });
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** The token no longer works: this phone shows itself logged out, with Sync off. */
+  const loggedOut = () => {
+    account.set({ token: null, choice: "pause" });
+    report({ loggedOut: true });
+  };
+
+  /** Deletes not yet confirmed. A 404 or 401 means there is nothing left to delete: done. */
+  async function retryPending() {
+    for (const p of account.get().pending) {
+      const answer = await call(
+        "DELETE",
+        `/players/${p.id}${p.what === "runs" ? "/runs" : ""}`,
+        undefined,
+        p.token,
+      );
+      if (!answer) return;
+      const left = account
+        .get()
+        .pending.filter((q) => !(q.what === p.what && q.id === p.id && q.token === p.token));
+      account.set({ pending: left });
+    }
+  }
+
+  /** Claim the name for this phone's ID; a taken name becomes the free one the server offers. */
+  async function claim() {
+    for (let i = 0; i < TRIES; i++) {
+      const { id, name } = account.get();
+      const answer = await call("PUT", `/players/${id}`, { name });
+      if (!answer) return;
+      if (answer.status === 201) {
+        account.set({ token: answer.body.token, name: answer.body.name });
+        report({ loggedOut: false });
+        return;
+      }
+      if (answer.status === 409) {
+        report({ taken: status.taken ?? name });
+        account.set({ name: answer.body.suggestion });
+      } else if (answer.status === 401) {
+        // Another device holds this ID (its reply was lost); start again under a new one.
+        account.set({ id: newId() });
+      } else return;
+    }
+  }
+
+  /** Send the unsent bests in batches under the server's limit, each marked once confirmed. */
+  async function sendUnsent() {
+    const runs = account.unsent();
+    /** @type {{ key: string, time: number, sent: object }[][]} */
+    const batches = [];
+    let size = 0;
+    for (const run of runs) {
+      const sent = {
+        track: await fingerprint(run.code),
+        mode: run.mode,
+        laps: run.laps,
+        time: run.time,
+        ghost: run.ghost,
+      };
+      const length = JSON.stringify(sent).length + 1;
+      if (batches.length === 0 || size + length > BATCH) {
+        batches.push([]);
+        size = 100;
+      }
+      batches[batches.length - 1].push({ key: run.key, time: run.time, sent });
+      size += length;
+    }
+    for (const batch of batches) {
+      const { id, token } = account.get();
+      if (!token) return;
+      const answer = await call("POST", "/runs", { id, runs: batch.map((b) => b.sent) }, token);
+      if (!answer) return;
+      if (answer.status === 401 || answer.status === 404) return loggedOut();
+      if (answer.status === 200) account.markSent(batch);
+    }
+  }
+
+  /** Calls run one after another, so two never race over the same storage. */
+  let queue = Promise.resolve();
+  /** @template T @param {() => Promise<T>} job @returns {Promise<T>} */
+  const serial = (job) => {
+    const next = queue.then(job);
+    queue = next.then(
+      () => {},
+      () => {},
+    );
+    return next;
+  };
+
+  /** Everything owed: unconfirmed deletes, then, with Sync on, the claim and the unsent bests. */
+  const pump = () =>
+    serial(async () => {
+      await retryPending();
+      if (account.get().choice !== "sync") return;
+      if (!account.get().token) await claim();
+      if (account.get().token) await sendUnsent();
+    });
+
+  return {
+    pump,
+    /** @returns {Status} */
+    status: () => ({ ...status }),
+
+    /** @param {Choice} choice */
+    async choose(choice) {
+      if (choice === "optout") {
+        await serial(async () => {
+          const { id, token, pending } = account.get();
+          const owed = token
+            ? [...pending, { what: /** @type {const} */ ("player"), id, token }]
+            : pending;
+          account.set({ choice, token: null, id: newId(), pending: owed });
+          account.clearMarks();
+        });
+      } else account.set({ choice });
+      report({ taken: null, loggedOut: false });
+      await pump();
+    },
+
+    /** The server deletes this player's entries and ghosts; the marks stay. */
+    async deleteTimes() {
+      await serial(async () => {
+        const { id, token, pending } = account.get();
+        if (token) account.set({ pending: [...pending, { what: "runs", id, token }] });
+      });
+      await pump();
+    },
+
+    /**
+     * A new name: on the phone only until it is claimed, then on the server first.
+     * @param {string} name a valid racer name
+     * @returns {Promise<Renamed>}
+     */
+    rename: (name) =>
+      serial(async () => {
+        const { id, token } = account.get();
+        if (!token) {
+          account.set({ name });
+          return { ok: true };
+        }
+        const answer = await call("PUT", `/players/${id}`, { name }, token);
+        if (!answer) return { ok: false, reason: "unavailable" };
+        if (answer.status === 409) {
+          return { ok: false, reason: "taken", suggestion: answer.body.suggestion };
+        }
+        if (answer.status === 401 || answer.status === 404) loggedOut();
+        account.set({ name });
+        return { ok: true };
+      }),
+  };
+}
