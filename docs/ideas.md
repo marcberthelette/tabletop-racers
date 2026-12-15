@@ -24,3 +24,4 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - A server: the owner wants one anyway for the leaderboard; it could also give short share links and keep shared ghosts, so a ghost never has to fit in a link. It costs money, holds player data and is hard to undo, so it is the owner's call (see Leaderboard and Sharing tracks and ghosts).
 - Daily race challenge: a race to beat each day, which could have a limit of tries.
 - Multiplayer: players compete on the same track; peer to peer, updating each other's location, or centralized with the servers is to be researched and determined; comes after collision is in the game.
+- Collision between racers: an option the player can turn on and off; if collision is on with no other car, no impact will be seen.
