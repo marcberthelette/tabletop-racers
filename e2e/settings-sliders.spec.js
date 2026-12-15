@@ -7,6 +7,7 @@ import {
   race,
   release,
   skipCountdown,
+  sizeTo,
   slide,
   tap,
   tintTo,
@@ -289,3 +290,31 @@ test.describe("on a PC", () => {
     expect(await page.evaluate(() => window.__game.paused())).toBe(true);
   });
 });
+
+for (const [width, height] of [
+  [667, 375],
+  [740, 360],
+]) {
+  test(`Settings at ${width} by ${height} with Extra large buttons: Back and the pads stay on screen, the rows scroll to Next tile, nothing is under 44 pixels`, async ({
+    page,
+  }) => {
+    await open(page);
+    await page.setViewportSize({ width, height });
+    await openSettings(page);
+    await sizeTo(page, "Extra large");
+    const facts = await page.evaluate(() => {
+      const small = [...document.querySelectorAll("#settings button, #settings input[type=range]")]
+        .filter((el) => el.getClientRects().length > 0)
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.height < 44).length;
+      return { pageScrolls: document.documentElement.scrollHeight > innerHeight, small };
+    });
+    expect(facts).toEqual({ pageScrolls: false, small: 0 });
+    await expect(page.locator("#settings-back")).toBeInViewport();
+    await slider(page, "Next tile").scrollIntoViewIfNeeded();
+    await expect(slider(page, "Next tile")).toBeInViewport();
+    await slider(page, "Button size").scrollIntoViewIfNeeded();
+    await expect(slider(page, "Button size")).toBeInViewport();
+    await expect(page.locator('#settings [data-look="gas"]')).toBeInViewport();
+  });
+}
