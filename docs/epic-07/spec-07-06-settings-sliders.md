@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "07"
-updated: 2026-12-13
+updated: 2026-12-15
 ---
 # Spec 07-06: sliders in Settings
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-15
 **Epic:** [[epic-07]]
 **Pass:** later
 
@@ -51,6 +51,10 @@ What a size or a tint does, the On-screen controls switch's choices, the button 
 - Rows keep the picture's order: Button size, On-screen controls, Next tile.
 - The preview buttons use 07-04's look, not the round ones in the picture, which predates 07-04.
 - Existing browser tests that set a size or tint by their buttons are rewritten to set the sliders; what they check is not weakened.
+- The panel is 640 pixels wide (the menu card's width) and the names take a 160-pixel column, so the three rows line up as in the picture; below 700 pixels wide each name sits over its slider.
+- On-screen controls is drawn as one joined switch, as in the picture; its taps and the saved entry are unchanged.
+- The tap-anywhere handler and the tick marks moved to `src/ui/slider.js`, shared by the menu and Settings; a tap on a line now also fires `change`, so Settings saves it.
+- A handle put back by the tap guard, or let go where it already was, writes nothing.
 
 ## Acceptance scenarios
 - **Settings sliders.** Given Settings on both emulated phones, when it shows, then Button size and Next tile are sliders and On-screen controls is a three-way switch, as in the picture (browser test).
@@ -59,6 +63,6 @@ What a size or a tint does, the On-screen controls switch's choices, the button 
 - **Works as before.** Given every Settings action, when used, then it does what it did before (existing browser tests pass, rewritten only to use the sliders).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[settings]] in `docs/current/` describes the sliders
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[settings]] in `docs/current/` describes the sliders
+- [x] `make check` passes
