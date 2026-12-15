@@ -78,7 +78,7 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 - **Setup fails.** Given the install fails, when the run ends, then no tests ran, one `lab-down` issue exists without `ready`, and a second failing run adds a comment, not a second issue.
 - **The token stays secret.** Given any run, when its output and the issues are read, then the key and any token made from it do not appear in them.
 - **The ready cap.** Given 3 open lab issues with `ready`, when a run finds a new real failure, then its issue is filed without `ready` (test with a fake client).
-- **Tests cannot read the token.** Given a test that tries to read the key file, when the run goes, then it cannot (the file belongs to a user the test step does not run as).
+- **Tests cannot read the key.** Given a test that tries to read the key file, when the run goes, then it cannot (the file belongs to a user the test step does not run as).
 - **The checkout cannot change the filer.** Given a commit that changes `scripts/lab/`, when the lab runs it, then the filing step still runs the installed copy.
 - **A look-alike issue.** Given an open issue with a lab marker written by another account, when the run fails that test, then it files its own issue and ignores the look-alike.
 - **Two runs at once.** Given a run in progress, when the timer fires again, then the second stops at once.
