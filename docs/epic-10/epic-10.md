@@ -15,6 +15,7 @@ A player who does not want to start from an empty grid taps one button in the bu
 ## Specs, in build order
 1. [[spec-10-01-generate-laps]]: a Generate button in the builder that fills the grid with a random, valid lap track.
 2. [[spec-10-02-more-tracks]]: six more built-in loops made with the generator, and a Random choice in the menu that races one of the eight lap tracks.
+3. [[spec-10-03-track-code]]: one code per valid track, used as its id for best times, ghosts and, later, the server's leaderboard; saved tracks move to it.
 
 A first pass: nothing like it is shipped.
 
@@ -23,6 +24,7 @@ A first pass: nothing like it is shipped.
 | --- | --- | --- |
 | 1 | Which epic | A new epic: generate a track |
 | 2 | Which track types | Laps only; no choice screen when the builder opens |
+| 4 | One code per track (2026-12-13) | A code for every valid track, unique, as the track id; saved tracks move to it; nothing shown to players yet |
 | 3 | More tracks in the menu (2026-12-13) | Six new named loops made with the generator, and a Random choice that picks one of the eight lap tracks; generating is done in the builder only |
 
 ## Out of scope
