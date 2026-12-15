@@ -33,6 +33,11 @@ A colour of the player's choice, dimming everything but the next tile, using tin
 - **Layout:** the slider stays in its 07-06 row, so Settings keeps its three rows. A browser test checks that all three rows and Back are on screen at 667 by 375 and at 740 by 360 with the Extra large preview pads.
 - The scene draws one square, as today; its colour is set from the sign. The scene redraws when the tile, the strength or the sign changes (A-014).
 - `window.__game` (under `?test`) reports the tile as today; the scene info reports the square's look (`"tint"` or `"dim"`), its strength and its tile.
+- **Built after #89:** today's code still has the 0/20/40/60 buttons (`src/ui/settings.js`) and `NEXT_TILE_STEPS` (`src/storage.js`), so this spec's issue waits until #89 is merged.
+- **Saved values** are read only as real numbers from −60 to 60 in steps of 10; text such as "−40" reads as Off, with no converting. A slider value of −0 is 0 and shows "Off".
+- **Writes:** dragging or a held arrow key fires many changes; storage is written only when the step changes (`set()` already skips a write with nothing changed), and the scene redraws only when the tile, strength or sign changes.
+- **If black at 60% does not show on the road** (`0x40454d`) when checked by eye, the issue is marked `blocked` and the owner is asked; the colour is not swapped without them (owner answer #1).
+- **Spoken values:** with dim added, the tint side speaks "Tint 10%" rather than 07-06's "10%"; `docs/current/settings.md` says so.
 - A tab still running the older game reads a saved dim as Off and, on its next write, keeps it Off; accepted, since it fails safe.
 - `docs/current/settings.md` gets the slider from −60% to 60%; `docs/current/racing.md` gets the dim.
 
@@ -44,6 +49,8 @@ A colour of the player's choice, dimming everything but the next tile, using tin
 | 3 | Which sign is which? | Dimming is the opposite of tinting: minus dims, plus tints |
 | 4 | Buttons or slider? | A slider with seven steps, which is leaner than seven buttons (steps changed by #5) |
 | 5 | 07-06 (#89) makes Next tile a slider from Off to 60% in steps of 10 (2026-12-15) | Extend that slider to the left, −60% to 60% in steps of 10, and build after #89 |
+
+Design review, round 1 (2026-12-15): no question met the decision rule.
 
 ## Acceptance scenarios
 - **Tint stays as it was.** Given settings saved before this spec with Next tile at 40%, when the game opens, then the slider is on 40% and a race tints at 40% (unit test for the saved entry, browser test for the race).
