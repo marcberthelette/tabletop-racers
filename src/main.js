@@ -712,7 +712,7 @@ addEventListener("blur", keys.releaseKeys);
 
 /** @type {import("./game/ghost.js").GhostPose | null} */
 let ghostPose = null;
-/** @type {{ x: number, y: number, alpha: number } | null} */
+/** @type {{ x: number, y: number, alpha: number, look: "tint" | "dim" } | null} */
 let tinted = null;
 let last = 0;
 let owed = 0;
@@ -737,9 +737,15 @@ const frame = (now) => {
   }
   // The ghost plays from "Go" until its own finish, and is gone when this race is over.
   ghostPose = ghost && race?.state.phase === "racing" ? poseAt(ghost, race.state.time) : null;
-  // The next tile the race waits for, tinted as strongly as the player chose (0 is off).
-  const tile = race && settings.nextTile > 0 ? nextTile(race) : null;
-  tinted = tile && { x: tile.x, y: tile.y, alpha: settings.nextTile / 100 };
+  // The next tile the race waits for, tinted (above 0) or darkened (below it) as strongly as the
+  // player chose; 0 is off.
+  const tile = race && settings.nextTile !== 0 ? nextTile(race) : null;
+  tinted = tile && {
+    x: tile.x,
+    y: tile.y,
+    alpha: Math.abs(settings.nextTile) / 100,
+    look: settings.nextTile < 0 ? "dim" : "tint",
+  };
   if (glide && glide.at < 0) glide.at = now;
   scene.render(
     race ? race.state.car : pose,

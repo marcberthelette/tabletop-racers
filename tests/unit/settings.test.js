@@ -26,7 +26,11 @@ const broken = {
 test("the four sizes and three control choices, Normal and Auto first by default", () => {
   assert.deepEqual(SIZES, ["small", "normal", "large", "xlarge"]);
   assert.deepEqual(CONTROL_MODES, ["auto", "always", "never"]);
-  assert.deepEqual(NEXT_TILE_STEPS, [0, 10, 20, 30, 40, 50, 60]);
+  assert.deepEqual(
+    NEXT_TILE_STEPS,
+    [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60],
+    "13 stops: dim to the left of Off, tint to the right",
+  );
   assert.deepEqual(createSettings(() => memory()).get(), DEFAULTS);
 });
 
@@ -101,10 +105,10 @@ test("choosing the value already saved writes nothing", () => {
   assert.equal(writes, 0);
 });
 
-test("Next tile: Off by default, 0 to 60 in steps of 10 kept, any other value reads Off, the rest kept", () => {
+test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), any other value reads Off, the rest kept", () => {
   const store = memory();
   const settings = createSettings(() => store);
-  for (const step of [0, 10, 20, 30, 40, 50, 60]) {
+  for (const step of [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60]) {
     settings.set({ nextTile: step });
     assert.equal(createSettings(() => store).get().nextTile, step, String(step));
   }
@@ -118,7 +122,8 @@ test("Next tile: Off by default, 0 to 60 in steps of 10 kept, any other value re
     controls: "auto",
     nextTile: 60,
   });
-  for (const bad of [35, 100, -20, "40", null, 20.5, undefined]) {
+  // 35, -35 and -70 are not steps; "-40" (and one with a true minus) is text, never converted.
+  for (const bad of [35, -35, -70, 100, "40", "-40", "\u221240", null, 20.5, -20.5, undefined]) {
     const edited = memory({
       [KEY]: JSON.stringify({ v: 1, size: "large", controls: "never", nextTile: bad }),
     });

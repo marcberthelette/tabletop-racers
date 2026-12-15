@@ -1,6 +1,16 @@
 // Settings sets Button size and Next tile with sliders; On-screen controls stays a switch (spec 07-06).
 import { expect, test } from "@playwright/test";
-import { SIZE_NAMES, open, race, release, skipCountdown, slide, tap, tintTo } from "./helpers.js";
+import {
+  SIZE_NAMES,
+  TINT_OFF,
+  open,
+  race,
+  release,
+  skipCountdown,
+  slide,
+  tap,
+  tintTo,
+} from "./helpers.js";
 
 const settle = (page) => page.waitForTimeout(350);
 const saved = (page) =>
@@ -28,13 +38,15 @@ test("Settings sliders: Button size and Next tile are sliders, On-screen control
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
   // The old rows of buttons are gone.
-  for (const name of [...SIZE_NAMES, "Off", "20%", "40%", "60%"]) {
+  for (const name of [...SIZE_NAMES, "Off", "20%", "40%", "60%", "-40%"]) {
     await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
   }
   // A tick at every stop, without number labels; each line at least 44 pixels high; no scrolling.
   await expect(page.locator("#row-size .ticks i")).toHaveCount(4);
-  await expect(page.locator("#row-tint .ticks i")).toHaveCount(7);
-  await expect(page.locator("#settings .marks")).toHaveCount(0);
+  await expect(page.locator("#row-tint .ticks i")).toHaveCount(13);
+  // Only Next tile has words, under its two ends: the direction needs no explaining.
+  await expect(page.locator("#row-size .marks")).toHaveCount(0);
+  await expect(page.locator("#row-tint .marks span")).toHaveText(["Dim", "Tint"]);
   for (const name of ["Button size", "Next tile"]) {
     expect((await slider(page, name).boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
@@ -69,16 +81,42 @@ test("live change: Button size follows the handle, and is saved only when it is 
   expect(await saved(page)).toMatchObject({ v: 1, size: "xlarge" });
 });
 
-test("live change: Next tile reads Off and 10% to 60%, and set to 30% the tint is 30%", async ({
+test("Next tile: 13 stops with Off in the middle, a step right reads 10% and speaks Tint 10%", async ({
   page,
 }) => {
   await open(page);
   await openSettings(page);
-  const words = ["Off", "10%", "20%", "30%", "40%", "50%", "60%"];
-  for (const [i, text] of words.entries()) {
+  const line = slider(page, "Next tile");
+  await expect(line).toHaveAttribute("max", "12");
+  await expect(page.locator("#slide-tint")).toHaveValue(String(TINT_OFF));
+  await expect(page.locator("#tint-value")).toHaveText("Off");
+  await expect(line).toHaveAttribute("aria-valuetext", "Off");
+  await line.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#tint-value")).toHaveText("10%");
+  await expect(line).toHaveAttribute("aria-valuetext", "Tint 10%");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  // A true minus sign (U+2212), and the spoken words say which way.
+  await expect(page.locator("#tint-value")).toHaveText("\u221210%");
+  await expect(line).toHaveAttribute("aria-valuetext", "Dim 10%");
+});
+
+test("live change: Next tile reads \u221260% to \u221210%, Off and 10% to 60%, and set to 30% the tint is 30%", async ({
+  page,
+}) => {
+  await open(page);
+  await openSettings(page);
+  const dims = [60, 50, 40, 30, 20, 10];
+  const words = [
+    ...dims.map((n) => [`\u2212${n}%`, `Dim ${n}%`]),
+    ["Off", "Off"],
+    ...[...dims].reverse().map((n) => [`${n}%`, `Tint ${n}%`]),
+  ];
+  for (const [i, [text, spoken]] of words.entries()) {
     await slide(page, "slide-tint", i);
     await expect(page.locator("#tint-value")).toHaveText(text);
-    await expect(slider(page, "Next tile")).toHaveAttribute("aria-valuetext", text);
+    await expect(slider(page, "Next tile")).toHaveAttribute("aria-valuetext", spoken);
   }
   expect(await saved(page)).toBeNull();
   await tintTo(page, 30);
@@ -110,12 +148,17 @@ test("saved values: 40% and Large show on the sliders; 35 reads as Off", async (
   await expect(page.locator("#size-value")).toHaveText("Large");
   await expect(page.locator("#slide-size")).toHaveValue("2");
   await expect(page.locator("#tint-value")).toHaveText("40%");
-  await expect(page.locator("#slide-tint")).toHaveValue("4");
-  await seed(35);
-  await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
-  await openSettings(page);
-  await expect(page.locator("#tint-value")).toHaveText("Off");
+  await expect(page.locator("#slide-tint")).toHaveValue("10");
+  // A dim is kept too; 35 and -35 read as Off.
+  await seed(-40);
+  await reload();
+  await expect(page.locator("#tint-value")).toHaveText("\u221240%");
+  await expect(page.locator("#slide-tint")).toHaveValue("2");
+  for (const bad of [35, -35]) {
+    await seed(bad);
+    await reload();
+    await expect(page.locator("#tint-value")).toHaveText("Off");
+  }
 });
 
 test("a tap anywhere on a line moves the handle there and saves it", async ({ page }) => {
@@ -131,9 +174,13 @@ test("a tap anywhere on a line moves the handle there and saves it", async ({ pa
   await tapAlong("Next tile", 1);
   await expect(page.locator("#tint-value")).toHaveText("60%");
   expect(await saved(page)).toMatchObject({ nextTile: 60 });
-  await tapAlong("Next tile", 0.5);
+  await tapAlong("Next tile", 0.75);
   await expect(page.locator("#tint-value")).toHaveText("30%");
   expect(await saved(page)).toMatchObject({ nextTile: 30 });
+  await tapAlong("Next tile", 0);
+  await expect(page.locator("#tint-value")).toHaveText("\u221260%");
+  expect(await saved(page)).toMatchObject({ nextTile: -60 });
+  await tapAlong("Next tile", 0.75);
   await tapAlong("Button size", 1);
   await expect(page.locator("#size-value")).toHaveText("Extra large");
   expect(await saved(page)).toMatchObject({ size: "xlarge", nextTile: 30 });
@@ -158,12 +205,12 @@ test("the 300 ms tap guard also covers the sliders: a touch right after Settings
     const line = document.getElementById("slide-tint");
     touch(line, line.getBoundingClientRect().right - 2);
     // A native slider moves under the finger whatever the event does: it is put back.
-    line.value = "5";
+    line.value = "9";
     line.dispatchEvent(new Event("input", { bubbles: true }));
     line.dispatchEvent(new Event("change", { bubbles: true }));
     return { value: line.value, text: document.getElementById("tint-value").textContent };
   });
-  expect(result).toEqual({ value: "0", text: "Off" });
+  expect(result).toEqual({ value: "6", text: "Off" });
   expect(await saved(page)).toBeNull();
   await settle(page);
   await tintTo(page, 50);

@@ -66,8 +66,11 @@ export const release = (page, id, value) =>
 /** In Settings, set Button size by its name. */
 export const sizeTo = (page, name) => release(page, "slide-size", SIZE_NAMES.indexOf(name));
 
-/** In Settings, set Next tile by its percent (0 to 60 in steps of 10; its slider counts the steps). */
-export const tintTo = (page, percent) => release(page, "slide-tint", percent / 10);
+/** Next tile's 13 stops, left to right: dim 60% to 10%, Off, tint 10% to 60%. Off is in the middle. */
+export const TINT_OFF = 6;
+
+/** In Settings, set Next tile by its percent (-60 dims, 60 tints; its slider counts the steps). */
+export const tintTo = (page, percent) => release(page, "slide-tint", TINT_OFF + percent / 10);
 
 /** On the menu, choose a track by its name: Track type first, then Track name through its stops. */
 export async function pick(page, name) {
