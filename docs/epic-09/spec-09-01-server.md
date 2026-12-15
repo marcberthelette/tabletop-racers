@@ -14,13 +14,16 @@ updated: 2026-12-15
 The game can talk to its own server. Each player has a random racer name such as "Crunchy Toaster", can change it at any time, and chooses whether their finished runs are sent (Sync), held back (Pause) or never sent (Opt out). Nothing is sent until the player turns Sync on. When the server is off, the game says so and plays as usual.
 
 ## Out of scope
-The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing, accounts, email or passwords, free-text names, any analytics.
+The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and publishing tracks, email, passwords other than the PIN, recovering a forgotten PIN (owner answer #23), free-text names, any analytics.
 
 ## Business rules
 - **The server** (owner answers #3 and #9): a Node program in `server/` in this repository, run on the owner's machine with `make server` and reached through a Cloudflare Tunnel. It is deployed only by the owner: no agent, workflow or GitHub secret can start, update or reach it.
 - **Not available is normal** (owner answer #4): every call can fail. The game then shows "Not available right now" where the server's answer would go, and every other part plays exactly as today.
 - **A player is two things** (owner answer #5): a random ID (a UUID) made on the phone the first time the game opens, and a racer name. No email, no password, nothing else about the player.
 - **Racer names** (owner answers #5, #7 and #12): an adjective and a noun (an object or an animal) from two lists kept in the repository, so a name can never be an insult or a slur. The player can swap their order ("Crunchy Toaster" or "Toaster Crunchy"). Names are unique among players; the first one is picked at random. The player can change it at any time in Settings.
+- **The racer name is the username** (owner answer #20): two words, a noun and a prefix or suffix from the lists, as above.
+- **Log in with a PIN** (owner answers #20 to #22): when Sync is first turned on, the player picks a 6-digit PIN with their name. On another device, Settings has Log in: the racer name (picked from the lists) and the PIN. Logged in, that device sends as the same player. The server keeps the PIN only as a slow hash (scrypt, built into Node), never as typed. 5 wrong PINs lock that name for 15 minutes, counted per name, whatever the IP. A forgotten PIN cannot be recovered (owner answer #23).
+- **Tracks are sent as a fingerprint** (owner answer #4): a run names its track by a SHA-256 hash of its code from [[spec-10-03-track-code]], never the code. The same track gives the same fingerprint on every phone, and the server cannot rebuild a track from it. Publishing a track (a later spec) sends the code, and the server checks it against the fingerprint.
 - **Sync starts off** (owner answer #10): nothing is sent until the player turns it on. After the 8th finished race, a panel offers the racer name (change it or keep it) and Sync on or off. The same controls stay in Settings, so the player can turn Sync on at any time, before the panel too.
 - **Three choices** (owner answers #4 and #11): **Sync**: after each finished race, the run is sent if the server is up. **Pause**: nothing is sent. **Opt out**: nothing is sent and the player's entries are deleted from the server. In every choice, runs stay on the phone as today (best times and ghosts), so when Sync is on and the server is back, everything not yet sent goes up.
 - **Delete my times** (owner answer #8): Settings has a button that deletes the player's entries and ghosts from the server, and a short note saying what is kept: the racer name, times and ghosts, nothing else.
@@ -30,9 +33,20 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing, accou
 - **Abuse limits** (owner answer #15): beyond 10 calls a minute per ID, each IP gets a cap on calls a minute and on new players a day, the database has a size cap past which new players are refused, and a free Cloudflare rate-limit rule sits in front.
 - **A privacy page** (owner answer #19): one page on the site, linked from Settings and the 8th-race panel, says what is sent, where, for how long and how to delete it. No age check.
 - **Code the server runs is reviewed** (owner answer #14): any pull request that changes code the server imports, `src/game/` included, is `guarded`. The server runs as its own user that can write only its database folder.
-- **What crosses the network:** the ID, the racer name, and finished runs (the track as its code from [[spec-10-03-track-code]], mode, laps, time, ghost). Never saved tracks, settings or anything else.
+- **What crosses the network:** the ID, the racer name, and finished runs (the track's fingerprint, mode, laps, time, ghost), and at login the name and PIN. Never saved tracks, settings or anything else.
 
 ## Decided by the agent
+- **Every run sends a fingerprint,** built-in tracks included, so there is one way to name a track; 09-02 knows the built-in tracks' fingerprints. The fingerprint is the SHA-256 of the code, in URL-safe base64.
+- **Logged in:** the server answers a login with the player's ID and a token the phone keeps; calls carry the token. Logging out on a device forgets them there only. The phone's own unsent bests are sent after login, the faster kept; times on the server are not copied back to the phone.
+- **Sending twice changes nothing:** `POST /runs` keeps one entry per player, track, mode and laps and keeps the faster time. When Sync turns on, unsent bests go up in one batched call.
+- **A failed Opt out or "Delete my times"** is remembered on the phone and retried until the server confirms it.
+- **Malformed calls** get 400: a bad ID, token, mode, laps, time, ghost or fingerprint.
+- **Names:** uniqueness is a unique index in SQLite, so two players asking for one name at once get one each (the second a free suggestion); a name belongs to one player in both word orders; a name freed by a rename can be taken at once.
+- **The address is fixed at build;** `?test` can point only to `localhost`.
+- **The 8th-race panel flag** is saved on the phone; two open tabs may both show it once.
+- **A send waits at most 5 seconds** (an abort timer); a failed send leaves the `synced` mark unset.
+- **The database** is one SQLite file in a git-ignored folder; a backup is a copy of it; both are in `docs/current/`. CORS is not a security boundary, and `docs/current/` says so.
+- **Checks:** adding `server/` to lint, types and unit tests changes the check configuration, so it is in this spec's `guarded` pull request. Node's built-in SQLite may print an experimental warning (unconfirmed); accepted.
 - The server uses Node (the version CI runs) and its built-in SQLite module, so `server/` adds no package; the game's rules in `src/game/` run on the server unchanged (09-02 needs them).
 - The API is versioned under `/api/v1/` and written down in `docs/current/` as the contract: `PUT /players/<id>` (create or rename, answers the name or "taken" with a free suggestion), `DELETE /players/<id>/runs`, `POST /runs`. 09-02 adds the board calls.
 - The game reaches the server at `https://api-tabletop-racers.marcberthelette.com`, a Cloudflare Tunnel hostname; the server accepts calls only from the game's address and `localhost` (CORS).
@@ -67,6 +81,11 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing, accou
 | 17 | Can a player be fully deleted? | Yes: Opt out deletes the player and frees the name; inactive players are deleted after 12 months, to revisit |
 | 18 | IPs and logs | No IPs stored; logs carry the ID only, kept 30 days; for now |
 | 19 | A privacy note? | Yes: one page, linked from Settings and the 8th-race panel |
+| 4 | What names a track when its time is sent? | A fingerprint of its code, whatever is most effective; not the name, which is unique only on one phone |
+| 20 | Logging in: is the username the racer name? | Yes: two words, a noun and a prefix or suffix; log in with the name and a PIN on another device |
+| 21 | The PIN | 6 digits, kept only as a slow hash |
+| 22 | Guessing a PIN | 5 wrong tries lock the name for 15 minutes |
+| 23 | A forgotten PIN | Nothing for now |
 
 ## Acceptance scenarios
 - **Nothing sent at first.** Given a new player, when they finish 7 races, then no call reaches the server (browser test).
@@ -78,7 +97,7 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing, accou
 - **Server off.** Given Sync on and the server unreachable, when a race finishes, then the game plays as usual, Settings says "Not available right now", and the run is sent once the server answers (browser test).
 - **Opt out.** Given entries on the server, when the player opts out, then their ID, name, entries and ghosts are deleted, the name is free, and nothing more is sent (browser test).
 - **Delete my times.** Given entries on the server, when "Delete my times" is pressed, then the server holds none for that ID (unit test).
-- **Only what is listed.** Given Sync on, when a run is sent, then the body holds only the ID, track code, mode, laps, time and ghost (browser test).
+- **Only what is listed.** Given Sync on, when a run is sent, then the body holds only the ID, track fingerprint, mode, laps, time and ghost, and no track code (browser test).
 - **Limits.** Given one ID, when it makes 11 calls in a minute or sends a body over 256 KB, then the server answers 429 or 413 (unit test).
 
 ## Definition of done
