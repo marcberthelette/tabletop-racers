@@ -1,6 +1,6 @@
 ---
 type: ideas
-updated: 2026-12-13
+updated: 2026-12-15
 ---
 # Ideas
 
@@ -23,3 +23,4 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Level-up choices, like Vampire Survivors: you level up and are offered 3 choices that give an ability or level up one you have; maybe tournament style, picking after every race, or after a lap in single player; the what and where need more thought, to explore once the game has more stuff.
 - A server: the owner wants one anyway for the leaderboard; it could also give short share links and keep shared ghosts, so a ghost never has to fit in a link. It costs money, holds player data and is hard to undo, so it is the owner's call (see Leaderboard and Sharing tracks and ghosts).
 - Daily race challenge: a race to beat each day, which could have a limit of tries.
+- Multiplayer: players compete on the same track; peer to peer, updating each other's location, or centralized with the servers is to be researched and determined; comes after collision is in the game.
