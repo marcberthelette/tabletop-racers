@@ -3,6 +3,8 @@
 //
 //   TABLETOP_RACERS_DATA  the data folder (default ~/tabletop-racers-data); ":memory:" for tests
 //   PORT                  the local port (default 8787)
+//   TABLETOP_RACERS_LIMITS  JSON of limits to change, read only with ":memory:" (the browser
+//                         tests play every race from one address); the real server ignores it
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -36,7 +38,8 @@ try {
   console.error(/** @type {Error} */ (error).message);
   process.exit(1);
 }
-const app = createApp({ db, pepper, log });
+const limits = data === ":memory:" ? JSON.parse(process.env.TABLETOP_RACERS_LIMITS || "{}") : {};
+const app = createApp({ db, pepper, log, limits });
 
 // Forget what is due at start and then every hour: players gone for 12 months, claimed names with
 // no run after 7 days, old locks and logs past 30 days.

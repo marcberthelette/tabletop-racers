@@ -77,12 +77,14 @@ export function createOnlineScreen({ account, sync, guarded, onBack }) {
     line.textContent =
       status.available === false
         ? "Not available right now"
-        : said ||
-          (status.loggedOut
-            ? "Logged out on this phone: Sync is off"
-            : status.taken
-              ? `${status.taken} was taken: you are ${now.name}`
-              : "");
+        : status.full
+          ? "The server is full right now: your times stay on this phone"
+          : said ||
+            (status.loggedOut
+              ? "Logged out on this phone: Sync is off"
+              : status.taken
+                ? `${status.taken} was taken: you are ${now.name}`
+                : "");
   }
 
   /** Ask the server for a new name; a taken one leaves the old and names a free one. @param {string} name */

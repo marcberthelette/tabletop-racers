@@ -6,7 +6,7 @@ updated: 2026-12-16
 ---
 # Spec 09-01: the server, your racer name and sync
 
-**Status:** Built — 2026-12-16 — privacy page, cleanups, logs, caps, guard and the owner's review of the name lists owed
+**Status:** Built — 2026-12-16 — owed: the owner's review of the name lists and the privacy page, the game's email address on the page, and `server/` and `src/game/` in `guard.py`
 **Epic:** [[epic-09]]
 **Pass:** first
 
@@ -119,6 +119,9 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **Log out** is `DELETE /players/<id>/token`, revoking the token the call carries; the phone takes a new ID and a new random name, Sync off, the marks kept, and retries the call like a delete until the server confirms.
 - **Answers:** a locked name gets 423 and the server-wide failure cap 503 (the game says "Not available right now" for it). The pepper is mixed in by HMAC-SHA-256 of the PIN before scrypt (N 16384, r 8, p 1, scrypt's interactive cost); the unknown-name dummy hash is waited for outside the 4-hash limit.
 - **Database format 2** adds the PIN column and the locks table; a format 1 database is moved up at start, its players kept with no PIN, so they cannot log in elsewhere.
+- **Part 3** (2026-12-16): cleanups, logs, caps and the privacy page, all as the rules above say. Choices made: an address's new players count only once the player is made, so a taken name or a bad claim never uses up the five; a rename counts only when it succeeds; the log folder is `logs/` beside `db/`, a day's file stops at 10 MB with one "log full" line, and a call's log line is the time, the ID (when the route has one), the route with the ID as `:id` and the status; the database size is the SQLite page count times the page size, checked on each write; a player's bytes are each ghost plus 100 for the row, and the row limit is (built-in tracks + 50) × 10, so every mode and lap count of each track fits; refusals are 429 (a limit), 503 "full today" (200 new players), 507 "database full" and 413 "player full". The phone says "The server is full right now" for a 507 and "Not available right now" for the others.
+- **The in-memory test server** (the browser tests' port 4174) takes limits from `TABLETOP_RACERS_LIMITS`, which only an in-memory server reads, because every test plays from one address; the real server ignores it.
+- **The privacy page** is `public/privacy.html`, linked as Privacy on the Racer name screen (what Settings opens, and the 8th-race panel). It has a marked blank where the game's email address goes until the owner makes it. It says PIPEDA applies "as far as the developer knows" (unconfirmed, as the spec says) and does not promise a track cannot be found from its fingerprint.
 - **The browser tests** run the server on port 4174 with its database in memory (`TABLETOP_RACERS_DATA=:memory:`), and save bests under made-up track codes until spec 10-03 writes real ones.
 
 ## Answered by the owner (2026-12-13)

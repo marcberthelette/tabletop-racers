@@ -6,7 +6,7 @@ updated: 2026-12-16
 
 What the game and its server do today. The rules: [[spec-09-01-server]]. The API contract: `api/openapi.json`.
 
-**Built so far:** the first two parts of spec 09-01: the server, racer names, Sync, Pause, Opt out and Delete my times; then the PIN, logging in and out on another device, the name locks and the pepper. **Not built yet:** the privacy page, the cleanups (12 months, 7 days, 30-day logs), the server's log files, and the per-IP, new-player, database-size and per-player caps. Until they are, the server should not be opened to players. Best times are keyed by track code ([[spec-10-03-track-code]]), and each run names its track by the fingerprint of that code.
+**Built:** all of spec 09-01: the server, racer names, Sync, Pause, Opt out and Delete my times; the PIN, logging in and out on another device, the name locks and the pepper; and the cleanups, the log files, the caps and the privacy page. **Owner steps before opening it to players:** make the game's email address and put it on the privacy page (`public/privacy.html`, `contact-address`), set up the tunnel and Cloudflare's free rate-limit rule, create the server's user, and review the privacy page's wording and the two name lists. Best times are keyed by track code ([[spec-10-03-track-code]]), and each run names its track by the fingerprint of that code.
 
 ## In the game
 - **Racer name:** the first time the game opens it makes a random player ID and a random name (an adjective and a noun from `src/game/names.js`) and keeps them on the phone under `tabletop-racers:account`. Nothing is sent until Sync is turned on.
@@ -18,6 +18,8 @@ What the game and its server do today. The rules: [[spec-09-01-server]]. The API
 - **Opt out** asks first if the server knows the player, then deletes the player on the server (ID, name, times and ghosts; the name is free again), forgets the token, takes a new ID and clears the marks; nothing is sent until Sync is turned on again.
 - **Delete my times** asks first, then deletes the player's times and ghosts on the server; the marks stay, so only new bests go up after it. It is disabled until the name is claimed.
 - **Rename and swap:** before the name is claimed they change it on the phone only. After, the server is asked first; a name taken by another player leaves the old one and says "<name> is taken. <free name> is free."
+- **Privacy:** the Racer name screen, which is both what Settings opens and the 8th-race panel, has a Privacy link to `privacy.html`, a plain page on the site: what is sent, where, for how long and how to delete it (Opt out, Delete my times, the game's email). It names "the developer", never the owner; its tests are `tests/unit/privacy.test.js`.
+- **The server is full:** when the database is at its size cap the server answers 507 to a new name, a rename or a run; the phone says "The server is full right now: your times stay on this phone" instead of "Not available right now", sends nothing more until it has room, and tries again at the next race or when the screen opens. Deletes, log in and log out still work.
 - **Not available right now:** when a call fails (no answer within 5 seconds, a 5xx or 429), the panel says so and the game plays as usual. A failed Opt out or Delete my times is remembered on the phone and retried until the server confirms it (a 404 or 401 counts as done).
 - **Log in:** while the name is not claimed on this phone, the panel has Log in: two lists for the name's adjective and noun (the order does not matter), the PIN and Log in. It says "Wrong name or PIN" (the same for an unknown name), "Too many wrong PINs: try again later" when the name is locked, or "Logged in as <name>". Logged in, the phone takes that player's ID, name and a token of its own, with Sync on, and sends its own unsent bests; times on the server are not copied back to the phone.
 - **Log out** (shown while the name is claimed) asks first, then revokes this phone's token on the server, takes a new ID and a new random name, and turns Sync off; other devices of the player keep working. The marks stay. A log out the server did not hear is retried like a delete.
@@ -32,7 +34,15 @@ What the game and its server do today. The rules: [[spec-09-01-server]]. The API
 - **PINs** are kept only as scrypt (N 16384, r 8, p 1) of the PIN mixed with the pepper by HMAC-SHA-256, with a salt per PIN; the parameters are stored with each hash, so they can be raised later. At most 4 hashes run at once, the rest wait. An unknown name is checked against a dummy hash, so it answers as slowly as a wrong PIN.
 - **Locks:** 5 wrong PINs for a name (an unknown name too) lock its new logins and claims again for 15 minutes (423); each next lock lasts 1 hour, then 24 hours. A success, or 7 days with no failure, starts again at 15 minutes. Locks are kept in the database, so a restart does not reset them. After 100 failed logins in an hour, server-wide and counted in memory, every new login gets 503 before scrypt runs, until the hour ends. Neither ever stops a device already logged in.
 - **The pepper** is a 32-byte secret file, `pepper` in the data folder beside the `db/` subfolder (mode 600), made on the first start and never written over. If it is missing while the database holds PINs, the server refuses to start: a new one would break every PIN. Losing it breaks every PIN with no recovery, so keep a copy somewhere safe, apart from any database backup.
-- **Limits:** 10 calls a minute per player ID (429), counted in memory only; bodies over 256 KB get 413. Nothing stores an IP address.
+- **Limits** (all in `server/abuse.js`; counted in memory only, reset when the server restarts; nothing stores an IP address):
+  - 10 calls a minute per player ID, and 60 per address (429). The address is Cloudflare's `CF-Connecting-IP`, else the socket's; IPv6 counts by its /64, an IPv4-mapped one as the IPv4.
+  - 5 new players a day per address (429; IPv6 by /48) and 200 a day server-wide (503 "full today"). Only a claim that succeeds counts; a taken name or a bad claim does not.
+  - 5 renames a day per player (429).
+  - A 500 MB database cap: past it every write, a claim, a rename and runs, gets 507.
+  - About 2 MB and (the built-in tracks + 50) × 10 runs for one player: a write past it gets 413 "player full". A faster time for a run already held adds no row.
+  - Bodies over 256 KB get 413; at most 4 scrypt hashes run at once.
+- **Cleanups** run when the server starts and then every hour (`server/cleanup.js`): a player with no call carrying their token (or a login or claim) for 12 months, and a claimed name with no run after 7 days, are deleted with their tokens and runs, freeing the name; locks with no failure for a week go too.
+- **Logs** (`server/log.js`) are one file a day in `logs/` beside `db/` in the data folder, a line a call: the time, the player's ID if the route has one, the route (with the ID as `:id`) and the status. Never a PIN, a token, a body or an address. A day's file stops at 10 MB with one "log full" line, files older than 30 days are deleted, and nothing is printed per request.
 - Code the server runs (`server/` and `src/game/`) is `guarded` (owner answer #14). `.github/guard.py` does not flag those paths yet (it is a template file, changed in the template), so the agent labels such pull requests itself.
 
 ## Running it (the owner)
@@ -41,7 +51,7 @@ What the game and its server do today. The rules: [[spec-09-01-server]]. The API
 3. The data folder defaults to `~/tabletop-racers-data` of that user (`TABLETOP_RACERS_DATA` changes it); it is made with mode 700, with the database in `db/players.sqlite`. Keep it outside the repository: `git clean -fdx` or a fresh clone must never be where it lives.
 4. Clone the repository and run `make server` from it. Only one copy may run: a second stops because the port is in use.
 5. Point the Cloudflare Tunnel's hostname `api-tabletop-racers.marcberthelette.com` at `http://127.0.0.1:8787`, run `cloudflared` without request logs (whether it logs IPs by default is unconfirmed), and add Cloudflare's free rate-limit rule in front.
-6. A backup must use SQLite's backup or `VACUUM INTO`, never a plain file copy, because the database is in WAL mode. A backup copies only `db/`, never the pepper.
+6. A backup must use SQLite's backup or `VACUUM INTO`, never a plain file copy, because the database is in WAL mode. A backup copies only `db/`, never the pepper or the logs; keep one at most 30 days, as the privacy page says.
 7. Keep a copy of the `pepper` file apart from the machine (it is not in the repository); if it is lost, every PIN stops working and players must make new ones.
 
 Another local user on the machine could reach 127.0.0.1 directly; accepted (spec 09-01).

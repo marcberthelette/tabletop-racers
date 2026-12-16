@@ -1391,6 +1391,14 @@ body[data-screen="builder"] #builder {
   font-size: 13px;
 }
 
+#privacy-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--panel-text);
+}
+
 #online-back {
   align-self: center;
   min-height: 48px;
