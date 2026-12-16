@@ -57,7 +57,7 @@ It goes into the pull request body and, under `## Suggested run`, into the issue
 Skip to step 4 if the branch has no commits.
 1. Run `python3 .github/guard.py`. Push the branch and open one pull request to the default branch: `gh api -X POST repos/{owner}/{repo}/pulls`. Body: the spec, the number of rounds, the questions answered, and the verdict.
 2. If it meets "Who merges" and the guard cannot see it (architecture, money, personal data), add the label yourself: `gh api repos/{owner}/{repo}/issues/{n}/labels -f "labels[]=guarded"`, and say why.
-3. Wait for the `check` and `guard` runs of the head commit to finish: `gh api repos/{owner}/{repo}/commits/{sha}/check-runs`, and if `guard` is not listed there, `gh api "repos/{owner}/{repo}/actions/runs?event=pull_request_target"`. A run that is missing is not green.
+3. Wait for the `check` and `guard` runs of the head commit to finish: run `bash scripts/wait-checks.sh {sha}` once, in the background, and do nothing until it exits: it waits for both and prints one line, and every poll or extra GitHub call of yours re-reads this whole conversation. Exit 0 is green; 1 is a run that is not green (the line says which); 2 is still unfinished after 20 minutes. A run that is missing is not green.
 4. Merge only when both are green and there is no `guarded` label, read after they finished. Running this skill is the owner asking. Squash: `gh api -X PUT repos/{owner}/{repo}/pulls/{n}/merge -f merge_method=squash -f sha={sha}`.
 5. Otherwise leave it open, say why, and stop: the issue waits until the owner merges and runs `/design-review` again.
 

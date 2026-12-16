@@ -1,16 +1,20 @@
 {
-  ".claude/skills/add-idea/SKILL.md": "8178c9bfa9ed823776b408af3b571742f579417de6a39ca9bf92ab3449620773",
+  ".claude/skills/add-idea/SKILL.md": "be8a1b62160914cb12532438a3e633e9e53ac5a0a130e8185a14e52d20ae367b",
   ".claude/skills/close-epic/SKILL.md": "72618f63b4d4bc947313fadfe3b070e0b2580bfb3adfaa68511691b3661a5bc3",
-  ".claude/skills/design-review/SKILL.md": "b5146c45c4436f9260a437afa5c673d2aa7715abe8f8ba477d23ec35261b1e57",
+  ".claude/skills/design-review/SKILL.md": "8fd508baada7b9485cd051db146aa163c0ce21ceaf56974fdb3f5d79dac04e9f",
   ".claude/skills/design-spec/SKILL.md": "3644eb671e745a6100d5867d1c5c6395515dccf1b1186712507f6022098e6139",
+  ".claude/skills/design-status/SKILL.md": "a661407916625ac9b95e5e4ab4cad9402ad45a88fd1cb476775d52b9a07406ef",
+  ".claude/skills/design-status/scripts/design_status.py": "2090467df029268aeb8dab67eca9a7fd4deddd8f6b37adddd5a696319faca99d",
   ".claude/skills/project-status/CONTEXT.md": "5c2c27ee50a34e4a4355cb0546a1a44dd2807ab4ad2025f8d3fe8aa4b0f506f3",
   ".claude/skills/project-status/SKILL.md": "3644d386e8f9f86bc1b3653e44a88a453f7a8167c5d85a1dcacc61c8fa85b172",
   ".claude/skills/project-status/scripts/generate_report.py": "9dca629440372dae17b38c1ced6bc1485718617824f6b8a7c5747a76e45472f0",
   ".claude/skills/project-status/templates/workflows/report-to-main.yml": "03b3f1f2845d93d6287b34b212366d86a4cf307e5a1efc71578d8adc2e6cb533",
   ".claude/skills/security-concerns/CONTEXT.md": "2cd03ff668e1f08f03eafb39d766a11dac4177b8d66ae990ec017c4fd721fe99",
   ".claude/skills/security-concerns/SKILL.md": "6dcb9355c781b5071023d54e8b8a727fa16f2a2d66dffafa44de44918a20fde3",
-  ".claude/skills/work-issue/SKILL.md": "05da5b65c436b8dfe499fd96a457efcd2fb0c2efb02c5322e116c3adb3915502",
-  ".claude/template-version": "44804414f85bef9588f60086587fd6e8871b39123c831ec129624f4d81a95fea",
+  ".claude/skills/work-issue-status/SKILL.md": "9da12502ed12fb56ff8f85adc20a387eeeea960a0381baadf9d14d832253c37a",
+  ".claude/skills/work-issue-status/scripts/work_issue_status.py": "c5f4c1bcacdd4bdb43bb35250c904d46196aa2da57da9d03fd7d5e46d966eb3f",
+  ".claude/skills/work-issue/SKILL.md": "f130f3cef61ce4152b59996c94ce936328da20c71b76bc72e3c0f868e21a9276",
+  ".claude/template-version": "9d2bf356d838faba1759efd3e9de32647bd68e9da8c92878074b392872e9f04e",
   ".github/guard.py": "4b6604c3c556d5924f415ff62e2f1137cd81bfdb6d8d2652f9cf427ca7e6b040",
   ".github/workflows/guard.yml": "06649ce3cef56e216d6b99861b82b87cced55cc9aa928fa47699f5443a4eac47",
   ".gitleaks.toml": "e3e9dc700abe5f0a6ac2b5bb6fc75596f8e641cba988a92eae39e00ab1dea52d",
@@ -25,5 +29,6 @@
   "scripts/github-setup.sh": "fa9789a11fdd966bee52f96e7492e8d3154721b4612a6a0467648b6069f5b3ad",
   "scripts/install-tools.sh": "60df1913264c0c45d9e3a1eb8c69595e29692870a7a624cffe80b4dbe14db085",
   "scripts/openapi_check.sh": "7d52e61c02f059abb805e60d1fafd3ec54b668199c228089b21aa70b1d9f2425",
-  "scripts/template_check.py": "17df10399d00e4147ab52f177e6eb15a584adb9c1bd88cac812c4008883d94df"
+  "scripts/template_check.py": "17df10399d00e4147ab52f177e6eb15a584adb9c1bd88cac812c4008883d94df",
+  "scripts/wait-checks.sh": "92d614a449cb2c6ed20afeb472fdbf753534da8317ca618c60b1435238ea9a9b"
 }

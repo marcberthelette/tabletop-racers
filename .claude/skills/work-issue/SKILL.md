@@ -36,7 +36,7 @@ Push only to your own branches (`auto/issue-NN-…`).
 
 ## Merge
 Merge only your own pull request, and only when all of these hold:
-- both the `check` and `guard` runs for this head commit finished green: `gh api repos/{owner}/{repo}/commits/{sha}/check-runs`, and if `guard` is not listed there, `gh api "repos/{owner}/{repo}/actions/runs?event=pull_request_target"`;
+- both the `check` and `guard` runs for this head commit finished green: run `bash scripts/wait-checks.sh {sha}` once, in the background, and do nothing until it exits: it waits for both and prints one line, and every poll or extra GitHub call of yours re-reads this whole conversation. Exit 0 is green; 1 is a run that is not green (the line says which); 2 is still unfinished after 20 minutes. A run that is missing is not green;
 - no `guarded` label, read after those runs finished;
 - you are the unattended runner, or the owner asked you to merge.
 
