@@ -591,8 +591,9 @@ export function createSettings(open) {
 /** What happens to finished runs: sent, held back, or never sent with the player deleted (spec 09-01). */
 export const SYNC_CHOICES = /** @type {const} */ (["sync", "pause", "optout"]);
 /**
- * A delete the server has not confirmed yet, retried until it does.
- * @typedef {{ what: "player" | "runs", id: string, token: string }} Pending
+ * A delete the server has not confirmed yet, retried until it does: Opt out (`player`), Delete my
+ * times (`runs`) or a log out (`token`).
+ * @typedef {{ what: "player" | "runs" | "token", id: string, token: string }} Pending
  * @typedef {{
  *   id: string, name: string, token: string | null, choice: (typeof SYNC_CHOICES)[number],
  *   races: number, panel: boolean, pending: Pending[],
@@ -610,7 +611,7 @@ export const isTrackCode = (id) => /^T\d[A-Za-z0-9_-]+$/.test(id);
 const isPending = (p) =>
   typeof p === "object" &&
   p !== null &&
-  ["player", "runs"].includes(/** @type {Pending} */ (p).what) &&
+  ["player", "runs", "token"].includes(/** @type {Pending} */ (p).what) &&
   typeof (/** @type {Pending} */ (p).id) === "string" &&
   typeof (/** @type {Pending} */ (p).token) === "string";
 

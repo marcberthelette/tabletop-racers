@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { openDatabase } from "../../server/db.js";
-import { GAME, newId, run, start } from "./helpers.js";
+import { GAME, PIN, newId, run, start } from "./helpers.js";
 
 test("limits: an ID's 11th call in a minute gets 429, and a minute later it may call again", async (t) => {
   const server = await start(t);
@@ -42,7 +42,7 @@ test("CORS: the game and localhost may call, other sites get no permission", asy
     assert.equal(pre.headers.get("access-control-allow-origin"), null, origin);
   }
   const claim = await server.call("PUT", `/players/${newId()}`, {
-    body: { name: "Crunchy Toaster" },
+    body: { name: "Crunchy Toaster", pin: PIN },
     origin: GAME,
   });
   assert.equal(claim.headers.get("access-control-allow-origin"), GAME);

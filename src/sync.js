@@ -1,8 +1,11 @@
-// Sync with the game's server (spec 09-01): claim the racer name, send finished bests, Opt out and
-// "Delete my times". Every call can fail, and then the game plays as usual and says "Not available
+// Sync with the game's server (spec 09-01): claim the racer name with a PIN, log in and out, send
+// finished bests, Opt out and "Delete my times". The PIN is never kept on the phone: it stays in
+// memory only until the claim it is for succeeds. Every call can fail, and then the game plays as usual and says "Not available
 // right now". Only bests are sent, each naming its track by the fingerprint of its code, never
 // the code. Nothing is sent while Sync is off. Each call waits at most 5 seconds, and a failure is
 // retried at the next finished race or when the screen opens, never in a loop.
+
+import { randomName } from "./game/names.js";
 
 /** The server's address, fixed at build. */
 export const API = "https://api-tabletop-racers.marcberthelette.com/api/v1";
@@ -10,6 +13,8 @@ const TIMEOUT = 5000;
 /** A batch of runs stays under the server's 256 KB limit. */
 const BATCH = 250_000;
 const TRIES = 5;
+/** Where each delete still owed goes. */
+const PENDING_PATHS = { player: "", runs: "/runs", token: "/token" };
 
 /**
  * The fingerprint of a track: the SHA-256 of its code in URL-safe base64. The code starts with its
@@ -39,8 +44,9 @@ export function newPlayerId() {
 /**
  * @typedef {ReturnType<typeof import("./storage.js").createAccount>} AccountStore
  * @typedef {(typeof import("./storage.js").SYNC_CHOICES)[number]} Choice
- * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean }} Status
+ * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean, needsPin: boolean }} Status
  * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed
+ * @typedef {{ ok: true } | { ok: false, reason: "wrong" | "locked" | "unavailable" }} LoggedIn
  */
 
 /**
@@ -49,6 +55,7 @@ export function newPlayerId() {
  *   fetch: typeof globalThis.fetch,
  *   base?: string,
  *   newId?: () => string,
+ *   newName?: () => string,
  *   onChange?: () => void,
  * }} options
  */
@@ -57,10 +64,13 @@ export function createSync({
   fetch,
   base = API,
   newId = newPlayerId,
+  newName = () => randomName(Math.random),
   onChange = () => {},
 }) {
-  /** @type {Status} */
+  /** @type {Omit<Status, "needsPin">} */
   let status = { available: null, taken: null, loggedOut: false };
+  /** The PIN for a claim not made yet, in memory only. @type {string | null} */
+  let pin = null;
   /** @param {Partial<Status>} patch */
   const report = (patch) => {
     status = { ...status, ...patch };
@@ -113,7 +123,7 @@ export function createSync({
     for (const p of account.get().pending) {
       const answer = await call(
         "DELETE",
-        `/players/${p.id}${p.what === "runs" ? "/runs" : ""}`,
+        `/players/${p.id}${PENDING_PATHS[p.what]}`,
         undefined,
         p.token,
       );
@@ -125,13 +135,17 @@ export function createSync({
     }
   }
 
-  /** Claim the name for this phone's ID; a taken name becomes the free one the server offers. */
-  async function claim() {
+  /**
+   * Claim the name for this phone's ID with the PIN; a taken name becomes the free one the server
+   * offers. A claim retried after a lost reply gets a token for the same player.
+   * @param {string} pin
+   */
+  async function claim(pin) {
     for (let i = 0; i < TRIES; i++) {
       const { id, name } = account.get();
-      const answer = await call("PUT", `/players/${id}`, { name });
+      const answer = await call("PUT", `/players/${id}`, { name, pin });
       if (!answer) return;
-      if (answer.status === 201) {
+      if (answer.status === 201 || answer.status === 200) {
         account.set({ token: answer.body.token, name: answer.body.name });
         report({ loggedOut: false });
         return;
@@ -202,17 +216,25 @@ export function createSync({
     serial(async () => {
       await retryPending();
       if (account.get().choice !== "sync") return;
-      if (!account.get().token) await claim();
+      if (!account.get().token && pin) await claim(pin);
+      if (account.get().token) pin = null;
       if (account.get().token) await sendUnsent();
     });
 
   return {
     pump,
     /** @returns {Status} */
-    status: () => ({ ...status }),
+    status: () => {
+      const { choice, token } = account.get();
+      return { ...status, needsPin: choice === "sync" && !token && !pin };
+    },
 
-    /** @param {Choice} choice */
-    async choose(choice) {
+    /**
+     * @param {Choice} choice
+     * @param {string} [newPin] with Sync, the PIN for the claim when the name is not claimed yet
+     */
+    async choose(choice, newPin) {
+      if (newPin) pin = newPin;
       if (choice === "optout") {
         await serial(async () => {
           const { id, token, pending } = account.get();
@@ -220,6 +242,7 @@ export function createSync({
             ? [...pending, { what: /** @type {const} */ ("player"), id, token }]
             : pending;
           account.set({ choice, token: null, id: newId(), pending: owed });
+          pin = null;
           account.clearMarks();
         });
       } else account.set({ choice });
@@ -233,6 +256,42 @@ export function createSync({
         const { id, token, pending } = account.get();
         if (token) account.set({ pending: [...pending, { what: "runs", id, token }] });
       });
+      await pump();
+    },
+
+    /**
+     * Log in with a racer name and PIN: this phone then sends as that player, with Sync on.
+     * @param {string} name @param {string} loginPin
+     * @returns {Promise<LoggedIn>}
+     */
+    async login(name, loginPin) {
+      /** @type {LoggedIn} */
+      const result = await serial(async () => {
+        const answer = await call("POST", "/login", { name, pin: loginPin });
+        if (!answer) return { ok: false, reason: "unavailable" };
+        if (answer.status === 423) return { ok: false, reason: "locked" };
+        if (answer.status !== 200) return { ok: false, reason: "wrong" };
+        const { id, name: held, token } = answer.body;
+        account.set({ id, name: held, token, choice: "sync" });
+        pin = null;
+        report({ taken: null, loggedOut: false });
+        return { ok: true };
+      });
+      if (result.ok) await pump();
+      return result;
+    },
+
+    /** Log out on this phone only: its token is revoked, and it becomes a new player, Sync off. */
+    async logout() {
+      await serial(async () => {
+        const { id, token, pending } = account.get();
+        const owed = token
+          ? [...pending, { what: /** @type {const} */ ("token"), id, token }]
+          : pending;
+        account.set({ token: null, choice: "pause", id: newId(), name: newName(), pending: owed });
+        pin = null;
+      });
+      report({ taken: null, loggedOut: false });
       await pump();
     },
 

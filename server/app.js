@@ -1,10 +1,14 @@
-// The server's HTTP API, version 1 (api/openapi.json): claim or rename a racer name, send runs,
-// delete runs, Opt out. Every write carries the token issued at claim; the database keeps only its
-// SHA-256. Nothing here stores an IP address.
+// The server's HTTP API, version 1 (api/openapi.json): claim or rename a racer name, log in with
+// the name and PIN, log out, send runs, delete runs, Opt out. Every write carries a token issued
+// at claim or login; the database keeps only its SHA-256, and the PIN only as a scrypt hash.
+// Nothing here stores an IP address.
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { MAX_STEPS, readSamples } from "../src/game/ghost.js";
 import { racerKey, randomName, readName } from "../src/game/names.js";
+import { isPin, isStrongPin } from "../src/game/pin.js";
+import { failed, isLocked } from "./locks.js";
+import { COST, checkPin, createLimit, hashPin } from "./pin.js";
 
 /** The largest body taken: anything over gets 413. */
 export const MAX_BODY = 256 * 1024;
@@ -15,6 +19,11 @@ const MAX_TOKENS = 10;
 /** The most laps a run may have. */
 const MAX_LAPS = 9;
 const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+/** Failed logins an hour, server-wide, past which new logins are refused before scrypt runs. */
+export const FAILURES_PER_HOUR = 100;
+/** scrypt runs at once; the rest wait. */
+const HASHES_AT_ONCE = 4;
 /** The game's own address; localhost on any port is allowed too, for development and the tests. */
 export const GAME_ORIGIN = "https://tabletop-racers.marcberthelette.com";
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
@@ -67,17 +76,30 @@ function readRun(run) {
 }
 
 /**
- * The server. Calls are counted per ID in memory only, reset when it restarts.
- * @param {{ db: import("node:sqlite").DatabaseSync, now?: () => number }} options
+ * The server. Calls are counted per ID, and failed logins server-wide, in memory only, reset when
+ * it restarts; locks on names are kept in the database.
+ * @param {{
+ *   db: import("node:sqlite").DatabaseSync,
+ *   pepper: Buffer,
+ *   now?: () => number,
+ *   cost?: { N: number, r: number, p: number },
+ * }} options
  */
-export function createApp({ db, now = Date.now }) {
+export function createApp({ db, pepper, now = Date.now, cost = COST }) {
   const sql = {
-    player: db.prepare("SELECT id, name, name_key FROM players WHERE id = ?"),
+    player: db.prepare("SELECT id, name, name_key, pin FROM players WHERE id = ?"),
+    named: db.prepare("SELECT id, name, pin FROM players WHERE name_key = ?"),
     owner: db.prepare("SELECT player FROM tokens WHERE hash = ?"),
     holder: db.prepare("SELECT id FROM players WHERE name_key = ?"),
     create: db.prepare(
-      "INSERT INTO players (id, name, name_key, created, active) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO players (id, name, name_key, created, active, pin) VALUES (?, ?, ?, ?, ?, ?)",
     ),
+    revoke: db.prepare("DELETE FROM tokens WHERE hash = ?"),
+    lock: db.prepare("SELECT failures, round, until, last FROM locks WHERE name_key = ?"),
+    setLock: db.prepare(
+      "INSERT OR REPLACE INTO locks (name_key, failures, round, until, last) VALUES (?, ?, ?, ?, ?)",
+    ),
+    unlock: db.prepare("DELETE FROM locks WHERE name_key = ?"),
     rename: db.prepare("UPDATE players SET name = ?, name_key = ?, active = ? WHERE id = ?"),
     active: db.prepare("UPDATE players SET active = ? WHERE id = ?"),
     token: db.prepare("INSERT INTO tokens (hash, player, created) VALUES (?, ?, ?)"),
@@ -113,16 +135,53 @@ export function createApp({ db, now = Date.now }) {
   sweep.unref();
 
   /**
-   * The player the token belongs to must be this ID.
+   * The player the token belongs to must be this ID. Answers the token's hash.
    * @param {import("node:http").IncomingMessage} req @param {string} id
    */
   function authorise(req, id) {
     const match = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization ?? "");
-    const owner = match ? sql.owner.get(hash(match[1]))?.player : undefined;
+    const tokenHash = match ? hash(match[1]) : "";
+    const owner = match ? sql.owner.get(tokenHash)?.player : undefined;
     if (owner !== id) {
       throw sql.player.get(id) ? new Refusal(401, "unauthorised") : new Refusal(404, "no player");
     }
     sql.active.run(now(), id);
+    return tokenHash;
+  }
+
+  const limit = createLimit(HASHES_AT_ONCE);
+  /** @param {string} pin */
+  const hashOf = (pin) => limit(() => hashPin(pin, pepper, cost));
+  /** Checked against an unknown name, so its answer takes as long as a wrong PIN. */
+  let dummy = /** @type {Promise<string> | null} */ (null);
+  /** @type {number[]} the times of failed logins in the last hour, server-wide */
+  let failures = [];
+
+  /**
+   * A PIN tried for a name: refused while the name is locked or the server has had too many
+   * failures this hour, and counted toward both when wrong. An unknown name is a wrong PIN.
+   * @param {string} key the name's key @param {string} pin @param {string | null} stored its hash
+   */
+  async function tryPin(key, pin, stored) {
+    const lock = /** @type {import("./locks.js").Lock | undefined} */ (sql.lock.get(key));
+    if (isLocked(lock, now())) throw new Refusal(423, "locked");
+    failures = failures.filter((t) => t > now() - HOUR);
+    if (failures.length >= FAILURES_PER_HOUR) throw new Refusal(503, "busy");
+    dummy ??= hashOf("000000");
+    const right = await limit(async () => checkPin(pin, stored ?? (await dummy), pepper));
+    if (right && stored !== null) {
+      sql.unlock.run(key);
+      return;
+    }
+    const at = now();
+    failures.push(at);
+    // Read again: other tries may have counted while this one hashed.
+    const next = failed(
+      /** @type {import("./locks.js").Lock | undefined} */ (sql.lock.get(key)),
+      at,
+    );
+    sql.setLock.run(key, next.failures, next.round, next.until, next.last);
+    throw new Refusal(401, "wrong name or PIN");
   }
 
   /** A new token for the player, keeping only the newest few. @param {string} id */
@@ -146,20 +205,33 @@ export function createApp({ db, now = Date.now }) {
     /** @type {{ errcode?: number }} */ (error)?.errcode === SQLITE_CONSTRAINT_UNIQUE;
 
   /**
-   * PUT /players/<id>: claim a name for a new ID, or rename with the token.
+   * PUT /players/<id>: claim a name for a new ID with a PIN, rename with the token, or, after a
+   * lost reply, claim again with the same PIN for a new token.
    * @param {import("node:http").IncomingMessage} req @param {string} id @param {unknown} body
    */
-  function putPlayer(req, id, body) {
-    if (!isObject(body) || !only(body, ["name"])) throw new Refusal(400, "bad body");
+  async function putPlayer(req, id, body) {
+    if (!isObject(body) || !only(body, ["name", "pin"])) throw new Refusal(400, "bad body");
     const name = /** @type {string} */ (body.name);
     if (readName(name) === null) throw new Refusal(400, "not a racer name");
     const key = racerKey(name);
-    const at = now();
     const existing = sql.player.get(id);
+    if (existing && body.pin !== undefined && !req.headers.authorization) {
+      if (!isPin(body.pin)) throw new Refusal(400, "bad pin");
+      await tryPin(
+        String(existing.name_key),
+        body.pin,
+        /** @type {string | null} */ (existing.pin),
+      );
+      sql.active.run(now(), id);
+      return { status: 200, body: { name: existing.name, token: issue(id) } };
+    }
     if (!existing) {
+      if (!isStrongPin(body.pin)) throw new Refusal(400, "weak pin");
+      const pin = await hashOf(/** @type {string} */ (body.pin));
+      const at = now();
       try {
         db.exec("BEGIN");
-        sql.create.run(id, name, key, at, at);
+        sql.create.run(id, name, key, at, at, pin);
         const token = issue(id);
         db.exec("COMMIT");
         return { status: 201, body: { name, token } };
@@ -171,14 +243,33 @@ export function createApp({ db, now = Date.now }) {
         throw error;
       }
     }
+    if (body.pin !== undefined) throw new Refusal(400, "bad body");
     authorise(req, id);
     try {
-      sql.rename.run(name, key, at, id);
+      sql.rename.run(name, key, now(), id);
     } catch (error) {
       if (isTaken(error)) throw new Refusal(409, "taken", { suggestion: suggestion() });
       throw error;
     }
     return { status: 200, body: { name } };
+  }
+
+  /**
+   * POST /login: the racer name, in either order, and its PIN give a new token for that player.
+   * @param {unknown} body
+   */
+  async function login(body) {
+    if (!isObject(body) || !only(body, ["name", "pin"])) throw new Refusal(400, "bad body");
+    const { name, pin } = body;
+    if (readName(/** @type {string} */ (name)) === null || !isPin(pin)) {
+      throw new Refusal(400, "bad body");
+    }
+    const key = racerKey(/** @type {string} */ (name));
+    const player = sql.named.get(key);
+    await tryPin(key, pin, /** @type {string | null} */ (player?.pin ?? null));
+    const id = String(player?.id);
+    sql.active.run(now(), id);
+    return { status: 200, body: { id, name: player?.name, token: issue(id) } };
   }
 
   /**
@@ -217,21 +308,26 @@ export function createApp({ db, now = Date.now }) {
    */
   async function route(req, readBody) {
     const path = new URL(req.url ?? "/", "http://server").pathname;
-    const player = /^\/api\/v1\/players\/([^/]+)(\/runs)?$/.exec(path);
+    const player = /^\/api\/v1\/players\/([^/]+)(\/runs|\/token)?$/.exec(path);
     if (player) {
-      const [, id, runs] = player;
+      const [, id, part] = player;
       if (!ID.test(id)) throw new Refusal(400, "bad id");
-      if (!runs && req.method === "PUT") {
+      if (!part && req.method === "PUT") {
         count(id);
         return putPlayer(req, id, await readBody());
       }
       if (req.method === "DELETE") {
         count(id);
-        authorise(req, id);
-        (runs ? sql.clear : sql.remove).run(id);
+        const tokenHash = authorise(req, id);
+        if (part === "/token") sql.revoke.run(tokenHash);
+        else (part ? sql.clear : sql.remove).run(id);
         return { status: 204 };
       }
       throw new Refusal(405, "method not allowed");
+    }
+    if (path === "/api/v1/login") {
+      if (req.method !== "POST") throw new Refusal(405, "method not allowed");
+      return login(await readBody());
     }
     if (path === "/api/v1/runs") {
       if (req.method !== "POST") throw new Refusal(405, "method not allowed");

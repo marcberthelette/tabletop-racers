@@ -1,9 +1,10 @@
-// The server's database: players, their token hashes and their runs, in SQLite built into Node.
+// The server's database: players with their PIN hashes, their token hashes, their runs and the
+// login locks, in SQLite built into Node.
 // One writer, WAL mode. A backup must use SQLite's backup or `VACUUM INTO`, not a plain copy.
 import { DatabaseSync } from "node:sqlite";
 
 /** The format version of the database. A newer one is refused, never written over. */
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
@@ -11,7 +12,8 @@ CREATE TABLE IF NOT EXISTS players (
   name TEXT NOT NULL,
   name_key TEXT NOT NULL UNIQUE,
   created INTEGER NOT NULL,
-  active INTEGER NOT NULL
+  active INTEGER NOT NULL,
+  pin TEXT
 ) STRICT;
 CREATE TABLE IF NOT EXISTS tokens (
   hash TEXT PRIMARY KEY,
@@ -29,7 +31,19 @@ CREATE TABLE IF NOT EXISTS runs (
   saved INTEGER NOT NULL,
   PRIMARY KEY (player, track, mode, laps)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS locks (
+  name_key TEXT PRIMARY KEY,
+  failures INTEGER NOT NULL,
+  round INTEGER NOT NULL,
+  until INTEGER NOT NULL,
+  last INTEGER NOT NULL
+) STRICT;
 `;
+
+/** What moves a database of each older format up by one. */
+const MOVES = {
+  1: "ALTER TABLE players ADD COLUMN pin TEXT;",
+};
 
 /**
  * Open the database, creating it the first time. Throws on a database of a newer format.
@@ -47,9 +61,24 @@ export function openDatabase(path) {
       `the database is newer (format ${row?.value}) than this server (${DB_VERSION})`,
     );
   }
-  db.exec(SCHEMA);
-  if (version === null) {
-    db.prepare("INSERT INTO meta (key, value) VALUES ('version', ?)").run(String(DB_VERSION));
+  db.exec("BEGIN");
+  try {
+    for (let v = version ?? DB_VERSION; v < DB_VERSION; v++) {
+      db.exec(MOVES[/** @type {keyof typeof MOVES} */ (v)]);
+    }
+    db.exec(SCHEMA);
+    db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('version', ?)").run(
+      String(DB_VERSION),
+    );
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    db.close();
+    throw error;
   }
   return db;
 }
+
+/** Whether any player has a PIN: then a missing pepper is lost, not new. @param {import("node:sqlite").DatabaseSync} db */
+export const hasPins = (db) =>
+  db.prepare("SELECT 1 FROM players WHERE pin IS NOT NULL LIMIT 1").get() !== undefined;
