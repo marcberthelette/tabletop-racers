@@ -70,6 +70,8 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 - **Bot branches:** Dependabot and other bot branches in this repository follow the same path rule, with no special case.
 - **More gate assertions:** the gate test also checks that `check` has no `environment:` and runs on a hosted runner, and that box jobs have `permissions: contents: read` and nothing else.
 - **Ports:** tests use 4173 and the game server 8787, so they do not clash.
+- **The list is read from `main`:** a hosted pre-job runs `guard.py`'s path list from the base branch's copy, so a pull request cannot edit the list it is judged by.
+- **A wide list:** `guard.py`'s patterns also match any path with `auth`, `session`, `secret`, `.env`, `billing`, `payment` or `purchase` in it (for example `src/game/session.js`), so such a change waits for approval; the guide says so.
 - **Publish:** [[spec-11-01-smoke-gate]]'s "`make publish` runs `make e2e` first" is not carried over, since every commit on `main` is already fully checked; the owner can ask for it again.
 - **Docs:** `docs/current/` gets a short CI page: what runs where, the 10-minute number, what to do when the box is off.
 
