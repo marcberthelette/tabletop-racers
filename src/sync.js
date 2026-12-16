@@ -44,7 +44,7 @@ export function newPlayerId() {
 /**
  * @typedef {ReturnType<typeof import("./storage.js").createAccount>} AccountStore
  * @typedef {(typeof import("./storage.js").SYNC_CHOICES)[number]} Choice
- * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean, needsPin: boolean }} Status
+ * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean, needsPin: boolean, full: boolean }} Status
  * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed
  * @typedef {{ ok: true } | { ok: false, reason: "wrong" | "locked" | "unavailable" }} LoggedIn
  */
@@ -68,7 +68,7 @@ export function createSync({
   onChange = () => {},
 }) {
   /** @type {Omit<Status, "needsPin">} */
-  let status = { available: null, taken: null, loggedOut: false };
+  let status = { available: null, taken: null, loggedOut: false, full: false };
   /** The PIN for a claim not made yet, in memory only. @type {string | null} */
   let pin = null;
   /** @param {Partial<Status>} patch */
@@ -98,11 +98,12 @@ export function createSync({
         signal: control.signal,
       });
       const text = await response.text();
-      if (response.status >= 500 || response.status === 429) {
+      if ((response.status >= 500 && response.status !== 507) || response.status === 429) {
         report({ available: false });
         return null;
       }
-      report({ available: true });
+      // 507: the server's database is at its cap and takes no new write; it is there, though.
+      report({ available: true, full: response.status === 507 });
       return { status: response.status, body: text ? JSON.parse(text) : null };
     } catch {
       report({ available: false });
@@ -195,6 +196,7 @@ export function createSync({
       const answer = await call("POST", "/runs", { id, runs: batch.map((b) => b.sent) }, token);
       if (!answer) return;
       if (answer.status === 401 || answer.status === 404) return loggedOut();
+      if (answer.status === 507) return;
       if (answer.status === 200) account.markSent(batch);
     }
   }

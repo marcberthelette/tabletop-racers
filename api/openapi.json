@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Tabletop Racers server",
-    "version": "1.1.0",
-    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in.",
+    "version": "1.2.0",
+    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in. Limits (spec 09-01): 60 calls a minute per address (an IPv6 /64), 5 new players a day per address (an IPv6 /48) and 200 a day server-wide, 5 renames a day per player, about 2 MB and so many runs per player (413), and a 500 MB database past which every write is refused (507). Address limits are counted in memory only; nothing stores an IP address.",
     "license": {
       "name": "Proprietary",
       "identifier": "LicenseRef-Proprietary"
@@ -122,6 +122,9 @@
           },
           "503": {
             "$ref": "#/components/responses/Busy"
+          },
+          "507": {
+            "$ref": "#/components/responses/Full"
           }
         }
       },
@@ -317,10 +320,20 @@
             "$ref": "#/components/responses/NoPlayer"
           },
           "413": {
-            "$ref": "#/components/responses/TooLarge"
+            "description": "The body is over 256 KB, or this player already holds the most times and ghosts allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
             "$ref": "#/components/responses/TooMany"
+          },
+          "507": {
+            "$ref": "#/components/responses/Full"
           }
         }
       }
@@ -558,7 +571,7 @@
         }
       },
       "TooMany": {
-        "description": "Over 10 calls a minute for this ID",
+        "description": "Over 10 calls a minute for this ID, 60 for this address, 5 new players a day for this address, or 5 renames a day for this player",
         "content": {
           "application/json": {
             "schema": {
@@ -578,7 +591,17 @@
         }
       },
       "Busy": {
-        "description": "Too many failed logins on the server this hour: new logins are refused until the hour ends",
+        "description": "Refused for now: too many failed logins on the server this hour (new logins), or the server's 200 new players for today are taken (a claim). Try later",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Full": {
+        "description": "The server's database is at its size cap: new players, renames and runs are refused; deletes, log in and log out still work",
         "content": {
           "application/json": {
             "schema": {

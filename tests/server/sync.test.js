@@ -386,6 +386,23 @@ test("a log out the server did not hear is retried until it is", async (t) => {
   assert.equal(server.db.prepare("SELECT count(*) AS n FROM tokens").get()?.n, 0);
 });
 
+test("a full database is told apart from an unavailable server, and clears when it has room", async (t) => {
+  let size = 10_000_000;
+  const server = await start(t, { limits: { dbBytes: 1_000_000 }, size: () => size });
+  const me = phone(server);
+  await me.sync.choose("sync", PIN);
+  assert.equal(me.account.get().token, null);
+  assert.deepEqual(
+    [me.sync.status().full, me.sync.status().available],
+    [true, true],
+    "the server answered: it is full, not away",
+  );
+  size = 0;
+  await me.sync.pump();
+  assert.ok(me.account.get().token);
+  assert.equal(me.sync.status().full, false);
+});
+
 test("player IDs are lowercase version 4 UUIDs, as the server reads them", () => {
   const ids = new Set();
   for (let i = 0; i < 50; i++) {

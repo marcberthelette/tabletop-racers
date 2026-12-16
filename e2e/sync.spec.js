@@ -310,3 +310,18 @@ test("log in on another device: a run there is saved under the same player", asy
   });
   await context.close();
 });
+
+test("the Racer name screen links the privacy page, which loads and names no one", async ({
+  page,
+}) => {
+  await openSynced(page);
+  await openRacer(page);
+  const link = page.getByRole("link", { name: "Privacy" });
+  await expect(link).toHaveAttribute("href", "./privacy.html");
+  const box = await link.boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await page.goto("/privacy.html");
+  await expect(page.getByRole("heading", { name: "Privacy", level: 1 })).toBeVisible();
+  await expect(page.getByText("nothing is sent until you turn Sync on")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to the game" })).toHaveAttribute("href", "./");
+});

@@ -33,7 +33,12 @@ export default defineConfig({
     {
       command: "node server/main.js",
       port: 4174,
-      env: { PORT: "4174", TABLETOP_RACERS_DATA: ":memory:" },
+      env: {
+        PORT: "4174",
+        TABLETOP_RACERS_DATA: ":memory:",
+        // Every test plays from one address: lift the per-address and daily limits for them.
+        TABLETOP_RACERS_LIMITS: JSON.stringify({ ipCalls: 1e6, ipNew: 1e6, newPerDay: 1e6 }),
+      },
       reuseExistingServer: !process.env.CI,
     },
   ],
