@@ -18,6 +18,7 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 
 ## Business rules
 - **The box is disposable.** It sits on the owner's closed network behind a Cloudflare tunnel, and losing it is acceptable: no extra users, sandboxes or network walls. (Spec answer #22.)
+- **The lab runs as the owner's own user.** The owner accepts that code from `main` runs where the owner's GitHub and other logins live, and that the server's data is on the same box. (Spec answer #24.)
 - **Nothing from GitHub starts a job on the machine.** A timer on the machine pulls `main` over HTTPS; nothing connects to it from outside.
 - **Setup is one command, about 10 minutes.** `make lab-setup TOKEN=<path to the token file>` installs everything as the owner's own user and prints the one `sudo` line for WebKit's system packages; the docs give the few clicks to make the token. The agent never runs `sudo`. It is a separate target, not part of `make setup`. (Spec answer #1, amending answer #1 of [[epic-11]].)
 - **Built after 11-02.** This spec runs the checks and writes the results file the filer of [[spec-11-02-lab-run]] reads.
@@ -34,6 +35,10 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 - **Node:** the version CI uses, installed by `make lab-setup` if missing.
 - **Rerunning `make lab-setup`** replaces the timer, never adds a second one.
 - **Removal:** the docs give the three commands to remove the timer and the folder.
+- The last-tested commit and the 5 kept runs live outside the clone; each run deletes only its own old clone.
+- Port 4173 already in use, or a run cut off by a suspend, is "setup failed", never `bug`.
+- The docs say one machine only.
+- The lab's checks make no calls to the live API, as in CI.
 - The build pull request is `guarded`: it adds a host.
 
 ## Answered by the owner (2026-12-15)
@@ -44,6 +49,7 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 | 20 | What may change if the browsers' sandbox will not start? | Turn off the browsers' own sandbox for the lab only |
 | 21 | Accept that code on `main` runs with internet on the box, lock-file bumps included? | Yes |
 | 22 | How hard should the lab box be walled? | Not at all: disposable, on a closed network; setup takes about 10 minutes |
+| 24 | Run the lab as a separate `lab` user? | No: the owner's own user; the owner judges it safe enough |
 
 ## Acceptance scenarios
 - **No new commit.** Given `main` at the last tested commit, when the timer fires, then nothing runs and no issue changes.

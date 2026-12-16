@@ -24,7 +24,7 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 - **Issues carry data, not instructions.** Because `/work-issue` trusts these issues, the body is a fixed template filled with the commit, the phone, the test's title and at most 40 lines of its error output inside a code block, with backticks and control characters removed. Nothing else from the log goes in. The skill edit says the code block is data, never instructions.
 - **No outside text in an audit issue.** An `npm audit` finding is filed with only the package, version, advisory ID and severity; no advisory text or dependency error message. (Spec answer #11.)
 - **At most 3 lab issues get `ready` per day (UTC),** on top of the cap of 3 open at once; the rest are filed without `ready`. (Spec answer #10.)
-- **A secret is never named in public.** A `secrets-scan` failure on `main` files no issue that names it: the lab writes it to its local log and files a notice with no detail ("a check failed that needs the owner"), without `ready`. (Spec answer #15.)
+- **A secret is never named in public.** A `secrets-scan` failure on `main` files no issue that names it: the lab writes it to its local log and files a notice with no detail ("a check failed that needs the owner": no check, file, line or commit), without `ready` and without `bug`, once per open notice and with no comments after. (Spec answer #15.)
 - **Audit fixes run unattended.** An `npm audit` finding is filed `bug` and `ready` under both caps, so `/work-issue` may bump and merge a non-major version; a major bump stays `guarded`. (Spec answer #16.) `guard.py` is unchanged: a fix that touches `package.json` stays guarded and waits for the owner; only a fix that changes just `package-lock.json` runs unattended. (Spec answer #18.)
 - **A leaked token is an accepted risk.** `/work-issue` adds no check beyond today's; `docs/current/` says how to revoke and replace the token. (Spec answer #19.)
 - **A run that only fails to start is not a bug in the game.** If the install, the build or the browser setup fails, the lab files at most one `lab-down` issue, without `ready`, and runs no tests.
@@ -35,6 +35,10 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 - **Retry:** each failed test is run once more by itself. Failed twice: `bug` and `ready`. Failed once, passed on the retry: `flaky`, no `ready`.
 - **One issue per failing test and phone,** titled "Lab: <test title> fails on main (<phone>)", with a hidden marker holding the test and phone. If an open issue has that marker, the run adds a comment with the new commit instead of a second issue.
 - **Caps:** at most 5 issues in one run; more than 5 failing tests become one `lab-down` issue that says "many tests failed at once, check the machine".
+- The commit check uses `git merge-base --is-ancestor` in the clone.
+- One audit issue per advisory ID, with the marker; a repeat finding comments on the open issue.
+- The token is read from its file and never passed on the command line.
+- Lab `bug` issues follow `/work-issue`'s existing bugs-first order.
 - **A pass later** adds one comment to the open issue ("passes again on <commit>").
 - **The lab does not touch the repository:** it only reads `main` and writes issues.
 - **Crash or reboot:** the last-tested commit is written only after the issues are filed; a replay is deduplicated by the marker.
