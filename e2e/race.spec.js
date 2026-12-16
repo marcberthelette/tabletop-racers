@@ -21,8 +21,9 @@ async function hide(page, hidden) {
   }, hidden);
 }
 
-/** Saved best-time keys in this browser. */
-const saved = (page) => page.evaluate(() => Object.keys(localStorage));
+/** Saved keys in this browser, but the account, which the game keeps from its first opening (spec 09-01). */
+const saved = (page) =>
+  page.evaluate(() => Object.keys(localStorage).filter((k) => k !== "tabletop-racers:account"));
 
 test("menu: Loop holds Random and the eight loops; A to B holds one track; a lap track asks for 1 to 5 laps, 3 by default", async ({
   page,

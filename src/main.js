@@ -7,6 +7,7 @@ import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
 import { createRecorder, poseAt } from "./game/ghost.js";
 import { createMarks } from "./game/marks.js";
+import { randomName, readName } from "./game/names.js";
 import { pickTrack } from "./game/pick.js";
 import { mulberry32 } from "./game/rng.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
@@ -19,6 +20,7 @@ import { createScene } from "./render/scene.js";
 import { css, useWorldColours } from "./render/tiles.js";
 import {
   bestKey,
+  createAccount,
   createBests,
   createGhosts,
   createSettings,
@@ -30,7 +32,9 @@ import { createBuilder } from "./ui/builder.js";
 import { ask } from "./ui/dialog.js";
 import { createUpdateNotice } from "./ui/update-notice.js";
 import { createWhatsNew } from "./ui/whatsnew.js";
+import { CHOICE_WORDS, createOnlineScreen } from "./ui/online.js";
 import { createSettingsScreen } from "./ui/settings.js";
+import { API, createSync, newPlayerId } from "./sync.js";
 import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js";
 
 /**
@@ -66,6 +70,26 @@ const bests = createBests(() => localStorage);
 const ghosts = createGhosts(() => localStorage);
 const tracks = createTracks(() => localStorage);
 const saved = createSettings(() => localStorage);
+// The player as the server knows them: made the first time the game opens, sent only once Sync is
+// on (spec 09-01). Under ?test, `api=` may point the game at a server on this computer only.
+const account = createAccount(() => localStorage, {
+  newId: newPlayerId,
+  newName: () => randomName(Math.random),
+  isName: (name) => readName(name) !== null,
+});
+account.get();
+const localApi = params.get("api") ?? "";
+const sync = createSync({
+  account,
+  fetch: (url, init) => fetch(url, init),
+  base:
+    params.has("test") && /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(localApi)
+      ? `${localApi}/api/v1`
+      : API,
+  onChange: () => onlineScreen?.render(),
+});
+/** After this many finished races the Racer name panel shows once. */
+const PANEL_AFTER = 8;
 /** The settings now: kept in memory too, so a choice applies even when it cannot be saved. */
 document.documentElement.style.setProperty("--race", css(RACE_BUTTON));
 let settings = saved.get();
@@ -473,6 +497,14 @@ const finish = (done) => {
   fadeIn("finish");
   // Update reloads the page, which would lose the builder's unsaved tiles: no notice after a test drive.
   if (!setup?.fromBuilder) updateNotice.show("finish");
+  if (setup?.fromBuilder) return;
+  // Every finished race counts toward the panel; with Sync on, a new best goes to the server.
+  const { races, panel } = account.get();
+  account.set({ races: races + 1 });
+  if (!panel && races + 1 >= PANEL_AFTER) {
+    account.set({ panel: true });
+    openOnline("panel");
+  } else void sync.pump();
 };
 
 /** The loop Random picked last this visit (never saved), and a number a browser test fixes. */
@@ -541,7 +573,7 @@ addEventListener(
     if (
       guarded() &&
       event.target instanceof Element &&
-      event.target.closest("#menu, #paused, #settings, #finish, #whatsnew")
+      event.target.closest("#menu, #paused, #settings, #finish, #whatsnew, #online")
     ) {
       event.stopPropagation();
       // A native slider would still move under the finger.
@@ -565,10 +597,18 @@ const settingsScreen = createSettingsScreen({
 });
 /** What Settings covers: unreachable with Tab while it shows. */
 const behind = () => document.querySelectorAll("#menu, #paused");
+/** Settings shows the racer name and whether Sync is on. */
+const showRacer = () => {
+  const { name, choice } = account.get();
+  $("#open-online").textContent = name;
+  $("#racer-sync").textContent = CHOICE_WORDS[choice];
+};
 const openSettings = () => {
   if (document.body.dataset.dialog === "settings") return;
   keys.releaseAll();
   settingsScreen.show(settings);
+  showRacer();
+  void sync.pump().then(showRacer);
   for (const el of behind()) /** @type {HTMLElement} */ (el).inert = true;
   document.body.dataset.dialog = "settings";
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -605,6 +645,45 @@ const closeVersion = () => {
   guardUntil = performance.now() + TAP_GUARD;
 };
 onTap($("#open-version"), openVersion);
+
+// Racer name: from Settings, Back returns to Settings; as the panel after the 8th race, Back
+// returns to the finish panel, and closing it keeps Sync as it was (off unless turned on).
+/** @type {"settings" | "panel" | null} */
+let onlineFrom = null;
+/** @param {"settings" | "panel"} from */
+const openOnline = (from) => {
+  onlineFrom = from;
+  keys.releaseAll();
+  for (const el of document.querySelectorAll("#settings, #finish, #menu, #paused")) {
+    /** @type {HTMLElement} */ (el).inert = true;
+  }
+  document.body.dataset.dialog = "online";
+  onlineScreen?.show({ panel: from === "panel" });
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+const closeOnline = () => {
+  if (document.body.dataset.dialog !== "online") return;
+  if (onlineFrom === "settings") {
+    document.body.dataset.dialog = "settings";
+    $("#settings").inert = false;
+    showRacer();
+  } else {
+    delete document.body.dataset.dialog;
+    for (const el of document.querySelectorAll("#finish, #menu")) {
+      /** @type {HTMLElement} */ (el).inert = false;
+    }
+  }
+  onlineFrom = null;
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+/** Made once the functions it calls exist; sync reports to it after the page has loaded. */
+/** @type {ReturnType<typeof createOnlineScreen> | null} */
+let onlineScreen = createOnlineScreen({ account, sync, guarded, onBack: closeOnline });
+onTap($("#open-online"), () => {
+  if (document.body.dataset.dialog === "settings" && !guarded()) openOnline("settings");
+});
 onTap($("#open-settings"), openSettings);
 onTap($("#pause-settings"), openSettings);
 
@@ -674,6 +753,13 @@ const keyDown = (event) => {
     if (escape) {
       event.preventDefault();
       if (!event.repeat && !guarded()) press($("#whatsnew-back"));
+    }
+    return;
+  }
+  if (document.body.dataset.dialog === "online") {
+    if (escape) {
+      event.preventDefault();
+      if (!event.repeat && !guarded()) press($("#online-back"));
     }
     return;
   }
@@ -766,6 +852,7 @@ if (params.has("test")) {
       state: () => (race ? structuredClone(race.state.car) : null),
       race: () => race,
       screen: () => document.body.dataset.screen,
+      account: () => account.get(),
       frames: () => frames,
       controls: () => ({ ...controls }),
       paused: () => paused,

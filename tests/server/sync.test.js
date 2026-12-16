@@ -1,0 +1,286 @@
+// The game's sync against the real server: what is sent, when, and what the phone keeps.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { writeGhost } from "../../src/game/ghost.js";
+import { readName } from "../../src/game/names.js";
+import { bestKey, createAccount, ghostKey } from "../../src/storage.js";
+import { createSync, fingerprint, newPlayerId } from "../../src/sync.js";
+import { start } from "./helpers.js";
+
+const CODE = "T1lAbcdEF-_9";
+
+/** A stand-in for localStorage. */
+const memory = (/** @type {Record<string, string>} */ start = {}) => {
+  const items = new Map(Object.entries(start));
+  return {
+    items,
+    getItem: (/** @type {string} */ k) => items.get(k) ?? null,
+    setItem: (/** @type {string} */ k, /** @type {string} */ v) => void items.set(k, v),
+    removeItem: (/** @type {string} */ k) => void items.delete(k),
+    key: (/** @type {number} */ i) => [...items.keys()][i] ?? null,
+    get length() {
+      return items.size;
+    },
+  };
+};
+
+/**
+ * A phone: its storage, its account and its sync, talking to the test server through a fetch
+ * that records each call and can be switched off.
+ * @param {Awaited<ReturnType<typeof start>>} server
+ */
+function phone(server, name = "Crunchy Toaster", store = memory()) {
+  const base = server.base;
+  /** @type {{ method: string, path: string, body: any }[]} */
+  const calls = [];
+  let up = true;
+  /** @type {typeof fetch} */
+  const net = async (url, init) => {
+    calls.push({
+      method: init?.method ?? "GET",
+      path: String(url).slice(base.length),
+      body: init?.body ? JSON.parse(String(init.body)) : null,
+    });
+    if (!up) throw new TypeError("offline");
+    return fetch(url, init);
+  };
+  const account = createAccount(() => store, {
+    newId: () => crypto.randomUUID(),
+    newName: () => name,
+    isName: (n) => readName(n) !== null,
+  });
+  const sync = createSync({ account, fetch: net, base });
+  return {
+    store,
+    account,
+    sync,
+    calls,
+    /** @param {boolean} on */
+    online: (on) => void (up = on),
+    /** A best time finished on this phone, with its ghost. */
+    best(code = CODE, time = 5, laps = 3) {
+      store.setItem(bestKey(code, "laps", laps), String(time));
+      const samples = new Int16Array((Math.floor(time / 2) + 1) * 4);
+      store.setItem(ghostKey(code, "laps", laps), writeGhost({ time, samples }, 1));
+    },
+  };
+}
+
+/** @param {Awaited<ReturnType<typeof start>>} server @param {string} id */
+const entries = (server, id) =>
+  server.db.prepare("SELECT track, time FROM runs WHERE player = ?").all(id);
+
+test("nothing is sent while Sync is off, whatever is raced", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  me.best();
+  await me.sync.pump();
+  assert.deepEqual(me.calls, []);
+  assert.equal(me.account.get().token, null);
+});
+
+test("turning Sync on claims the name, then sends the unsent bests in one call", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  me.best(CODE, 5, 3);
+  me.best(CODE, 7, 1);
+  await me.sync.choose("sync");
+  const { id, token, name } = me.account.get();
+  assert.ok(token);
+  assert.equal(name, "Crunchy Toaster");
+  assert.deepEqual(
+    me.calls.map((c) => `${c.method} ${c.path}`),
+    [`PUT /players/${id}`, "POST /runs"],
+  );
+  assert.equal(entries(server, id).length, 2);
+  await me.sync.pump();
+  assert.equal(me.calls.length, 2, "nothing more once the server has them");
+});
+
+test("only what is listed crosses: ID, fingerprint, mode, laps, time and ghost, never the code", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  me.best();
+  await me.sync.choose("sync");
+  const post = me.calls.find((c) => c.path === "/runs");
+  assert.deepEqual(Object.keys(post?.body).sort(), ["id", "runs"]);
+  assert.deepEqual(Object.keys(post?.body.runs[0]).sort(), [
+    "ghost",
+    "laps",
+    "mode",
+    "time",
+    "track",
+  ]);
+  assert.ok(!JSON.stringify(me.calls).includes(CODE), "the track code is never sent");
+});
+
+test("same track, same fingerprint: two phones' runs land under one track", async (t) => {
+  const server = await start(t);
+  const a = phone(server, "Crunchy Toaster");
+  const b = phone(server, "Fizzy Teapot");
+  a.best(CODE, 5);
+  b.best(CODE, 9);
+  await a.sync.choose("sync");
+  await b.sync.choose("sync");
+  const tracks = server.db.prepare("SELECT DISTINCT track FROM runs").all();
+  assert.deepEqual(
+    tracks.map((r) => r.track),
+    [await fingerprint(CODE)],
+  );
+  assert.match(await fingerprint(CODE), /^[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(await fingerprint(CODE), await fingerprint("T1lAbcdEF-_8"));
+});
+
+test("a taken name: the phone takes the free one the server offers", async (t) => {
+  const server = await start(t);
+  await server.claim("Crunchy Toaster");
+  const me = phone(server, "Crunchy Toaster");
+  await me.sync.choose("sync");
+  const { name, token } = me.account.get();
+  assert.ok(token);
+  assert.notEqual(name, "Crunchy Toaster");
+  assert.ok(readName(name));
+  assert.equal(me.sync.status().taken, "Crunchy Toaster", "the screen can say it was taken");
+});
+
+test("Pause keeps runs: turning Sync on later sends every unsent best", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  await me.sync.choose("sync");
+  await me.sync.choose("pause");
+  me.best(CODE, 5, 3);
+  me.best(CODE, 6, 2);
+  await me.sync.pump();
+  assert.equal(entries(server, me.account.get().id).length, 0);
+  await me.sync.choose("sync");
+  assert.equal(entries(server, me.account.get().id).length, 2);
+});
+
+test("server off: not available, the run waits, and goes once the server answers", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  await me.sync.choose("sync");
+  me.online(false);
+  me.best();
+  await me.sync.pump();
+  assert.equal(me.sync.status().available, false);
+  me.online(true);
+  await me.sync.pump();
+  assert.equal(me.sync.status().available, true);
+  assert.equal(entries(server, me.account.get().id).length, 1);
+});
+
+test("a big backlog is split into calls under 256 KB, each marked sent on its own", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  for (let laps = 1; laps <= 5; laps++) me.best(CODE, 36000, laps);
+  await me.sync.choose("sync");
+  const posts = me.calls.filter((c) => c.path === "/runs");
+  assert.ok(posts.length >= 2, `${posts.length} calls`);
+  for (const p of posts) assert.ok(JSON.stringify(p.body).length < 256 * 1024);
+  assert.equal(entries(server, me.account.get().id).length, 5);
+  assert.deepEqual(me.account.unsent(), []);
+});
+
+test("rename: claimed names change on the server; a taken one keeps the old and offers a free one", async (t) => {
+  const server = await start(t);
+  await server.claim("Fizzy Teapot");
+  const me = phone(server);
+  assert.deepEqual(await me.sync.rename("Bouncy Kettle"), { ok: true });
+  assert.equal(me.account.get().name, "Bouncy Kettle", "before Sync, only on the phone");
+  assert.deepEqual(me.calls, []);
+  await me.sync.choose("sync");
+  assert.deepEqual(await me.sync.rename("Kettle Bouncy"), { ok: true });
+  const row = server.db.prepare("SELECT name FROM players WHERE id = ?").get(me.account.get().id);
+  assert.equal(row?.name, "Kettle Bouncy");
+  const taken = await me.sync.rename("Teapot Fizzy");
+  assert.equal(taken.ok, false);
+  assert.ok(!taken.ok && taken.reason === "taken" && readName(taken.suggestion ?? ""));
+  assert.equal(me.account.get().name, "Kettle Bouncy");
+  me.online(false);
+  assert.deepEqual(await me.sync.rename("Sunny Robot"), { ok: false, reason: "unavailable" });
+});
+
+test("Opt out: the player is deleted on the server, nothing more is sent, a later Sync is a new ID", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  me.best();
+  await me.sync.choose("sync");
+  const old = me.account.get().id;
+  await me.sync.choose("optout");
+  assert.equal(server.db.prepare("SELECT count(*) AS n FROM players").get()?.n, 0);
+  assert.equal(entries(server, old).length, 0);
+  const after = me.account.get();
+  assert.deepEqual([after.token, after.choice, after.pending], [null, "optout", []]);
+  assert.notEqual(after.id, old);
+  const before = me.calls.length;
+  me.best(CODE, 4);
+  await me.sync.pump();
+  assert.equal(me.calls.length, before, "nothing sent after Opt out");
+  await me.sync.choose("sync");
+  assert.equal(entries(server, after.id).length, 1, "everything goes up again under the new ID");
+});
+
+test("a failed Opt out or Delete my times is remembered and retried until the server confirms", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  me.best();
+  await me.sync.choose("sync");
+  const { id } = me.account.get();
+  me.online(false);
+  await me.sync.deleteTimes();
+  assert.equal(me.account.get().pending.length, 1);
+  await me.sync.choose("optout");
+  assert.equal(me.account.get().pending.length, 2);
+  me.online(true);
+  await me.sync.pump();
+  assert.deepEqual(me.account.get().pending, []);
+  assert.equal(server.db.prepare("SELECT count(*) AS n FROM players WHERE id = ?").get(id)?.n, 0);
+});
+
+test("Delete my times: the server keeps none, the marks stay so old times are not sent again", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  me.best();
+  await me.sync.choose("sync");
+  await me.sync.deleteTimes();
+  assert.equal(entries(server, me.account.get().id).length, 0);
+  await me.sync.pump();
+  assert.equal(entries(server, me.account.get().id).length, 0);
+  me.best(CODE, 4);
+  await me.sync.pump();
+  assert.equal(entries(server, me.account.get().id).length, 1, "a new best goes");
+});
+
+test("a token revoked elsewhere: the phone drops it and shows Sync off", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  await me.sync.choose("sync");
+  server.db.prepare("DELETE FROM tokens").run();
+  me.best();
+  await me.sync.pump();
+  const after = me.account.get();
+  assert.deepEqual([after.token, after.choice], [null, "pause"]);
+});
+
+test("a claim for an ID the phone has no token for starts again with a new ID", async (t) => {
+  const server = await start(t);
+  const store = memory();
+  const me = phone(server, "Crunchy Toaster", store);
+  const { id } = me.account.get();
+  await server.claim("Fizzy Teapot", id);
+  await me.sync.choose("sync");
+  const after = me.account.get();
+  assert.notEqual(after.id, id);
+  assert.ok(after.token);
+});
+
+test("player IDs are lowercase version 4 UUIDs, as the server reads them", () => {
+  const ids = new Set();
+  for (let i = 0; i < 50; i++) {
+    const id = newPlayerId();
+    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    ids.add(id);
+  }
+  assert.equal(ids.size, 50);
+});

@@ -60,4 +60,10 @@ start:
 publish:
 	bash scripts/publish.sh
 
-.PHONY: setup-tools setup lint format types unit build budget e2e e2e-android e2e-iphone deps-scan quality check start publish
+# The owner's command: the game's server, on the owner's machine behind the Cloudflare Tunnel
+# (docs/current/server.md). Never run by CI or an agent; `make check` only runs its unit tests.
+server:
+	node scripts/node-version.mjs 24
+	node server/main.js
+
+.PHONY: setup-tools setup lint format types unit build budget e2e e2e-android e2e-iphone deps-scan quality check start server publish

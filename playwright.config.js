@@ -12,9 +12,18 @@ export default defineConfig({
     { name: "pixel", use: { ...devices["Pixel 7"] } },
     { name: "iphone", use: { ...devices["iPhone 14"] } },
   ],
-  webServer: {
-    command: "node scripts/serve.mjs dist 4173",
-    url: "http://127.0.0.1:4173",
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: "node scripts/serve.mjs dist 4173",
+      url: "http://127.0.0.1:4173",
+      reuseExistingServer: !process.env.CI,
+    },
+    // The game's own server, its database in memory, for the Sync tests (spec 09-01).
+    {
+      command: "node server/main.js",
+      port: 4174,
+      env: { PORT: "4174", TABLETOP_RACERS_DATA: ":memory:" },
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });
