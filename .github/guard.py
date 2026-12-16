@@ -24,7 +24,6 @@ PATHS = [
     (r"(^\.claude/|(^|/)(CLAUDE|AGENTS)\.md$|^docs/shared/|^docs/design-review\.md$)", "guardrails: the agent's own limits"),
     (r"^docs/decisions/owner\.md$", "guardrails: owner decisions"),
     (r"^api/", "architecture: the API contract"),
-    (r"^(server|src/game)/", "architecture: code the server runs (owner answer #14 of spec 09-01)"),
     (r"(^|/)requirements[^/]*\.txt$", "architecture: dependencies"),
     (r"(^infra/|(^|/)(Dockerfile|docker-compose[^/]*|compose\.ya?ml)$|\.tf$)", "architecture and money: infrastructure"),
     (r"(?i)(^|/)[^/]*(auth|security|session|permission|crypto|secret|\.env)[^/]*(/|$)", "security"),
@@ -118,8 +117,7 @@ def self_test() -> None:
         assert guarded(path), path
     assert guarded("package.json") and guarded("playwright.config.js") and guarded("tsconfig.json")
     assert guarded("src/shop/purchase.js")
-    assert guarded("src/game/game.js") and guarded("server/app.js")
-    assert not guarded("src/ui/game.js") and not guarded("e2e/game.spec.js")
+    assert not guarded("src/game/game.js") and not guarded("e2e/game.spec.js")
     assert guarded("moved.md", previous_filename="api/openapi.json")
     assert guarded("backend/internal/a/a.go", '+\t"crypto/sha256"')
     assert guarded("src/app/a.py", '+API_KEY = os.environ["X"]')

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "09"
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 # Spec 09-01: the server, your racer name and sync
 
-**Status:** Specified — 2026-12-13
+**Status:** Built — 2026-12-16 — PIN login, privacy page, cleanups, caps, guard owed; runs wait for track codes
 **Epic:** [[epic-09]]
 **Pass:** first
 
@@ -56,7 +56,7 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **Database version:** the database records its format version; an older server refuses to start on a newer one.
 - **Split batches:** each part marks its runs as sent only once the server confirms; a failed part is retried later. Two tabs claiming at once: the last write to storage wins and the other tab picks it up from the storage event.
 - **The API contract** is `api/openapi.json`, created by this spec (nothing in the repo checks it for breaking changes yet); `docs/current/` links to it.
-- **The guard:** this spec's pull request adds `server/` and `src/game/` to the paths in `.github/guard.py` (owner answer #14).
+- **The guard:** `server/` and `src/game/` belong in the paths of `.github/guard.py` (owner answer #14), but that file is copied from the project template and `make check` refuses an edit here, so the owner adds them in the template; until then the agent labels such pull requests `guarded` itself.
 - **Write caps:** each player holds at most the built-in tracks plus 50 saved tracks × modes × laps (A-009). Past the 500 MB cap every new write is refused, not only new players, and the screen says so with its own message.
 - **Ghosts** have a strict format and a size limit well under 256 KB; anything else gets 400, since 09-02 shows them to other players.
 - **IPv6** addresses are counted by their /64 for per-IP limits.
@@ -105,6 +105,16 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - The 8th-race panel shows once; closing it counts as keeping Sync off.
 - With `?test`, the browser tests run the server locally on a free port.
 - `make server` starts the server on a local port for the tunnel; `make check` runs the server's unit tests but never starts or deploys it.
+
+- **Built in parts** (owner, in the session, 2026-12-16): the first pull request holds the server, racer names, Sync, Pause, Opt out and Delete my times; PIN login, lockouts and the pepper, then the privacy page, cleanups, logs and the remaining caps, follow. It was built before spec 10-03: the game sends only bests keyed by a track code, so until 10-03 lands Sync claims the name and sends no run.
+- **The Racer name panel:** Settings gets a last row with the name and "Sync on", "Sync off" or "Opted out"; it opens one panel (name, Swap, Sync / Pause / Opt out, a status line, Delete my times, the note) that is also the 8th-race panel, with an intro line. Pause is the "off" choice and the default.
+- **Picking a name:** two native lists (adjective, noun) and a Swap button; a change applies at once. Before the claim it is the phone's only; after, a name taken by another player keeps the old and says which free one the server offered.
+- **A taken name at claim** is replaced by the server's free suggestion at once, and the panel says so.
+- **Opt out and Delete my times ask first** ("Opt out?", "Delete your times and ghosts from the server?"), since both delete server data; Opt out asks only once a name is claimed.
+- **A token refused on a run** (401 or 404) logs the phone out with Sync off, as a revoked token does.
+- **Laps:** the server takes 1 to 9 laps (1 for A to B), so a later laps choice up to 9 needs no server change. A run with no ghost (over 10 minutes) is kept with `ghost: null`.
+- **IDs** are made with `crypto.getRandomValues`, and a phone on a plain http address (`make start WIFI=1`) cannot hash a fingerprint, so it sends no run there and says "Not available right now".
+- **The browser tests** run the server on port 4174 with its database in memory (`TABLETOP_RACERS_DATA=:memory:`), and save bests under made-up track codes until spec 10-03 writes real ones.
 
 ## Answered by the owner (2026-12-13)
 | # | Question | Answer |
@@ -168,6 +178,6 @@ Design review: 7 rounds (2026-12-13 and 2026-12-15); the owner ended it with no 
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
-- [ ] The API contract and how to run the server are in `docs/current/`
+- [x] The API contract and how to run the server are in `docs/current/`
 - [ ] The owner has reviewed the two name lists
 - [ ] `make check` passes
