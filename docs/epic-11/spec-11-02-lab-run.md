@@ -14,7 +14,7 @@ updated: 2026-12-16
 Given the results of a full run on `main`, the lab's filer turns them into GitHub issues: a test that fails twice on the same commit becomes a `bug` issue that `/work-issue` can take; a test that fails once and then passes becomes a `flaky` issue that waits for the owner; a run that could not start becomes `lab-down`. This spec is the filer and the `/work-issue` trust edit, proven with a fake GitHub client. Running it hourly on the owner's machine is [[spec-11-03-lab-machine]].
 
 ## Out of scope
-The machine, its users, systemd units, network walls, timer and lock ([[spec-11-03-lab-machine]]); running the tests; frame-rate and input-delay numbers; running on pull requests; blocking a merge or a release; fixing the failure itself; closing an issue (a pull request that says `Closes #N` does that).
+The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests; frame-rate and input-delay numbers; running on pull requests; blocking a merge or a release; fixing the failure itself; closing an issue (a pull request that says `Closes #N` does that).
 
 ## Business rules
 - **The key** belongs to a GitHub App the owner creates and installs on this repository only, with Issues read and write and nothing else; the lab signs with its private key and gets short-lived tokens from it. The key lives in a file only the `lab` user can read, outside the repository and outside any backup, and the scripts never print it or a token made from it. It is never committed. (Spec answers #3 and #5.)
