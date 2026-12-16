@@ -40,6 +40,16 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 - Port 4173 already in use, or a run cut off by a suspend, is "setup failed", never `bug`.
 - The docs say one machine only.
 - The lab's checks make no calls to the live API, as in CI.
+- The clone is over HTTPS with no login; the repository is public.
+- Playwright runs with `CI=1 --retries=0`, so it never reuses a dev server on port 4173.
+- Playwright's browsers and `.tools/` stay in the lab folder (`PLAYWRIGHT_BROWSERS_PATH`).
+- `make check` runs with a clean environment (only `PATH` and `HOME`); only the filer step gets the token path.
+- `make lab-setup` saves only the token's path and refuses a token file other users can read; it takes the run's lock, so it never deletes a clone in use.
+- Node 24 is installed from nodejs.org with its checksum checked, into the lab folder, without `sudo`.
+- The browsers' sandbox is turned off only if it fails to start (#20), by a flag in the lab runner; `playwright.config.js` is left alone.
+- The results file is written to a temporary name and renamed when done.
+- After a Playwright bump that needs new packages, the `lab-down` issue says to run the printed `sudo` line again.
+- Removal also runs `loginctl disable-linger lab` and deletes the token file.
 - The build pull request is `guarded`: it adds a host.
 
 ## Answered by the owner (2026-12-15)
