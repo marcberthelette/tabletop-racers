@@ -14,7 +14,8 @@ Pull requests are checked by a short, steady set of tests, and the full suite, o
 
 ## Specs, in build order
 1. [[spec-11-01-smoke-gate]]: a small tagged set of browser tests for pull requests and `main`; the full suite stays in `make check`.
-2. [[spec-11-02-lab-run]]: an hourly full run on the owner's machine, and the issues it files.
+2. [[spec-11-02-lab-run]]: the lab's issue logic, the issues a full run on `main` files.
+3. [[spec-11-03-lab-machine]]: the hourly run on the owner's machine.
 
 A first pass: nothing like it is shipped. Both specs change CI or add a host, so their pull requests are `guarded`.
 
