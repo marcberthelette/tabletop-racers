@@ -61,8 +61,8 @@ export function createRecorder() {
  */
 export const isFaster = (ghost, time) => ghost === null || time < ghost.time;
 
-/** @param {Int16Array} samples */
-function pack(samples) {
+/** The samples packed as text, as an entry holds them and a run is sent. @param {Int16Array} samples */
+export function writeSamples(samples) {
   let text = "";
   const bytes = new Uint8Array(samples.length * 2);
   samples.forEach((n, i) => {
@@ -103,7 +103,7 @@ export const writeGhost = (ghost, raced, at) =>
     time: ghost.time,
     raced,
     ...(at ? { at: [at.x, at.y] } : {}),
-    samples: pack(ghost.samples),
+    samples: writeSamples(ghost.samples),
   });
 
 /**
@@ -139,15 +139,25 @@ export function readGhost(text) {
   const { time, raced } = data;
   if (!Number.isInteger(time) || time < 1 || time > MAX_STEPS) return broken;
   if (!Number.isInteger(raced) || raced < 0) return broken;
-  if (typeof data.samples !== "string") return broken;
   const at = data.at;
   const placed = Array.isArray(at) && at.length === 2 && at.every((n) => Number.isInteger(n));
   if (at !== undefined && !placed) return broken;
-  const samples = unpack(data.samples);
-  if (samples === null || samples.length !== (Math.floor(time / EVERY) + 1) * FIELDS) {
-    return broken;
-  }
+  const samples = readSamples(data.samples, time);
+  if (samples === null) return broken;
   return { kind: "ghost", time, raced, at: placed ? [at[0], at[1]] : null, samples };
+}
+
+/**
+ * The recording of a run of this time from its packed text, as an entry holds it and as a run is
+ * sent to the server, or null when it is not text or does not fit the time.
+ * @param {unknown} text @param {number} time a whole number of steps
+ * @returns {Int16Array | null}
+ */
+export function readSamples(text, time) {
+  if (typeof text !== "string" || time > MAX_STEPS) return null;
+  const samples = unpack(text);
+  if (samples === null || samples.length !== (Math.floor(time / EVERY) + 1) * FIELDS) return null;
+  return samples;
 }
 
 /**
