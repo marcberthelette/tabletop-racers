@@ -249,6 +249,11 @@
             </div>
             <output id="tint-value" for="slide-tint">Off</output>
           </div>
+          <div class="setting" id="racer-row">
+            <span class="setting-name" id="racer-label">Racer name</span>
+            <button type="button" id="open-online" aria-describedby="racer-sync"></button>
+            <span id="racer-sync"></span>
+          </div>
         </div>
       </div>
       <button type="button" id="settings-back" class="main">Back</button>
@@ -288,6 +293,38 @@
         </p>
         <ul id="changelog"></ul>
         <button type="button" id="whatsnew-back" class="main">Back</button>
+      </div>
+    </section>
+    <section id="online" class="screen">
+      <div id="online-card" class="card">
+        <h2>Racer name</h2>
+        <p id="online-intro" hidden>
+          Send your best times to the game's server? Change your name or this choice in Settings at
+          any time.
+        </p>
+        <p id="online-name"></p>
+        <div id="name-row">
+          <select id="name-adjective" aria-label="Adjective"></select>
+          <select id="name-noun" aria-label="Noun"></select>
+          <button type="button" id="name-swap">Swap</button>
+        </div>
+        <div class="setting" id="sync-row" role="group" aria-label="Best times">
+          <span class="setting-name" aria-hidden="true">Best times</span>
+          <div class="row">
+            <button type="button" data-sync="sync">Sync</button>
+            <button type="button" data-sync="pause">Pause</button>
+            <button type="button" data-sync="optout">Opt out</button>
+          </div>
+        </div>
+        <p id="online-line" role="status"></p>
+        <button type="button" id="delete-times">Delete my times</button>
+        <p id="online-note">
+          Sync sends your racer name, a random ID and your best times with their ghosts, never your
+          tracks or settings. The server keeps the ID, the name, a hash of this phone's key, and
+          your times and ghosts; its logs keep the ID for 30 days. Delete my times removes your
+          times and ghosts; Opt out removes everything and frees the name.
+        </p>
+        <button type="button" id="online-back" class="main">Back</button>
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>

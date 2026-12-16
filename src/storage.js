@@ -2,7 +2,7 @@
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
 import { cleanName, copyName, nameKey, sameTiles } from "./game/builder.js";
-import { isFaster, readGhost, writeGhost } from "./game/ghost.js";
+import { isFaster, readGhost, writeGhost, writeSamples } from "./game/ghost.js";
 import { VERSION, readTrack, writeTrack } from "./game/track.js";
 import { TRACKS } from "./game/tracks.js";
 
@@ -393,6 +393,150 @@ export function createSettings(open) {
         store.setItem(SETTINGS, JSON.stringify({ v: 1, ...next }));
       } catch {
         // Storage is off or full: the choice still applies until the game closes.
+      }
+    },
+  };
+}
+
+/** What happens to finished runs: sent, held back, or never sent with the player deleted (spec 09-01). */
+export const SYNC_CHOICES = /** @type {const} */ (["sync", "pause", "optout"]);
+/**
+ * A delete the server has not confirmed yet, retried until it does.
+ * @typedef {{ what: "player" | "runs", id: string, token: string }} Pending
+ * @typedef {{
+ *   id: string, name: string, token: string | null, choice: (typeof SYNC_CHOICES)[number],
+ *   races: number, panel: boolean, pending: Pending[],
+ * }} Account
+ * @typedef {{ key: string, code: string, mode: Mode, laps: number, time: number, ghost: string | null }} UnsentRun
+ */
+const ACCOUNT = `${PREFIX}account`;
+const SYNCED = `${PREFIX}synced:`;
+const BEST = `${PREFIX}best:`;
+
+/** A track code (spec 10-03): `T`, a format digit, then URL-safe base64. @param {string} id */
+export const isTrackCode = (id) => /^T\d[A-Za-z0-9_-]+$/.test(id);
+
+/** @param {unknown} p @returns {p is Pending} */
+const isPending = (p) =>
+  typeof p === "object" &&
+  p !== null &&
+  ["player", "runs"].includes(/** @type {Pending} */ (p).what) &&
+  typeof (/** @type {Pending} */ (p).id) === "string" &&
+  typeof (/** @type {Pending} */ (p).token) === "string";
+
+/**
+ * The player as the server knows them, kept on this phone: one entry, `{ v: 1, ...Account }`, and a
+ * `synced:<track>:<mode>:<laps>` mark beside each best time the server has confirmed. The ID and
+ * name are made the first time and sent only once Sync is on.
+ * @param {() => TrackStore} open gives the storage; it may throw
+ * @param {{ newId: () => string, newName: () => string, isName: (name: string) => boolean }} make
+ */
+export function createAccount(open, { newId, newName, isName }) {
+  /** Made once per page, so a phone whose storage is off keeps one ID while it is open. */
+  /** @type {Account | null} */
+  let fallback = null;
+  /** @returns {Account} */
+  const fresh = () => ({
+    id: newId(),
+    name: newName(),
+    token: null,
+    choice: "pause",
+    races: 0,
+    panel: false,
+    pending: [],
+  });
+  /** @param {TrackStore} store @returns {Account | null} */
+  const read = (store) => {
+    let data;
+    try {
+      data = JSON.parse(store.getItem(ACCOUNT) ?? "null");
+    } catch {
+      data = null;
+    }
+    if (typeof data !== "object" || data === null || typeof data.id !== "string") return null;
+    return {
+      id: data.id,
+      name: typeof data.name === "string" && isName(data.name) ? data.name : newName(),
+      token: typeof data.token === "string" ? data.token : null,
+      choice: SYNC_CHOICES.find((c) => c === data.choice) ?? "pause",
+      races: Number.isInteger(data.races) && data.races >= 0 ? data.races : 0,
+      panel: data.panel === true,
+      pending: Array.isArray(data.pending) ? data.pending.filter(isPending) : [],
+    };
+  };
+  /** @param {TrackStore} store @param {Account} account */
+  const write = (store, account) => store.setItem(ACCOUNT, JSON.stringify({ v: 1, ...account }));
+
+  /** @returns {Account} */
+  function get() {
+    try {
+      const store = open();
+      const now = read(store);
+      if (now) return now;
+      const made = fresh();
+      write(store, made);
+      return made;
+    } catch {
+      fallback ??= fresh();
+      return { ...fallback, pending: [...fallback.pending] };
+    }
+  }
+
+  return {
+    get,
+    /** Read what is saved, change the given values and write it back. @param {Partial<Account>} patch */
+    set(patch) {
+      try {
+        const store = open();
+        write(store, { ...(read(store) ?? get()), ...patch });
+      } catch {
+        fallback = { ...get(), ...patch };
+      }
+    },
+    /** The best times keyed by a track code that the server has not confirmed, oldest key first. */
+    unsent() {
+      try {
+        const store = open();
+        /** @type {UnsentRun[]} */
+        const runs = [];
+        for (const full of keysStarting(store, BEST).sort()) {
+          const key = full.slice(BEST.length);
+          const [code, mode, lapsText] = key.split(":");
+          if (!isTrackCode(code) || !MODES.includes(mode)) continue;
+          const time = parse(store.getItem(full));
+          if (time === null || store.getItem(SYNCED + key) === String(time)) continue;
+          const ghost = readGhost(store.getItem(`${GHOST}${key}`) ?? "");
+          runs.push({
+            key,
+            code,
+            mode: /** @type {Mode} */ (mode),
+            laps: Number(lapsText),
+            time,
+            ghost:
+              ghost.kind === "ghost" && ghost.time === time ? writeSamples(ghost.samples) : null,
+          });
+        }
+        return runs;
+      } catch {
+        return [];
+      }
+    },
+    /** The server confirmed these. @param {{ key: string, time: number }[]} runs */
+    markSent(runs) {
+      try {
+        const store = open();
+        for (const { key, time } of runs) store.setItem(SYNCED + key, String(time));
+      } catch {
+        // They are sent again next time; the server keeps the faster, so nothing changes.
+      }
+    },
+    /** Forget every mark, so everything goes up again: after Opt out, under a new ID. */
+    clearMarks() {
+      try {
+        const store = open();
+        for (const key of keysStarting(store, SYNCED)) store.removeItem(key);
+      } catch {
+        // Nothing to forget.
       }
     },
   };

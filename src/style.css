@@ -228,7 +228,8 @@ body #pause {
 body:not([data-screen="race"]):not([data-screen="finish"]) .race-only,
 body[data-screen="finish"] :is(#pause, .pad.race-only, #hint),
 body[data-paused] :is(#pause, .pad.race-only),
-body:is([data-dialog="settings"], [data-dialog="version"]) :is(#hud, #banner),
+body:is([data-dialog="settings"], [data-dialog="version"], [data-dialog="online"])
+  :is(#hud, #banner),
 body[data-pad="keys"] .pad.race-only {
   display: none;
 }
@@ -259,12 +260,14 @@ body[data-paused] #paused,
 body[data-dialog="save"] #save-dialog,
 body[data-dialog="confirm"] #confirm,
 body[data-dialog="settings"] #settings,
-body[data-dialog="version"] #whatsnew {
+body[data-dialog="version"] #whatsnew,
+body[data-dialog="online"] #online {
   display: flex;
 }
 
 /* Settings replaces the screen it opened from; Back shows it again. */
-body:is([data-dialog="settings"], [data-dialog="version"]) :is(#menu, #paused) {
+body:is([data-dialog="settings"], [data-dialog="version"], [data-dialog="online"])
+  :is(#menu, #paused) {
   display: none;
 }
 
@@ -1221,6 +1224,127 @@ body[data-screen="builder"] #builder {
 }
 
 #whatsnew-back {
+  align-self: center;
+  min-height: 48px;
+}
+
+/* Racer name and Sync (spec 09-01): from Settings, and once as the panel after the 8th race. */
+#racer-row #open-online {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#racer-sync {
+  color: var(--panel-muted);
+  font-size: 15px;
+}
+
+#online {
+  background: var(--dim);
+}
+
+#online-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 14px 20px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+#online-card h2 {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+#online-intro[hidden] {
+  display: none;
+}
+
+#online-name {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+#name-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#name-row.swapped #name-adjective {
+  order: 1;
+}
+
+#name-row select {
+  flex: 1 1 140px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 2px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  color: var(--panel-text);
+  font-size: 17px;
+}
+
+#name-row #name-swap {
+  order: 2;
+  min-height: 44px;
+}
+
+#sync-row .row {
+  flex: 1 1 0;
+  gap: 0;
+}
+
+#sync-row .row button {
+  flex: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 0;
+  font-size: 17px;
+}
+
+#sync-row .row button + button {
+  margin-left: -2px;
+}
+
+#sync-row .row button:first-child {
+  border-radius: 24px 0 0 24px;
+}
+
+#sync-row .row button:last-child {
+  border-radius: 0 24px 24px 0;
+}
+
+#online-line:empty {
+  display: none;
+}
+
+#online-line {
+  font-weight: 700;
+}
+
+#delete-times {
+  align-self: flex-start;
+  min-height: 44px;
+}
+
+#delete-times:disabled {
+  opacity: 0.5;
+}
+
+#online-note {
+  color: var(--panel-muted);
+  font-size: 13px;
+}
+
+#online-back {
   align-self: center;
   min-height: 48px;
 }
