@@ -18,13 +18,13 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 
 ## Business rules
 - **The box is disposable.** It sits on the owner's closed network behind a Cloudflare tunnel, and losing it is acceptable: no extra users, sandboxes or network walls. (Spec answer #22.)
-- **The lab runs as the owner's own user.** The owner accepts that code from `main` runs where the owner's GitHub and other logins live, and that the server's data is on the same box. (Spec answer #24.)
+- **The lab runs as a plain `lab` user.** It holds none of the owner's logins: the repository is public, so the clone needs no key, and the only secret it has is the Issues token. No other walls. (Spec answer #24.)
 - **Nothing from GitHub starts a job on the machine.** A timer on the machine pulls `main` over HTTPS; nothing connects to it from outside.
-- **Setup is one command, about 10 minutes.** `make lab-setup TOKEN=<path to the token file>` installs everything as the owner's own user and prints the one `sudo` line for WebKit's system packages; the docs give the few clicks to make the token. The agent never runs `sudo`. It is a separate target, not part of `make setup`. (Spec answer #1, amending answer #1 of [[epic-11]].)
+- **Setup is one command, about 10 minutes.** `make lab-setup TOKEN=<path to the token file>` installs everything as the `lab` user and prints the `sudo` lines to run once: `useradd lab`, `loginctl enable-linger lab` and WebKit's system packages; the docs give the few clicks to make the token. The agent never runs `sudo`. It is a separate target, not part of `make setup`. (Spec answer #1, amending answer #1 of [[epic-11]].)
 - **Built after 11-02.** This spec runs the checks and writes the results file the filer of [[spec-11-02-lab-run]] reads.
 
 ## Decided by the agent
-- **When:** a systemd user timer every hour (`loginctl enable-linger` so it runs without a login, printed with the `sudo` line); `Persistent=false`, so no catch-up runs after a suspend.
+- **When:** a systemd user timer every hour (linger on, so it runs without a login); `Persistent=false`, so no catch-up runs after a suspend.
 - **Lock:** a non-blocking `flock`; a second run, or a manual start, exits at once.
 - **What runs:** a fresh clone of the recorded `main` commit in `~/.local/share/tabletop-lab/`, `make setup`, then the full `make check` on both phones, with Playwright's retries off and each failure rerun once by itself. Two workers and a fixed window size, so runs compare.
 - **The results file** of 11-02 is written at the end; an install, build or browser failure, or the run passing 50 minutes, is written as "setup failed".
@@ -34,7 +34,7 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 - **No clash with the server:** the clone has its own folder and the test port 4173 differs from the server's.
 - **Node:** the version CI uses, installed by `make lab-setup` if missing.
 - **Rerunning `make lab-setup`** replaces the timer, never adds a second one.
-- **Removal:** the docs give the three commands to remove the timer and the folder.
+- **Removal:** the docs give the commands to remove the timer, the folder and the `lab` user.
 - The last-tested commit and the 5 kept runs live outside the clone; each run deletes only its own old clone.
 - Port 4173 already in use, or a run cut off by a suspend, is "setup failed", never `bug`.
 - The docs say one machine only.
@@ -49,7 +49,7 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 | 20 | What may change if the browsers' sandbox will not start? | Turn off the browsers' own sandbox for the lab only |
 | 21 | Accept that code on `main` runs with internet on the box, lock-file bumps included? | Yes |
 | 22 | How hard should the lab box be walled? | Not at all: disposable, on a closed network; setup takes about 10 minutes |
-| 24 | Run the lab as a separate `lab` user? | No: the owner's own user; the owner judges it safe enough |
+| 24 | Run the lab as a separate `lab` user? | Yes: a plain `lab` user with no logins; the public repo needs no key to clone |
 
 ## Acceptance scenarios
 - **No new commit.** Given `main` at the last tested commit, when the timer fires, then nothing runs and no issue changes.
