@@ -11,7 +11,7 @@ updated: 2026-12-16
 **Pass:** first
 
 ## Outcome
-Every hour, the owner's Ubuntu machine checks whether `main` has a new commit and, if so, runs every check on both phones and hands the results to the filer of [[spec-11-02-lab-run]]. Setting it up takes the owner one command and about 15 minutes, the GitHub App of 11-02 included.
+Every hour, the owner's Ubuntu machine checks whether `main` has a new commit and, if so, runs every check on both phones and hands the results to the filer of [[spec-11-02-lab-run]]. Setting it up takes the owner one command and about 10 minutes, making the token of 11-02 included.
 
 ## Out of scope
 The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening the machine; frame-rate and input-delay numbers; running on pull requests; a GitHub Actions runner; blocking a merge or a release.
@@ -19,7 +19,7 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 ## Business rules
 - **The box is disposable.** It sits on the owner's closed network behind a Cloudflare tunnel, and losing it is acceptable: no extra users, sandboxes or network walls. (Spec answer #22.)
 - **Nothing from GitHub starts a job on the machine.** A timer on the machine pulls `main` over HTTPS; nothing connects to it from outside.
-- **Setup is one command, about 15 minutes.** `make lab-setup KEY=<path to the App key>` installs everything as the owner's own user and prints the one `sudo` line for WebKit's system packages; the docs walk through creating the App in a few steps. The agent never runs `sudo`. It is a separate target, not part of `make setup`. (Spec answer #1, amending answer #1 of [[epic-11]].)
+- **Setup is one command, about 10 minutes.** `make lab-setup TOKEN=<path to the token file>` installs everything as the owner's own user and prints the one `sudo` line for WebKit's system packages; the docs give the few clicks to make the token. The agent never runs `sudo`. It is a separate target, not part of `make setup`. (Spec answer #1, amending answer #1 of [[epic-11]].)
 - **Built after 11-02.** This spec runs the checks and writes the results file the filer of [[spec-11-02-lab-run]] reads.
 
 ## Decided by the agent
@@ -43,7 +43,7 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 | 2, 6–9, 12, 13, 17 | Users, root script, filer copy and network walls | Replaced by #22 |
 | 20 | What may change if the browsers' sandbox will not start? | Turn off the browsers' own sandbox for the lab only |
 | 21 | Accept that code on `main` runs with internet on the box, lock-file bumps included? | Yes |
-| 22 | How hard should the lab box be walled? | Not at all: disposable, on a closed network; setup takes about 15 minutes |
+| 22 | How hard should the lab box be walled? | Not at all: disposable, on a closed network; setup takes about 10 minutes |
 
 ## Acceptance scenarios
 - **No new commit.** Given `main` at the last tested commit, when the timer fires, then nothing runs and no issue changes.
@@ -51,9 +51,9 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 - **A failure is rerun.** Given a test that fails, when the run goes on, then it is run once more by itself and the results file holds both outcomes.
 - **Setup fails.** Given `make setup` fails, when the run ends, then no tests ran and the results file says "setup failed".
 - **Two runs at once.** Given a run in progress, when the timer fires again, then the second exits at once.
-- **The key stays secret.** Given any run, when its output is read, then the key and any token made from it do not appear.
+- **The token stays secret.** Given any run, when its output is read, then the token does not appear.
 
 ## Definition of done
 - [ ] Each scenario passes as a test or a check the owner runs on the machine, written first; what only the machine can prove is listed in the pull request
-- [ ] `docs/current/` gives the setup steps (App, key, one command) and how to remove the lab
+- [ ] `docs/current/` gives the setup steps (token, one command) and how to remove the lab
 - [ ] `make check` passes and runs none of the lab's own commands
