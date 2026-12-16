@@ -168,7 +168,9 @@ export function createApp({ db, pepper, now = Date.now, cost = COST }) {
     failures = failures.filter((t) => t > now() - HOUR);
     if (failures.length >= FAILURES_PER_HOUR) throw new Refusal(503, "busy");
     dummy ??= hashOf("000000");
-    const right = await limit(async () => checkPin(pin, stored ?? (await dummy), pepper));
+    // Waited for outside the limit, so checks holding every slot never wait on it.
+    const against = stored ?? (await dummy);
+    const right = await limit(() => checkPin(pin, against, pepper));
     if (right && stored !== null) {
       sql.unlock.run(key);
       return;
