@@ -28,6 +28,9 @@ test("the page says what is sent, where, for how long and how to delete it", () 
     /30 days at most/,
     /cannot be recovered/i,
     /public leaderboards/i,
+    /checked automatically against the game's rules/i,
+    /kept off the board/i,
+    /for 30 days to see whether the check was fair/i,
     /Pause stops sending but keeps your entries on the boards until you use Delete my times or Opt out/,
   ];
   for (const re of says) assert.match(text, re);

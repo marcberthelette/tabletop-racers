@@ -11,6 +11,8 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { createApp } from "./app.js";
 import { cleanup } from "./cleanup.js";
+import { createJudge, recheck } from "./check.js";
+import { NO_FLAGS, createFlagLog } from "./flags.js";
 import { hasPins, openDatabase } from "./db.js";
 import { createLog } from "./log.js";
 import { loadPepper } from "./pin.js";
@@ -21,6 +23,8 @@ const port = Number(process.env.PORT || 8787);
 let file = data;
 /** @type {ReturnType<typeof createLog> | undefined} */
 let log;
+/** The flag log (spec 09-02): a plain file in the data folder, beside `db/`. */
+let flagLog = NO_FLAGS;
 if (data !== ":memory:") {
   // The data folder belongs to the server's user alone; the database and the logs each live in
   // their own subfolder, so a backup can take the database alone.
@@ -28,6 +32,7 @@ if (data !== ":memory:") {
   mkdirSync(join(data, "logs"), { recursive: true, mode: 0o700 });
   file = join(data, "db", "players.sqlite");
   log = createLog(join(data, "logs"), Date.now);
+  flagLog = createFlagLog(join(data, "flags.log"), Date.now);
 }
 const db = openDatabase(file);
 let pepper;
@@ -39,7 +44,10 @@ try {
   process.exit(1);
 }
 const limits = data === ":memory:" ? JSON.parse(process.env.TABLETOP_RACERS_LIMITS || "{}") : {};
-const app = createApp({ db, pepper, log, limits });
+const judge = createJudge(db);
+// Entries stored before the check, or by an older one, are checked once before anyone is served.
+recheck(db, judge, flagLog, Date.now());
+const app = createApp({ db, pepper, log, limits, judge, flagLog });
 
 // Forget what is due at start and then every hour: players gone for 12 months, claimed names with
 // no run after 7 days, old locks and logs past 30 days.
@@ -47,6 +55,7 @@ function housekeeping() {
   try {
     cleanup(db, Date.now());
     log?.prune();
+    flagLog.prune();
   } catch (error) {
     console.error(/** @type {Error} */ (error).message);
   }

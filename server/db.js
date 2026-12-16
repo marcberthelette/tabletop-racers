@@ -4,7 +4,7 @@
 import { DatabaseSync } from "node:sqlite";
 
 /** The format version of the database. A newer one is refused, never written over. */
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
@@ -31,10 +31,26 @@ CREATE TABLE IF NOT EXISTS runs (
   saved INTEGER NOT NULL,
   entry TEXT,
   place TEXT,
+  checked INTEGER,
   PRIMARY KEY (player, track, mode, laps)
 ) STRICT;
 CREATE UNIQUE INDEX IF NOT EXISTS runs_entry ON runs(entry);
 CREATE INDEX IF NOT EXISTS runs_board ON runs(track, mode, laps, time, saved);
+-- No foreign key: a flag outlives a name unused for 7 days, for its 30 days; Opt out deletes it.
+CREATE TABLE IF NOT EXISTS flags (
+  player TEXT NOT NULL,
+  track TEXT NOT NULL,
+  mode TEXT NOT NULL,
+  laps INTEGER NOT NULL,
+  time INTEGER NOT NULL,
+  ghost TEXT,
+  place TEXT,
+  reason TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (player, track, mode, laps)
+) STRICT;
+CREATE INDEX IF NOT EXISTS flags_at ON flags(at);
 CREATE TABLE IF NOT EXISTS locks (
   name_key TEXT PRIMARY KEY,
   failures INTEGER NOT NULL,
@@ -51,6 +67,9 @@ const MOVES = {
   2: `ALTER TABLE runs ADD COLUMN entry TEXT;
     ALTER TABLE runs ADD COLUMN place TEXT;
     UPDATE runs SET entry = lower(hex(randomblob(16)));`,
+  // The version of the check an entry passed, or null: not checked (yet). The flags table is made
+  // by the schema above.
+  3: "ALTER TABLE runs ADD COLUMN checked INTEGER;",
 };
 
 /**

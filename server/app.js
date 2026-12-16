@@ -9,6 +9,9 @@ import { racerKey, randomName, readName } from "../src/game/names.js";
 import { isPin, isStrongPin } from "../src/game/pin.js";
 import { LIMITS, createWindow, ipKeys } from "./abuse.js";
 import { createBoards } from "./boards.js";
+import { createJudge, flag } from "./check.js";
+import { CHECK_VERSION } from "../src/game/check.js";
+import { NO_FLAGS } from "./flags.js";
 import { failed, isLocked } from "./locks.js";
 import { COST, checkPin, createLimit, hashPin } from "./pin.js";
 
@@ -99,6 +102,8 @@ const isPlace = (at) =>
  *   limits?: Partial<typeof LIMITS>,
  *   size?: () => number,
  *   log?: (call: { id: string | null, route: string, status: number }) => void,
+ *   judge?: import("./check.js").Judge,
+ *   flagLog?: import("./flags.js").FlagLog,
  * }} options
  */
 export function createApp({
@@ -109,6 +114,8 @@ export function createApp({
   limits = {},
   size = () => databaseBytes(db),
   log = () => {},
+  judge = createJudge(db),
+  flagLog = NO_FLAGS,
 }) {
   const max = { ...LIMITS, ...limits };
   const boards = createBoards(db, now);
@@ -135,17 +142,21 @@ export function createApp({
     ),
     remove: db.prepare("DELETE FROM players WHERE id = ?"),
     clear: db.prepare("DELETE FROM runs WHERE player = ?"),
+    unflag: db.prepare("DELETE FROM flags WHERE player = ?"),
     holding: db.prepare(
       `SELECT count(*) AS rows, coalesce(sum(coalesce(length(ghost), 0) + ${ROW_BYTES}), 0) AS bytes
         FROM runs WHERE player = ?`,
     ),
     has: db.prepare("SELECT 1 FROM runs WHERE player = ? AND track = ? AND mode = ? AND laps = ?"),
+    held: db.prepare(
+      "SELECT time FROM runs WHERE player = ? AND track = ? AND mode = ? AND laps = ?",
+    ),
     run: db.prepare(
-      `INSERT INTO runs (player, track, mode, laps, time, ghost, saved, entry, place)
-        VALUES (?, ?, ?, ?, ?, ?, ?, lower(hex(randomblob(16))), ?)
+      `INSERT INTO runs (player, track, mode, laps, time, ghost, saved, entry, place, checked)
+        VALUES (?, ?, ?, ?, ?, ?, ?, lower(hex(randomblob(16))), ?, ?)
         ON CONFLICT (player, track, mode, laps) DO UPDATE
         SET time = excluded.time, ghost = excluded.ghost, saved = excluded.saved,
-          entry = excluded.entry, place = excluded.place
+          entry = excluded.entry, place = excluded.place, checked = excluded.checked
         WHERE excluded.time < runs.time`,
     ),
   };
@@ -378,7 +389,28 @@ export function createApp({
     db.exec("BEGIN");
     try {
       for (const r of read) {
-        sql.run.run(id, r.track, r.mode, r.laps, r.time, r.ghost, at, r.at && JSON.stringify(r.at));
+        // A time that is not faster changes nothing, so it is not worth checking.
+        const held = sql.held.get(id, r.track, r.mode, r.laps);
+        if (held && Number(held.time) <= r.time) continue;
+        // A run on a built-in track is checked: one that fails is flagged and kept off the
+        // boards, and the answer is the same. Any other track has nothing to check it against.
+        const verdict = judge(r, id);
+        if (verdict && !verdict.ok) {
+          flag(db, flagLog, id, r, verdict.reason, at);
+          continue;
+        }
+        const place = r.at && JSON.stringify(r.at);
+        sql.run.run(
+          id,
+          r.track,
+          r.mode,
+          r.laps,
+          r.time,
+          r.ghost,
+          at,
+          place,
+          verdict ? CHECK_VERSION : null,
+        );
       }
       db.exec("COMMIT");
     } catch (error) {
@@ -413,6 +445,11 @@ export function createApp({
         if (part === "/token") sql.revoke.run(tokenHash);
         else {
           (part ? sql.clear : sql.remove).run(id);
+          // Opt out takes the flags with the player, and their lines out of the flag log.
+          if (!part) {
+            sql.unflag.run(id);
+            flagLog.forget(id);
+          }
           boards.clear();
         }
         return { status: 204 };

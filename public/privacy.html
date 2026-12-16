@@ -90,11 +90,17 @@
       out, or after 12 months with no activity. Someone who does not use Sync can look at a board
       without sending anything about themselves.
     </p>
+    <p>
+      Every time on a built-in track's board is checked automatically against the game's rules. A
+      run that does not pass is kept off the board, and the server keeps it, with your ID and its
+      ghost, for 30 days to see whether the check was fair, then deletes it. Opt out deletes it at
+      once. Nothing different is shown to you: the game tells you the time was sent.
+    </p>
 
     <h2>What the server keeps</h2>
     <ul>
       <li>Your ID, your racer name, a hash of your PIN, and a hash of the key of each device.</li>
-      <li>Your best times and ghosts.</li>
+      <li>Your best times and ghosts, and, for 30 days, a run kept off a board by the check.</li>
       <li>
         A log of each call: the time, your ID, which call it was and whether it worked. Never a PIN,
         a key or what was sent. The logs are deleted after 30 days, even after you opt out.

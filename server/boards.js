@@ -1,6 +1,6 @@
 // The leaderboard of the built-in tracks (spec 09-02): who is on a board and in what order, a
-// player's own rank, and one board entry's ghost. The cheat check is a later part, so for now every
-// run with a ghost counts. The top 10 is cached for 10 seconds; a player's own rank never is.
+// player's own rank, and one board entry's ghost. Only a run that passed the check counts (spec
+// 09-02, part b). The top 10 is cached for 10 seconds; a player's own rank never is.
 import { createHash } from "node:crypto";
 import { writeCode } from "../src/game/code.js";
 import { TRACKS } from "../src/game/tracks.js";
@@ -16,7 +16,13 @@ export const fingerprintOfCode = (code) => createHash("sha256").update(code).dig
 export const BUILT_IN = TRACKS.map((t) => {
   const code = writeCode(t.track, t.mode);
   if (code === null) throw new Error(`the built-in track ${t.name} has no code`);
-  return { id: t.id, name: t.name, mode: t.mode, fingerprint: fingerprintOfCode(code) };
+  return {
+    id: t.id,
+    name: t.name,
+    mode: t.mode,
+    track: t.track,
+    fingerprint: fingerprintOfCode(code),
+  };
 });
 const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
 
@@ -31,17 +37,21 @@ export function createBoards(db, now) {
     top: db.prepare(
       `SELECT r.entry AS ghost, p.name, r.time FROM runs r JOIN players p ON p.id = r.player
         WHERE r.track = ? AND r.mode = ? AND r.laps = ? AND r.ghost IS NOT NULL
+          AND r.checked IS NOT NULL
         ORDER BY r.time ASC, r.saved ASC, r.entry ASC LIMIT ${SHOWN}`,
     ),
     mine: db.prepare(
       `SELECT r.entry AS ghost, p.name, r.time, r.saved FROM runs r JOIN players p ON p.id = r.player
-        WHERE r.player = ? AND r.track = ? AND r.mode = ? AND r.laps = ? AND r.ghost IS NOT NULL`,
+        WHERE r.player = ? AND r.track = ? AND r.mode = ? AND r.laps = ? AND r.ghost IS NOT NULL
+          AND r.checked IS NOT NULL`,
     ),
     ahead: db.prepare(
-      `SELECT count(*) AS n FROM runs WHERE track = ? AND mode = ? AND laps = ? AND ghost IS NOT NULL
+      `SELECT count(*) AS n FROM runs WHERE track = ? AND mode = ? AND laps = ? AND ghost IS NOT NULL AND checked IS NOT NULL
         AND (time < ? OR (time = ? AND saved < ?))`,
     ),
-    ghost: db.prepare("SELECT time, ghost, place FROM runs WHERE entry = ? AND ghost IS NOT NULL"),
+    ghost: db.prepare(
+      "SELECT time, ghost, place FROM runs WHERE entry = ? AND ghost IS NOT NULL AND checked IS NOT NULL",
+    ),
   };
 
   /** @type {Map<string, { at: number, top: Row[] }>} */
