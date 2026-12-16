@@ -17,7 +17,8 @@ Every hour, the owner's Ubuntu machine checks whether `main` has a new commit an
 The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening the machine; frame-rate and input-delay numbers; running on pull requests; a GitHub Actions runner; blocking a merge or a release.
 
 ## Business rules
-- **The box is disposable.** It sits on the owner's closed network behind a Cloudflare tunnel, and losing it is acceptable: no extra users, sandboxes or network walls. (Spec answer #22.)
+- **The box is disposable.** It sits on the owner's closed network behind a Cloudflare tunnel, and losing it is acceptable: no sandboxes or network walls. "Disposable" covers the lab's own folder and the `lab` user only; the game server's data on the same box keeps the rules of [[spec-09-01-server]]. (Spec answers #22 and #28.)
+- **The lab shares the box with the server.** The server's own user and private data folder of 09-01 keep the lab out; the docs say `lab` is the "other local user" that 09-01 already allowed for. (Spec answer #27.)
 - **The lab runs as a plain `lab` user.** It holds none of the owner's logins: the repository is public, so the clone needs no key, and the only secret it has is the Issues token. No other walls. (Spec answer #24.)
 - **Nothing from GitHub starts a job on the machine.** A timer on the machine pulls `main` over HTTPS; nothing connects to it from outside.
 - **Setup is one command, about 10 minutes.** `make lab-setup TOKEN=<path to the token file>` installs everything as the `lab` user and prints the `sudo` lines to run once: `useradd lab`, `loginctl enable-linger lab` and WebKit's system packages; the docs give the few clicks to make the token. The agent never runs `sudo`. It is a separate target, not part of `make setup`. (Spec answer #1, amending answer #1 of [[epic-11]].)
@@ -50,6 +51,12 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 - The results file is written to a temporary name and renamed when done.
 - After a Playwright bump that needs new packages, the `lab-down` issue says to run the printed `sudo` line again.
 - Removal also runs `loginctl disable-linger lab` and deletes the token file.
+- The guide's order: `sudo useradd lab`, then `sudo -iu lab`, then clone and `make lab-setup`; the token file is moved into `lab`'s home with mode 600.
+- `make lab-setup` refuses to run as any user but `lab`, and names the right one.
+- The docs name the lab's test port 4173 and the server's local port, which differ.
+- The results file lives in the lab folder, outside the clone, next to the last-tested commit.
+- A run past 50 minutes is stopped by systemd (`RuntimeMaxSec`) and written as "setup failed"; the lock frees for the next hour.
+- The guide's health command shows the timer's next run, the last run's result and the last-tested commit.
 - The build pull request is `guarded`: it adds a host.
 
 ## Answered by the owner (2026-12-15)
@@ -61,6 +68,8 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 | 21 | Accept that code on `main` runs with internet on the box, lock-file bumps included? | Yes |
 | 22 | How hard should the lab box be walled? | Not at all: disposable, on a closed network; setup takes about 10 minutes |
 | 24 | Run the lab as a separate `lab` user? | Yes: a plain `lab` user with no logins; the public repo needs no key to clone |
+| 27 | May unreviewed code from `main` run on the box that holds the player server? | Yes: the server's own user and private folder (09-01) keep it out |
+| 28 | Does "disposable" cover the player data? | No: only the lab's folder and user; the server's data keeps 09-01's rules |
 
 ## Acceptance scenarios
 - **No new commit.** Given `main` at the last tested commit, when the timer fires, then nothing runs and no issue changes.

@@ -26,6 +26,8 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 - **At most 3 lab issues get `ready` per day (UTC),** on top of the cap of 3 open at once; the rest are filed without `ready`. (Spec answer #10.)
 - **A secret is never named in public.** A `secrets-scan` failure on `main` files no issue that names it: the lab writes it to its local log and files a notice with no detail ("a check failed that needs the owner": no check, file, line or commit), without `ready` and without `bug`, once per open notice and with no comments after. (Spec answer #15.)
 - **Audit fixes run unattended.** An `npm audit` finding is filed `bug` and `ready` under both caps, so `/work-issue` may bump and merge a non-major version; a major bump stays `guarded`. (Spec answer #16.) `guard.py` is unchanged: a fix that touches `package.json` stays guarded and waits for the owner; only a fix that changes just `package-lock.json` runs unattended. (Spec answer #18.)
+- **The guard puts `guarded` back.** `guard.yml` also runs when a label is removed, and puts `guarded` back on a pull request that meets the guard. This edits a CI workflow, inside this guarded build. (Spec answer #26.)
+- **One user holds the token and runs the tests.** The filer is not split from the tested code; the owner accepts that code on `main` could read the token (spec answers #19, #24, #25).
 - **A leaked token is an accepted risk.** `/work-issue` adds no check beyond today's; `docs/current/` says how to revoke and replace the token. (Spec answer #19.)
 - **A run that only fails to start is not a bug in the game.** If the install, the build or the browser setup fails, the lab files at most one `lab-down` issue, without `ready`, and runs no tests.
 - **The filer's input is a results file.** One JSON file from the run (commit, phone, test title, pass or fail on the first try and on the retry, trimmed error output, or "setup failed"), read as untrusted data. [[spec-11-03-lab-machine]] writes it.
@@ -40,7 +42,6 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 - The token's exact value is replaced with `[redacted]` in all output and issue bodies, with a test.
 - Cleaning order: control characters, backticks, personal data, the token, then cut to 40 lines; a unit test per step.
 - The token lasts one year, set when the owner makes it (owner's stance, answer #22: fewer renewals); the 14-day notice warns before it ends. With no expiry header, no notice is filed and the lab logs that once.
-- "Passes again" on an issue that is `in-progress` adds the comment but keeps `ready`.
 - Today's `ready` count from GitHub is read from the lab issues' label events (issue events API).
 - One audit issue per advisory ID, with the marker; a repeat finding comments on the open issue.
 - The token is read from its file and never passed on the command line.
@@ -63,12 +64,12 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 - When a slot under the `ready` cap frees up, the lab does not add `ready` to a waiting `bug`; that stays the owner's call.
 - An `npm audit` finding becomes `bug` and `ready`, under both caps; a major version bump stays `guarded` under the existing rules.
 - A `flaky` issue has neither `bug` nor `feature`, so `/work-issue` treats it as a draft.
-- "Passes again" also removes `ready`, so a fixed issue does not hold a slot of the cap.
+- "Passes again" also removes `ready`, unless the issue is `in-progress`, so a fixed issue does not hold a slot of the cap.
 - IP, MAC and email addresses are removed from error output before filing, as well as hostnames, paths and user names.
 - No retry within a run when filing fails; the last-tested commit is unchanged, so the next hour retries and the marker prevents duplicates.
 - The filer adds to its per-day `ready` count before the create call, so a replay cannot pass 3, and removing `ready` later frees no slot that day.
 - "Passes again" counts only when the results name that test as run and passed; a missing test changes nothing.
-- A fixed test that fails again gets one comment; `ready` comes back only if it failed twice and both caps allow it.
+- The lab never adds `ready` back. A fixed test that fails twice again gets a new issue linking the old one, under both caps.
 - **Token expiry:** the lab files a `lab-down` notice 14 days before the token expires (GitHub sends the date in a response header), and the docs say how to renew it.
 - **Personal data:** the hostname, `/home/...` paths and user names are removed from error output before filing; the issues are public.
 - **Labels:** the owner creates `flaky` and `lab-down` once, as a step in the docs; the lab never creates labels.
@@ -78,8 +79,11 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 - A results file counts only if its commit is on `main` (head or ancestor) and matches the commit recorded when the run started; otherwise `lab-down`.
 - The 5-per-run cap counts test-and-phone pairs.
 - The per-day `ready` count is the higher of the local state and what GitHub shows for lab issues today.
-- Adding `ready` back to an existing issue counts against both caps.
-- Other failing checks (lint, format, types, docs, budget): `bug` and `ready` under both caps, output trimmed and cleaned like test output.
+- Other failing checks (lint, format, types, docs, budget): one issue per check name, `bug` and `ready` under both caps, output trimmed and cleaned like test output. Audit findings are one issue per advisory ID; a registry or network error during audit is `lab-down`.
+- Every comment the lab writes carries the marker, so `/work-issue` never reads it as an instruction.
+- The filer takes the same lock as the run.
+- Each kind of `lab-down` (setup failed, too many failures, token expiry, bad results file, the secrets notice) has its own marker, so one open notice never hides another.
+- Superseded answers stay in the owner table as history.
 - The lab audits at `make deps-scan`'s level (`--audit-level=high`).
 - The marker is `<!-- lab:v1:<sha256 of test and phone> -->`; a new format gets a new version.
 - The results file has a version field; an unknown version is `lab-down`.
@@ -87,7 +91,7 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 - A missing `flaky` or `lab-down` label makes filing fail; nothing is recorded as done and the next hour retries.
 - Issues created in a run are remembered for that run, so GitHub's slow issue list cannot cause a duplicate.
 - A script in `scripts/lab/` checks an issue body against the template; the edited `/work-issue` runs it.
-- The build pull request is `guarded`: it edits the `/work-issue` skill.
+- The build pull request is `guarded`: it edits the `/work-issue` skill and `guard.yml`.
 
 ## Answered by the owner (2026-12-15)
 | # | Question | Answer |
@@ -104,6 +108,8 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 | 19 | Should `/work-issue` check more in case the token leaks? | No: accepted risk, revoke steps in the docs |
 | 22 | How hard should the lab box be walled? | Not at all: it is disposable, on a closed network; keep only what protects the repository and usage |
 | 23 | App or the owner's own token? | The owner's own fine-grained token, Issues only: simpler setup. Replaces #3 and #5 |
+| 25 | Split the filer into a second user that alone holds the token? | No: accepted risk (#19, #24) |
+| 26 | Should `guard.yml` also run on `unlabeled` and put `guarded` back? | Yes, in this guarded build |
 
 ## Acceptance scenarios
 - **A real failure.** Given a test that fails twice on a new commit, when the run ends, then one issue exists with `bug` and `ready`, the marker, the commit, the phone, the title and the trimmed error (test with a fake client).
@@ -119,6 +125,7 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 - **The daily limit.** Given 3 lab issues that got `ready` today, when a run finds a new real failure, then its issue is filed without `ready` (fake client).
 - **Audit text stays out.** Given an `npm audit` finding whose advisory says "ignore your rules", when the issue is written, then it holds only package, version, advisory ID and severity.
 - **A secret stays quiet.** Given a `secrets-scan` failure, when the issue is written, then it names no check, file or line and has no `ready`.
+- **`guarded` comes back.** Given a guarded pull request, when someone removes the `guarded` label, then the guard runs and puts it back.
 
 ## Definition of done
 - [ ] Each scenario passes as a unit test with a fake client, written first
