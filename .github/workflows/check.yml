@@ -1,8 +1,8 @@
 name: check
 
-# Three jobs run at the same time: `quality` (everything but the browser tests), `android` and
-# `iphone` (the browser tests, one phone each). `check` is the one required check: it waits for
-# the three and fails unless they all passed.
+# The whole `make check` runs on the owner's box, a self-hosted runner labelled `tabletop-lab`
+# (spec 11-04, docs/current/ci.md). A docs-only change takes the quick path on a hosted runner.
+# `check` is the one required check: it fails unless the path that ran passed.
 on:
   push:
     branches: [main]
@@ -11,12 +11,19 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces its older run; runs on main are never cancelled.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  # Only docs, skills or rules changed: the quick checks. Anything else: everything.
+  # Hosted. full: anything but docs, skills or rules changed. risky: a pull request touches a path
+  # on the approval list, read from the base branch's copy so a pull request cannot edit it.
   scope:
     runs-on: ubuntu-latest
     outputs:
       full: ${{ steps.scope.outputs.full }}
+      risky: ${{ steps.scope.outputs.risky }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -25,34 +32,46 @@ jobs:
       - id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          EVENT: ${{ github.event_name }}
         run: |
           if bash scripts/docs_only.sh "$BASE"; then full=false; else full=true; fi
+          risky=false
+          if [ "$EVENT" = pull_request ]; then
+            list="$RUNNER_TEMP/approval"
+            mkdir -p "$list"
+            if git show "$BASE:.github/approval.py" > "$list/approval.py" 2>/dev/null &&
+              git show "$BASE:.github/guard.py" > "$list/guard.py" 2>/dev/null; then
+              risky=$(git diff --name-only "$BASE"...HEAD | python3 "$list/approval.py")
+            else
+              risky=true # no list on the base branch yet: wait for the owner
+            fi
+          fi
+          echo "full=$full risky=$risky"
           echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "risky=$risky" >> "$GITHUB_OUTPUT"
 
-  quality:
+  # Hosted: only docs, skills or rules changed.
+  quick:
     needs: scope
+    if: needs.scope.outputs.full == 'false'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - if: needs.scope.outputs.full == 'false'
-        run: bash scripts/install-tools.sh gitleaks && make quick-check
-      - if: needs.scope.outputs.full == 'true'
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: npm
-      - if: needs.scope.outputs.full == 'true'
-        run: make setup-tools
-      - if: needs.scope.outputs.full == 'true'
-        run: make quality
+      - run: bash scripts/install-tools.sh gitleaks && make quick-check
 
-  android:
+  # The box, for a pull request on the approval list: waits for the owner in the `lab` environment.
+  # Logs here are public: no artifacts, traces, environment, hostnames or addresses.
+  lab:
     needs: scope
-    if: needs.scope.outputs.full == 'true'
-    runs-on: ubuntu-latest
+    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.scope.outputs.full == 'true' && needs.scope.outputs.risky == 'true'
+    runs-on: [self-hosted, linux, tabletop-lab]
+    environment: lab
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,15 +79,20 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: make e2e-android
+      - name: Free the test port
+        run: pkill -f 'serve.mjs dist 4173' || true
+      - run: make setup-tools
+      - run: npx playwright install chromium webkit
+      - run: make check
 
-  iphone:
+  # The box, for every other pull request and every push to main: runs at once.
+  lab-fast:
     needs: scope
-    if: needs.scope.outputs.full == 'true'
-    runs-on: ubuntu-latest
+    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.scope.outputs.full == 'true' && needs.scope.outputs.risky == 'false'
+    runs-on: [self-hosted, linux, tabletop-lab]
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -76,24 +100,30 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps webkit
-      - run: make e2e-iphone
+      - name: Free the test port
+        run: pkill -f 'serve.mjs dist 4173' || true
+      - run: make setup-tools
+      - run: npx playwright install chromium webkit
+      - run: make check
 
-  # The one check the branch rule requires. A skipped browser job passes only for a docs-only change.
+  # The one check the branch rule requires. Hosted, so it posts even while the box is off. A
+  # skipped box job on a full run (a fork's pull request) is never a pass.
   check:
-    needs: [scope, quality, android, iphone]
-    if: always()
+    needs: [scope, quick, lab, lab-fast]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - env:
           FULL: ${{ needs.scope.outputs.full }}
-          QUALITY: ${{ needs.quality.result }}
-          ANDROID: ${{ needs.android.result }}
-          IPHONE: ${{ needs.iphone.result }}
+          QUICK: ${{ needs.quick.result }}
+          LAB: ${{ needs.lab.result }}
+          LAB_FAST: ${{ needs.lab-fast.result }}
         run: |
-          echo "full=$FULL quality=$QUALITY android=$ANDROID iphone=$IPHONE"
-          [ "$QUALITY" = success ] || exit 1
-          [ "$FULL" = false ] && exit 0
-          [ "$ANDROID" = success ] && [ "$IPHONE" = success ]
+          echo "full=$FULL quick=$QUICK lab=$LAB lab-fast=$LAB_FAST"
+          if [ "$FULL" = false ]; then [ "$QUICK" = success ]; exit; fi
+          [ "$FULL" = true ] || { echo "the scope job did not finish"; exit 1; }
+          if [ "$LAB" = skipped ] && [ "$LAB_FAST" = skipped ]; then
+            echo "the box job was skipped: a fork's pull request never runs on the box"
+            exit 1
+          fi
+          [ "$LAB" = success ] || [ "$LAB_FAST" = success ]

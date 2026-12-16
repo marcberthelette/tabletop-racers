@@ -1,0 +1,23 @@
+name: nightly
+
+# Every night on a hosted runner: a new high advisory in a dependency fails this run, and GitHub
+# emails the account that last changed this schedule (unconfirmed: check on the first failure).
+# It files nothing and never uses the box (spec 11-04).
+on:
+  schedule:
+    - cron: '17 3 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: make deps-scan
