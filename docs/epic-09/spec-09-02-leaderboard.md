@@ -6,7 +6,7 @@ updated: 2026-12-15
 ---
 # Spec 09-02: leaderboard for the built-in tracks
 
-**Status:** Specified — 2026-12-13. Built so far: part (a), the boards, their ghosts and the game's screens (2026-12-17). Owed: part (b), the cheat check, and part (c), tries and the rules-version gate. Until (b) ships boards show runs unchecked.
+**Status:** Specified — 2026-12-13. Built so far: part (a), the boards, their ghosts and the game's screens (2026-12-17), and part (b), the cheat check (2026-12-17). Owed: part (c), tries and the rules-version gate.
 **Epic:** [[epic-09]]
 **Pass:** first
 
@@ -33,10 +33,11 @@ Boards for players' own tracks until they are published (owner answer #41; publi
 ## Decided by the agent
 - Built after 09-01 and after [[spec-10-03-track-code]].
 - **Checking the version first:** before sending, the phone asks the server's rules version with a GET carrying no player data, so a refused race sends nothing at all (#47). "Update" shows only when a newer game is live; otherwise the card says "Leaderboard not available right now". Bests from before the rules version existed go up tagged with the current version, and the check catches any that fail.
-- **The strict check** needs no slack beyond rounding: the rules run in fixed 60-a-second steps and ghosts are rounded to 0.01. Checks run in the background, one at a time, in a Node worker thread with a queue. The minimum race time for the tries cap is the countdown plus the fastest possible lap from the car's data. Copied ghosts are compared against every stored entry on that board, not only the top 10.
+- **The strict check** needs no slack beyond rounding: the rules run in fixed 60-a-second steps and ghosts are rounded to 0.01. A run is checked in the call that sends it (A-048). The minimum race time for the tries cap is the countdown plus the fastest possible lap from the car's data. Copied ghosts are compared against every stored entry on that board, not only the top 10.
 - **A flagged player's own rank** counts only accepted entries, which looks the same as a run still being checked.
 - **Board ghosts** load under their own `owner` value, since `src/game/ghost.js` today accepts only "me". A player not on Sync has their own row found by racer name on the phone, since no ID is sent.
 - **Tests:** each server test gets its own data folder.
+- **Part (b) choices (A-048):** the check runs in the call, not in a worker (a few milliseconds); speeding up is tested from a standstill only, because a drift cannot be told from speeding up in recorded positions (a test that did would flag honest drifts: found by driving thousands of honest runs through it); the progress and the laps are followed as a set of possible states, since a car a hair from a tile's edge may or may not have passed it; flags have no foreign key, so a flag outlives a name unused for 7 days; the flag log is one file, `flags.log`, with the player's ID on each line, and Opt out rewrites it.
 - **Part (a) choices (A-047):** the Leaderboard button is a trophy icon beside Settings; the finish panel shows the top 3 and the player's own row (the screen shows 10); a row of the board is tapped to pick its ghost and a button races it; a board ghost stays chosen for that track and laps until cleared; the entry's `at` is optional on a run, so older phones still send.
 - **Caching:** only the top 10 is cached, for 10 s; the player's own rank is worked out per request, marked `Cache-Control: private, no-store`.
 - **What counts:** a flagged run's ghost is never served; only accepted runs count for 09-01's 7-day name cleanup, not a send of tries alone. Copied ghosts are compared against other players' entries only, so a player's own resend is not flagged.

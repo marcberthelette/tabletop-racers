@@ -19,7 +19,9 @@ export const fingerprintOf = (seed) =>
 /**
  * Start a server for one test; `t.after` closes it.
  * @param {import("node:test").TestContext} t
- * @param {Partial<Parameters<typeof createApp>[0]>} [options] limits, size or log for the test
+ * @param {Partial<Parameters<typeof createApp>[0]>} [options] limits, size, log or judge for the
+ *   test. Most tests send ghosts that are not real drives, so by default every run on a built-in
+ *   track is passed.
  */
 export async function start(t, options = {}) {
   const db = openDatabase(":memory:");
@@ -29,6 +31,7 @@ export async function start(t, options = {}) {
     now: () => time,
     pepper: Buffer.alloc(32, 7),
     cost: CHEAP,
+    judge: () => ({ ok: true }),
     ...options,
   });
   await new Promise((done) => app.listen(0, "127.0.0.1", () => done(undefined)));

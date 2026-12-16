@@ -5,14 +5,14 @@
 /** The longest run recorded, in steps: 10 minutes. */
 export const MAX_STEPS = 36000;
 /** The car is sampled every second step: 30 times a second. */
-const EVERY = 2;
+export const EVERY = 2;
 /** x, y, heading, scale: four whole numbers a sample. */
-const FIELDS = 4;
+export const FIELDS = 4;
 const MAX_SAMPLES = MAX_STEPS / EVERY + 1;
 /** The format version of an entry. */
 const VERSION = 1;
 const OWNER = "me";
-const TURN = 1000;
+export const TURN = 1000;
 
 /** @typedef {{ time: number, samples: Int16Array }} Ghost */
 /** @typedef {{ x: number, y: number, heading: number, scale: number }} GhostPose */

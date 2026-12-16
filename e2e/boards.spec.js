@@ -15,16 +15,22 @@ async function open(page) {
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
 }
 
-/** Drive the race on screen to its finish panel. @param {import("@playwright/test").Page} page */
+/**
+ * Drive the race on screen to its finish panel. The car waits a moment at the start, a different
+ * one each time: the server refuses a ghost that is another player's copy, and the autopilot
+ * always drives the same race.
+ * @param {import("@playwright/test").Page} page
+ */
 async function drive(page) {
   await page.evaluate(
-    ([source]) => {
+    ([source, wait]) => {
       const pilot = new Function(`return ${source}`)();
       const r = window.__game.race();
       while (r.state.phase === "countdown") window.__game.step(null);
+      for (let i = 0; i < wait; i++) window.__game.step(null);
       for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) window.__game.step(pilot(r));
     },
-    [autopilot.toString()],
+    [autopilot.toString(), Math.floor(Math.random() * 40)],
   );
   await expect(page.locator("#finish")).toBeVisible();
 }
