@@ -29,6 +29,8 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 - **Setup is a guide, not a script.** `docs/current/lab-setup.md` is a numbered checklist the owner follows top to bottom: `sudo useradd -m lab`, the `chmod` lines, GitHub's own "New self-hosted runner" commands run as `lab` (so the version and checksum are always GitHub's current ones), the service install, the one `sudo` line for Playwright's system packages, the three settings above, and one command that shows the runner online. It ends with how to update, check and remove the runner. The agent never runs `sudo`.
 - **Risky paths wait for the owner.** The box job uses an Actions environment named `lab` with the owner as required reviewer, but only for a pull request whose changed files match the path patterns of `.github/guard.py` (CI, check configuration, gate tests, the agent's own limits, owner decisions), so one list decides both `guarded` and approval; any other pull request, and every push to `main`, runs at once. The workflow picks the environment from those paths, and a gate test fails if a box job on a pull request has neither the environment nor a path check. The guide has the owner create the environment. (Owner answers #1 and #4.)
 - **What approval does and does not stop.** The approval and the path check are written in the workflow file, so anyone who can push a branch here can remove them; they stop mistakes, not a hostile pusher, and the spec and guide say so. Approval on every pull request is not wanted, so agents can merge their own. (Owner answer #3.)
+- **Agents never hold the approver's login.** The agents' pipeline does not use the owner's GitHub login, so an agent cannot approve its own `lab` run; the guide has the owner keep it so. (Owner answer #5.)
+- **The box exists before the merge.** The build pull request moves `check` onto the box, so the owner sets the runner up from the guide on that branch, sees it online and approves the run before merging. (Owner answer #6.)
 - **The build pull request is `guarded`:** it edits CI workflows and adds a host.
 
 ## Decided by the agent
@@ -73,6 +75,8 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 | 2 | Is the outside-collaborator approval setting enough of a wall against forks on a public repository? | Yes; the guide says never to approve a fork run without reading its workflow diff |
 | 3 | Accept that the path check can be removed by anyone who can push a branch, so approval stops mistakes, not a hostile pusher? | Yes, accepted; approval on every pull request is not wanted |
 | 4 | Should changes to lint, type, format, secrets-scan config, `tests/gates/`, `docs/shared/` and `.claude/` also wait for approval? | Yes: use the path patterns of `.github/guard.py` for both |
+| 5 | Do agents push and call `gh` as the owner's login or another? | Not the owner's: the agents' pipeline does not use the owner's GitHub login (read as: the approver's login is never an agent's) |
+| 6 | Will the owner set up the runner from the guide, on the build branch, before merging it? | Yes |
 
 ## Acceptance scenarios
 - **A pull request runs everything.** Given a pull request from a branch of this repository, when it opens, then the box job runs `make check` and `check` passes only if it passes (the owner confirms on the machine; the pull request lists it).
