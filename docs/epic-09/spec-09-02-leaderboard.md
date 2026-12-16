@@ -6,7 +6,7 @@ updated: 2026-12-15
 ---
 # Spec 09-02: leaderboard for the built-in tracks
 
-**Status:** Specified — 2026-12-13
+**Status:** Specified — 2026-12-13. Built so far: part (a), the boards, their ghosts and the game's screens (2026-12-17). Owed: part (b), the cheat check, and part (c), tries and the rules-version gate. Until (b) ships boards show runs unchecked.
 **Epic:** [[epic-09]]
 **Pass:** first
 
@@ -37,6 +37,7 @@ Boards for players' own tracks until they are published (owner answer #41; publi
 - **A flagged player's own rank** counts only accepted entries, which looks the same as a run still being checked.
 - **Board ghosts** load under their own `owner` value, since `src/game/ghost.js` today accepts only "me". A player not on Sync has their own row found by racer name on the phone, since no ID is sent.
 - **Tests:** each server test gets its own data folder.
+- **Part (a) choices (A-047):** the Leaderboard button is a trophy icon beside Settings; the finish panel shows the top 3 and the player's own row (the screen shows 10); a row of the board is tapped to pick its ghost and a button races it; a board ghost stays chosen for that track and laps until cleared; the entry's `at` is optional on a run, so older phones still send.
 - **Caching:** only the top 10 is cached, for 10 s; the player's own rank is worked out per request, marked `Cache-Control: private, no-store`.
 - **What counts:** a flagged run's ghost is never served; only accepted runs count for 09-01's 7-day name cleanup, not a send of tries alone. Copied ghosts are compared against other players' entries only, so a player's own resend is not flagged.
 - **Long or old runs:** going over the check's time limit means checking again later, not a flag; the limit sits well above a 10-minute run. Runs over the 10-minute ghost limit are stored but kept off boards without a flag. Runs sent before this spec carry no rules version; one that fails stays off boards with no flag line.

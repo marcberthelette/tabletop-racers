@@ -39,15 +39,16 @@ export async function start(t, options = {}) {
   /**
    * One call. Answers the status and the body read as JSON when there is one.
    * @param {string} method @param {string} path
-   * @param {{ body?: unknown, raw?: string, token?: string, origin?: string, ip?: string }} [options]
+   * @param {{ body?: unknown, raw?: string, token?: string, origin?: string, ip?: string, id?: string }} [options]
    */
-  async function call(method, path, { body, raw, token, origin, ip } = {}) {
+  async function call(method, path, { body, raw, token, origin, ip, id } = {}) {
     /** @type {Record<string, string>} */
     const headers = {};
     if (body !== undefined || raw !== undefined) headers["Content-Type"] = "application/json";
     if (token) headers.Authorization = `Bearer ${token}`;
     if (origin) headers.Origin = origin;
     if (ip) headers["CF-Connecting-IP"] = ip;
+    if (id) headers["X-Player-ID"] = id;
     const response = await fetch(base + path, {
       method,
       headers,

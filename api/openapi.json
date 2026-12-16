@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Tabletop Racers server",
-    "version": "1.2.0",
-    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in. Limits (spec 09-01): 60 calls a minute per address (an IPv6 /64), 5 new players a day per address (an IPv6 /48) and 200 a day server-wide, 5 renames a day per player, about 2 MB and so many runs per player (413), and a 500 MB database past which every write is refused (507). Address limits are counted in memory only; nothing stores an IP address.",
+    "version": "1.3.0",
+    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in. Limits (spec 09-01): 60 calls a minute per address (an IPv6 /64), 5 new players a day per address (an IPv6 /48) and 200 a day server-wide, 5 renames a day per player, about 2 MB and so many runs per player (413), and a 500 MB database past which every write is refused (507). Address limits are counted in memory only; nothing stores an IP address. Boards (spec 09-02): the top 10 of a built-in track and laps is public and cached for 10 seconds; with the player ID in `X-Player-ID` the answer also holds that player's own rank, never cached. Boards show every run unchecked until the cheat check (spec 09-02, part b) ships, so the server is not opened to players before it.",
     "license": {
       "name": "Proprietary",
       "identifier": "LicenseRef-Proprietary"
@@ -30,6 +30,10 @@
     {
       "name": "runs",
       "description": "Finished runs"
+    },
+    {
+      "name": "boards",
+      "description": "Public leaderboards and their ghosts"
     }
   ],
   "paths": {
@@ -337,6 +341,125 @@
           }
         }
       }
+    },
+    "/boards/{track}/{laps}": {
+      "get": {
+        "operationId": "getBoard",
+        "tags": ["boards"],
+        "summary": "The board of a built-in track: the top 10 and, with a player ID, that player's own row",
+        "description": "Equal times rank by who set them first. Only runs with a ghost count. A fingerprint that is not a built-in track's answers 404. The top 10 is cached for 10 seconds; with `X-Player-ID` the answer is `private, no-store`.",
+        "parameters": [
+          {
+            "name": "track",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            },
+            "description": "The track's fingerprint, as in `Run.track`."
+          },
+          {
+            "name": "laps",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9
+            }
+          },
+          {
+            "name": "X-Player-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A player who has Sync on sends their ID to get their own rank. Without it nothing about the player is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The board",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "`public, max-age=10`, or `private, no-store` with an ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Board"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "404": {
+            "description": "No board for this track",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/ghosts/{entry}": {
+      "get": {
+        "operationId": "getGhost",
+        "tags": ["boards"],
+        "summary": "One board entry's ghost",
+        "description": "The entry ID is random and comes from a board row. Cached for 60 seconds.",
+        "parameters": [
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ghost",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardGhost"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -490,6 +613,17 @@
           "ghost": {
             "type": ["string", "null"],
             "description": "The run's samples as the game packs them (base64), fitting its time; null when the run had none."
+          },
+          "at": {
+            "type": ["array", "null"],
+            "description": "Where the layout's top-left cell sat on the table, two whole numbers 0 to 99, so a board ghost can be moved onto another layout. Optional.",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 99
+            },
+            "minItems": 2,
+            "maxItems": 2
           }
         }
       },
@@ -525,6 +659,75 @@
         "properties": {
           "error": {
             "type": "string"
+          }
+        }
+      },
+      "BoardRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rank", "name", "time", "ghost"],
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "time": {
+            "type": "integer",
+            "description": "In steps of 1/60 s."
+          },
+          "ghost": {
+            "type": "string",
+            "description": "The entry ID to fetch with `GET /ghosts/{entry}`."
+          }
+        }
+      },
+      "Board": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["top", "you"],
+        "properties": {
+          "top": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/BoardRow"
+            }
+          },
+          "you": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoardRow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The player's own row, null without `X-Player-ID` or with no time on this board."
+          }
+        }
+      },
+      "BoardGhost": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["time", "ghost", "at"],
+        "properties": {
+          "time": {
+            "type": "integer"
+          },
+          "ghost": {
+            "type": "string",
+            "description": "The samples as the game packs them (base64)."
+          },
+          "at": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
           }
         }
       }

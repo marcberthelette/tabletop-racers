@@ -45,13 +45,17 @@ const DIM = 0x000000;
 const DASH = { w: 0.025, h: 0.07, colour: 0x1a1a1a };
 /** How see-through the ghost car is: 40% opaque. */
 const GHOST_ALPHA = 0.4;
+/** A board ghost to race against (spec 09-02): the same car in one flat light blue, a bit stronger. */
+const RIVAL = 0x4fc3f7;
+const RIVAL_ALPHA = 0.55;
 
 /**
  * A Graphics of shapes, in tiles from its middle.
  * @param {Part[]} parts
  * @param {number} [fade] how much of each part's own opacity is kept
+ * @param {number} [colour] one colour for every part, instead of their own
  */
-function drawParts(parts, fade = 1) {
+function drawParts(parts, fade = 1, colour = undefined) {
   const g = new Graphics();
   for (const p of parts) {
     const [x, y] = [p.x * FINE, p.y * FINE];
@@ -62,7 +66,7 @@ function drawParts(parts, fade = 1) {
       if (p.shape === "rect") g.rect(x - w / 2, y - h / 2, w, h);
       else g.roundRect(x - w / 2, y - h / 2, w, h, (p.r ?? 0) * FINE);
     }
-    g.fill({ color: p.colour, alpha: (p.alpha ?? 1) * fade });
+    g.fill({ color: colour ?? p.colour, alpha: (p.alpha ?? 1) * fade });
   }
   g.scale.set(1 / FINE);
   return g;
@@ -197,6 +201,8 @@ export async function createScene(host) {
   const car = { root: new Container(), shadow: new Graphics(), body: new Graphics() };
   // The ghost: the same car, see-through and with no shadow, below the player's car.
   const ghost = { root: new Container() };
+  // A board ghost, in its own colour, under the player's own ghost.
+  const rival = { root: new Container() };
   // The next-tile mark: one square, moved to the tile, given its strength and its colour.
   let tint = new Graphics();
   // The tyre marks: a fixed pool of dashes made when the scene is built, moved and faded as needed.
@@ -281,7 +287,11 @@ export async function createScene(host) {
       ghost.root.label = "ghost";
       ghost.root.addChild(drawParts(model.parts, GHOST_ALPHA));
       ghost.root.visible = false;
-      stage.addChild(floor, table, pieces, layer, ghost.root, car.root);
+      rival.root = new Container();
+      rival.root.label = "rival";
+      rival.root.addChild(drawParts(model.parts, RIVAL_ALPHA, RIVAL));
+      rival.root.visible = false;
+      stage.addChild(floor, table, pieces, layer, rival.root, ghost.root, car.root);
       drawn = null;
     },
 
@@ -294,8 +304,10 @@ export async function createScene(host) {
      * @param {{ marks: ReturnType<typeof import("../game/marks.js").createMarks>, time: number } | null} [trail]
      *   the tyre marks and the race's step count, which fades them
      * @param {number | null} [anchor] pixels from the left where the car is held, beside the
-     *   menu; null keeps it in the middle */
-    render(pose, other = null, mark = null, trail = null, anchor = null) {
+     *   menu; null keeps it in the middle
+     * @param {{ x: number, y: number, heading: number, scale: number } | null} [board] where the
+     *   board ghost is, if one is raced against */
+    render(pose, other = null, mark = null, trail = null, anchor = null, board = null) {
       const { width, height } = app.screen;
       const scale = pose.scale ?? 1;
       const now = [
@@ -351,6 +363,12 @@ export async function createScene(host) {
         ghost.root.rotation = other.heading;
         ghost.root.scale.set(other.scale);
       }
+      rival.root.visible = board !== null && board.scale > 0;
+      if (board) {
+        rival.root.position.set(board.x, board.y);
+        rival.root.rotation = board.heading;
+        rival.root.scale.set(board.scale);
+      }
       car.shadow.rotation = pose.heading;
       car.body.rotation = pose.heading;
       app.render();
@@ -362,6 +380,7 @@ export async function createScene(host) {
         layers: stage.children.map((c) => c.label),
         props,
         ghostVisible: ghost.root.visible,
+        rivalVisible: rival.root.visible,
         marks: dashesShown,
         car: carOnScreen,
         tint: tint.visible

@@ -181,7 +181,7 @@ test("log out revokes only that device's token", async (t) => {
   assert.equal(again.status, 401, "already out");
 });
 
-test("a database of format 1 is moved up to format 2 when the server starts", (t) => {
+test("a database of format 1 is moved up to the current format when the server starts", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "racers-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = join(dir, "players.sqlite");
@@ -192,10 +192,13 @@ test("a database of format 1 is moved up to format 2 when the server starts", (t
     CREATE TABLE players (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE,
       created INTEGER NOT NULL, active INTEGER NOT NULL) STRICT;
     INSERT INTO players VALUES ('${newId()}', 'Crunchy Toaster', 'crunchy toaster', 1, 1);
+    CREATE TABLE runs (player TEXT NOT NULL, track TEXT NOT NULL, mode TEXT NOT NULL,
+      laps INTEGER NOT NULL, time INTEGER NOT NULL, ghost TEXT, saved INTEGER NOT NULL,
+      PRIMARY KEY (player, track, mode, laps)) STRICT;
   `);
   old.close();
   const db = openDatabase(file);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "2");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "3");
   assert.equal(db.prepare("SELECT pin FROM players").get()?.pin, null, "kept, with no PIN");
   db.prepare("SELECT * FROM locks").all();
   db.close();

@@ -29,7 +29,7 @@ test("looks: a race draws the table, the track, props and the car", async ({ pag
   await race(page);
   await skipCountdown(page);
   const now = await scene(page);
-  expect(now.layers).toEqual(["floor", "table", "track", "props", "ghost", "car"]);
+  expect(now.layers).toEqual(["floor", "table", "track", "props", "rival", "ghost", "car"]);
   expect(now.props).toBeGreaterThan(0);
   expect(now.tableColour).toBe(BREAKFAST.colours.table);
   expect(await colours(page)).toBeGreaterThan(8);

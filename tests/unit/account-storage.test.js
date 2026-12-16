@@ -105,8 +105,16 @@ test("unsent bests: only those keyed by a track code whose time is not marked se
   assert.deepEqual(
     runs.map(({ ghost, ...r }) => ({ ...r, ghost: ghost === null ? null : "text" })),
     [
-      { key: `${CODE}:aToB:1`, code: CODE, mode: "aToB", laps: 1, time: 9, ghost: null },
-      { key: `${CODE}:laps:3`, code: CODE, mode: "laps", laps: 3, time: 5, ghost: "text" },
+      { key: `${CODE}:aToB:1`, code: CODE, mode: "aToB", laps: 1, time: 9, ghost: null, at: null },
+      {
+        key: `${CODE}:laps:3`,
+        code: CODE,
+        mode: "laps",
+        laps: 3,
+        time: 5,
+        ghost: "text",
+        at: null,
+      },
     ],
     "a ghost of another time is not sent with the best",
   );
@@ -122,4 +130,21 @@ test("unsent bests: only those keyed by a track code whose time is not marked se
   account.markSent(account.unsent());
   account.clearMarks();
   assert.equal(account.unsent().length, 2, "clearing the marks sends everything again");
+});
+
+test("unsent bests carry the layout's place from the ghost of the same time", () => {
+  const samples = new Int16Array(12);
+  const store = memory({
+    [bestKey(CODE, "laps", 3)]: "5",
+    [ghostKey(CODE, "laps", 3)]: writeGhost({ time: 5, samples }, 1, { x: 3, y: 4 }),
+    [bestKey(CODE, "aToB", 1)]: "9",
+    [ghostKey(CODE, "aToB", 1)]: writeGhost({ time: 5, samples }, 1, { x: 1, y: 1 }),
+  });
+  const at = make(store)
+    .unsent()
+    .map((r) => [r.key, r.at]);
+  assert.deepEqual(at, [
+    [`${CODE}:aToB:1`, null],
+    [`${CODE}:laps:3`, [3, 4]],
+  ]);
 });

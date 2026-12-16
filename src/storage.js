@@ -598,7 +598,7 @@ export const SYNC_CHOICES = /** @type {const} */ (["sync", "pause", "optout"]);
  *   id: string, name: string, token: string | null, choice: (typeof SYNC_CHOICES)[number],
  *   races: number, panel: boolean, pending: Pending[],
  * }} Account
- * @typedef {{ key: string, code: string, mode: Mode, laps: number, time: number, ghost: string | null }} UnsentRun
+ * @typedef {{ key: string, code: string, mode: Mode, laps: number, time: number, ghost: string | null, at: [number, number] | null }} UnsentRun
  */
 const ACCOUNT = `${PREFIX}account`;
 const SYNCED = `${PREFIX}synced:`;
@@ -705,6 +705,7 @@ export function createAccount(open, { newId, newName, isName }) {
             time,
             ghost:
               ghost.kind === "ghost" && ghost.time === time ? writeSamples(ghost.samples) : null,
+            at: ghost.kind === "ghost" && ghost.time === time ? ghost.at : null,
           });
         }
         return runs;

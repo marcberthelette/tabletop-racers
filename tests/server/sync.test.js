@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { writeGhost } from "../../src/game/ghost.js";
+import { writeCode } from "../../src/game/code.js";
+import { SHORT_LOOP } from "../../src/game/tracks.js";
 import { readName } from "../../src/game/names.js";
 import { bestKey, createAccount, ghostKey } from "../../src/storage.js";
 import { createSync, fingerprint, newPlayerId } from "../../src/sync.js";
@@ -31,7 +33,7 @@ const memory = (/** @type {Record<string, string>} */ start = {}) => {
  */
 function phone(server, name = "Crunchy Toaster", store = memory()) {
   const base = server.base;
-  /** @type {{ method: string, path: string, body: any }[]} */
+  /** @type {{ method: string, path: string, body: any, headers: any }[]} */
   const calls = [];
   let up = true;
   /** @type {typeof fetch} */
@@ -40,6 +42,7 @@ function phone(server, name = "Crunchy Toaster", store = memory()) {
       method: init?.method ?? "GET",
       path: String(url).slice(base.length),
       body: init?.body ? JSON.parse(String(init.body)) : null,
+      headers: init?.headers ?? {},
     });
     if (!up) throw new TypeError("offline");
     return fetch(url, init);
@@ -58,10 +61,10 @@ function phone(server, name = "Crunchy Toaster", store = memory()) {
     /** @param {boolean} on */
     online: (on) => void (up = on),
     /** A best time finished on this phone, with its ghost. */
-    best(code = CODE, time = 5, laps = 3) {
+    best(code = CODE, time = 5, laps = 3, at = undefined) {
       store.setItem(bestKey(code, "laps", laps), String(time));
       const samples = new Int16Array((Math.floor(time / 2) + 1) * 4);
-      store.setItem(ghostKey(code, "laps", laps), writeGhost({ time, samples }, 1));
+      store.setItem(ghostKey(code, "laps", laps), writeGhost({ time, samples }, 1, at));
     },
   };
 }
@@ -411,4 +414,75 @@ test("player IDs are lowercase version 4 UUIDs, as the server reads them", () =>
     ids.add(id);
   }
   assert.equal(ids.size, 50);
+});
+
+const SHORT = writeCode(SHORT_LOOP, "laps") ?? "";
+
+test("a run sends where its layout sat, when the phone knows", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  me.best(CODE, 5, 3, { x: 2, y: 1 });
+  me.best(CODE, 6, 2);
+  await me.sync.choose("sync", PIN);
+  const runs = me.calls.find((c) => c.path === "/runs")?.body.runs;
+  const by = (/** @type {number} */ laps) => runs.find((/** @type {any} */ r) => r.laps === laps);
+  assert.deepEqual(by(3).at, [2, 1]);
+  assert.equal("at" in by(2), false, "left out when unknown");
+});
+
+test("a board: the top 10 and, with Sync on, the player's own rank; no ID without it", async (t) => {
+  const server = await start(t, { limits: { ipNew: 100, ipCalls: 100_000 } });
+  const me = phone(server, "Crunchy Toaster");
+  me.best(SHORT, 20, 3);
+  await me.sync.choose("sync", PIN);
+  const other = phone(server, "Fizzy Teapot");
+  other.best(SHORT, 10, 3);
+  await other.sync.choose("sync", "552018");
+  const watcher = phone(server, "Bouncy Kettle");
+
+  const synced = await me.sync.board(SHORT, 3);
+  assert.equal(synced.ok, true);
+  assert.deepEqual(synced.ok && synced.top.map((r) => [r.rank, r.name, r.time]), [
+    [1, "Fizzy Teapot", 10],
+    [2, "Crunchy Toaster", 20],
+  ]);
+  assert.equal(synced.ok && synced.you?.rank, 2);
+  const get = me.calls.filter((c) => c.method === "GET").at(-1);
+  assert.equal(get?.headers["X-Player-ID"], me.account.get().id);
+
+  const seen = await watcher.sync.board(SHORT, 3);
+  assert.equal(seen.ok && seen.top.length, 2);
+  assert.equal(seen.ok && seen.you, null);
+  assert.equal(JSON.stringify(watcher.calls).includes("X-Player-ID"), false, "no ID sent");
+  assert.equal(
+    watcher.calls.every((c) => c.body === null),
+    true,
+  );
+  assert.equal(watcher.account.get().token, null, "nothing claimed to look");
+});
+
+test("a board for a track that is not built in answers none, a server that is off answers unavailable", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  assert.deepEqual(await me.sync.board(CODE, 3), { ok: false, reason: "none" });
+  me.online(false);
+  assert.deepEqual(await me.sync.board(SHORT, 3), { ok: false, reason: "unavailable" });
+  assert.equal(me.sync.status().available, false);
+});
+
+test("a board ghost: its time, samples and the layout position, read from the board's ID", async (t) => {
+  const server = await start(t);
+  const racer = phone(server, "Fizzy Teapot");
+  racer.best(SHORT, 10, 3, { x: 2, y: 1 });
+  await racer.sync.choose("sync", PIN);
+  const me = phone(server);
+  const board = await me.sync.board(SHORT, 3);
+  const entry = board.ok ? board.top[0].ghost : "";
+  const ghost = await me.sync.ghostOf(entry);
+  assert.equal(ghost?.time, 10);
+  assert.equal(ghost?.samples.length, (Math.floor(10 / 2) + 1) * 4);
+  assert.deepEqual(ghost?.at, [2, 1]);
+  assert.equal(await me.sync.ghostOf("0".repeat(32)), null);
+  me.online(false);
+  assert.equal(await me.sync.ghostOf(entry), null);
 });

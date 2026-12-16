@@ -228,7 +228,12 @@ body #pause {
 body:not([data-screen="race"]):not([data-screen="finish"]) .race-only,
 body[data-screen="finish"] :is(#pause, .pad.race-only, #hint),
 body[data-paused] :is(#pause, .pad.race-only),
-body:is([data-dialog="settings"], [data-dialog="version"], [data-dialog="online"])
+body:is(
+    [data-dialog="settings"],
+    [data-dialog="version"],
+    [data-dialog="online"],
+    [data-dialog="board"]
+  )
   :is(#hud, #banner),
 body[data-pad="keys"] .pad.race-only {
   display: none;
@@ -261,12 +266,18 @@ body[data-dialog="save"] #save-dialog,
 body[data-dialog="confirm"] #confirm,
 body[data-dialog="settings"] #settings,
 body[data-dialog="version"] #whatsnew,
-body[data-dialog="online"] #online {
+body[data-dialog="online"] #online,
+body[data-dialog="board"] #board {
   display: flex;
 }
 
 /* Settings replaces the screen it opened from; Back shows it again. */
-body:is([data-dialog="settings"], [data-dialog="version"], [data-dialog="online"])
+body:is(
+    [data-dialog="settings"],
+    [data-dialog="version"],
+    [data-dialog="online"],
+    [data-dialog="board"]
+  )
   :is(#menu, #paused) {
   display: none;
 }
@@ -1402,4 +1413,91 @@ body[data-screen="builder"] #builder {
 #online-back {
   align-self: center;
   min-height: 48px;
+}
+
+/* The leaderboard (spec 09-02): rank, name and time in a row; the tapped row is the one raced. */
+#open-board {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: calc(env(safe-area-inset-right) + 76px);
+  width: 48px;
+  padding: 0;
+  font-size: 22px;
+}
+
+#board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(480px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 14px 20px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+#board-card h2 {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+#board-rows,
+#finish-board-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#board-rows li,
+#finish-board-rows li {
+  display: grid;
+  grid-template-columns: 2.2em 1fr auto;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+}
+
+#board-rows li > button {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: 17px;
+}
+
+#finish-board-rows li {
+  padding: 2px 4px;
+  font-size: 16px;
+}
+
+#board-rows li.mine > button,
+#finish-board-rows li.mine {
+  border-color: #ffd166;
+  color: #ffd166;
+}
+
+#board-rows li.apart,
+#finish-board-rows li.apart {
+  margin-top: 8px;
+}
+
+#finish-board h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+#finish-board[hidden] {
+  display: none;
+}
+
+#finish-card {
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
 }
