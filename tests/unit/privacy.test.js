@@ -5,10 +5,16 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const html = readFileSync(new URL("../../public/privacy.html", import.meta.url), "utf8");
-const text = html
-  .replace(/<style[\s\S]*?<\/style>/g, "")
-  .replace(/<[^>]+>/g, " ")
-  .replace(/\s+/g, " ");
+/** The page's words: tags and the style sheet removed, repeated until nothing more goes. */
+function wordsOf(/** @type {string} */ page) {
+  let now = page;
+  for (let before = ""; before !== now;) {
+    before = now;
+    now = now.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]*>/g, " ");
+  }
+  return now.replace(/\s+/g, " ");
+}
+const text = wordsOf(html);
 
 test("the page says what is sent, where, for how long and how to delete it", () => {
   const says = [
