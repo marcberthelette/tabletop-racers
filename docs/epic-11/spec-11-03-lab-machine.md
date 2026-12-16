@@ -21,6 +21,7 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 - **The lab runs as a plain `lab` user.** It holds none of the owner's logins: the repository is public, so the clone needs no key, and the only secret it has is the Issues token. No other walls. (Spec answer #24.)
 - **Nothing from GitHub starts a job on the machine.** A timer on the machine pulls `main` over HTTPS; nothing connects to it from outside.
 - **Setup is one command, about 10 minutes.** `make lab-setup TOKEN=<path to the token file>` installs everything as the `lab` user and prints the `sudo` lines to run once: `useradd lab`, `loginctl enable-linger lab` and WebKit's system packages; the docs give the few clicks to make the token. The agent never runs `sudo`. It is a separate target, not part of `make setup`. (Spec answer #1, amending answer #1 of [[epic-11]].)
+- **One guide to follow.** `docs/current/lab-setup.md` is a numbered checklist the owner follows top to bottom with nothing else open: make the token (the exact clicks and settings), clone, run `make lab-setup TOKEN=...`, paste the printed `sudo` lines, then one command that shows the lab ran and is healthy. It ends with how to renew the token, how to check the last run, and how to remove the lab. (Owner, 2026-12-16.)
 - **Built after 11-02.** This spec runs the checks and writes the results file the filer of [[spec-11-02-lab-run]] reads.
 
 ## Decided by the agent
@@ -57,9 +58,10 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 - **A failure is rerun.** Given a test that fails, when the run goes on, then it is run once more by itself and the results file holds both outcomes.
 - **Setup fails.** Given `make setup` fails, when the run ends, then no tests ran and the results file says "setup failed".
 - **Two runs at once.** Given a run in progress, when the timer fires again, then the second exits at once.
+- **The guide is enough.** Given a fresh Ubuntu machine and `docs/current/lab-setup.md`, when the owner follows it step by step, then the lab is running in about 10 minutes with no step missing (checked by the owner on the machine).
 - **The token stays secret.** Given any run, when its output is read, then the token does not appear.
 
 ## Definition of done
 - [ ] Each scenario passes as a test or a check the owner runs on the machine, written first; what only the machine can prove is listed in the pull request
-- [ ] `docs/current/` gives the setup steps (token, one command) and how to remove the lab
+- [ ] `docs/current/lab-setup.md` exists as the checklist above, and `make lab-setup` prints its path at the end
 - [ ] `make check` passes and runs none of the lab's own commands
