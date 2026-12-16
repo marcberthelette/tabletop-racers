@@ -2,8 +2,8 @@
 include scripts/common.mk
 
 # Locally `make check E2E_ARGS=--project=pixel` runs one phone; CI sets PW_INSTALL to add system
-# libraries. CI runs three jobs at the same time (`quality`, `android`, `iphone`); `make check` is
-# all of them, one after another.
+# libraries. CI runs the box (`quality`, then `android`) and a hosted `iphone` job at the same time;
+# `make check` is all of them, one after another.
 E2E_ARGS ?=
 PW_INSTALL ?= npx playwright install
 PW_BROWSERS ?= chromium webkit
