@@ -1,7 +1,7 @@
 // Best times and saved tracks, kept only in this browser and never sent anywhere. The one place
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
-import { cleanName, copyName, nameKey, sameTiles } from "./game/builder.js";
+import { cleanName, copyName, nameKey } from "./game/builder.js";
 import { boxOf, readCode, writeCode } from "./game/code.js";
 import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js";
 import { VERSION, readTrack, writeTrack } from "./game/track.js";
