@@ -597,7 +597,9 @@ export const SYNC_CHOICES = /** @type {const} */ (["sync", "pause", "optout"]);
  * @typedef {{
  *   id: string, name: string, token: string | null, choice: (typeof SYNC_CHOICES)[number],
  *   races: number, panel: boolean, pending: Pending[],
+ *   owed: Record<string, number>, batch: Batch | null,
  * }} Account
+ * @typedef {{ send: string, tries: { key: string, count: number }[] }} Batch
  * @typedef {{ key: string, code: string, mode: Mode, laps: number, time: number, ghost: string | null, at: [number, number] | null }} UnsentRun
  */
 const ACCOUNT = `${PREFIX}account`;
@@ -606,6 +608,29 @@ const BEST = `${PREFIX}best:`;
 
 /** A track code (spec 10-03): `T`, a format digit, then URL-safe base64. @param {string} id */
 export const isTrackCode = (id) => /^T\d[A-Za-z0-9_-]+$/.test(id);
+
+/** The tries not sent yet, by `code:mode:laps`: whole numbers above 0. @param {unknown} data */
+const readOwed = (data) => {
+  /** @type {Record<string, number>} */
+  const owed = {};
+  if (typeof data === "object" && data !== null) {
+    for (const [key, count] of Object.entries(data)) {
+      if (Number.isInteger(count) && count > 0 && count < 1e6) owed[key] = count;
+    }
+  }
+  return owed;
+};
+
+/** The tries frozen under a send ID, kept to be resent as they are. @param {unknown} data @returns {Batch | null} */
+const readBatch = (data) => {
+  if (typeof data !== "object" || data === null) return null;
+  const { send, tries } = /** @type {Batch} */ (data);
+  if (typeof send !== "string" || !Array.isArray(tries)) return null;
+  const good = tries.filter(
+    (t) => typeof t?.key === "string" && Number.isInteger(t.count) && t.count > 0,
+  );
+  return good.length > 0 ? { send, tries: good } : null;
+};
 
 /** @param {unknown} p @returns {p is Pending} */
 const isPending = (p) =>
@@ -635,6 +660,8 @@ export function createAccount(open, { newId, newName, isName }) {
     races: 0,
     panel: false,
     pending: [],
+    owed: {},
+    batch: null,
   });
   /** @param {TrackStore} store @returns {Account | null} */
   const read = (store) => {
@@ -653,6 +680,8 @@ export function createAccount(open, { newId, newName, isName }) {
       races: Number.isInteger(data.races) && data.races >= 0 ? data.races : 0,
       panel: data.panel === true,
       pending: Array.isArray(data.pending) ? data.pending.filter(isPending) : [],
+      owed: readOwed(data.owed),
+      batch: readBatch(data.batch),
     };
   };
   /** @param {TrackStore} store @param {Account} account */
@@ -669,7 +698,7 @@ export function createAccount(open, { newId, newName, isName }) {
       return made;
     } catch {
       fallback ??= fresh();
-      return { ...fallback, pending: [...fallback.pending] };
+      return { ...fallback, pending: [...fallback.pending], owed: { ...fallback.owed } };
     }
   }
 

@@ -116,7 +116,7 @@ test("the 8th-race panel shows the random name and Sync; choosing Sync sends the
   await startSync(page);
   await expect
     .poll(() => calls.map((c) => `${c.method} ${c.path.split("/")[3]}`))
-    .toEqual(["PUT players", "POST runs"]);
+    .toEqual(["PUT players", "GET version", "POST runs"]);
   expect((await accountOf(page)).token).toBeTruthy();
   await tapIn(page, "Back");
   await expect(page.locator("#finish")).toBeVisible();
@@ -128,7 +128,7 @@ test("the 8th-race panel shows the random name and Sync; choosing Sync sends the
   await expect(panel).toBeHidden();
 });
 
-test("only what is listed is sent: ID, fingerprint, mode, laps, time and ghost, never the code", async ({
+test("only what is listed is sent: ID, rules version, send ID, tries, fingerprint, mode, laps, time and ghost, never the code", async ({
   page,
 }) => {
   const calls = await openSynced(page);
@@ -141,7 +141,13 @@ test("only what is listed is sent: ID, fingerprint, mode, laps, time and ghost, 
   await finishRace(page);
   await expect.poll(() => calls.filter((c) => c.path === "/api/v1/runs").length).toBe(1);
   const post = calls.find((c) => c.path === "/api/v1/runs");
-  expect(Object.keys(post.body).sort()).toEqual(["id", "runs"]);
+  expect(Object.keys(post.body).sort()).toEqual(["id", "rules", "runs", "send", "tries"]);
+  expect(post.body.rules).toEqual(expect.any(Number));
+  expect(post.body.send).toMatch(/^[0-9a-f-]{36}$/);
+  // A try is a track fingerprint, a mode, laps and a count: nothing else.
+  for (const t of post.body.tries) {
+    expect(Object.keys(t).sort()).toEqual(["count", "laps", "mode", "track"]);
+  }
   // The seeded best and the race's own best (Short loop, one lap).
   expect(post.body.runs).toHaveLength(2);
   for (const run of post.body.runs) {

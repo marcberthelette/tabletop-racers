@@ -152,3 +152,89 @@ test("a custom track and Random have no board", async ({ page }) => {
   await tap(page, "Leaderboard");
   await expect(page.locator("#board-line")).toContainText("built-in");
 });
+
+/**
+ * Step the race on screen past the countdown and a little more, so it has reached Go.
+ * @param {import("@playwright/test").Page} page
+ */
+const reachGo = (page) =>
+  page.evaluate(() => {
+    while (window.__game.race().state.phase === "countdown") window.__game.step(null);
+    for (let i = 0; i < 30; i++) window.__game.step(null);
+  });
+
+/**
+ * Drive the race on screen to its finish after waiting a given number of steps at the start.
+ * @param {import("@playwright/test").Page} page @param {number} wait
+ */
+async function driveAfter(page, wait) {
+  await page.evaluate(
+    ([source, steps]) => {
+      const pilot = new Function(`return ${source}`)();
+      const r = window.__game.race();
+      while (r.state.phase === "countdown") window.__game.step(null);
+      for (let i = 0; i < steps; i++) window.__game.step(null);
+      for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) window.__game.step(pilot(r));
+    },
+    [autopilot.toString(), wait],
+  );
+  await expect(page.locator("#finish")).toBeVisible();
+}
+
+test("Tries: a quit, a restart and a finish without a best add 3 tries, sent only at the finish", async ({
+  page,
+}) => {
+  await open(page);
+  await syncOn(page);
+  await race(page, "Short loop", 1);
+  await driveAfter(page, 20);
+  await expect(page.locator("#finish-board li.mine")).toContainText("1 try");
+  // The server counts no more races than there was time for: a real race takes 3 seconds at least.
+  await page.waitForTimeout(7000);
+
+  /** @type {string[]} */
+  const sent = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/runs")) sent.push(r.postData() ?? "");
+  });
+  await tap(page, "Race again");
+  await reachGo(page);
+  await tap(page, "Pause");
+  await tap(page, "Menu");
+  await race(page, "Short loop", 1);
+  await reachGo(page);
+  await tap(page, "Pause");
+  await tap(page, "Restart");
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+  expect(sent).toEqual([]);
+  // Slower than the first time: no new best.
+  await driveAfter(page, 150);
+  await expect(page.locator("#finish-board li.mine")).toContainText("4 tries");
+  expect(sent).toHaveLength(1);
+  const body = JSON.parse(sent[0]);
+  expect(body.runs).toEqual([]);
+  expect(body.tries.reduce((n, t) => n + t.count, 0)).toBe(3);
+});
+
+test("Out of step: a server on newer rules gets nothing, and the card says New version available", async ({
+  page,
+}) => {
+  await page.route("**/version.json*", (route) =>
+    route.fulfill({ json: { ref: "abcdef1", built: "2026-12-13T10:00Z" } }),
+  );
+  await page.route(`${API}/api/v1/version`, (route) => route.fulfill({ json: { rules: 99 } }));
+  await open(page);
+  await syncOn(page);
+  /** @type {string[]} */
+  const sent = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/runs")) sent.push(r.url());
+  });
+  await race(page, "Short loop", 1);
+  await drive(page);
+  await expect(page.locator("#finish-update")).toBeVisible();
+  await expect(page.locator("#finish-update")).toContainText("New version available");
+  await expect(page.locator("#finish-board")).toBeHidden();
+  expect(sent).toEqual([]);
+  expect(await page.evaluate(() => window.__game.account().owed)).toEqual({});
+});

@@ -111,7 +111,7 @@ test("top 10: 12 players, the fastest first, with racer names and ghost IDs", as
   );
   assert.equal(times[0], 100);
   for (const row of body.top) {
-    assert.deepEqual(Object.keys(row).sort(), ["ghost", "name", "rank", "time"]);
+    assert.deepEqual(Object.keys(row).sort(), ["ghost", "name", "rank", "time", "tries"]);
     assert.equal(row.name, names[row.time]);
     assert.match(row.ghost, /^[0-9a-f]{32}$/);
   }
@@ -281,7 +281,7 @@ test("a database of format 2 is moved up to the current format: runs get ghost I
   `);
   old.close();
   const db = openDatabase(dir);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "4");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "5");
   const rows = db.prepare("SELECT entry, place FROM runs").all();
   assert.equal(rows.length, 2);
   assert.equal(new Set(rows.map((r) => r.entry)).size, 2);

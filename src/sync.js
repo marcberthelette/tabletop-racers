@@ -7,6 +7,7 @@
 
 import { MAX_STEPS, readSamples } from "./game/ghost.js";
 import { randomName } from "./game/names.js";
+import { RULES_VERSION } from "./game/rules.js";
 
 /** The server's address, fixed at build. */
 export const API = "https://api-tabletop-racers.marcberthelette.com/api/v1";
@@ -14,6 +15,8 @@ const TIMEOUT = 5000;
 /** A batch of runs stays under the server's 256 KB limit. */
 const BATCH = 250_000;
 const TRIES = 5;
+/** The most tries one send carries; the server's limit too. */
+const MOST_TRIES = 50;
 /** Where each delete still owed goes. */
 const PENDING_PATHS = { player: "", runs: "/runs", token: "/token" };
 
@@ -45,10 +48,11 @@ export function newPlayerId() {
 /**
  * @typedef {ReturnType<typeof import("./storage.js").createAccount>} AccountStore
  * @typedef {(typeof import("./storage.js").SYNC_CHOICES)[number]} Choice
- * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean, needsPin: boolean, full: boolean }} Status
+ * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean, needsPin: boolean, full: boolean, rules: Rules }} Status
+ * @typedef {"ok" | "old-game" | "old-server" | null} Rules
  * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed
  * @typedef {{ ok: true } | { ok: false, reason: "wrong" | "locked" | "unavailable" }} LoggedIn
- * @typedef {{ rank: number, name: string, time: number, ghost: string }} BoardRow
+ * @typedef {{ rank: number, name: string, time: number, tries: number, ghost: string }} BoardRow
  * @typedef {{ ok: true, top: BoardRow[], you: BoardRow | null } | { ok: false, reason: "none" | "unavailable" }} Board
  */
 
@@ -71,7 +75,7 @@ export function createSync({
   onChange = () => {},
 }) {
   /** @type {Omit<Status, "needsPin">} */
-  let status = { available: null, taken: null, loggedOut: false, full: false };
+  let status = { available: null, taken: null, loggedOut: false, full: false, rules: null };
   /** The PIN for a claim not made yet, in memory only. @type {string | null} */
   let pin = null;
   /** @param {Partial<Status>} patch */
@@ -165,9 +169,59 @@ export function createSync({
     }
   }
 
-  /** Send the unsent bests in batches under the server's limit, each marked once confirmed. */
+  /**
+   * The server's rules version: null when it cannot be had. A GET with no player data.
+   * @returns {Promise<number | null>}
+   */
+  async function serverRules() {
+    const answer = await call("GET", "/version");
+    const rules = answer?.status === 200 ? answer.body?.rules : null;
+    return Number.isInteger(rules) ? rules : null;
+  }
+
+  /**
+   * Other rules: nothing of the owed races is sent or counted, and the tries counted so far go.
+   * The best times stay on the phone, unmarked.
+   * @param {number} server
+   */
+  function outOfStep(server) {
+    account.set({ owed: {}, batch: null });
+    report({ rules: server > RULES_VERSION ? "old-game" : "old-server" });
+  }
+
+  /** Freeze up to 50 of the owed tries under a new send ID, kept until the server confirms it. */
+  function freeze() {
+    const { batch, owed } = account.get();
+    if (batch || Object.keys(owed).length === 0) return;
+    /** @type {{ key: string, count: number }[]} */
+    const tries = [];
+    const left = { ...owed };
+    let room = MOST_TRIES;
+    for (const key of Object.keys(left).sort()) {
+      const count = Math.min(left[key], room);
+      tries.push({ key, count });
+      room -= count;
+      if (count === left[key]) delete left[key];
+      else left[key] -= count;
+      if (room === 0) break;
+    }
+    account.set({ owed: left, batch: { send: newId(), tries } });
+  }
+
+  /**
+   * Send the unsent bests in batches under the server's limit, each marked once confirmed, with the
+   * tries counted since the last send on the first call. The server's rules version is asked first.
+   */
   async function sendUnsent() {
     const runs = account.unsent();
+    if (runs.length === 0 && !account.get().batch && Object.keys(account.get().owed).length === 0) {
+      return;
+    }
+    const server = await serverRules();
+    if (server === null) return;
+    if (server !== RULES_VERSION) return outOfStep(server);
+    report({ rules: "ok" });
+    freeze();
     /** @type {{ key: string, time: number, sent: object }[][]} */
     const batches = [];
     let size = 0;
@@ -196,14 +250,41 @@ export function createSync({
       batches[batches.length - 1].push({ key: run.key, time: run.time, sent });
       size += length;
     }
+    // Tries with no best to send go alone.
+    if (batches.length === 0) batches.push([]);
+    let first = true;
     for (const batch of batches) {
-      const { id, token } = account.get();
+      const { id, token, batch: frozen } = account.get();
       if (!token) return;
-      const answer = await call("POST", "/runs", { id, runs: batch.map((b) => b.sent) }, token);
+      /** @type {Record<string, unknown>} */
+      const body = { id, rules: RULES_VERSION, runs: batch.map((b) => b.sent) };
+      /** @type {{ track: string, mode: string, laps: number, count: number }[]} */
+      const tries = [];
+      if (first && frozen) {
+        for (const { key, count } of frozen.tries) {
+          const [code, mode, laps] = key.split(":");
+          try {
+            tries.push({ track: await fingerprint(code), mode, laps: Number(laps), count });
+          } catch {
+            return report({ available: false });
+          }
+        }
+        body.send = frozen.send;
+        body.tries = tries;
+      }
+      if (batch.length === 0 && tries.length === 0) return;
+      const answer = await call("POST", "/runs", body, token);
       if (!answer) return;
       if (answer.status === 401 || answer.status === 404) return loggedOut();
       if (answer.status === 507) return;
-      if (answer.status === 200) account.markSent(batch);
+      if (answer.status === 409 && answer.body?.error === "rules") {
+        return outOfStep(Number(answer.body.rules));
+      }
+      if (answer.status === 200) {
+        account.markSent(batch);
+        if (first && frozen) account.set({ batch: null });
+      }
+      first = false;
     }
   }
 
@@ -231,6 +312,17 @@ export function createSync({
 
   return {
     pump,
+    /**
+     * A race that counts as a try: a finish, a quit or a restart. Kept on the phone, and sent with
+     * the next race end. Nothing is counted with Sync off.
+     * @param {string} code the built-in track's code @param {string} mode @param {number} laps
+     */
+    countTry(code, mode, laps) {
+      const { choice, owed } = account.get();
+      if (choice !== "sync") return;
+      const key = `${code}:${mode}:${laps}`;
+      account.set({ owed: { ...owed, [key]: (owed[key] ?? 0) + 1 } });
+    },
     /** @returns {Status} */
     status: () => {
       const { choice, token } = account.get();
@@ -249,7 +341,7 @@ export function createSync({
           const owed = token
             ? [...pending, { what: /** @type {const} */ ("player"), id, token }]
             : pending;
-          account.set({ choice, token: null, id: newId(), pending: owed });
+          account.set({ choice, token: null, id: newId(), pending: owed, owed: {}, batch: null });
           pin = null;
           account.clearMarks();
         });
@@ -340,7 +432,15 @@ export function createSync({
         const owed = token
           ? [...pending, { what: /** @type {const} */ ("token"), id, token }]
           : pending;
-        account.set({ token: null, choice: "pause", id: newId(), name: newName(), pending: owed });
+        account.set({
+          token: null,
+          choice: "pause",
+          id: newId(),
+          name: newName(),
+          pending: owed,
+          owed: {},
+          batch: null,
+        });
         pin = null;
       });
       report({ taken: null, loggedOut: false });

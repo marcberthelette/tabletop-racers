@@ -507,6 +507,8 @@ const start = (next) => {
   screen("race");
 };
 const leave = () => {
+  // Quitting a race from the pause menu is a try; Menu on the finish panel is not, it was counted.
+  if (document.body.dataset.screen === "race" && race?.state.phase !== "finished") countTry();
   if (setup?.fromBuilder) {
     race = null;
     setPaused(false);
@@ -532,20 +534,51 @@ const finish = (done) => {
   $("#finish-best dd").textContent = best === null ? "" : formatTime(best);
   $("#new-best").hidden = !isNew;
   finishBoard.hidden = true;
+  finishRules.hidden = true;
   screen("finish");
   fadeIn("finish");
   // Update reloads the page, which would lose the builder's unsaved tiles: no notice after a test drive.
-  if (!setup?.fromBuilder) updateNotice.show("finish");
+  const noticeShown = setup?.fromBuilder ? Promise.resolve(false) : updateNotice.show("finish");
   if (setup?.fromBuilder) return;
+  // A finish is a try; it goes with this race's end, with a new best if there is one.
+  countTry();
   // Every finished race counts toward the panel; with Sync on, a new best goes to the server.
   const { races, panel } = account.get();
   account.set({ races: races + 1 });
   if (!panel && races + 1 >= PANEL_AFTER) {
     account.set({ panel: true });
     openOnline("panel");
-  } else void sync.pump().then(() => showFinishBoard(setup));
+  } else {
+    const done = setup;
+    void sync.pump().then(async () => {
+      // A race on other rules shows the message in place of the board.
+      if (await showRulesMessage(done, noticeShown)) return;
+      await showFinishBoard(done);
+    });
+  }
 };
 const finishBoard = $("#finish-board");
+const finishRules = $("#finish-rules");
+/**
+ * A race on other rules than the server's sends nothing (spec 09-02): the card says to update when
+ * a newer game is live, and otherwise that the leaderboard is not available.
+ * Answers whether the rules differ, so the board is left out.
+ * @param {RaceSetup | null} done @param {Promise<boolean>} noticeShown
+ * @returns {Promise<boolean>}
+ */
+const showRulesMessage = async (done, noticeShown) => {
+  const rules = sync.status().rules;
+  if (!done?.board || account.get().choice !== "sync" || !rules || rules === "ok") return false;
+  if (rules === "old-game" && (await noticeShown)) return true;
+  if (setup === done && document.body.dataset.screen === "finish") finishRules.hidden = false;
+  return true;
+};
+/** A race on a built-in track that reached Go is a try, when Sync is on: a finish, quit or restart. */
+const countTry = () => {
+  if (setup?.board && race && race.state.phase !== "countdown") {
+    sync.countTry(setup.board.code, setup.mode, setup.laps);
+  }
+};
 /** With Sync on, the board of the track just raced, after the new best has been sent. @param {RaceSetup | null} done */
 const showFinishBoard = async (done) => {
   finishBoard.hidden = true;
@@ -597,7 +630,11 @@ const raceChosen = () => {
 onTap(go, raceChosen);
 // Race again and Restart act only while their own screen shows, so a double tap starts one race.
 onTap($("#again"), () => setup && document.body.dataset.screen === "finish" && start(setup));
-onTap($("#restart"), () => setup && paused && start(setup));
+onTap($("#restart"), () => {
+  if (!setup || !paused) return;
+  countTry();
+  start(setup);
+});
 onTap($("#pause"), () => setPaused(true));
 onTap($("#resume"), () => setPaused(false));
 for (const el of document.querySelectorAll("[data-to-menu]")) onTap(el, leave);

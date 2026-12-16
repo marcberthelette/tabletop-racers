@@ -12,7 +12,7 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 /**
  * @param {{ canCheck: boolean }} options canCheck is false off the live address, as for What's new
- * @returns {{ show: (screen: "menu" | "finish") => void, cancel: () => void }}
+ * @returns {{ show: (screen: "menu" | "finish") => Promise<boolean>, cancel: () => void }}
  */
 export function createUpdateNotice({ canCheck }) {
   /** The last answer, kept in memory only. @type {{ at: number, live: string | null } | null} */
@@ -40,22 +40,26 @@ export function createUpdateNotice({ canCheck }) {
   const newer = (live) => compare(VERSION.ref, live) === "newer";
 
   return {
-    /** Ask (or reuse a young answer), then show the line on this screen if a newer version is live. */
-    show(screen) {
+    /**
+     * Ask (or reuse a young answer), then show the line on this screen if a newer version is live.
+     * Answers whether the line shows.
+     * @returns {Promise<boolean>}
+     */
+    async show(screen) {
       const line = lines[screen];
       line.hidden = true;
       /** @type {HTMLButtonElement} */ (line.querySelector("button")).disabled = false;
-      if (!canCheck) return;
+      if (!canCheck) return false;
       const mine = ++ticket;
       if (last && Date.now() - last.at < REUSE_MS) {
         line.hidden = !newer(last.live);
-        return;
+        return !line.hidden;
       }
-      void fetchLiveRef().then((live) => {
-        if (mine !== ticket) return;
-        last = { at: Date.now(), live };
-        line.hidden = !newer(live);
-      });
+      const live = await fetchLiveRef();
+      if (mine !== ticket) return false;
+      last = { at: Date.now(), live };
+      line.hidden = !newer(live);
+      return !line.hidden;
     },
     /** A race or the builder opened: the lines go, and an answer still on its way is ignored. */
     cancel() {

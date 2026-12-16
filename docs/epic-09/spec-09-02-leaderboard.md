@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "09"
-updated: 2026-12-15
+updated: 2026-12-17
 ---
 # Spec 09-02: leaderboard for the built-in tracks
 
-**Status:** Specified — 2026-12-13. Built so far: part (a), the boards, their ghosts and the game's screens (2026-12-17), and part (b), the cheat check (2026-12-17). Owed: part (c), tries and the rules-version gate.
+**Status:** Built — 2026-12-17 — owed: the owner's merge of part (c), and updating the server before `make publish`
 **Epic:** [[epic-09]]
 **Pass:** first
 
@@ -38,6 +38,7 @@ Boards for players' own tracks until they are published (owner answer #41; publi
 - **Board ghosts** load under their own `owner` value, since `src/game/ghost.js` today accepts only "me". A player not on Sync has their own row found by racer name on the phone, since no ID is sent.
 - **Tests:** each server test gets its own data folder.
 - **Part (b) choices (A-048):** the check runs in the call, not in a worker (a few milliseconds); speeding up is tested from a standstill only, because a drift cannot be told from speeding up in recorded positions (a test that did would flag honest drifts: found by driving thousands of honest runs through it); the progress and the laps are followed as a set of possible states, since a car a hair from a tile's edge may or may not have passed it; flags have no foreign key, so a flag outlives a name unused for 7 days; the flag log is one file, `flags.log`, with the player's ID on each line, and Opt out rewrites it.
+- **Part (c) choices (A-049):** `RULES_VERSION` is `src/game/rules.js`, read by both sides; `GET /version` is the check before a send, and a send with a different `rules` also answers 409 as a second guard, a send with no `rules` is taken as current. A try counts only for a built-in track's race that reached Go, so a quit during the countdown or a builder test drive counts nothing. The time cap is one race per 3 seconds (the countdown alone: a quit can come right at Go), the first free; a send over the cap, or over 50, is not counted and a line goes to `flags.log`, with no flag row. Tries and send IDs hang on the player by foreign key, so Opt out and the cleanups take them; a name with tries only, and no run, is deleted after 7 days with them. The player's own board row is always read fresh, and replaces its copy in the cached top 10. Database format 5.
 - **Part (a) choices (A-047):** the Leaderboard button is a trophy icon beside Settings; the finish panel shows the top 3 and the player's own row (the screen shows 10); a row of the board is tapped to pick its ghost and a button races it; a board ghost stays chosen for that track and laps until cleared; the entry's `at` is optional on a run, so older phones still send.
 - **Caching:** only the top 10 is cached, for 10 s; the player's own rank is worked out per request, marked `Cache-Control: private, no-store`.
 - **What counts:** a flagged run's ghost is never served; only accepted runs count for 09-01's 7-day name cleanup, not a send of tries alone. Copied ghosts are compared against other players' entries only, so a player's own resend is not flagged.

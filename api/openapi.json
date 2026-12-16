@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Tabletop Racers server",
-    "version": "1.4.0",
-    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in. Limits (spec 09-01): 60 calls a minute per address (an IPv6 /64), 5 new players a day per address (an IPv6 /48) and 200 a day server-wide, 5 renames a day per player, about 2 MB and so many runs per player (413), and a 500 MB database past which every write is refused (507). Address limits are counted in memory only; nothing stores an IP address. Boards (spec 09-02): the top 10 of a built-in track and laps is public and cached for 10 seconds; with the player ID in `X-Player-ID` the answer also holds that player's own rank, never cached. A run on a built-in track is checked against the game's rules when it is sent (spec 09-02, part b): one that fails is kept off the boards and answered like any other.",
+    "version": "1.5.0",
+    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in. Limits (spec 09-01): 60 calls a minute per address (an IPv6 /64), 5 new players a day per address (an IPv6 /48) and 200 a day server-wide, 5 renames a day per player, about 2 MB and so many runs per player (413), and a 500 MB database past which every write is refused (507). Address limits are counted in memory only; nothing stores an IP address. Boards (spec 09-02): the top 10 of a built-in track and laps is public and cached for 10 seconds; with the player ID in `X-Player-ID` the answer also holds that player's own rank, never cached. A run on a built-in track is checked against the game's rules when it is sent (spec 09-02, part b): one that fails is kept off the boards and answered like any other. Tries and rules (spec 09-02, part c): every send carries the game's rules version; a different one from the server's is refused with 409 and nothing of it is counted. Each send may carry the tries counted since the last one, under a random send ID kept 30 days, so a resend is not counted twice.",
     "license": {
       "name": "Proprietary",
       "identifier": "LicenseRef-Proprietary"
@@ -323,6 +323,16 @@
           "404": {
             "$ref": "#/components/responses/NoPlayer"
           },
+          "409": {
+            "description": "The game's rules version is not the server's: nothing was stored or counted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesMismatch"
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body is over 256 KB, or this player already holds the most times and ghosts allowed",
             "content": {
@@ -451,6 +461,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/version": {
+      "get": {
+        "operationId": "getVersion",
+        "tags": ["runs"],
+        "summary": "The server's rules version",
+        "description": "No player data goes with the call. The game asks before it sends anything, so a race on other rules sends nothing at all.",
+        "responses": {
+          "200": {
+            "description": "The rules version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesVersion"
                 }
               }
             }
@@ -640,6 +673,23 @@
             "items": {
               "$ref": "#/components/schemas/Run"
             }
+          },
+          "rules": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The game's rules version. If it differs from `GET /version`, the call answers 409 and nothing in it is stored or counted. A call without it is taken as the server's own version."
+          },
+          "send": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "A random ID for this send, kept by the phone and reused on every retry. A send ID already seen for the player (kept 30 days) adds no tries. Required with `tries`."
+          },
+          "tries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tries"
+            },
+            "description": "Races started on built-in tracks since the last send: finishes, quits and restarts. At most 50 in all, and no more than the time since the player's last send allows (one per 3 seconds, the first free); a send over either is not counted and is logged for the owner."
           }
         }
       },
@@ -664,8 +714,7 @@
       },
       "BoardRow": {
         "type": "object",
-        "additionalProperties": false,
-        "required": ["rank", "name", "time", "ghost"],
+        "required": ["rank", "name", "time", "tries", "ghost"],
         "properties": {
           "rank": {
             "type": "integer",
@@ -681,8 +730,14 @@
           "ghost": {
             "type": "string",
             "description": "The entry ID to fetch with `GET /ghosts/{entry}`."
+          },
+          "tries": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many races this player started on this track and laps while Sync was on."
           }
-        }
+        },
+        "additionalProperties": false
       },
       "Board": {
         "type": "object",
@@ -728,6 +783,58 @@
             },
             "minItems": 2,
             "maxItems": 2
+          }
+        }
+      },
+      "Tries": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["track", "mode", "laps", "count"],
+        "properties": {
+          "track": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "The fingerprint of a built-in track."
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["laps", "aToB"]
+          },
+          "laps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "RulesVersion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rules"],
+        "properties": {
+          "rules": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "RulesMismatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error", "rules"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "const": "rules"
+          },
+          "rules": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The server's rules version."
           }
         }
       }

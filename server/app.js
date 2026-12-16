@@ -8,9 +8,10 @@ import { MAX_STEPS, readSamples } from "../src/game/ghost.js";
 import { racerKey, randomName, readName } from "../src/game/names.js";
 import { isPin, isStrongPin } from "../src/game/pin.js";
 import { LIMITS, createWindow, ipKeys } from "./abuse.js";
-import { createBoards } from "./boards.js";
+import { BUILT_IN, createBoards } from "./boards.js";
 import { createJudge, flag } from "./check.js";
 import { CHECK_VERSION } from "../src/game/check.js";
+import { RULES_VERSION } from "../src/game/rules.js";
 import { NO_FLAGS } from "./flags.js";
 import { failed, isLocked } from "./locks.js";
 import { COST, checkPin, createLimit, hashPin } from "./pin.js";
@@ -87,6 +88,34 @@ function readRun(run) {
   };
 }
 
+/** The most tries one send may carry, and the least time (steps' worth in ms) one race takes: the countdown. */
+const MAX_SEND_TRIES = 50;
+const MIN_RACE_MS = 3000;
+const BUILT_IN_KEYS = new Set(BUILT_IN.map((b) => b.fingerprint));
+
+/**
+ * The tries of a send as `{ track, mode, laps, count }[]`, or null when any part is malformed.
+ * @param {unknown} list
+ */
+function readTries(list) {
+  if (!Array.isArray(list) || list.length > BUILT_IN.length * MAX_LAPS) return null;
+  const seen = new Set();
+  const out = [];
+  for (const t of list) {
+    if (!isObject(t) || !only(t, ["track", "mode", "laps", "count"])) return null;
+    const { track, mode, laps, count } = t;
+    if (typeof track !== "string" || !BUILT_IN_KEYS.has(track)) return null;
+    if (mode !== "laps" && mode !== "aToB") return null;
+    if (!Number.isInteger(laps) || Number(laps) < 1 || Number(laps) > MAX_LAPS) return null;
+    if (!Number.isInteger(count) || Number(count) < 1 || Number(count) > 1000) return null;
+    const key = `${track} ${mode} ${laps}`;
+    if (seen.has(key)) return null;
+    seen.add(key);
+    out.push({ track, mode, laps: Number(laps), count: Number(count) });
+  }
+  return out;
+}
+
 /** A layout's position: two whole numbers, each a grid cell. @param {unknown} at */
 const isPlace = (at) =>
   Array.isArray(at) && at.length === 2 && at.every((n) => Number.isInteger(n) && n >= 0 && n < 100);
@@ -142,6 +171,16 @@ export function createApp({
     ),
     remove: db.prepare("DELETE FROM players WHERE id = ?"),
     clear: db.prepare("DELETE FROM runs WHERE player = ?"),
+    clearTries: db.prepare("DELETE FROM tries WHERE player = ?"),
+    lastSend: db.prepare(
+      "SELECT coalesce((SELECT max(at) FROM sends WHERE player = ?), (SELECT created FROM players WHERE id = ?)) AS at",
+    ),
+    seen: db.prepare("SELECT 1 FROM sends WHERE player = ? AND send = ?"),
+    sent: db.prepare("INSERT INTO sends (player, send, at) VALUES (?, ?, ?)"),
+    addTries: db.prepare(
+      `INSERT INTO tries (player, track, mode, laps, count) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT (player, track, mode, laps) DO UPDATE SET count = count + excluded.count`,
+    ),
     unflag: db.prepare("DELETE FROM flags WHERE player = ?"),
     holding: db.prepare(
       `SELECT count(*) AS rows, coalesce(sum(coalesce(length(ghost), 0) + ${ROW_BYTES}), 0) AS bytes
@@ -373,9 +412,19 @@ export function createApp({
    * @param {{ id: string | null }} ctx
    */
   function postRuns(req, body, ctx) {
-    if (!isObject(body) || !only(body, ["id", "runs"])) throw new Refusal(400, "bad body");
-    const { id, runs } = body;
+    if (!isObject(body) || !only(body, ["id", "runs", "rules", "send", "tries"])) {
+      throw new Refusal(400, "bad body");
+    }
+    const { id, runs, rules, send } = body;
     if (typeof id !== "string" || !ID.test(id) || !Array.isArray(runs)) {
+      throw new Refusal(400, "bad body");
+    }
+    if (rules !== undefined && !Number.isInteger(rules)) throw new Refusal(400, "bad body");
+    const tries = body.tries === undefined ? [] : readTries(body.tries);
+    if (tries === null || (tries.length > 0 && (typeof send !== "string" || !ID.test(send)))) {
+      throw new Refusal(400, "bad tries");
+    }
+    if (send !== undefined && (typeof send !== "string" || !ID.test(send))) {
       throw new Refusal(400, "bad body");
     }
     ctx.id = id;
@@ -383,11 +432,26 @@ export function createApp({
     const read = /** @type {NonNullable<ReturnType<typeof readRun>>[]} */ (runs.map(readRun));
     if (read.some((r) => r === null)) throw new Refusal(400, "bad run");
     authorise(req, id);
+    // A game on other rules sends nothing that counts: no time, no ghost, no try.
+    if (rules !== undefined && rules !== RULES_VERSION) {
+      throw new Refusal(409, "rules", { rules: RULES_VERSION });
+    }
     roomLeft();
     holds(id, read);
     const at = now();
     db.exec("BEGIN");
     try {
+      if (typeof send === "string" && !sql.seen.get(id, send)) {
+        const total = tries.reduce((n, t) => n + t.count, 0);
+        const since = at - Number(sql.lastSend.get(id, id)?.at);
+        // The first race needs no wait; each one after it takes at least the countdown.
+        if (total > MAX_SEND_TRIES || total > Math.floor(since / MIN_RACE_MS) + 1) {
+          flagLog.add(`${id} tries ${total} in ${Math.max(0, since)} ms`);
+        } else {
+          for (const t of tries) sql.addTries.run(id, t.track, t.mode, t.laps, t.count);
+        }
+        sql.sent.run(id, send, at);
+      }
       for (const r of read) {
         // A time that is not faster changes nothing, so it is not worth checking.
         const held = sql.held.get(id, r.track, r.mode, r.laps);
@@ -445,6 +509,7 @@ export function createApp({
         if (part === "/token") sql.revoke.run(tokenHash);
         else {
           (part ? sql.clear : sql.remove).run(id);
+          if (part) sql.clearTries.run(id);
           // Opt out takes the flags with the player, and their lines out of the flag log.
           if (!part) {
             sql.unflag.run(id);
@@ -480,6 +545,14 @@ export function createApp({
       const found = boards.ghost(ghostCall[1]);
       if (!found) throw new Refusal(404, "no ghost");
       return { status: 200, body: found, headers: { "Cache-Control": "public, max-age=60" } };
+    }
+    if (path === "/api/v1/version") {
+      if (req.method !== "GET") throw new Refusal(405, "method not allowed");
+      return {
+        status: 200,
+        body: { rules: RULES_VERSION },
+        headers: { "Cache-Control": "no-store" },
+      };
     }
     if (path === "/api/v1/login") {
       if (req.method !== "POST") throw new Refusal(405, "method not allowed");

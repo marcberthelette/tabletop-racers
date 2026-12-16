@@ -7,6 +7,18 @@ import { onTap } from "../input/tap.js";
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
+/** How many tries a time took. @param {number} n */
+const triesText = (n) => `${n} ${n === 1 ? "try" : "tries"}`;
+
+/** @param {string[]} parts */
+const spans = (parts) =>
+  parts.map((part, i) => {
+    const span = document.createElement("span");
+    span.textContent = part;
+    if (i === 3) span.className = "tries";
+    return span;
+  });
+
 /**
  * Rows for a list: the top, then the player's own row below a gap when it is not among them.
  * The player's row is the one with their racer name, so it shows without Sync too.
@@ -25,25 +37,18 @@ export function fillRows(list, board, name, { limit = 10, tap } = {}) {
       item.value = row.rank;
       if (own && i === rows.length) item.className = "apart";
       if (row.name === name) item.className += " mine";
-      const text = `${row.rank}  ${row.name}  ${formatTime(row.time)}`;
+      const parts = [String(row.rank), row.name, formatTime(row.time), triesText(row.tries)];
+      const text = parts.join("  ");
       if (tap) {
         const button = document.createElement("button");
         button.type = "button";
         button.dataset.entry = row.ghost;
         button.setAttribute("aria-pressed", "false");
-        for (const part of [String(row.rank), row.name, formatTime(row.time)]) {
-          const span = document.createElement("span");
-          span.textContent = part;
-          button.append(span);
-        }
+        button.append(...spans(parts));
         onTap(button, () => tap(row));
         item.append(button);
       } else {
-        for (const part of [String(row.rank), row.name, formatTime(row.time)]) {
-          const span = document.createElement("span");
-          span.textContent = part;
-          item.append(span);
-        }
+        item.append(...spans(parts));
         item.setAttribute("aria-label", text);
       }
       return item;

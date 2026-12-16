@@ -27,7 +27,7 @@ export const BUILT_IN = TRACKS.map((t) => {
 const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
 
 /**
- * @typedef {{ rank: number, name: string, time: number, ghost: string }} Row
+ * @typedef {{ rank: number, name: string, time: number, tries: number, ghost: string }} Row
  * @typedef {{ top: Row[], you: Row | null }} Board
  */
 
@@ -35,13 +35,19 @@ const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
 export function createBoards(db, now) {
   const sql = {
     top: db.prepare(
-      `SELECT r.entry AS ghost, p.name, r.time FROM runs r JOIN players p ON p.id = r.player
+      `SELECT r.entry AS ghost, p.name, r.time, coalesce(t.count, 0) AS tries FROM runs r
+        JOIN players p ON p.id = r.player
+        LEFT JOIN tries t ON t.player = r.player AND t.track = r.track AND t.mode = r.mode
+          AND t.laps = r.laps
         WHERE r.track = ? AND r.mode = ? AND r.laps = ? AND r.ghost IS NOT NULL
           AND r.checked IS NOT NULL
         ORDER BY r.time ASC, r.saved ASC, r.entry ASC LIMIT ${SHOWN}`,
     ),
     mine: db.prepare(
-      `SELECT r.entry AS ghost, p.name, r.time, r.saved FROM runs r JOIN players p ON p.id = r.player
+      `SELECT r.entry AS ghost, p.name, r.time, r.saved, coalesce(t.count, 0) AS tries FROM runs r
+        JOIN players p ON p.id = r.player
+        LEFT JOIN tries t ON t.player = r.player AND t.track = r.track AND t.mode = r.mode
+          AND t.laps = r.laps
         WHERE r.player = ? AND r.track = ? AND r.mode = ? AND r.laps = ? AND r.ghost IS NOT NULL
           AND r.checked IS NOT NULL`,
     ),
@@ -77,6 +83,7 @@ export function createBoards(db, now) {
             rank: i + 1,
             name: String(r.name),
             time: Number(r.time),
+            tries: Number(r.tries),
             ghost: String(r.ghost),
           })),
         };
@@ -98,10 +105,13 @@ export function createBoards(db, now) {
           rank: Number(ahead?.n) + 1,
           name: String(mine.name),
           time: Number(mine.time),
+          tries: Number(mine.tries),
           ghost: String(mine.ghost),
         };
       }
-      return { top: held.top, you };
+      // The player's own row is never cached, so it also replaces its copy in the cached top.
+      const top = you ? held.top.map((r) => (r.ghost === you?.ghost ? you : r)) : held.top;
+      return { top, you };
     },
 
     /**
