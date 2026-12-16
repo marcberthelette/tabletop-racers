@@ -8,6 +8,7 @@ import { MAX_STEPS, readSamples } from "../src/game/ghost.js";
 import { racerKey, randomName, readName } from "../src/game/names.js";
 import { isPin, isStrongPin } from "../src/game/pin.js";
 import { LIMITS, createWindow, ipKeys } from "./abuse.js";
+import { createBoards } from "./boards.js";
 import { failed, isLocked } from "./locks.js";
 import { COST, checkPin, createLimit, hashPin } from "./pin.js";
 
@@ -62,8 +63,11 @@ const only = (body, keys) => Object.keys(body).every((k) => keys.includes(k));
  * @param {unknown} run
  */
 function readRun(run) {
-  if (!isObject(run) || !only(run, ["track", "mode", "laps", "time", "ghost"])) return null;
+  if (!isObject(run) || !only(run, ["track", "mode", "laps", "time", "ghost", "at"])) return null;
   const { track, mode, laps, time, ghost } = run;
+  // Where the run's layout sat on the grid, so a board ghost can be moved onto another layout.
+  const at = run.at ?? null;
+  if (at !== null && !isPlace(at)) return null;
   if (typeof track !== "string" || !KEY.test(track)) return null;
   if (mode !== "laps" && mode !== "aToB") return null;
   if (!Number.isInteger(laps) || Number(laps) < 1 || Number(laps) > MAX_LAPS) return null;
@@ -76,8 +80,13 @@ function readRun(run) {
     laps: Number(laps),
     time: Number(time),
     ghost: /** @type {string | null} */ (ghost),
+    at: /** @type {[number, number] | null} */ (at),
   };
 }
+
+/** A layout's position: two whole numbers, each a grid cell. @param {unknown} at */
+const isPlace = (at) =>
+  Array.isArray(at) && at.length === 2 && at.every((n) => Number.isInteger(n) && n >= 0 && n < 100);
 
 /**
  * The server. Calls are counted per ID, and failed logins server-wide, in memory only, reset when
@@ -102,6 +111,7 @@ export function createApp({
   log = () => {},
 }) {
   const max = { ...LIMITS, ...limits };
+  const boards = createBoards(db, now);
   const sql = {
     player: db.prepare("SELECT id, name, name_key, pin FROM players WHERE id = ?"),
     named: db.prepare("SELECT id, name, pin FROM players WHERE name_key = ?"),
@@ -131,9 +141,11 @@ export function createApp({
     ),
     has: db.prepare("SELECT 1 FROM runs WHERE player = ? AND track = ? AND mode = ? AND laps = ?"),
     run: db.prepare(
-      `INSERT INTO runs (player, track, mode, laps, time, ghost, saved) VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO runs (player, track, mode, laps, time, ghost, saved, entry, place)
+        VALUES (?, ?, ?, ?, ?, ?, ?, lower(hex(randomblob(16))), ?)
         ON CONFLICT (player, track, mode, laps) DO UPDATE
-        SET time = excluded.time, ghost = excluded.ghost, saved = excluded.saved
+        SET time = excluded.time, ghost = excluded.ghost, saved = excluded.saved,
+          entry = excluded.entry, place = excluded.place
         WHERE excluded.time < runs.time`,
     ),
   };
@@ -366,7 +378,7 @@ export function createApp({
     db.exec("BEGIN");
     try {
       for (const r of read) {
-        sql.run.run(id, r.track, r.mode, r.laps, r.time, r.ghost, at);
+        sql.run.run(id, r.track, r.mode, r.laps, r.time, r.ghost, at, r.at && JSON.stringify(r.at));
       }
       db.exec("COMMIT");
     } catch (error) {
@@ -381,7 +393,7 @@ export function createApp({
    * @param {import("node:http").IncomingMessage} req
    * @param {() => Promise<unknown>} readBody
    * @param {{ id: string | null }} ctx the player the call is about, once known, for the log
-   * @returns {Promise<{ status: number, body?: unknown }>}
+   * @returns {Promise<{ status: number, body?: unknown, headers?: Record<string, string> }>}
    */
   async function route(req, readBody, ctx) {
     if (!ipCalls.hit(ipKeys(addressOf(req)).calls, now())) throw new Refusal(429, "too many calls");
@@ -399,10 +411,38 @@ export function createApp({
         count(id);
         const tokenHash = authorise(req, id);
         if (part === "/token") sql.revoke.run(tokenHash);
-        else (part ? sql.clear : sql.remove).run(id);
+        else {
+          (part ? sql.clear : sql.remove).run(id);
+          boards.clear();
+        }
         return { status: 204 };
       }
       throw new Refusal(405, "method not allowed");
+    }
+    const boardCall = /^\/api\/v1\/boards\/([^/]+)\/([^/]+)$/.exec(path);
+    if (boardCall) {
+      if (req.method !== "GET") throw new Refusal(405, "method not allowed");
+      const [, fingerprint, lapsText] = boardCall;
+      const laps = /^[0-9]+$/.test(lapsText) ? Number(lapsText) : 0;
+      if (laps < 1 || laps > MAX_LAPS) throw new Refusal(400, "bad laps");
+      const asked = req.headers["x-player-id"];
+      const player = typeof asked === "string" && ID.test(asked) ? asked : null;
+      const board = KEY.test(fingerprint) ? boards.read(fingerprint, laps, player) : null;
+      if (!board) throw new Refusal(404, "no board");
+      return {
+        status: 200,
+        body: board,
+        headers: {
+          "Cache-Control": req.headers["x-player-id"] ? "private, no-store" : "public, max-age=10",
+        },
+      };
+    }
+    const ghostCall = /^\/api\/v1\/ghosts\/([0-9a-f]{32})$/.exec(path);
+    if (ghostCall) {
+      if (req.method !== "GET") throw new Refusal(405, "method not allowed");
+      const found = boards.ghost(ghostCall[1]);
+      if (!found) throw new Refusal(404, "no ghost");
+      return { status: 200, body: found, headers: { "Cache-Control": "public, max-age=60" } };
     }
     if (path === "/api/v1/login") {
       if (req.method !== "POST") throw new Refusal(405, "method not allowed");
@@ -423,14 +463,14 @@ export function createApp({
     }
     if (req.method === "OPTIONS") {
       res.writeHead(204, {
-        "Access-Control-Allow-Methods": "PUT, POST, DELETE",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Methods": "GET, PUT, POST, DELETE",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Player-ID",
         "Access-Control-Max-Age": "86400",
       });
       res.end();
       return;
     }
-    /** @type {{ status: number, body?: unknown }} */
+    /** @type {{ status: number, body?: unknown, headers?: Record<string, string> }} */
     let answer;
     const ctx = { id: /** @type {string | null} */ (null) };
     try {
@@ -446,7 +486,7 @@ export function createApp({
     if (answer.status === 413) res.setHeader("Connection", "close");
     if (answer.body === undefined) res.writeHead(answer.status).end();
     else {
-      res.writeHead(answer.status, { "Content-Type": "application/json" });
+      res.writeHead(answer.status, { "Content-Type": "application/json", ...answer.headers });
       res.end(JSON.stringify(answer.body));
     }
   });

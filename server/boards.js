@@ -1,0 +1,114 @@
+// The leaderboard of the built-in tracks (spec 09-02): who is on a board and in what order, a
+// player's own rank, and one board entry's ghost. The cheat check is a later part, so for now every
+// run with a ghost counts. The top 10 is cached for 10 seconds; a player's own rank never is.
+import { createHash } from "node:crypto";
+import { writeCode } from "../src/game/code.js";
+import { TRACKS } from "../src/game/tracks.js";
+
+/** How long a board's top 10 is kept before it is read again. */
+const CACHE = 10_000;
+const SHOWN = 10;
+
+/** The fingerprint of a track: the SHA-256 of its code in URL-safe base64. @param {string} code */
+export const fingerprintOfCode = (code) => createHash("sha256").update(code).digest("base64url");
+
+/** The built-in tracks and the fingerprint of each one's code, made from `src/game/tracks.js`. */
+export const BUILT_IN = TRACKS.map((t) => {
+  const code = writeCode(t.track, t.mode);
+  if (code === null) throw new Error(`the built-in track ${t.name} has no code`);
+  return { id: t.id, name: t.name, mode: t.mode, fingerprint: fingerprintOfCode(code) };
+});
+const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
+
+/**
+ * @typedef {{ rank: number, name: string, time: number, ghost: string }} Row
+ * @typedef {{ top: Row[], you: Row | null }} Board
+ */
+
+/** @param {import("node:sqlite").DatabaseSync} db @param {() => number} now */
+export function createBoards(db, now) {
+  const sql = {
+    top: db.prepare(
+      `SELECT r.entry AS ghost, p.name, r.time FROM runs r JOIN players p ON p.id = r.player
+        WHERE r.track = ? AND r.mode = ? AND r.laps = ? AND r.ghost IS NOT NULL
+        ORDER BY r.time ASC, r.saved ASC, r.entry ASC LIMIT ${SHOWN}`,
+    ),
+    mine: db.prepare(
+      `SELECT r.entry AS ghost, p.name, r.time, r.saved FROM runs r JOIN players p ON p.id = r.player
+        WHERE r.player = ? AND r.track = ? AND r.mode = ? AND r.laps = ? AND r.ghost IS NOT NULL`,
+    ),
+    ahead: db.prepare(
+      `SELECT count(*) AS n FROM runs WHERE track = ? AND mode = ? AND laps = ? AND ghost IS NOT NULL
+        AND (time < ? OR (time = ? AND saved < ?))`,
+    ),
+    ghost: db.prepare("SELECT time, ghost, place FROM runs WHERE entry = ? AND ghost IS NOT NULL"),
+  };
+
+  /** @type {Map<string, { at: number, top: Row[] }>} */
+  const cache = new Map();
+
+  return {
+    /**
+     * A board: the top 10 and, for a known player ID, their own row with its rank. Null when the
+     * fingerprint is not a built-in track's, or A to B is asked in more than one lap.
+     * @param {string} fingerprint @param {number} laps @param {string | null} [player]
+     * @returns {Board | null}
+     */
+    read(fingerprint, laps, player = null) {
+      const built = BY_FINGERPRINT.get(fingerprint);
+      if (!built || (built.mode === "aToB" && laps !== 1)) return null;
+      const key = `${fingerprint}/${laps}`;
+      let held = cache.get(key);
+      if (!held || now() - held.at >= CACHE) {
+        const rows = sql.top.all(fingerprint, built.mode, laps);
+        held = {
+          at: now(),
+          top: rows.map((r, i) => ({
+            rank: i + 1,
+            name: String(r.name),
+            time: Number(r.time),
+            ghost: String(r.ghost),
+          })),
+        };
+        cache.set(key, held);
+      }
+      /** @type {Row | null} */
+      let you = null;
+      const mine = player ? sql.mine.get(player, fingerprint, built.mode, laps) : undefined;
+      if (mine) {
+        const ahead = sql.ahead.get(
+          fingerprint,
+          built.mode,
+          laps,
+          mine.time,
+          mine.time,
+          mine.saved,
+        );
+        you = {
+          rank: Number(ahead?.n) + 1,
+          name: String(mine.name),
+          time: Number(mine.time),
+          ghost: String(mine.ghost),
+        };
+      }
+      return { top: held.top, you };
+    },
+
+    /**
+     * One entry's ghost, as the phone sent it, with where its layout sat; null when there is none.
+     * @param {string} entry
+     */
+    ghost(entry) {
+      const row = sql.ghost.get(entry);
+      if (!row) return null;
+      return {
+        time: Number(row.time),
+        ghost: String(row.ghost),
+        at: row.place ? /** @type {[number, number]} */ (JSON.parse(String(row.place))) : null,
+      };
+    },
+
+    /** Forget every cached board: after a player's times are deleted. */
+    clear: () => cache.clear(),
+  };
+}

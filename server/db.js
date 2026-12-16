@@ -1,10 +1,10 @@
-// The server's database: players with their PIN hashes, their token hashes, their runs and the
-// login locks, in SQLite built into Node.
+// The server's database: players with their PIN hashes, their token hashes, their runs (each with
+// the random ID of its ghost) and the login locks, in SQLite built into Node.
 // One writer, WAL mode. A backup must use SQLite's backup or `VACUUM INTO`, not a plain copy.
 import { DatabaseSync } from "node:sqlite";
 
 /** The format version of the database. A newer one is refused, never written over. */
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
@@ -29,8 +29,12 @@ CREATE TABLE IF NOT EXISTS runs (
   time INTEGER NOT NULL,
   ghost TEXT,
   saved INTEGER NOT NULL,
+  entry TEXT,
+  place TEXT,
   PRIMARY KEY (player, track, mode, laps)
 ) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS runs_entry ON runs(entry);
+CREATE INDEX IF NOT EXISTS runs_board ON runs(track, mode, laps, time, saved);
 CREATE TABLE IF NOT EXISTS locks (
   name_key TEXT PRIMARY KEY,
   failures INTEGER NOT NULL,
@@ -43,6 +47,10 @@ CREATE TABLE IF NOT EXISTS locks (
 /** What moves a database of each older format up by one. */
 const MOVES = {
   1: "ALTER TABLE players ADD COLUMN pin TEXT;",
+  // A random ID for each entry's ghost, and where its layout sat on the grid (JSON, or null).
+  2: `ALTER TABLE runs ADD COLUMN entry TEXT;
+    ALTER TABLE runs ADD COLUMN place TEXT;
+    UPDATE runs SET entry = lower(hex(randomblob(16)));`,
 };
 
 /**
