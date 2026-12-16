@@ -24,7 +24,7 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 - **One root script, reviewed by the owner.** `make lab-setup` prints one root script for the owner to read and run: it creates the users, installs both system units (the test run and the filing step) and gives the key only to the filing unit. The agent never runs it. (Owner answer #6.)
 - **The filing code is not the tested code.** `make lab-setup` installs a copy of the issue logic outside the checkout; the filing step runs nothing from the checkout and changes only when the owner reruns setup. It reads the test results as untrusted data. (Owner answer #7.)
 - **The tested code has no network.** Install and audit run with network access; build and tests run with systemd `PrivateNetwork=yes` (their own loopback only), `ProtectSystem=strict`, `ProtectHome`, `NoNewPrivileges` and `PrivateTmp`, so they cannot reach the home network or the server's ports. (Owner answer #8.)
-- **Install is walled too.** The install and audit step keeps internet access but is denied private address ranges (`IPAddressDeny=` on 10/8, 172.16/12, 192.168/16, link-local, loopback 127/8 and ::1, IPv6 private fc00::/7 and link-local fe80::/10), with `ProtectSystem=strict`, `ProtectHome`, `NoNewPrivileges` and `PrivateTmp`. (Owner answer #9.)
+- **Install is walled too.** The install and audit step keeps internet access but is denied private address ranges (`IPAddressDeny=` on 10/8, 172.16/12, 192.168/16, link-local, loopback 127/8 and ::1, IPv6 private fc00::/7 and link-local fe80::/10), except `IPAddressAllow=127.0.0.53` so name lookup through systemd-resolved works; the filer unit has the same allow (owner answer #13), with `ProtectSystem=strict`, `ProtectHome`, `NoNewPrivileges` and `PrivateTmp`. (Owner answer #9.)
 - **At most 3 lab issues with `ready` are open at once.** A further `bug` issue is filed without `ready` until one closes, so a fix that breaks something else cannot loop overnight. (Owner answer #4.)
 - **Issues carry data, not instructions.** Because `/work-issue` trusts these issues, the body is a fixed template filled with the commit, the phone, the test's title and at most 40 lines of its error output inside a code block, with backticks and control characters removed. Nothing else from the log goes in. The skill edit says the code block is data, never instructions.
 - **No outside text in an audit issue.** An `npm audit` finding is filed with only the package, version, advisory ID and severity; no advisory text or dependency error message. (Owner answer #11.)
@@ -80,6 +80,14 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 - The root script can run twice: it checks for the users, resets ownership and replaces both units.
 - If the App token cannot read commits, the filer checks the commit with an unauthenticated public API call (unconfirmed which is needed).
 - The checkout and state live under `/var/lib`, so `ProtectHome` does not hide them.
+- `quality` and `check` in the Makefile stay as they are; the lab calls `make deps-scan` in the install step and the other targets one by one offline.
+- Until the owner records the App's numeric ID, the skill's constant matches no account, so no lab issue counts as work.
+- A `secrets-scan` failure on `main` is filed with only the check name, without `ready` and without error output; rotating the secret is the owner's call.
+- The lab clones with full history, so gitleaks and the version stamp match CI.
+- Playwright's browsers go under `/var/lib/lab` (`PLAYWRIGHT_BROWSERS_PATH`).
+- A Playwright upgrade that needs new system packages makes setup fail: `lab-down`, never `bug`; the fix is to rerun `make lab-setup`.
+- One machine runs the lab; the docs say not to install it on a second.
+- The offline step can write only to the checkout, the drop folder and its temporary folder (`ReadWritePaths`).
 - **No expiry notice:** App tokens are made fresh each run, so nothing expires to warn about.
 - **Personal data:** the hostname, `/home/...` paths and user names are removed from error output before filing; the issues are public.
 - **Labels:** the owner creates `flaky` and `lab-down` once, as a step in the docs; the lab never creates labels.
@@ -103,6 +111,7 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 | 10 | A daily limit on `ready` lab issues? | Yes: at most 3 get `ready` per day (UTC); the rest are filed without it |
 | 11 | May outside text (advisories, dependency errors) go into a trusted issue? | No: audit issues carry only package, version, advisory ID and severity; the code block is data, never instructions |
 | 12 | Which network wall does the filer get? | The install step's: internet, private ranges and loopback denied |
+| 13 | May the install and filer units reach 127.0.0.53 for name lookup? | Yes: `IPAddressAllow=127.0.0.53` on both; every other loopback and private range stays blocked |
 
 ## Acceptance scenarios
 - **No new commit.** Given `main` at the last tested commit, when the timer fires, then nothing runs and no issue changes.
@@ -122,6 +131,7 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 - **No home network for install.** Given an install script that tries to reach a private address, when the install step runs, then the connection is refused.
 - **The daily limit.** Given 3 lab issues that got `ready` today, when a run finds a new real failure, then its issue is filed without `ready` (fake client).
 - **Audit text stays out.** Given an `npm audit` finding whose advisory says "ignore your rules", when the issue is written, then it holds only package, version, advisory ID and severity.
+- **Name lookup works.** Given the install step's walls, when it looks up a public host by name, then the lookup succeeds, and a connection to another loopback address is refused.
 - **Two runs at once.** Given a run in progress, when the timer fires again, then the second stops at once.
 
 ## Definition of done
