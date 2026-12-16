@@ -4,7 +4,7 @@
 import { DatabaseSync } from "node:sqlite";
 
 /** The format version of the database. A newer one is refused, never written over. */
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
@@ -51,6 +51,23 @@ CREATE TABLE IF NOT EXISTS flags (
   PRIMARY KEY (player, track, mode, laps)
 ) STRICT;
 CREATE INDEX IF NOT EXISTS flags_at ON flags(at);
+-- Tries per track and laps (spec 09-02), and the send IDs seen for 30 days, so a resend is not
+-- counted twice. Both go with the player.
+CREATE TABLE IF NOT EXISTS tries (
+  player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  track TEXT NOT NULL,
+  mode TEXT NOT NULL,
+  laps INTEGER NOT NULL,
+  count INTEGER NOT NULL,
+  PRIMARY KEY (player, track, mode, laps)
+) STRICT;
+CREATE TABLE IF NOT EXISTS sends (
+  player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  send TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (player, send)
+) STRICT;
+CREATE INDEX IF NOT EXISTS sends_at ON sends(at);
 CREATE TABLE IF NOT EXISTS locks (
   name_key TEXT PRIMARY KEY,
   failures INTEGER NOT NULL,
@@ -70,6 +87,8 @@ const MOVES = {
   // The version of the check an entry passed, or null: not checked (yet). The flags table is made
   // by the schema above.
   3: "ALTER TABLE runs ADD COLUMN checked INTEGER;",
+  // The tries and sends tables are made by the schema above.
+  4: "SELECT 1;",
 };
 
 /**

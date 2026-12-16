@@ -9,6 +9,8 @@ export const DAY = 24 * 60 * 60 * 1000;
 const QUIET = 365 * DAY;
 /** A flagged run is kept this long (spec 09-02, owner answer #48). */
 const FLAGGED = 30 * DAY;
+/** A send ID is kept this long (spec 09-02). */
+const SENDS = 30 * DAY;
 /** A claimed name with no run in this long is deleted. */
 const UNUSED = 7 * DAY;
 
@@ -26,5 +28,6 @@ export function cleanup(db, now) {
   const quiet = db.prepare("DELETE FROM players WHERE active <= ?").run(now - QUIET).changes;
   db.prepare("DELETE FROM locks WHERE last < ?").run(now - FORGET);
   db.prepare("DELETE FROM flags WHERE at <= ?").run(now - FLAGGED);
+  db.prepare("DELETE FROM sends WHERE at <= ?").run(now - SENDS);
   return { quiet: Number(quiet), unused: Number(unused) };
 }

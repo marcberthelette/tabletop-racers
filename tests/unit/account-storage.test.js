@@ -48,6 +48,8 @@ test("the first time: a random ID and name, Sync off (Pause), no token, kept at 
       races: 0,
       panel: false,
       pending: [],
+      owed: {},
+      batch: null,
     },
   );
   assert.equal(account.get().id, first.id, "the same ID next time");

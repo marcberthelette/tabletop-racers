@@ -31,7 +31,7 @@ const memory = (/** @type {Record<string, string>} */ start = {}) => {
  * that records each call and can be switched off.
  * @param {Awaited<ReturnType<typeof start>>} server
  */
-function phone(server, name = "Crunchy Toaster", store = memory()) {
+function phone(server, name = "Crunchy Toaster", store = memory(), rules = null) {
   const base = server.base;
   /** @type {{ method: string, path: string, body: any, headers: any }[]} */
   const calls = [];
@@ -45,6 +45,8 @@ function phone(server, name = "Crunchy Toaster", store = memory()) {
       headers: init?.headers ?? {},
     });
     if (!up) throw new TypeError("offline");
+    // A server on other rules, for the out-of-step tests: the real one still answers the rest.
+    if (rules !== null && String(url).endsWith("/version")) return Response.json({ rules });
     return fetch(url, init);
   };
   const account = createAccount(() => store, {
@@ -93,11 +95,11 @@ test("turning Sync on claims the name, then sends the unsent bests in one call",
   assert.equal(name, "Crunchy Toaster");
   assert.deepEqual(
     me.calls.map((c) => `${c.method} ${c.path}`),
-    [`PUT /players/${id}`, "POST /runs"],
+    [`PUT /players/${id}`, "GET /version", "POST /runs"],
   );
   assert.equal(entries(server, id).length, 2);
   await me.sync.pump();
-  assert.equal(me.calls.length, 2, "nothing more once the server has them");
+  assert.equal(me.calls.length, 3, "nothing more once the server has them");
 });
 
 test("only what is listed crosses: ID, fingerprint, mode, laps, time and ghost, never the code", async (t) => {
@@ -106,7 +108,7 @@ test("only what is listed crosses: ID, fingerprint, mode, laps, time and ghost, 
   me.best();
   await me.sync.choose("sync", PIN);
   const post = me.calls.find((c) => c.path === "/runs");
-  assert.deepEqual(Object.keys(post?.body).sort(), ["id", "runs"]);
+  assert.deepEqual(Object.keys(post?.body).sort(), ["id", "rules", "runs"]);
   assert.deepEqual(Object.keys(post?.body.runs[0]).sort(), [
     "ghost",
     "laps",
@@ -485,4 +487,63 @@ test("a board ghost: its time, samples and the layout position, read from the bo
   assert.equal(await me.sync.ghostOf("0".repeat(32)), null);
   me.online(false);
   assert.equal(await me.sync.ghostOf(entry), null);
+});
+
+test("tries: counted on the phone, sent with the next race end under one send ID, resent unchanged", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  await me.sync.choose("sync", PIN);
+  me.sync.countTry(SHORT, "laps", 3);
+  me.sync.countTry(SHORT, "laps", 3);
+  me.sync.countTry(SHORT, "laps", 3);
+  assert.equal(
+    me.calls.some((c) => c.path === "/runs"),
+    false,
+    "nothing is sent during a race",
+  );
+  me.best(SHORT, 20, 3);
+  server.wait(60_000);
+  // A batch left from a send whose reply was lost goes again under its own send ID.
+  const send = newPlayerId();
+  me.account.set({ batch: { send, tries: [{ key: `${SHORT}:laps:3`, count: 3 }] }, owed: {} });
+  await me.sync.pump();
+  const posts = me.calls.filter((c) => c.path === "/runs");
+  assert.deepEqual(Object.keys(posts[0].body).sort(), ["id", "rules", "runs", "send", "tries"]);
+  assert.equal(posts[0].body.send, send);
+  assert.deepEqual(Object.keys(posts[0].body.tries[0]).sort(), ["count", "laps", "mode", "track"]);
+  assert.equal(me.account.get().batch, null);
+  const board = await me.sync.board(SHORT, 3);
+  assert.equal(board.ok && board.top[0].tries, 3);
+  // Sync off counts nothing.
+  await me.sync.choose("pause");
+  me.sync.countTry(SHORT, "laps", 3);
+  assert.deepEqual(me.account.get().owed, {});
+});
+
+test("out of step: a server on other rules gets nothing, counts nothing, and the best stays unsent", async (t) => {
+  for (const [rules, shown] of [
+    [99, "old-game"],
+    [0, "old-server"],
+  ]) {
+    const server = await start(t);
+    const me = phone(server, "Crunchy Toaster", memory(), rules);
+    await me.sync.choose("sync", PIN);
+    me.sync.countTry(SHORT, "laps", 3);
+    me.best(SHORT, 20, 3);
+    await me.sync.pump();
+    assert.equal(me.sync.status().rules, shown);
+    assert.equal(
+      me.calls.some((c) => c.path === "/runs"),
+      false,
+      "no send at all",
+    );
+    assert.deepEqual(me.account.get().owed, {});
+    assert.equal(me.account.unsent().length, 1, "the best is kept for later");
+  }
+  const older = await start(t);
+  const me = phone(older);
+  await me.sync.choose("sync", PIN);
+  me.best(SHORT, 20, 3);
+  await me.sync.pump();
+  assert.equal(me.sync.status().rules, "ok");
 });

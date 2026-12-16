@@ -1454,10 +1454,18 @@ body[data-screen="builder"] #builder {
 #board-rows li,
 #finish-board-rows li {
   display: grid;
-  grid-template-columns: 2.2em 1fr auto;
+  grid-template-columns: 2.2em 1fr auto auto;
   gap: 8px;
   align-items: center;
   text-align: left;
+}
+
+#board-rows .tries,
+#finish-board-rows .tries {
+  min-width: 4.5em;
+  font-size: 0.8em;
+  opacity: 0.75;
+  text-align: right;
 }
 
 #board-rows li > button {

@@ -71,6 +71,15 @@
         Your best times: a fingerprint of the track (a hash of its code, not the track), the mode,
         the number of laps, the time and the ghost (the recorded path of that run).
       </li>
+      <li>
+        Your tries: how many races you started on a built-in track, counted on your phone (a finish,
+        a quit or a restart) and sent only when a race ends, with a random ID for that send so a
+        resend is not counted twice.
+      </li>
+      <li>
+        The game's rules version, a single number, with each send, and again on its own before
+        anything is sent. It carries nothing about you.
+      </li>
     </ul>
     <p>
       Never your saved tracks, your settings, an email, a name, a location or anything else. There
@@ -85,10 +94,10 @@
     <h2>Public leaderboards</h2>
     <p>
       The best times of the built-in tracks are shown on public leaderboards: anyone who opens the
-      game can see your racer name, your times and your ghosts there, and race against a ghost.
-      Pause stops sending but keeps your entries on the boards until you use Delete my times or Opt
-      out, or after 12 months with no activity. Someone who does not use Sync can look at a board
-      without sending anything about themselves.
+      game can see your racer name, your times, how many tries each took and your ghosts there, and
+      race against a ghost. Pause stops sending but keeps your entries on the boards until you use
+      Delete my times or Opt out, or after 12 months with no activity. Someone who does not use Sync
+      can look at a board without sending anything about themselves.
     </p>
     <p>
       Every time on a built-in track's board is checked automatically against the game's rules. A
@@ -101,6 +110,9 @@
     <ul>
       <li>Your ID, your racer name, a hash of your PIN, and a hash of the key of each device.</li>
       <li>Your best times and ghosts, and, for 30 days, a run kept off a board by the check.</li>
+      <li>
+        Your tries for each built-in track and laps, and, for 30 days, the random ID of each send.
+      </li>
       <li>
         A log of each call: the time, your ID, which call it was and whether it worked. Never a PIN,
         a key or what was sent. The logs are deleted after 30 days, even after you opt out.
