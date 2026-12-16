@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Superseded
 epic: "11"
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 # Spec 11-01: a smoke gate for pull requests
 
-**Status:** Specified — 2026-12-15
+**Status:** Superseded — replaced by [[spec-11-04-box-runner]] on 2026-12-16
 **Epic:** [[epic-11]]
 **Pass:** later
 
