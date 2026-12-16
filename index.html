@@ -316,13 +316,48 @@
             <button type="button" data-sync="optout">Opt out</button>
           </div>
         </div>
+        <div id="pin-row" class="form-row" hidden>
+          <label for="pin-new"
+            >Pick a 6-digit PIN: with your name, it logs you in on another phone</label
+          >
+          <input
+            id="pin-new"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            autocomplete="new-password"
+          />
+          <button type="button" id="pin-start">Start Sync</button>
+        </div>
+        <div id="login-row" class="form-row" hidden>
+          <select id="login-adjective" aria-label="Adjective"></select>
+          <select id="login-noun" aria-label="Noun"></select>
+          <input
+            id="login-pin"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            autocomplete="current-password"
+            aria-label="PIN"
+            placeholder="PIN"
+          />
+          <button type="button" id="login-go">Log in</button>
+          <button type="button" id="login-cancel">Cancel</button>
+        </div>
         <p id="online-line" role="status"></p>
-        <button type="button" id="delete-times">Delete my times</button>
+        <div class="row" id="account-row">
+          <button type="button" id="open-login">Log in</button>
+          <button type="button" id="log-out" hidden>Log out</button>
+          <button type="button" id="delete-times">Delete my times</button>
+        </div>
         <p id="online-note">
           Sync sends your racer name, a random ID and your best times with their ghosts, never your
-          tracks or settings. The server keeps the ID, the name, a hash of this phone's key, and
-          your times and ghosts; its logs keep the ID for 30 days. Delete my times removes your
-          times and ghosts; Opt out removes everything and frees the name.
+          tracks or settings. The server keeps the ID, the name, hashes of your PIN and of each
+          device's key, and your times and ghosts; its logs keep the ID for 30 days. A forgotten PIN
+          cannot be recovered. Delete my times removes your times and ghosts; Opt out removes
+          everything and frees the name.
         </p>
         <button type="button" id="online-back" class="main">Back</button>
       </div>

@@ -1336,8 +1336,49 @@ body[data-screen="builder"] #builder {
   font-weight: 700;
 }
 
-#delete-times {
-  align-self: flex-start;
+#account-row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#account-row button {
+  min-height: 44px;
+}
+
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-row[hidden],
+#account-row [hidden] {
+  display: none;
+}
+
+.form-row label {
+  flex: 1 1 100%;
+}
+
+.form-row select,
+.form-row input {
+  flex: 1 1 120px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 2px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  color: var(--panel-text);
+  font-size: 17px;
+}
+
+.form-row input {
+  flex: 0 1 8em;
+  letter-spacing: 0.2em;
+}
+
+.form-row button {
   min-height: 44px;
 }
 

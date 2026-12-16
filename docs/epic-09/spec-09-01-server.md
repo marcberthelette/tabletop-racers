@@ -6,7 +6,7 @@ updated: 2026-12-16
 ---
 # Spec 09-01: the server, your racer name and sync
 
-**Status:** Built — 2026-12-16 — PIN login, privacy page, cleanups, caps, guard owed; runs wait for track codes
+**Status:** Built — 2026-12-16 — privacy page, cleanups, logs, caps, guard and the owner's review of the name lists owed
 **Epic:** [[epic-09]]
 **Pass:** first
 
@@ -114,6 +114,11 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **A token refused on a run** (401 or 404) logs the phone out with Sync off, as a revoked token does.
 - **Laps:** the server takes 1 to 9 laps (1 for A to B), so a later laps choice up to 9 needs no server change. A run with no ghost (over 10 minutes) is kept with `ghost: null`.
 - **IDs** are made with `crypto.getRandomValues`, and a phone on a plain http address (`make start WIFI=1`) cannot hash a fingerprint, so it sends no run there and says "Not available right now".
+- **Part 2, the PIN** (2026-12-16): tapping Sync before the name is claimed shows a PIN field and Start Sync; Sync stays off until a strong PIN is picked, refused on the phone with a line saying why. The PIN stays in memory only until its claim succeeds, so after a reload the field shows again. The PIN rules live in `src/game/pin.js`, shared by the game and the server.
+- **Log in** shows only while no name is claimed on this phone; a phone with its own claimed player logs out first, and the log out's question says its times stay on the server (this is how "that player is left alone" reads). The name is picked from the two lists, order ignored; the messages are "Wrong name or PIN", "Too many wrong PINs: try again later" and "Logged in as <name>".
+- **Log out** is `DELETE /players/<id>/token`, revoking the token the call carries; the phone takes a new ID and a new random name, Sync off, the marks kept, and retries the call like a delete until the server confirms.
+- **Answers:** a locked name gets 423 and the server-wide failure cap 503 (the game says "Not available right now" for it). The pepper is mixed in by HMAC-SHA-256 of the PIN before scrypt (N 16384, r 8, p 1, scrypt's interactive cost); the unknown-name dummy hash is waited for outside the 4-hash limit.
+- **Database format 2** adds the PIN column and the locks table; a format 1 database is moved up at start, its players kept with no PIN, so they cannot log in elsewhere.
 - **The browser tests** run the server on port 4174 with its database in memory (`TABLETOP_RACERS_DATA=:memory:`), and save bests under made-up track codes until spec 10-03 writes real ones.
 
 ## Answered by the owner (2026-12-13)
@@ -177,7 +182,7 @@ Design review: 7 rounds (2026-12-13 and 2026-12-15); the owner ended it with no 
 - **Limits.** Given one ID, when it makes 11 calls in a minute or sends a body over 256 KB, then the server answers 429 or 413 (unit test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [x] The API contract and how to run the server are in `docs/current/`
 - [ ] The owner has reviewed the two name lists
 - [ ] `make check` passes

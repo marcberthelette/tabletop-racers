@@ -4,6 +4,10 @@ import { createApp } from "../../server/app.js";
 import { openDatabase } from "../../server/db.js";
 
 export const GAME = "https://tabletop-racers.marcberthelette.com";
+/** The PIN the tests claim with. */
+export const PIN = "402913";
+/** A cheap scrypt for the tests: the parameters are stored with each hash, so this is allowed. */
+export const CHEAP = { N: 1024, r: 8, p: 1 };
 
 /** A player ID as the game makes it. */
 export const newId = () => crypto.randomUUID();
@@ -16,7 +20,7 @@ export const fingerprintOf = (seed) =>
 export async function start(t) {
   const db = openDatabase(":memory:");
   let time = Date.UTC(2026, 11, 15);
-  const app = createApp({ db, now: () => time });
+  const app = createApp({ db, now: () => time, pepper: Buffer.alloc(32, 7), cost: CHEAP });
   await new Promise((done) => app.listen(0, "127.0.0.1", () => done(undefined)));
   t.after(() => new Promise((done) => app.close(() => done(undefined))));
   const { port } = /** @type {import("node:net").AddressInfo} */ (app.address());
@@ -47,8 +51,8 @@ export async function start(t) {
   }
 
   /** Claim a name for a new player. @param {string} name */
-  async function claim(name, id = newId()) {
-    const { status, body } = await call("PUT", `/players/${id}`, { body: { name } });
+  async function claim(name, id = newId(), pin = PIN) {
+    const { status, body } = await call("PUT", `/players/${id}`, { body: { name, pin } });
     if (status !== 201) throw new Error(`claim ${name}: ${status} ${JSON.stringify(body)}`);
     return {
       id,

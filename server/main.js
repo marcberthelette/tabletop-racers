@@ -6,8 +6,10 @@
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { randomBytes } from "node:crypto";
 import { createApp } from "./app.js";
-import { openDatabase } from "./db.js";
+import { hasPins, openDatabase } from "./db.js";
+import { loadPepper } from "./pin.js";
 
 const data = process.env.TABLETOP_RACERS_DATA || join(homedir(), "tabletop-racers-data");
 const port = Number(process.env.PORT || 8787);
@@ -19,7 +21,15 @@ if (data !== ":memory:") {
   file = join(data, "db", "players.sqlite");
 }
 const db = openDatabase(file);
-const app = createApp({ db });
+let pepper;
+try {
+  // The pepper sits beside the database folder, so a backup of the database leaves it out.
+  pepper = data === ":memory:" ? randomBytes(32) : loadPepper(data, hasPins(db));
+} catch (error) {
+  console.error(/** @type {Error} */ (error).message);
+  process.exit(1);
+}
+const app = createApp({ db, pepper });
 
 app.on("error", (/** @type {NodeJS.ErrnoException} */ error) => {
   console.error(
