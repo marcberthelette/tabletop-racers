@@ -88,6 +88,15 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 - A Playwright upgrade that needs new system packages makes setup fail: `lab-down`, never `bug`; the fix is to rerun `make lab-setup`.
 - One machine runs the lab; the docs say not to install it on a second.
 - The offline step can write only to the checkout, the drop folder and its temporary folder (`ReadWritePaths`).
+- The root script installs Node 24 (CI's version) from the official tarball, checked against a pinned sha256, into `/opt`; no new apt repository.
+- The install step runs `npm ci --ignore-scripts`, so a merged change to `package-lock.json` cannot run package install scripts on the machine.
+- Each unit has a time limit of about 50 minutes; hitting it files `lab-down`.
+- The test unit has `MemoryMax=6G`; a run that starts with under 5 GB free disk files `lab-down` instead.
+- One lock, in a folder both users reach, covers the test unit and the filer; the timer starts the whole chain.
+- The filer adds to its per-day `ready` count before the create call, so a replay cannot pass 3, and removing `ready` later frees no slot that day.
+- "Passes again" counts only when the results name that test as run and passed; a missing test changes nothing.
+- A fixed test that fails again gets one comment; `ready` comes back only if it failed twice and both caps allow it.
+- The lab is built on its own: the walls apply whether or not the server of [[epic-09]] exists yet.
 - **No expiry notice:** App tokens are made fresh each run, so nothing expires to warn about.
 - **Personal data:** the hostname, `/home/...` paths and user names are removed from error output before filing; the issues are public.
 - **Labels:** the owner creates `flaky` and `lab-down` once, as a step in the docs; the lab never creates labels.
