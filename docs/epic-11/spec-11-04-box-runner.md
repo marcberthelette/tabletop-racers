@@ -1,0 +1,62 @@
+---
+type: spec
+status: Specified
+epic: "11"
+updated: 2026-12-16
+---
+# Spec 11-04: the owner's box as the CI runner
+
+**Status:** Specified — 2026-12-16
+**Epic:** [[epic-11]]
+**Pass:** later
+
+## Outcome
+Every pull request from this repository, and every push to `main`, runs the whole `make check` (every test, both phones) on the owner's Ubuntu machine, and that run is the check a merge waits for. Shared runners no longer decide whether a change merges. Setting the machine up takes the owner one guide and about 10 minutes.
+
+## Out of scope
+Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-lab-run]] and [[spec-11-03-lab-machine]] are replaced); a smoke subset ([[spec-11-01-smoke-gate]] is replaced); running fork pull requests; frame-rate and input-delay numbers; more than one runner; hardening the box.
+
+## Business rules
+- **Fork code never reaches the box.** Every job that runs on the box has `if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository`. No workflow uses `pull_request_target` with a job on the box. A test in `tests/gates/` reads `.github/workflows/` and fails if either breaks.
+- **Only people the owner added can run code there.** The guide has the owner set Settings → Actions → General → "Fork pull request workflows from outside collaborators" to "Require approval for all outside collaborators".
+- **The box is disposable, with one exception.** It sits on the owner's closed network behind a Cloudflare tunnel. Losing the runner's own folder and user is acceptable; the game server's data on the same box keeps the rules of [[spec-09-01-server]]. (Epic 11 answers #5 and #7.)
+- **The runner is a plain `lab` user.** It holds none of the owner's logins and no secret: the job's `GITHUB_TOKEN` stays `contents: read`, and the repository is public. The guide adds two `chmod` lines to its `sudo` step: the owner's home to 750, the tunnel credential to 600. (Carried over from spec 11-03 answer #29.)
+- **One required check.** `check` stays the one check the branch rule requires. Its full run is one job on the box that runs `make check`, so CI and the owner's `make check` cannot differ. A docs-only change keeps today's quick path on a hosted runner.
+- **A red check is fixed in its pull request.** There is no lab issue, no filer and no token; the existing agent rule ("a red check on your own pull request is fixed there") is the loop. A test that fails twice in a row for the same cause is a `blocked` issue, never a skipped test.
+- **No merge on a stale branch.** The guide has the owner turn on "Require branches to be up to date before merging", so two pull requests that are green apart cannot break `main` together.
+- **A silent box is visible.** A job waiting for the box shows as pending, never green. The guide says how to see whether the runner is online and when it last ran a job.
+- **A nightly audit needs no box.** A scheduled workflow on a hosted runner runs `make deps-scan`; when it fails GitHub emails the owner. It files nothing.
+- **Setup is a guide, not a script.** `docs/current/lab-setup.md` is a numbered checklist the owner follows top to bottom: `sudo useradd -m lab`, the `chmod` lines, GitHub's own "New self-hosted runner" commands run as `lab` (so the version and checksum are always GitHub's current ones), the service install, the one `sudo` line for Playwright's system packages, the three settings above, and one command that shows the runner online. It ends with how to update, check and remove the runner. The agent never runs `sudo`.
+- **The build pull request is `guarded`:** it edits CI workflows and adds a host.
+
+## Decided by the agent
+- **Number to hold:** the whole `check` run, from push to green, takes under 10 minutes on the box. The first build measures one run, and `docs/current/` states the real figure; a later pass tightens or loosens the number.
+- **One runner, one job at a time:** a single runner service labelled `tabletop-lab`, so the browser port 4173 never clashes and the jobs queue instead of racing. More runners are a later spec with a number.
+- **Labels:** the jobs say `runs-on: [self-hosted, linux, tabletop-lab]`, so no other self-hosted runner ever picks them up.
+- **Concurrency:** `check-` plus the pull request number, or the commit for a push, with `cancel-in-progress` for pull requests only, so a newer push replaces an older queued run and no run on `main` is lost.
+- **`check` itself** runs on a hosted runner with `!cancelled()` and reads the box job's result, so it posts even while the box is off.
+- **Playwright:** the job runs `npx playwright install chromium webkit` without `--with-deps`, since `lab` has no `sudo`; the system packages come from the guide's one `sudo` line, and the guide says to run it again after a Playwright bump that needs new ones. Browsers stay cached in the runner user's home.
+- **Node:** `actions/setup-node` with version 24, as CI does now.
+- **Not ephemeral:** the runner is registered once and stays; `actions/checkout` cleans the workspace each run. A poisoned workspace is a box to rebuild, which is accepted.
+- **Job timeout:** 30 minutes, so a hung browser frees the runner.
+- **Nightly time:** a minute off the hour, hosted, with a note in the workflow that GitHub emails the account that last changed its schedule.
+- **Publish:** [[spec-11-01-smoke-gate]]'s "`make publish` runs `make e2e` first" is not carried over, since every commit on `main` is already fully checked; the owner can ask for it again.
+- **Docs:** `docs/current/` gets a short CI page: what runs where, the 10-minute number, what to do when the box is off.
+
+## Acceptance scenarios
+- **A pull request runs everything.** Given a pull request from a branch of this repository, when it opens, then the box job runs `make check` and `check` passes only if it passes (the owner confirms on the machine; the pull request lists it).
+- **A failing test blocks.** Given a test that fails, when the box job ends, then `check` fails and the pull request cannot merge.
+- **A fork never reaches the box.** Given the workflows, when the gate test reads them, then every box job carries the same-repository condition and no workflow pairs `pull_request_target` with the box (test, written first).
+- **A newer push replaces an older run.** Given a queued run for a pull request, when a newer commit arrives, then the older run is cancelled and `main` pushes are never cancelled.
+- **A docs-only change is quick.** Given a change to docs only, when CI runs, then it takes the hosted quick path and does not wait for the box.
+- **The box is off.** Given the runner is offline, when a pull request opens, then `check` stays pending and the guide's one command shows the runner offline.
+- **The guide is enough.** Given a fresh Ubuntu machine and `docs/current/lab-setup.md`, when the owner follows it step by step, then the runner is online in about 10 minutes with no step missing (checked by the owner on the machine).
+- **The nightly audit.** Given a new high advisory, when the nightly run happens, then it fails and GitHub emails the owner; no issue is filed.
+- **Local checks are untouched.** Given the owner's machine, when `make check` runs, then it runs none of the runner's commands and calls no GitHub API.
+
+## Definition of done
+- [ ] The gate test and each scenario a test can prove pass, written first; what only the machine proves is listed in the pull request
+- [ ] `check.yml` moves its browser and quality jobs to the box job; a hosted nightly workflow exists
+- [ ] `docs/current/lab-setup.md` exists as the checklist above, and a short CI page says what runs where
+- [ ] The pull request is labelled `guarded`
+- [ ] `make check` passes
