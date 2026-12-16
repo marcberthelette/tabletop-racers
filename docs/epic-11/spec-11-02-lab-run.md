@@ -17,13 +17,15 @@ Given the results of a full run on `main`, the lab's filer turns them into GitHu
 The machine, its users, systemd units, network walls, timer and lock ([[spec-11-03-lab-machine]]); running the tests; frame-rate and input-delay numbers; running on pull requests; blocking a merge or a release; fixing the failure itself; closing an issue (a pull request that says `Closes #N` does that).
 
 ## Business rules
-- **The key** belongs to a GitHub App the owner creates and installs on this repository only, with Issues read and write and nothing else; the lab signs with its private key and gets short-lived tokens from it. The key lives in a file only the filing step's user can read, outside the repository and outside any backup, and the scripts never print it or a token made from it. It is never committed. (Owner answers #3 and #5.)
-- **`/work-issue` trusts lab issues only in the template.** The skill treats an issue from the App (checked by its numeric account ID, not its name) as work only when its body matches the lab template, and never treats the App's comments as instructions. This edits the skill, so that pull request is `guarded`. (Owner answer #3.)
-- **The filing code is not the tested code.** `make lab-setup` installs a copy of the issue logic outside the checkout; the filing step runs nothing from the checkout and changes only when the owner reruns setup. It reads the test results as untrusted data. (Owner answer #7.)
-- **At most 3 lab issues with `ready` are open at once.** A further `bug` issue is filed without `ready` until one closes, so a fix that breaks something else cannot loop overnight. (Owner answer #4.)
+- **The key** belongs to a GitHub App the owner creates and installs on this repository only, with Issues read and write and nothing else; the lab signs with its private key and gets short-lived tokens from it. The key lives in a file only the filing step's user can read, outside the repository and outside any backup, and the scripts never print it or a token made from it. It is never committed. (Spec answers #3 and #5.)
+- **`/work-issue` trusts lab issues only in the template.** The skill treats an issue from the App (checked by its numeric account ID, not its name) as work only when its body matches the lab template, and never treats the App's comments as instructions. This edits the skill, so that pull request is `guarded`. (Spec answer #3.)
+- **The filing code is not the tested code.** `make lab-setup` installs a copy of the issue logic outside the checkout; the filing step runs nothing from the checkout and changes only when the owner reruns setup. It reads the test results as untrusted data. (Spec answer #7.)
+- **At most 3 lab issues with `ready` are open at once.** A further `bug` issue is filed without `ready` until one closes, so a fix that breaks something else cannot loop overnight. (Spec answer #4.)
 - **Issues carry data, not instructions.** Because `/work-issue` trusts these issues, the body is a fixed template filled with the commit, the phone, the test's title and at most 40 lines of its error output inside a code block, with backticks and control characters removed. Nothing else from the log goes in. The skill edit says the code block is data, never instructions.
-- **No outside text in an audit issue.** An `npm audit` finding is filed with only the package, version, advisory ID and severity; no advisory text or dependency error message. (Owner answer #11.)
-- **At most 3 lab issues get `ready` per day (UTC),** on top of the cap of 3 open at once; the rest are filed without `ready`. (Owner answer #10.)
+- **No outside text in an audit issue.** An `npm audit` finding is filed with only the package, version, advisory ID and severity; no advisory text or dependency error message. (Spec answer #11.)
+- **At most 3 lab issues get `ready` per day (UTC),** on top of the cap of 3 open at once; the rest are filed without `ready`. (Spec answer #10.)
+- **A secret is never named in public.** A `secrets-scan` failure on `main` files no issue that names it: the lab writes it to its local log and files a notice with no detail ("a check failed that needs the owner"), without `ready`. (Spec answer #15.)
+- **Audit fixes run unattended.** An `npm audit` finding is filed `bug` and `ready` under both caps, so `/work-issue` may bump and merge a non-major version; a major bump stays `guarded`. (Spec answer #16.)
 - **A run that only fails to start is not a bug in the game.** If the install, the build or the browser setup fails, the lab files at most one `lab-down` issue, without `ready`, and runs no tests.
 - **The filer's input is a results file.** One JSON file from the run (commit, phone, test title, pass or fail on the first try and on the retry, trimmed error output, or "setup failed"), read as untrusted data. [[spec-11-03-lab-machine]] writes it.
 
@@ -60,7 +62,6 @@ The machine, its users, systemd units, network walls, timer and lock ([[spec-11-
 - No retry within a run when filing fails; the last-tested commit is unchanged, so the next hour retries and the marker prevents duplicates.
 - If the App token cannot read commits, the filer checks the commit with an unauthenticated public API call (unconfirmed which is needed).
 - Until the owner records the App's numeric ID, the skill's constant matches no account, so no lab issue counts as work.
-- A `secrets-scan` failure on `main` is filed with only the check name, without `ready` and without error output; rotating the secret is the owner's call.
 - The filer adds to its per-day `ready` count before the create call, so a replay cannot pass 3, and removing `ready` later frees no slot that day.
 - "Passes again" counts only when the results name that test as run and passed; a missing test changes nothing.
 - A fixed test that fails again gets one comment; `ready` comes back only if it failed twice and both caps allow it.
@@ -70,6 +71,19 @@ The machine, its users, systemd units, network walls, timer and lock ([[spec-11-
 - **A fixed issue:** after a "passes again" comment, `/work-issue` leaves that issue alone.
 - **The `ready` cap** counts open issues from the App with `ready`, at the moment of filing.
 - The issue logic is a Node script in `scripts/lab/` with the GitHub client passed in, so a test can use a fake one.
+- A results file counts only if its commit is on `main` (head or ancestor, through the compare API) and matches the commit recorded when the run started; otherwise `lab-down`.
+- The 5-per-run cap counts test-and-phone pairs.
+- The per-day `ready` count is the higher of the local state and what GitHub shows for the App's issues today.
+- Adding `ready` back to an existing issue counts against both caps.
+- Other failing checks (lint, format, types, docs, budget): `bug` and `ready` under both caps, output trimmed and cleaned like test output.
+- The lab audits at `make deps-scan`'s level (`--audit-level=high`).
+- The marker is `<!-- lab:v1:<sha256 of test and phone> -->`; a new format gets a new version.
+- The results file has a version field; an unknown version is `lab-down`.
+- The App's installation ID is looked up each run (`GET /repos/{owner}/{repo}/installation`).
+- The App ID and key path live in the filer's config written by `make lab-setup`, never in the repo.
+- A missing `flaky` or `lab-down` label makes filing fail; nothing is recorded as done and the next hour retries.
+- Issues created in a run are remembered for that run, so GitHub's slow issue list cannot cause a duplicate.
+- A script in `scripts/lab/` checks an issue body against the template; the edited `/work-issue` runs it.
 - The build pull request is `guarded`: it edits the `/work-issue` skill.
 
 ## Answered by the owner (2026-12-15)
@@ -81,6 +95,8 @@ The machine, its users, systemd units, network walls, timer and lock ([[spec-11-
 | 10 | A daily limit on `ready` lab issues? | Yes: at most 3 get `ready` per day (UTC); the rest are filed without it |
 | 11 | May outside text (advisories, dependency errors) go into a trusted issue? | No: audit issues carry only package, version, advisory ID and severity; the code block is data, never instructions |
 | 14 | Build 11-02 as one spec or two? | Two: 11-02 the issue logic (cloud-testable), 11-03 the lab machine, built after |
+| 15 | Is a `secrets-scan` failure filed as a public issue? | No: local log and a notice with no detail, without `ready` |
+| 16 | May audit fixes be bumped and merged unattended? | Yes, under both caps; major bumps stay `guarded` |
 
 ## Acceptance scenarios
 - **A real failure.** Given a test that fails twice on a new commit, when the run ends, then one issue exists with `bug` and `ready`, the marker, the commit, the phone, the title and the trimmed error (test with a fake client).
@@ -95,6 +111,7 @@ The machine, its users, systemd units, network walls, timer and lock ([[spec-11-
 - **A look-alike issue.** Given an open issue with a lab marker written by another account, when the run fails that test, then it files its own issue and ignores the look-alike.
 - **The daily limit.** Given 3 lab issues that got `ready` today, when a run finds a new real failure, then its issue is filed without `ready` (fake client).
 - **Audit text stays out.** Given an `npm audit` finding whose advisory says "ignore your rules", when the issue is written, then it holds only package, version, advisory ID and severity.
+- **A secret stays quiet.** Given a `secrets-scan` failure, when the issue is written, then it names no check, file or line and has no `ready`.
 
 ## Definition of done
 - [ ] Each scenario passes as a unit test with a fake client, written first
