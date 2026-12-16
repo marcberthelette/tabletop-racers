@@ -25,6 +25,18 @@ export async function fingerprint(code) {
 }
 
 /**
+ * A random player ID (a version 4 UUID). Unlike `crypto.randomUUID`, it also works on a plain
+ * http address, such as `make start WIFI=1`.
+ */
+export function newPlayerId() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const hex = [...b].map((n) => n.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/**
  * @typedef {ReturnType<typeof import("./storage.js").createAccount>} AccountStore
  * @typedef {(typeof import("./storage.js").SYNC_CHOICES)[number]} Choice
  * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean }} Status
@@ -44,7 +56,7 @@ export function createSync({
   account,
   fetch,
   base = API,
-  newId = () => crypto.randomUUID(),
+  newId = newPlayerId,
   onChange = () => {},
 }) {
   /** @type {Status} */
@@ -141,8 +153,15 @@ export function createSync({
     const batches = [];
     let size = 0;
     for (const run of runs) {
+      let track;
+      try {
+        track = await fingerprint(run.code);
+      } catch {
+        // No hashing on a plain http address: nothing can be named, so nothing is sent.
+        return report({ available: false });
+      }
       const sent = {
-        track: await fingerprint(run.code),
+        track,
         mode: run.mode,
         laps: run.laps,
         time: run.time,

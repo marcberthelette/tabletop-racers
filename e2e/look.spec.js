@@ -89,7 +89,10 @@ test("world as data: a test-only world races with its own colours and saves no b
     for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) r.step(pilot(r));
   }, autopilot.toString());
   await expect(page.locator("#finish")).toBeVisible();
-  const keys = await page.evaluate(() => Object.keys(localStorage));
+  // The account is kept from the game's first opening (spec 09-01); nothing else is saved.
+  const keys = await page.evaluate(() =>
+    Object.keys(localStorage).filter((k) => k !== "tabletop-racers:account"),
+  );
   expect(keys).toEqual([]);
 });
 

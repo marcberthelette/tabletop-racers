@@ -4,7 +4,7 @@ import test from "node:test";
 import { writeGhost } from "../../src/game/ghost.js";
 import { readName } from "../../src/game/names.js";
 import { bestKey, createAccount, ghostKey } from "../../src/storage.js";
-import { createSync, fingerprint } from "../../src/sync.js";
+import { createSync, fingerprint, newPlayerId } from "../../src/sync.js";
 import { start } from "./helpers.js";
 
 const CODE = "T1lAbcdEF-_9";
@@ -273,4 +273,14 @@ test("a claim for an ID the phone has no token for starts again with a new ID", 
   const after = me.account.get();
   assert.notEqual(after.id, id);
   assert.ok(after.token);
+});
+
+test("player IDs are lowercase version 4 UUIDs, as the server reads them", () => {
+  const ids = new Set();
+  for (let i = 0; i < 50; i++) {
+    const id = newPlayerId();
+    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    ids.add(id);
+  }
+  assert.equal(ids.size, 50);
 });
