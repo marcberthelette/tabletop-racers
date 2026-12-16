@@ -23,6 +23,7 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 - **Nothing from GitHub starts a job on the machine.** A timer on the machine pulls `main` over HTTPS; nothing connects to it from outside.
 - **Setup is one command, about 10 minutes.** `make lab-setup TOKEN=<path to the token file>` installs everything as the `lab` user and prints the `sudo` lines to run once: `useradd lab`, `loginctl enable-linger lab` and WebKit's system packages; the docs give the few clicks to make the token. The agent never runs `sudo`. It is a separate target, not part of `make setup`. (Spec answer #1, amending answer #1 of [[epic-11]].)
 - **One guide to follow.** `docs/current/lab-setup.md` is a numbered checklist the owner follows top to bottom with nothing else open: make the token (the exact clicks and settings), clone, run `make lab-setup TOKEN=...`, paste the printed `sudo` lines, then one command that shows the lab ran and is healthy. It ends with how to renew the token, how to check the last run, and how to remove the lab. (Owner, 2026-12-16.)
+- **`lab` cannot read the owner's logins.** `make lab-setup` checks and adds two `chmod` lines to the printed `sudo` step: the owner's home to 750, the tunnel credential to 600. (Spec answer #29.)
 - **Built after 11-02.** This spec runs the checks and writes the results file the filer of [[spec-11-02-lab-run]] reads.
 
 ## Decided by the agent
@@ -57,6 +58,9 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 - The results file lives in the lab folder, outside the clone, next to the last-tested commit.
 - A run past 50 minutes is stopped by systemd (`RuntimeMaxSec`) and written as "setup failed"; the lock frees for the next hour.
 - The guide's health command shows the timer's next run, the last run's result and the last-tested commit.
+- Test runs use a data folder in the lab's own folder, never the server's.
+- Downloads are cached in the lab folder.
+- The filer receives the run's lock instead of taking it again.
 - The build pull request is `guarded`: it adds a host.
 
 ## Answered by the owner (2026-12-15)
@@ -70,6 +74,7 @@ The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening t
 | 24 | Run the lab as a separate `lab` user? | Yes: a plain `lab` user with no logins; the public repo needs no key to clone |
 | 27 | May unreviewed code from `main` run on the box that holds the player server? | Yes: the server's own user and private folder (09-01) keep it out |
 | 28 | Does "disposable" cover the player data? | No: only the lab's folder and user; the server's data keeps 09-01's rules |
+| 29 | Can `lab` read the owner's logins? | No: two `chmod` lines in the printed `sudo` step |
 
 ## Acceptance scenarios
 - **No new commit.** Given `main` at the last tested commit, when the timer fires, then nothing runs and no issue changes.

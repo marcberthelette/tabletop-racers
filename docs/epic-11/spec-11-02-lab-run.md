@@ -28,6 +28,7 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 - **Audit fixes run unattended.** An `npm audit` finding is filed `bug` and `ready` under both caps, so `/work-issue` may bump and merge a non-major version; a major bump stays `guarded`. (Spec answer #16.) `guard.py` is unchanged: a fix that touches `package.json` stays guarded and waits for the owner; only a fix that changes just `package-lock.json` runs unattended. (Spec answer #18.)
 - **The guard puts `guarded` back.** `guard.yml` also runs when a label is removed, and puts `guarded` back on a pull request that meets the guard. This edits a CI workflow, inside this guarded build. (Spec answer #26.)
 - **One user holds the token and runs the tests.** The filer is not split from the tested code; the owner accepts that code on `main` could read the token (spec answers #19, #24, #25).
+- **The owner hears about lab issues.** The setup guide turns on GitHub's email setting "Include your own updates". (Spec answer #30.)
 - **A leaked token is an accepted risk.** `/work-issue` adds no check beyond today's; `docs/current/` says how to revoke and replace the token. (Spec answer #19.)
 - **A run that only fails to start is not a bug in the game.** If the install, the build or the browser setup fails, the lab files at most one `lab-down` issue, without `ready`, and runs no tests.
 - **The filer's input is a results file.** One JSON file from the run (commit, phone, test title, pass or fail on the first try and on the retry, trimmed error output, or "setup failed"), read as untrusted data. [[spec-11-03-lab-machine]] writes it.
@@ -84,6 +85,11 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 - The filer takes the same lock as the run.
 - Each kind of `lab-down` (setup failed, too many failures, token expiry, bad results file, the secrets notice) has its own marker, so one open notice never hides another.
 - Superseded answers stay in the owner table as history.
+- The lab's own tests live in `tests/gates/`, which `guard.py` already guards, as it guards `scripts/`.
+- `/work-issue` merges only when the newest `guard` run for the head commit is green and none is running, and labels `guarded` a lock-file fix that bumps an indirect dependency a major version.
+- `guard.yml` adds only the `unlabeled` trigger.
+- A `ready` the owner adds by hand counts toward the daily cap; the docs say so.
+- The filer refuses to run without the lab config and the run's lock.
 - The lab audits at `make deps-scan`'s level (`--audit-level=high`).
 - The marker is `<!-- lab:v1:<sha256 of test and phone> -->`; a new format gets a new version.
 - The results file has a version field; an unknown version is `lab-down`.
@@ -110,6 +116,7 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 | 23 | App or the owner's own token? | The owner's own fine-grained token, Issues only: simpler setup. Replaces #3 and #5 |
 | 25 | Split the filer into a second user that alone holds the token? | No: accepted risk (#19, #24) |
 | 26 | Should `guard.yml` also run on `unlabeled` and put `guarded` back? | Yes, in this guarded build |
+| 30 | Is it fine that the owner's own token may not notify the owner? | No: the guide turns on "Include your own updates" |
 
 ## Acceptance scenarios
 - **A real failure.** Given a test that fails twice on a new commit, when the run ends, then one issue exists with `bug` and `ready`, the marker, the commit, the phone, the title and the trimmed error (test with a fake client).
