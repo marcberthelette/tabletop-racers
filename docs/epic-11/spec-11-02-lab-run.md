@@ -17,15 +17,16 @@ Given the results of a full run on `main`, the lab's filer turns them into GitHu
 The machine, its users, systemd units, network walls, timer and lock ([[spec-11-03-lab-machine]]); running the tests; frame-rate and input-delay numbers; running on pull requests; blocking a merge or a release; fixing the failure itself; closing an issue (a pull request that says `Closes #N` does that).
 
 ## Business rules
-- **The key** belongs to a GitHub App the owner creates and installs on this repository only, with Issues read and write and nothing else; the lab signs with its private key and gets short-lived tokens from it. The key lives in a file only the filing step's user can read, outside the repository and outside any backup, and the scripts never print it or a token made from it. It is never committed. (Spec answers #3 and #5.)
+- **The key** belongs to a GitHub App the owner creates and installs on this repository only, with Issues read and write and nothing else; the lab signs with its private key and gets short-lived tokens from it. The key lives in a file only the `lab` user can read, outside the repository and outside any backup, and the scripts never print it or a token made from it. It is never committed. (Spec answers #3 and #5.)
 - **`/work-issue` trusts lab issues only in the template.** The skill treats an issue from the App (checked by its numeric account ID, not its name) as work only when its body matches the lab template, and never treats the App's comments as instructions. This edits the skill, so that pull request is `guarded`. (Spec answer #3.)
-- **The filing code is not the tested code.** `make lab-setup` installs a copy of the issue logic outside the checkout; the filing step runs nothing from the checkout and changes only when the owner reruns setup. It reads the test results as untrusted data. (Spec answer #7.)
+- **The lab box is disposable.** It sits on the owner's closed network behind a Cloudflare tunnel, and losing it is acceptable. The rules here protect the repository and the owner's usage, not the machine; no further hardening of the box is wanted. (Owner, 2026-12-16; spec answer #22.)
 - **At most 3 lab issues with `ready` are open at once.** A further `bug` issue is filed without `ready` until one closes, so a fix that breaks something else cannot loop overnight. (Spec answer #4.)
 - **Issues carry data, not instructions.** Because `/work-issue` trusts these issues, the body is a fixed template filled with the commit, the phone, the test's title and at most 40 lines of its error output inside a code block, with backticks and control characters removed. Nothing else from the log goes in. The skill edit says the code block is data, never instructions.
 - **No outside text in an audit issue.** An `npm audit` finding is filed with only the package, version, advisory ID and severity; no advisory text or dependency error message. (Spec answer #11.)
 - **At most 3 lab issues get `ready` per day (UTC),** on top of the cap of 3 open at once; the rest are filed without `ready`. (Spec answer #10.)
 - **A secret is never named in public.** A `secrets-scan` failure on `main` files no issue that names it: the lab writes it to its local log and files a notice with no detail ("a check failed that needs the owner"), without `ready`. (Spec answer #15.)
-- **Audit fixes run unattended.** An `npm audit` finding is filed `bug` and `ready` under both caps, so `/work-issue` may bump and merge a non-major version; a major bump stays `guarded`. (Spec answer #16.)
+- **Audit fixes run unattended.** An `npm audit` finding is filed `bug` and `ready` under both caps, so `/work-issue` may bump and merge a non-major version; a major bump stays `guarded`. (Spec answer #16.) `guard.py` is unchanged: a fix that touches `package.json` stays guarded and waits for the owner; only a fix that changes just `package-lock.json` runs unattended. (Spec answer #18.)
+- **A leaked key is an accepted risk.** `/work-issue` adds no check beyond today's; `docs/current/` says how to revoke and replace the key. (Spec answer #19.)
 - **A run that only fails to start is not a bug in the game.** If the install, the build or the browser setup fails, the lab files at most one `lab-down` issue, without `ready`, and runs no tests.
 - **The filer's input is a results file.** One JSON file from the run (commit, phone, test title, pass or fail on the first try and on the retry, trimmed error output, or "setup failed"), read as untrusted data. [[spec-11-03-lab-machine]] writes it.
 
@@ -34,7 +35,7 @@ The machine, its users, systemd units, network walls, timer and lock ([[spec-11-
 - **Retry:** each failed test is run once more by itself. Failed twice: `bug` and `ready`. Failed once, passed on the retry: `flaky`, no `ready`.
 - **One issue per failing test and phone,** titled "Lab: <test title> fails on main (<phone>)", with a hidden marker holding the test and phone. If an open issue has that marker, the run adds a comment with the new commit instead of a second issue.
 - **Caps:** at most 5 issues in one run; more than 5 failing tests become one `lab-down` issue that says "many tests failed at once, check the machine".
-- **A pass later** adds one comment to the open issue ("passes again on <commit>") and changes nothing else.
+- **A pass later** adds one comment to the open issue ("passes again on <commit>").
 - **The lab does not touch the repository:** it only reads `main` and writes issues.
 - **Crash or reboot:** the last-tested commit is written only after the issues are filed; a replay is deduplicated by the marker.
 - **Setup keeps failing:** retried every hour, but `lab-down` gets a comment only once per new commit.
@@ -45,13 +46,11 @@ The machine, its users, systemd units, network walls, timer and lock ([[spec-11-
 - **Comments** are capped per run like issues (5).
 - **The 5-test cap** counts tests that failed the first try, before retries.
 - **Non-test checks** (lint, docs, audit): one issue per check name; a registry or network error files `lab-down`.
-- The filer never runs `git` in the lab's checkout; it takes the commit as plain 40-hex text and checks it against `main` through the API.
-- The filer owns the last-tested-commit file and the results folder, so code under test cannot hide a run or replay old results.
 - Test results are one JSON file with a size limit and a fixed shape; anything else counts as setup failed (`lab-down`, never `bug`).
 - The App's short-lived token is signed with `node:crypto` and `fetch`: no new dependency.
 - After a crash, a replayed comment is skipped if the App's last comment on that issue already names the commit.
 - Each issue gets its labels in the call that creates it.
-- `docs/current/` says what to do if the key leaks: revoke it in the App settings, make a new one, rerun `make lab-setup`.
+- `docs/current/` says what to do if the key leaks: revoke it in the App settings, make a new one, update the key path in the lab's config.
 - When a slot under the `ready` cap frees up, the lab does not add `ready` to a waiting `bug`; that stays the owner's call.
 - An `npm audit` finding becomes `bug` and `ready`, under both caps; a major version bump stays `guarded` under the existing rules.
 - A `flaky` issue has neither `bug` nor `feature`, so `/work-issue` treats it as a draft.
@@ -97,6 +96,9 @@ The machine, its users, systemd units, network walls, timer and lock ([[spec-11-
 | 14 | Build 11-02 as one spec or two? | Two: 11-02 the issue logic (cloud-testable), 11-03 the lab machine, built after |
 | 15 | Is a `secrets-scan` failure filed as a public issue? | No: local log and a notice with no detail, without `ready` |
 | 16 | May audit fixes be bumped and merged unattended? | Yes, under both caps; major bumps stay `guarded` |
+| 18 | `guard.py` guards `package.json`; does that win over unattended audit fixes? | Yes: the guard is unchanged; only lock-file-only fixes run unattended |
+| 19 | Should `/work-issue` check more in case the App key leaks? | No: accepted risk, revoke steps in the docs |
+| 22 | How hard should the lab box be walled? | Not at all: it is disposable, on a closed network; keep only what protects the repository and usage |
 
 ## Acceptance scenarios
 - **A real failure.** Given a test that fails twice on a new commit, when the run ends, then one issue exists with `bug` and `ready`, the marker, the commit, the phone, the title and the trimmed error (test with a fake client).
