@@ -57,6 +57,12 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 - **Nightly email:** that GitHub emails the owner when the nightly audit fails is unconfirmed (it goes to whoever last changed the schedule); the guide has the owner check on the first failure.
 - **Offline box:** the guide says GitHub fails a job that waits too long for a runner (about 24 hours, unconfirmed), so a pending check may turn red.
 - **Housekeeping:** the guide says to clear the runner's `_work` folder and old Playwright browsers now and then, since the box is an old i5.
+- **Environment choice:** if GitHub rejects an empty `environment:` expression, the workflow has two box jobs (risky and normal) with the same steps.
+- **Path list:** risky paths come from running `guard.py`'s `PATHS` against the changed files; its content checks (`SENSITIVE`) do not gate approval. `package-lock.json` is not in that list, so a lockfile-only change runs at once, and the guide says so.
+- **Public logs:** box job logs are world-readable, so a job uploads no artifacts or traces and prints no environment, hostnames or addresses.
+- **Queue:** the 30-minute timeout and the one-job queue are the only limit on a stuck or spammed queue.
+- **Re-runs:** re-running a box job on a risky pull request is assumed to ask for approval again; the guide marks this unconfirmed.
+- **Docs-only skip:** a pull request that edits `scripts/docs_only.sh` is already `guarded` through `scripts/`; no new rule.
 - **Publish:** [[spec-11-01-smoke-gate]]'s "`make publish` runs `make e2e` first" is not carried over, since every commit on `main` is already fully checked; the owner can ask for it again.
 - **Docs:** `docs/current/` gets a short CI page: what runs where, the 10-minute number, what to do when the box is off.
 
