@@ -2,85 +2,276 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Tabletop Racers server",
-    "version": "1.0.0",
-    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries the token issued at claim, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond).",
-    "license": { "name": "Proprietary", "identifier": "LicenseRef-Proprietary" },
-    "contact": { "name": "The developer" }
+    "version": "1.1.0",
+    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in.",
+    "license": {
+      "name": "Proprietary",
+      "identifier": "LicenseRef-Proprietary"
+    },
+    "contact": {
+      "name": "The developer"
+    }
   },
   "servers": [
-    { "url": "https://api-tabletop-racers.marcberthelette.com/api/v1", "description": "Live" }
+    {
+      "url": "https://api-tabletop-racers.marcberthelette.com/api/v1",
+      "description": "Live"
+    }
   ],
   "tags": [
-    { "name": "players", "description": "Racer names and Opt out" },
-    { "name": "runs", "description": "Finished runs" }
+    {
+      "name": "players",
+      "description": "Racer names and Opt out"
+    },
+    {
+      "name": "login",
+      "description": "Log in and out with the racer name and PIN"
+    },
+    {
+      "name": "runs",
+      "description": "Finished runs"
+    }
   ],
   "paths": {
     "/players/{id}": {
-      "parameters": [{ "$ref": "#/components/parameters/PlayerId" }],
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlayerId"
+        }
+      ],
       "put": {
         "operationId": "putPlayer",
         "tags": ["players"],
-        "summary": "Claim a racer name for a new ID, or rename",
-        "description": "A new ID claims the name and gets a token. An existing ID needs its token to rename (or swap the order). A name held by another player, in either order, answers 409 with a free name.",
-        "security": [{}, { "token": [] }],
+        "summary": "Claim a racer name for a new ID with a PIN, rename, or claim again after a lost reply",
+        "description": "A new ID claims the name with a PIN (6 digits, not one digit repeated or a straight run) and gets a token. An existing ID needs its token to rename (or swap the order); without a token, the same PIN claims again and gets a new token for the same player, counted toward the name's lock. A name held by another player, in either order, answers 409 with a free name.",
+        "security": [
+          {},
+          {
+            "token": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/NameBody" } }
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ClaimBody"
+                  },
+                  {
+                    "$ref": "#/components/schemas/NameBody"
+                  }
+                ]
+              }
+            }
           }
         },
         "responses": {
           "200": {
-            "description": "Renamed",
+            "description": "Renamed, or claimed again with the PIN (then with a token)",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Renamed" } }
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Renamed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Claimed"
+                    }
+                  ]
+                }
+              }
             }
           },
           "201": {
             "description": "Claimed: the player is new",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Claimed" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Claimed"
+                }
+              }
             }
           },
-          "400": { "$ref": "#/components/responses/Malformed" },
-          "401": { "$ref": "#/components/responses/Unauthorised" },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
           "409": {
             "description": "The name is taken",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Taken" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Taken"
+                }
+              }
             }
           },
-          "413": { "$ref": "#/components/responses/TooLarge" },
-          "429": { "$ref": "#/components/responses/TooMany" }
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "423": {
+            "$ref": "#/components/responses/Locked"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "503": {
+            "$ref": "#/components/responses/Busy"
+          }
         }
       },
       "delete": {
         "operationId": "optOut",
         "tags": ["players"],
         "summary": "Opt out: delete the player, their entries and ghosts, and free the name",
-        "security": [{ "token": [] }],
+        "security": [
+          {
+            "token": []
+          }
+        ],
         "responses": {
-          "204": { "description": "Deleted" },
-          "400": { "$ref": "#/components/responses/Malformed" },
-          "401": { "$ref": "#/components/responses/Unauthorised" },
-          "404": { "$ref": "#/components/responses/NoPlayer" },
-          "429": { "$ref": "#/components/responses/TooMany" }
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/players/{id}/token": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlayerId"
+        }
+      ],
+      "delete": {
+        "operationId": "logOut",
+        "tags": ["login"],
+        "summary": "Log out this device: revoke the token the call carries",
+        "description": "Other devices of the player keep their tokens. A token already revoked answers 401: the log out is done.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Logged out"
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
         }
       }
     },
     "/players/{id}/runs": {
-      "parameters": [{ "$ref": "#/components/parameters/PlayerId" }],
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlayerId"
+        }
+      ],
       "delete": {
         "operationId": "deleteRuns",
         "tags": ["runs"],
         "summary": "Delete my times: the player's entries and ghosts; the player stays",
-        "security": [{ "token": [] }],
+        "security": [
+          {
+            "token": []
+          }
+        ],
         "responses": {
-          "204": { "description": "Deleted" },
-          "400": { "$ref": "#/components/responses/Malformed" },
-          "401": { "$ref": "#/components/responses/Unauthorised" },
-          "404": { "$ref": "#/components/responses/NoPlayer" },
-          "429": { "$ref": "#/components/responses/TooMany" }
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "operationId": "login",
+        "tags": ["login"],
+        "summary": "Log in on another device with the racer name and PIN",
+        "description": "The name in either order. An unknown name and a wrong PIN get the same answer and both count toward the name's lock and the server-wide cap.",
+        "security": [{}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoggedIn"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "description": "Wrong name or PIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "423": {
+            "$ref": "#/components/responses/Locked"
+          },
+          "503": {
+            "$ref": "#/components/responses/Busy"
+          }
         }
       }
     },
@@ -90,25 +281,47 @@
         "tags": ["runs"],
         "summary": "Send finished runs",
         "description": "One entry per player, track, mode and laps: the faster time is kept, so sending twice changes nothing. One malformed run refuses the whole call.",
-        "security": [{ "token": [] }],
+        "security": [
+          {
+            "token": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/RunsBody" } }
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunsBody"
+              }
+            }
           }
         },
         "responses": {
           "200": {
             "description": "Saved",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Saved" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
+              }
             }
           },
-          "400": { "$ref": "#/components/responses/Malformed" },
-          "401": { "$ref": "#/components/responses/Unauthorised" },
-          "404": { "$ref": "#/components/responses/NoPlayer" },
-          "413": { "$ref": "#/components/responses/TooLarge" },
-          "429": { "$ref": "#/components/responses/TooMany" }
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
         }
       }
     }
@@ -118,7 +331,7 @@
       "token": {
         "type": "http",
         "scheme": "bearer",
-        "description": "32 random bytes in URL-safe base64, issued at claim."
+        "description": "32 random bytes in URL-safe base64, issued at claim or login."
       }
     },
     "parameters": {
@@ -127,7 +340,9 @@
         "in": "path",
         "required": true,
         "description": "The player's random ID, made on the phone: a lowercase UUID.",
-        "schema": { "$ref": "#/components/schemas/PlayerId" }
+        "schema": {
+          "$ref": "#/components/schemas/PlayerId"
+        }
       }
     },
     "schemas": {
@@ -141,31 +356,96 @@
         "pattern": "^[A-Z][a-z]+ [A-Z][a-z]+$",
         "examples": ["Crunchy Toaster"]
       },
+      "Pin": {
+        "type": "string",
+        "pattern": "^[0-9]{6}$",
+        "description": "6 digits; at claim, not one digit repeated or a straight run (123456, 987654)."
+      },
       "NameBody": {
         "type": "object",
         "additionalProperties": false,
         "required": ["name"],
-        "properties": { "name": { "$ref": "#/components/schemas/RacerName" } }
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/RacerName"
+          }
+        }
+      },
+      "ClaimBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "pin"],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/RacerName"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin"
+          }
+        }
+      },
+      "LoginBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "pin"],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/RacerName"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin"
+          }
+        }
+      },
+      "LoggedIn": {
+        "type": "object",
+        "required": ["id", "name", "token"],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PlayerId"
+          },
+          "name": {
+            "$ref": "#/components/schemas/RacerName"
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        }
       },
       "Claimed": {
         "type": "object",
         "required": ["name", "token"],
         "properties": {
-          "name": { "$ref": "#/components/schemas/RacerName" },
-          "token": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" }
+          "name": {
+            "$ref": "#/components/schemas/RacerName"
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
         }
       },
       "Renamed": {
         "type": "object",
         "required": ["name"],
-        "properties": { "name": { "$ref": "#/components/schemas/RacerName" } }
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/RacerName"
+          }
+        }
       },
       "Taken": {
         "type": "object",
         "required": ["error", "suggestion"],
         "properties": {
-          "error": { "type": "string", "const": "taken" },
-          "suggestion": { "$ref": "#/components/schemas/RacerName" }
+          "error": {
+            "type": "string",
+            "const": "taken"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/RacerName"
+          }
         }
       },
       "Run": {
@@ -178,7 +458,10 @@
             "description": "The track's fingerprint: the SHA-256 of its code (spec 10-03), in URL-safe base64. Never the code itself.",
             "pattern": "^[A-Za-z0-9_-]{43}$"
           },
-          "mode": { "type": "string", "enum": ["laps", "aToB"] },
+          "mode": {
+            "type": "string",
+            "enum": ["laps", "aToB"]
+          },
           "laps": {
             "type": "integer",
             "minimum": 1,
@@ -202,41 +485,107 @@
         "additionalProperties": false,
         "required": ["id", "runs"],
         "properties": {
-          "id": { "$ref": "#/components/schemas/PlayerId" },
-          "runs": { "type": "array", "items": { "$ref": "#/components/schemas/Run" } }
+          "id": {
+            "$ref": "#/components/schemas/PlayerId"
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            }
+          }
         }
       },
       "Saved": {
         "type": "object",
         "required": ["saved"],
-        "properties": { "saved": { "type": "integer", "minimum": 0 } }
+        "properties": {
+          "saved": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
       },
       "Error": {
         "type": "object",
         "required": ["error"],
-        "properties": { "error": { "type": "string" } }
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
       }
     },
     "responses": {
       "Malformed": {
-        "description": "Malformed: a bad ID, name, token, mode, laps, time, ghost or fingerprint",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "description": "Malformed: a bad ID, name, PIN, token, mode, laps, time, ghost or fingerprint, or an easy PIN at claim",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       },
       "Unauthorised": {
         "description": "No token, or not this player's",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       },
       "NoPlayer": {
         "description": "No player with this ID: a retried delete counts as done",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       },
       "TooLarge": {
         "description": "The body is over 256 KB",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       },
       "TooMany": {
         "description": "Over 10 calls a minute for this ID",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Locked": {
+        "description": "Too many wrong PINs for this name: new logins and claims again are refused until the lock ends",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Busy": {
+        "description": "Too many failed logins on the server this hour: new logins are refused until the hour ends",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       }
     }
   }
