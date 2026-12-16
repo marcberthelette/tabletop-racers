@@ -8,7 +8,7 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 /**
  * @param {string} question
  * @param {string} yes the answer that goes ahead
- * @param {string} no the answer that stays
+ * @param {string | null} no the answer that stays, or null for a notice with one button
  * @returns {Promise<boolean>}
  */
 export function ask(question, yes, no) {
@@ -16,7 +16,8 @@ export function ask(question, yes, no) {
   const cancel = byId("confirm-cancel");
   byId("confirm-text").textContent = question;
   ok.textContent = yes;
-  cancel.textContent = no;
+  cancel.textContent = no ?? "";
+  cancel.hidden = no === null;
   // Nothing is focused when the question opens, and the menu behind it cannot be reached.
   const opener = document.activeElement;
   if (opener instanceof HTMLElement) opener.blur();
@@ -47,3 +48,10 @@ export function ask(question, yes, no) {
     const offCancel = onTap(cancel, answer(false));
   });
 }
+
+/**
+ * A notice over the screen with OK, such as "This track already exists". The text is set as
+ * plain text, so a track's name is never read as HTML.
+ * @param {string} text
+ */
+export const tell = (text) => ask(text, "OK", null).then(() => undefined);

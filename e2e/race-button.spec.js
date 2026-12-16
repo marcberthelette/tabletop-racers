@@ -2,11 +2,11 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, skipCountdown, tap, pick, pickLaps } from "./helpers.js";
+import { open, race, skipCountdown, tap, pick, pickLaps, KITCHEN } from "./helpers.js";
 
 const go = (page) => page.locator("#go");
 const screen = (page) => page.evaluate(() => window.__game.screen());
-const entry = (name, tiles = SHORT_LOOP.tiles) =>
+const entry = (name, tiles = KITCHEN.tiles) =>
   JSON.stringify({
     version: 1,
     name,

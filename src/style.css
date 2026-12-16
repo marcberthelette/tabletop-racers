@@ -677,6 +677,11 @@ body[data-fade="finish"] #finish-card {
   text-align: center;
 }
 
+/* One line for each track the move merged away (spec 10-03). */
+#saves-text {
+  white-space: pre-line;
+}
+
 #menu[data-notice] {
   background: transparent;
 }
@@ -849,6 +854,7 @@ body[data-screen="builder"] #builder {
 }
 
 #saves-notice[hidden],
+#confirm-cancel[hidden],
 #ghost[hidden],
 #new-best[hidden],
 #finish dl div[hidden] {

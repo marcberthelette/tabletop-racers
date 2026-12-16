@@ -1,6 +1,6 @@
-// Racer name and Sync against the real server, its database in memory (spec 09-01). Until track
-// codes exist (spec 10-03), no best time is keyed by a code, so these tests save one as that spec
-// will: `best:<code>:<mode>:<laps>`.
+// Racer name and Sync against the real server, its database in memory (spec 09-01). Best times are
+// keyed by a track's code (spec 10-03): these tests seed one more best under a made-up code,
+// `best:<code>:<mode>:<laps>`, next to the best the race itself saves for Short loop.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
 import { NONE, hold, race, tap } from "./helpers.js";
@@ -129,10 +129,16 @@ test("only what is listed is sent: ID, fingerprint, mode, laps, time and ghost, 
   await expect.poll(() => calls.filter((c) => c.path === "/api/v1/runs").length).toBe(1);
   const post = calls.find((c) => c.path === "/api/v1/runs");
   expect(Object.keys(post.body).sort()).toEqual(["id", "runs"]);
-  expect(post.body.runs).toHaveLength(1);
-  expect(Object.keys(post.body.runs[0]).sort()).toEqual(["ghost", "laps", "mode", "time", "track"]);
-  expect(post.body.runs[0].track).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  // The seeded best and the race's own best (Short loop, one lap).
+  expect(post.body.runs).toHaveLength(2);
+  for (const run of post.body.runs) {
+    expect(Object.keys(run).sort()).toEqual(["ghost", "laps", "mode", "time", "track"]);
+    expect(run.track).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  }
+  const code = await page.evaluate(() => window.__game.code());
+  expect(code).toMatch(/^T1/);
   expect(JSON.stringify(calls)).not.toContain(CODE);
+  expect(JSON.stringify(calls)).not.toContain(code);
 });
 
 test("unique names: a taken name shows the free one the server gave", async ({ page, request }) => {
@@ -173,7 +179,8 @@ test("Pause keeps runs: turning Sync on later sends every unsent best", async ({
   expect(calls).toEqual([]);
   await openRacer(page);
   await tapIn(page, "Sync");
-  await expect.poll(() => calls.find((c) => c.path === "/api/v1/runs")?.body.runs.length).toBe(2);
+  // The two seeded bests and the race's own.
+  await expect.poll(() => calls.find((c) => c.path === "/api/v1/runs")?.body.runs.length).toBe(3);
 });
 
 test("server off: the race plays as usual, Not available right now, then the run goes", async ({

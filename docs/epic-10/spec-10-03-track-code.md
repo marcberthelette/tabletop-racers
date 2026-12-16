@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "10"
 updated: 2026-12-15
 ---
 # Spec 10-03: one code per track
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-15
 **Epic:** [[epic-10]]
 **Pass:** later. It changes how shipped tracks, best times and ghosts are saved. The code itself is new.
 
@@ -39,9 +39,9 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 - **Deleting a saved track** deletes the best times and ghosts under its current code. Built-in tracks cannot be deleted, so their times stay.
 
 ## Decided by the agent
-- **Format:** the letter `T` and a format version digit (`1`), then one character each for the mode, the layout's width and height (the smallest box round its tiles), the start tile's column and row inside that box, the start tile's first move, the number of turns written, then the route's turns (straight, left or right) packed into URL-safe base64 characters (`A-Z a-z 0-9 - _`). This is safe in links and file names. A lap track's last move back to the start is implied, not written.
+- **Format:** the letter `T` and a format version digit (`1`), then one character for the mode, the start tile's first move and how many turns the last route character holds (0 to 2, so the number of turns is known), then one character each for the layout's width and height (the smallest box round its tiles) and the start tile's column and row inside that box, then the route's turns (straight, left or right), two bits each, three to a character, in URL-safe base64 characters (`A-Z a-z 0-9 - _`). This is safe in links and file names. A lap track's last move back to the start is implied, not written. (At build: the mode, first move and turn count share one character, since a count of up to 94 turns does not fit one character on its own; this keeps the header at 7 characters.)
 - **Canonical:** the route is walked from the start tile (`startFinish` for laps, `start` for A to B) in race direction, so there is only one way to write a track. Unused bits at the end must be zero, and the unused 2-bit value is refused, so trailing straights are never confused with padding. A code with extra characters, a route that leaves the grid, crosses itself, or does not close (laps) is refused.
-- **Length:** the code's length grows with the track. Short loop is about 16 characters, and the longest possible track (96 tiles) is at most 40.
+- **Length:** the code's length grows with the track. Short loop is 14 characters (`T1LIFDECAgAICA`), and the longest possible track (96 tiles) is 39.
 - **Storage:** a saved valid track is `{ "version": 2, "name", "mode", "code", "cols", "rows", "x", "y" }` (the grid size and the box's top-left cell) under `tabletop-racers:track:<id>`, and an unfinished one is `{ "version": 2, "name", "mode", "tiles", "cols", "rows" }`. Best times and ghosts are `best:<code>:<mode>:<laps>` and `ghost:<code>:<mode>:<laps>` (A-034).
 - **A tab running the older game** reads version 2 entries as "Saved by a newer version: reload" and never writes over them (the existing rule). It sees no best times until it reloads.
 - **The move, one entry at a time:** write the new entry, read it back, delete the old one, so a nearly full storage needs room for one extra entry only. Before writing it reads the new key again and never replaces a faster best time or ghost, so it is safe run twice or in two tabs.
@@ -63,8 +63,8 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 - **Old layouts' times** show again on any saved track that rebuilds that layout ("Saved: best <time>").
 - **When both apply** (a taken name and a track that already exists), only "already exists" shows, since it comes first.
 - **"Saved first"** is the storage id's first 8 characters read as a base-36 number.
-- **The longest code** is at most 40 characters (8 header characters and 32 for the route).
-- **A partial move:** tracks not yet moved are still listed, raced and read with their old best times; nothing disappears until it has moved. Two tabs merging at once may both show the merge notice; the removal happens once.
+- **The longest code** is 39 characters (7 header characters and 32 for the route).
+- **A partial move:** tracks not yet moved are still listed and raced; nothing disappears until it has moved. (At build: a best time or ghost whose move failed shows again once a later load moves it; a race in between keeps its best under the code, and the move keeps the faster of the two.) Two tabs merging at once may both show the merge notice; the removal happens once.
 - **Tests** use fixed seeds for the 1,000 generated tracks, so a failure can be run again.
 - **The build pull request is `guarded`:** it changes the saved data format and sets the id the server will rely on (an API contract).
 - **Ghosts follow the layout:** ghosts are stored as grid positions (`src/game/ghost.js`), so a ghost shown on the same layout sitting elsewhere (merged by the move, or rebuilt elsewhere) is shifted by the difference between where the layout sits now and where it sat when the ghost was raced. A saved ghost records that position.
@@ -76,6 +76,10 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 - **The server, later,** reads codes with the same pure reader and never trusts one from a phone (server epic).
 - **Which best time a save message shows:** for a lap track, the best for the laps last chosen on the menu (3 at first), named with its laps ("best 0:38.20 · 3 laps"); for A to B, the run's best. The message shows in the line under the grid for 4 seconds, or until the next edit.
 - **Under `?test`:** `window.__game` reports the code of the chosen track, so browser tests can check the keys.
+- **The "already exists" box** is one line: "This track already exists: Short loop · best 0:38.20 · 3 laps", or "· no best time yet". It reuses the question card with one button, OK.
+- **Saved as itself with no best time** says "Saved: no best time yet"; a new code with none says "New track: no best time yet".
+- **Deleting a track whose code another track also has** (only possible from two tabs saving at once) keeps the times, which belong to the other track too.
+- **Reading a code** also checks that writing the track again gives exactly the same string, so only the one way of writing a track reads.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -116,6 +120,6 @@ Design review: 6 rounds; round 6 found no question for the owner.
 - **Deleting keeps other times.** Given a saved track whose tiles were edited after a best time was set, when the player deletes it, then the times under its current code are deleted and the times of its earlier tiles stay.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first: codes and the move in `tests/`, copies, edits and deletes in `e2e/` on both phones.
-- [ ] `docs/current/tracks.md`, `docs/current/builder.md` and `docs/current/racing.md` describe codes and the new keys.
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first: codes and the move in `tests/`, copies, edits and deletes in `e2e/` on both phones.
+- [x] `docs/current/tracks.md`, `docs/current/builder.md` and `docs/current/racing.md` describe codes and the new keys.
+- [x] `make check` passes.

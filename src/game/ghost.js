@@ -93,21 +93,37 @@ function unpack(text) {
  * The text of a ghost's entry.
  * @param {Ghost} ghost
  * @param {number} raced the count of the race it was last raced in
+ * @param {{ x: number, y: number }} [at] where the track's layout sat (its box's top-left cell)
+ *   when it was raced, so it can be shown on the same layout sitting elsewhere (spec 10-03)
  */
-export const writeGhost = (ghost, raced) =>
+export const writeGhost = (ghost, raced, at) =>
   JSON.stringify({
     v: VERSION,
     owner: OWNER,
     time: ghost.time,
     raced,
+    ...(at ? { at: [at.x, at.y] } : {}),
     samples: writeSamples(ghost.samples),
   });
+
+/**
+ * A recording moved by whole cells.
+ * @param {Int16Array} samples @param {number} dx @param {number} dy
+ */
+export function shiftSamples(samples, dx, dy) {
+  const moved = samples.slice();
+  for (let i = 0; i < moved.length; i += FIELDS) {
+    moved[i] += dx * 100;
+    moved[i + 1] += dy * 100;
+  }
+  return moved;
+}
 
 /**
  * Read an entry. One that is edited, corrupted or from a newer version is not a ghost; a newer one
  * is told apart so it is never written over.
  * @param {string} text
- * @returns {{ kind: "ghost", time: number, raced: number, samples: Int16Array } | { kind: "newer" | "broken" }}
+ * @returns {{ kind: "ghost", time: number, raced: number, at: [number, number] | null, samples: Int16Array } | { kind: "newer" | "broken" }}
  */
 export function readGhost(text) {
   const broken = { kind: /** @type {const} */ ("broken") };
@@ -123,9 +139,12 @@ export function readGhost(text) {
   const { time, raced } = data;
   if (!Number.isInteger(time) || time < 1 || time > MAX_STEPS) return broken;
   if (!Number.isInteger(raced) || raced < 0) return broken;
+  const at = data.at;
+  const placed = Array.isArray(at) && at.length === 2 && at.every((n) => Number.isInteger(n));
+  if (at !== undefined && !placed) return broken;
   const samples = readSamples(data.samples, time);
   if (samples === null) return broken;
-  return { kind: "ghost", time, raced, samples };
+  return { kind: "ghost", time, raced, at: placed ? [at[0], at[1]] : null, samples };
 }
 
 /**

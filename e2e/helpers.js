@@ -1,5 +1,41 @@
 // What the browser tests share: holding the phone, opening the game and starting a race.
 import { expect } from "@playwright/test";
+import { emptyTrack } from "../src/game/builder.js";
+import { writeCode } from "../src/game/code.js";
+import { generateLap } from "../src/game/generate.js";
+import { A_TO_B, SHORT_LOOP, TRACKS } from "../src/game/tracks.js";
+
+// Saved tracks for tests. A saved track with a built-in track's tiles is merged into it at load
+// (spec 10-03), so these are tracks no built-in track has.
+/** Short loop raced the other way round: the same cells, the start/finish turned. */
+export const KITCHEN = {
+  ...SHORT_LOOP,
+  tiles: SHORT_LOOP.tiles.map((t) => (t.type === "startFinish" ? { ...t, rotation: 90 } : t)),
+};
+const finish = A_TO_B.tiles.find((t) => t.type === "finish");
+/** A to B with its finish one cell earlier. */
+export const RUN = {
+  ...A_TO_B,
+  tiles: A_TO_B.tiles
+    .filter((t) => t !== finish)
+    .map((t) =>
+      t.x === finish.x && t.y === finish.y - 1 ? { ...t, type: "finish", rotation: 180 } : t,
+    ),
+};
+/** `n` different generated loops, none of them a built-in track. */
+export function loops(n) {
+  const codes = new Set(TRACKS.map((t) => writeCode(t.track, t.mode)));
+  const out = [];
+  for (let seed = 1000; out.length < n; seed++) {
+    const track = generateLap(seed, emptyTrack());
+    const code = writeCode(track, "laps");
+    if (!codes.has(code)) {
+      codes.add(code);
+      out.push(track);
+    }
+  }
+  return out;
+}
 
 export const NONE = { left: false, right: false, gas: false, brake: false };
 

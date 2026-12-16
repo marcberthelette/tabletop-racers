@@ -1,7 +1,14 @@
 import { expect, test } from "@playwright/test";
+import { writeCode } from "../src/game/code.js";
+import { TRACKS } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
 import { open, pick, race, slide, tap } from "./helpers.js";
 
+/** Best times and ghosts are kept under the track's code (spec 10-03). */
+const code = (id) => {
+  const t = TRACKS.find((track) => track.id === id);
+  return writeCode(t.track, t.mode);
+};
 const NAMES = [
   "Random",
   "Short loop",
@@ -66,10 +73,10 @@ test("race a new loop: Jam jar with 2 laps keeps a best time and a ghost for Jam
   await finishRace(page);
   await expect(page.locator("#finish-track")).toHaveText("Jam jar");
   expect(await keys(page, "tabletop-racers:best:")).toEqual([
-    "tabletop-racers:best:jam-jar:laps:2",
+    `tabletop-racers:best:${code("jam-jar")}:laps:2`,
   ]);
   expect(await keys(page, "tabletop-racers:ghost:")).toEqual([
-    "tabletop-racers:ghost:jam-jar:laps:2",
+    `tabletop-racers:ghost:${code("jam-jar")}:laps:2`,
   ]);
 });
 
@@ -90,9 +97,11 @@ test("random picks a loop: its name shows on the finish screen and its times are
   expect(await page.evaluate(() => window.__game.picked())).toBe("teapot");
   await finishRace(page);
   await expect(page.locator("#finish-track")).toHaveText("Teapot");
-  expect(await keys(page, "tabletop-racers:best:")).toEqual(["tabletop-racers:best:teapot:laps:3"]);
+  expect(await keys(page, "tabletop-racers:best:")).toEqual([
+    `tabletop-racers:best:${code("teapot")}:laps:3`,
+  ]);
   expect(await keys(page, "tabletop-racers:ghost:")).toEqual([
-    "tabletop-racers:ghost:teapot:laps:3",
+    `tabletop-racers:ghost:${code("teapot")}:laps:3`,
   ]);
 
   // Race again is the same loop.
@@ -116,7 +125,7 @@ test("random keeps the track's times: a faster run than the stored best replaces
   page,
 }) => {
   await open(page);
-  const key = "tabletop-racers:best:toast-rack:laps:3";
+  const key = `tabletop-racers:best:${code("toast-rack")}:laps:3`;
   await pick(page, "Random");
   // With no last pick the eight loops are in play: floor(0.7 * 8) = 5, the sixth, Toast rack.
   await page.evaluate(() => window.__game.fixPick(0.7));
