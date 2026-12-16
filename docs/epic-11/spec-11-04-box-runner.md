@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "11"
 updated: 2026-12-16
 ---
 # Spec 11-04: the owner's box as the CI runner
 
-**Status:** Specified — 2026-12-16
+**Status:** Built — 2026-12-16: the owner sets up the runner and approves its first run
 **Epic:** [[epic-11]]
 **Pass:** later
 
@@ -74,6 +74,7 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 - **A wide list:** `guard.py`'s patterns also match any path with `auth`, `session`, `secret`, `.env`, `billing`, `payment` or `purchase` in it (for example `src/game/session.js`), so such a change waits for approval; the guide says so.
 - **Publish:** [[spec-11-01-smoke-gate]]'s "`make publish` runs `make e2e` first" is not carried over, since every commit on `main` is already fully checked; the owner can ask for it again.
 - **Docs:** `docs/current/` gets a short CI page: what runs where, the 10-minute number, what to do when the box is off.
+- **At build:** the two box jobs are `lab` (with the `lab` environment, for a risky pull request) and `lab-fast` (without); the spec's fallback for an environment expression GitHub might reject, taken from the start, so no guess about how GitHub reads an empty `environment:` is needed. Both run `make setup-tools`, `npx playwright install chromium webkit` and `make check` on the box. The approval list is `.github/approval.py`, which imports `guard.py`'s `PATHS` and adds the lockfile.
 
 ## Answered by the owner (2026-12-16)
 | # | Question | Answer |
@@ -100,8 +101,8 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 - **Local checks are untouched.** Given the owner's machine, when `make check` runs, then it runs none of the runner's commands and calls no GitHub API.
 
 ## Definition of done
-- [ ] The gate test and each scenario a test can prove pass, written first; what only the machine proves is listed in the pull request
-- [ ] `check.yml` moves its browser and quality jobs to the box job; a hosted nightly workflow exists
-- [ ] `docs/current/lab-setup.md` exists as the checklist above, and a short CI page says what runs where
-- [ ] The pull request is labelled `guarded`
-- [ ] `make check` passes
+- [x] The gate test and each scenario a test can prove pass, written first; what only the machine proves is listed in the pull request
+- [x] `check.yml` moves its browser and quality jobs to the box job; a hosted nightly workflow exists
+- [x] `docs/current/lab-setup.md` exists as the checklist above, and a short CI page says what runs where
+- [x] The pull request is labelled `guarded`
+- [x] `make check` passes (the quality checks and the gate test here; the browser tests, and the run on the box, are the owner's to see)
