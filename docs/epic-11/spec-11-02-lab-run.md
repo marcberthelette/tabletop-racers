@@ -2,7 +2,7 @@
 type: spec
 status: Specified
 epic: "11"
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 # Spec 11-02: the hourly lab run
 
@@ -23,6 +23,7 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 - **The lab runs walled off.** A dedicated `lab` user with no sudo and no access to the server's data of [[epic-09]] runs everything. The install, build and tests run as a step that cannot read the key; only the issue-filing step, as its own user, reads it. (Owner answer #2.)
 - **One root script, reviewed by the owner.** `make lab-setup` prints one root script for the owner to read and run: it creates the users, installs both system units (the test run and the filing step) and gives the key only to the filing unit. The agent never runs it. (Owner answer #6.)
 - **The filing code is not the tested code.** `make lab-setup` installs a copy of the issue logic outside the checkout; the filing step runs nothing from the checkout and changes only when the owner reruns setup. It reads the test results as untrusted data. (Owner answer #7.)
+- **The tested code has no network.** Install and audit run with network access; build and tests run with systemd `PrivateNetwork=yes` (their own loopback only), `ProtectSystem=strict`, `ProtectHome`, `NoNewPrivileges` and `PrivateTmp`, so they cannot reach the home network or the server's ports. (Owner answer #8.)
 - **At most 3 lab issues with `ready` are open at once.** A further `bug` issue is filed without `ready` until one closes, so a fix that breaks something else cannot loop overnight. (Owner answer #4.)
 - **Issues carry data, not instructions.** Because `/work-issue` trusts these issues, The body is therefore a fixed template filled with the commit, the phone, the test's title and at most 40 lines of its error output inside a code block, with backticks and control characters removed. Nothing else from the log goes in.
 - **A run that only fails to start is not a bug in the game.** If the install, the build or the browser setup fails, the lab files at most one `lab-down` issue, without `ready`, and runs no tests.
@@ -47,7 +48,17 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 - **The 5-test cap** counts tests that failed the first try, before retries.
 - **Non-test checks** (lint, docs, audit): one issue per check name; a registry or network error files `lab-down`.
 - **Retries:** Playwright runs with `--retries=0`, then each failure is rerun once by itself.
-- **The clone is anonymous** when the repository is public; if it is private, the App also gets Contents read. The key and its tokens never go in the clone URL, the environment or the logs.
+- **The clone is anonymous:** the repository is public (checked 2026-12-16), so the App needs no Contents access. The key and its tokens never go in the clone URL, the environment or the logs.
+- The filer never runs `git` in the lab's checkout; it takes the commit as plain 40-hex text and checks it against `main` through the API.
+- The filer owns the last-tested-commit file and the results folder, so code under test cannot hide a run or replay old results.
+- Test results are one JSON file with a size limit and a fixed shape; anything else counts as setup failed (`lab-down`, never `bug`).
+- The App's short-lived token is signed with `node:crypto` and `fetch`: no new dependency.
+- After a crash, a replayed comment is skipped if the App's last comment on that issue already names the commit.
+- Each issue gets its labels in the call that creates it.
+- Rerunning `make lab-setup` stops the timer and waits for the lock before replacing the units.
+- Only the last 5 runs' traces and logs are kept.
+- `docs/current/` says what to do if the key leaks: revoke it in the App settings, make a new one, rerun `make lab-setup`.
+- The build pull request is `guarded`: it adds a host and edits the `/work-issue` skill.
 - **No expiry notice:** App tokens are made fresh each run, so nothing expires to warn about.
 - **Personal data:** the hostname, `/home/...` paths and user names are removed from error output before filing; the issues are public.
 - **Labels:** the owner creates `flaky` and `lab-down` once, as a step in the docs; the lab never creates labels.
@@ -65,6 +76,7 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 | 5 | A bot account's fine-grained token cannot reach a personal repo, and labels need write access (unconfirmed). What files the issues? | A GitHub App on this repo with Issues write only; its private key replaces the token |
 | 6 | May `make lab-setup` print one root script for the owner to run? | Yes: it creates the users, installs both units, and gives the key only to the filing unit |
 | 7 | Where does the filing step run its code from? | A copy installed by `make lab-setup` outside the checkout; nothing from the checkout runs next to the key |
+| 8 | Is the tested code cut off from the home network and the server's ports? | Yes: build and tests run with `PrivateNetwork=yes` and systemd hardening; install and audit keep network |
 | 4 | A cap beyond 5 per run? | At most 3 open lab issues with `ready`; more are filed without it |
 
 ## Acceptance scenarios
@@ -81,6 +93,7 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 - **Tests cannot read the key.** Given a test that tries to read the key file, when the run goes, then it cannot (the file belongs to a user the test step does not run as).
 - **The checkout cannot change the filer.** Given a commit that changes `scripts/lab/`, when the lab runs it, then the filing step still runs the installed copy.
 - **A look-alike issue.** Given an open issue with a lab marker written by another account, when the run fails that test, then it files its own issue and ignores the look-alike.
+- **No network for tests.** Given a test that tries to reach a host outside its own loopback, when the run goes, then the connection fails.
 - **Two runs at once.** Given a run in progress, when the timer fires again, then the second stops at once.
 
 ## Definition of done
