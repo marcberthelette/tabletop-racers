@@ -145,7 +145,13 @@ test("only what is listed is sent: ID, fingerprint, mode, laps, time and ghost, 
   // The seeded best and the race's own best (Short loop, one lap).
   expect(post.body.runs).toHaveLength(2);
   for (const run of post.body.runs) {
-    expect(Object.keys(run).sort()).toEqual(["ghost", "laps", "mode", "time", "track"]);
+    // `at` is where the layout sat on the table, two whole numbers, so a ghost can be moved.
+    expect(
+      Object.keys(run)
+        .filter((k) => k !== "at")
+        .sort(),
+    ).toEqual(["ghost", "laps", "mode", "time", "track"]);
+    if ("at" in run) expect(run.at).toEqual([expect.any(Number), expect.any(Number)]);
     expect(run.track).toMatch(/^[A-Za-z0-9_-]{43}$/);
   }
   const code = await page.evaluate(() => window.__game.code());

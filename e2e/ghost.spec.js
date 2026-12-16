@@ -68,7 +68,15 @@ test("seen on a phone: after a finish, the ghost is drawn and moves while the ca
   expect(later).not.toBeNull();
   expect(Math.hypot(later.x - first.x, later.y - first.y)).toBeGreaterThan(0.5);
   expect((await scene(page)).ghostVisible).toBe(true);
-  expect((await scene(page)).layers).toEqual(["floor", "table", "track", "props", "ghost", "car"]);
+  expect((await scene(page)).layers).toEqual([
+    "floor",
+    "table",
+    "track",
+    "props",
+    "rival",
+    "ghost",
+    "car",
+  ]);
   // The player's car has not moved, and no time or lap changed because of the ghost.
   const now = await page.evaluate(() => structuredClone(window.__game.race().state.car));
   expect([now.x, now.y]).toEqual([start.x, start.y]);

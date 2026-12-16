@@ -5,6 +5,7 @@
 // the code. Nothing is sent while Sync is off. Each call waits at most 5 seconds, and a failure is
 // retried at the next finished race or when the screen opens, never in a loop.
 
+import { MAX_STEPS, readSamples } from "./game/ghost.js";
 import { randomName } from "./game/names.js";
 
 /** The server's address, fixed at build. */
@@ -47,6 +48,8 @@ export function newPlayerId() {
  * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean, needsPin: boolean, full: boolean }} Status
  * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed
  * @typedef {{ ok: true } | { ok: false, reason: "wrong" | "locked" | "unavailable" }} LoggedIn
+ * @typedef {{ rank: number, name: string, time: number, ghost: string }} BoardRow
+ * @typedef {{ ok: true, top: BoardRow[], you: BoardRow | null } | { ok: false, reason: "none" | "unavailable" }} Board
  */
 
 /**
@@ -81,14 +84,15 @@ export function createSync({
    * One call: its status and JSON body, or null when the server cannot be reached in time or
    * answers that it cannot take the call now.
    * @param {string} method @param {string} path @param {unknown} [body] @param {string | null} [token]
+   * @param {Record<string, string>} [extra] more headers
    * @returns {Promise<{ status: number, body: any } | null>}
    */
-  async function call(method, path, body, token) {
+  async function call(method, path, body, token, extra = {}) {
     const control = new AbortController();
     const timer = setTimeout(() => control.abort(), TIMEOUT);
     try {
       /** @type {Record<string, string>} */
-      const headers = {};
+      const headers = { ...extra };
       if (body !== undefined) headers["Content-Type"] = "application/json";
       if (token) headers.Authorization = `Bearer ${token}`;
       const response = await fetch(base + path, {
@@ -181,6 +185,8 @@ export function createSync({
         laps: run.laps,
         time: run.time,
         ghost: run.ghost,
+        // Where the layout sat on the grid, so a board ghost can be moved onto another layout.
+        ...(run.at ? { at: run.at } : {}),
       };
       const length = JSON.stringify(sent).length + 1;
       if (batches.length === 0 || size + length > BATCH) {
@@ -281,6 +287,50 @@ export function createSync({
       });
       if (result.ok) await pump();
       return result;
+    },
+
+    /**
+     * The board of a built-in track: the top 10 and, with Sync on, the player's own row. A player
+     * not on Sync sends no ID. Nothing is claimed or sent to look.
+     * @param {string} code the track's code @param {number} laps
+     * @returns {Promise<Board>}
+     */
+    async board(code, laps) {
+      let track;
+      try {
+        track = await fingerprint(code);
+      } catch {
+        report({ available: false });
+        return { ok: false, reason: "unavailable" };
+      }
+      const { id, token, choice } = account.get();
+      const answer = await call(
+        "GET",
+        `/boards/${track}/${laps}`,
+        undefined,
+        null,
+        choice === "sync" && token ? { "X-Player-ID": id } : {},
+      );
+      if (!answer) return { ok: false, reason: "unavailable" };
+      if (answer.status === 404) return { ok: false, reason: "none" };
+      if (answer.status !== 200) return { ok: false, reason: "unavailable" };
+      return { ok: true, top: answer.body.top, you: answer.body.you };
+    },
+
+    /**
+     * One board entry's ghost to race against, or null when it cannot be had.
+     * @param {string} entry the ghost ID a board row carries
+     * @returns {Promise<{ time: number, samples: Int16Array, at: [number, number] | null } | null>}
+     */
+    async ghostOf(entry) {
+      const answer = await call("GET", `/ghosts/${entry}`);
+      if (answer?.status !== 200) return null;
+      const { time, ghost, at } = answer.body;
+      if (!Number.isInteger(time) || time < 1 || time > MAX_STEPS) return null;
+      const samples = typeof ghost === "string" ? readSamples(ghost, time) : null;
+      if (!samples) return null;
+      const placed = Array.isArray(at) && at.length === 2 && at.every(Number.isInteger);
+      return { time, samples, at: placed ? [at[0], at[1]] : null };
     },
 
     /** Log out on this phone only: its token is revoked, and it becomes a new player, Sync off. */

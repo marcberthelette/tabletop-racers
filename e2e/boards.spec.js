@@ -1,0 +1,148 @@
+// The leaderboard of a built-in track (spec 09-02) against the real server, its database in memory.
+// Each test races Short loop with its own number of laps, so each has a board of its own: the top 10
+// is cached for 10 seconds, and a board another test filled would hide this test's time.
+import { expect, test } from "@playwright/test";
+import { autopilot } from "../tests/autopilot.js";
+import { hold, pick, race, tap } from "./helpers.js";
+
+const API = "http://127.0.0.1:4174";
+const PIN = "402913";
+
+/** Open the game talking to the test server. @param {import("@playwright/test").Page} page */
+async function open(page) {
+  await hold(page, "landscape");
+  await page.goto(`/?test&api=${API}`);
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+}
+
+/** Drive the race on screen to its finish panel. @param {import("@playwright/test").Page} page */
+async function drive(page) {
+  await page.evaluate(
+    ([source]) => {
+      const pilot = new Function(`return ${source}`)();
+      const r = window.__game.race();
+      while (r.state.phase === "countdown") window.__game.step(null);
+      for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) window.__game.step(pilot(r));
+    },
+    [autopilot.toString()],
+  );
+  await expect(page.locator("#finish")).toBeVisible();
+}
+
+/** Turn Sync on from the menu: Settings, Racer name, Sync, a PIN. @param {import("@playwright/test").Page} page */
+async function syncOn(page) {
+  await tap(page, "Settings");
+  const { name } = await page.evaluate(() => window.__game.account());
+  await tap(page, name);
+  await tap(page, "Sync");
+  await page.locator("#pin-new").fill(PIN);
+  await tap(page, "Start Sync");
+  await expect.poll(() => page.evaluate(() => window.__game.account().token)).toBeTruthy();
+  await tap(page, "Back");
+  await tap(page, "Back");
+}
+
+test("with Sync on the finish panel shows the board with the new time, and the board screen the same", async ({
+  page,
+}) => {
+  await open(page);
+  await syncOn(page);
+  await race(page, "Short loop", 5);
+  await drive(page);
+  const { name } = await page.evaluate(() => window.__game.account());
+  const panel = page.locator("#finish-board");
+  await expect(panel).toBeVisible();
+  await expect(panel.locator("li.mine")).toContainText(name);
+
+  await tap(page, "Menu");
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board")).toBeVisible();
+  await expect(page.locator("#board-track")).toHaveText("Short loop");
+  await expect(page.locator("#board-rows li.mine")).toContainText(name);
+  await tap(page, "Back");
+  await expect(page.locator("#board")).toBeHidden();
+});
+
+test("Random counts: a Random race on a built-in loop shows that loop's board", async ({
+  page,
+}) => {
+  await open(page);
+  await syncOn(page);
+  await page.evaluate(() => window.__game.fixPick(0));
+  await pick(page, "Random");
+  await tap(page, "Race");
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+  await drive(page);
+  await expect(page.locator("#finish-board")).toBeVisible();
+});
+
+test("without Sync the board opens with no ID sent, and the player's row is found by name", async ({
+  page,
+}) => {
+  await open(page);
+  await syncOn(page);
+  await race(page, "Short loop", 4);
+  await drive(page);
+  // Once the board shows, the time has reached the server.
+  await expect(page.locator("#finish-board")).toBeVisible();
+  await tap(page, "Menu");
+  // Pause keeps the entry on the board.
+  await tap(page, "Settings");
+  const { name } = await page.evaluate(() => window.__game.account());
+  await tap(page, name);
+  await tap(page, "Pause");
+  await tap(page, "Back");
+  await tap(page, "Back");
+
+  /** @type {Record<string, string>[]} */
+  const asked = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/boards/")) asked.push(r.headers());
+  });
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board-rows li.mine")).toContainText(name);
+  expect(asked.length).toBeGreaterThan(0);
+  for (const headers of asked) expect(headers["x-player-id"]).toBeUndefined();
+});
+
+test("a board ghost races beside the player", async ({ page }) => {
+  await open(page);
+  await syncOn(page);
+  await race(page, "Short loop", 2);
+  await drive(page);
+  await tap(page, "Menu");
+  await tap(page, "Leaderboard");
+  const touch = { pointerType: "touch", isPrimary: true };
+  await page.waitForFunction(() => !window.__game.guarded());
+  await page.locator("#board-rows li button").first().dispatchEvent("pointerdown", touch);
+  await expect(page.locator("#board-race")).toBeEnabled();
+  await page.locator("#board-race").dispatchEvent("pointerdown", touch);
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+  expect(await page.evaluate(() => window.__game.boardGhost())).not.toBeNull();
+  await page.evaluate(() => {
+    const r = window.__game.race();
+    while (r.state.phase === "countdown")
+      r.step({ left: false, right: false, gas: false, brake: false });
+    for (let i = 0; i < 30; i++) window.__game.step(null);
+  });
+  await expect.poll(() => page.evaluate(() => window.__game.rival())).not.toBeNull();
+  await expect.poll(() => page.evaluate(() => window.__game.scene().rivalVisible)).toBe(true);
+});
+
+test("server off: the board says Not available right now and the menu still works", async ({
+  page,
+}) => {
+  await open(page);
+  await page.route(`${API}/**`, (route) => route.abort());
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board-line")).toHaveText("Not available right now");
+  await tap(page, "Back");
+  await expect(page.locator("#menu")).toBeVisible();
+});
+
+test("a custom track and Random have no board", async ({ page }) => {
+  await open(page);
+  await pick(page, "Random");
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board-line")).toContainText("built-in");
+});
