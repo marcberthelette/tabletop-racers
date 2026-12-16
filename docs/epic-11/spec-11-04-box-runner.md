@@ -17,8 +17,8 @@ Every pull request from this repository, and every push to `main`, runs the whol
 Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-lab-run]] and [[spec-11-03-lab-machine]] are replaced); a smoke subset ([[spec-11-01-smoke-gate]] is replaced); running fork pull requests; frame-rate and input-delay numbers; more than one runner; hardening the box.
 
 ## Business rules
-- **Fork code never reaches the box.** Every job that runs on the box has `if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository`. No workflow uses `pull_request_target` with a job on the box. A test in `tests/gates/` reads `.github/workflows/` and fails if either breaks.
-- **Only people the owner added can run code there.** The guide has the owner set Settings → Actions → General → "Fork pull request workflows from outside collaborators" to "Require approval for all outside collaborators".
+- **Fork code is held by one setting, not by the workflow.** Every job on the box has `if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository`, and no workflow uses `pull_request_target` with a job on the box. A fork's pull request runs its own copy of the workflow file, so the condition is a guard against mistakes, not against a hostile fork; the wall is the next rule. A test in `tests/gates/` reads `.github/workflows/` and fails if either breaks.
+- **Only people the owner added can run code there.** This setting is the wall against strangers. The guide has the owner set Settings → Actions → General → "Fork pull request workflows from outside collaborators" to "Require approval for all outside collaborators".
 - **The box is disposable, with one exception.** It sits on the owner's closed network behind a Cloudflare tunnel. Losing the runner's own folder and user is acceptable; the game server's data on the same box keeps the rules of [[spec-09-01-server]]. (Epic 11 answers #5 and #7.)
 - **The runner is a plain `lab` user.** It holds none of the owner's logins and no secret: the job's `GITHUB_TOKEN` stays `contents: read`, and the repository is public. The guide adds two `chmod` lines to its `sudo` step: the owner's home to 750, the tunnel credential to 600. (Carried over from spec 11-03 answer #29.)
 - **One required check.** `check` stays the one check the branch rule requires. Its full run is one job on the box that runs `make check`, so CI and the owner's `make check` cannot differ. A docs-only change keeps today's quick path on a hosted runner.
@@ -50,6 +50,12 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 - **Nightly audit:** GitHub disables scheduled workflows after 60 days without repository activity; the guide's check section says how to notice it.
 - **Rebase churn:** with "up to date before merging" the agent rebases once and merges when that run is green.
 - **Leftovers:** a job first kills any process left on port 4173; the job timeout covers hangs.
+- **Box job permissions:** every box job has `permissions: contents: read`; the gate test also fails if any workflow other than `check.yml` uses the `tabletop-lab` label.
+- **Fresh approval:** the guide says each new push or rebase of a risky pull request needs a new approval, and never to approve a fork run without reading its workflow diff.
+- **Runner scope:** the runner is registered to this repository, not an organisation, and the guide says so.
+- **Nightly email:** that GitHub emails the owner when the nightly audit fails is unconfirmed (it goes to whoever last changed the schedule); the guide has the owner check on the first failure.
+- **Offline box:** the guide says GitHub fails a job that waits too long for a runner (about 24 hours, unconfirmed), so a pending check may turn red.
+- **Housekeeping:** the guide says to clear the runner's `_work` folder and old Playwright browsers now and then, since the box is an old i5.
 - **Publish:** [[spec-11-01-smoke-gate]]'s "`make publish` runs `make e2e` first" is not carried over, since every commit on `main` is already fully checked; the owner can ask for it again.
 - **Docs:** `docs/current/` gets a short CI page: what runs where, the 10-minute number, what to do when the box is off.
 
