@@ -8,17 +8,24 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { createApp } from "./app.js";
+import { cleanup } from "./cleanup.js";
 import { hasPins, openDatabase } from "./db.js";
+import { createLog } from "./log.js";
 import { loadPepper } from "./pin.js";
 
 const data = process.env.TABLETOP_RACERS_DATA || join(homedir(), "tabletop-racers-data");
 const port = Number(process.env.PORT || 8787);
 
 let file = data;
+/** @type {ReturnType<typeof createLog> | undefined} */
+let log;
 if (data !== ":memory:") {
-  // The data folder belongs to the server's user alone; the database lives in its own subfolder.
+  // The data folder belongs to the server's user alone; the database and the logs each live in
+  // their own subfolder, so a backup can take the database alone.
   mkdirSync(join(data, "db"), { recursive: true, mode: 0o700 });
+  mkdirSync(join(data, "logs"), { recursive: true, mode: 0o700 });
   file = join(data, "db", "players.sqlite");
+  log = createLog(join(data, "logs"), Date.now);
 }
 const db = openDatabase(file);
 let pepper;
@@ -29,7 +36,20 @@ try {
   console.error(/** @type {Error} */ (error).message);
   process.exit(1);
 }
-const app = createApp({ db, pepper });
+const app = createApp({ db, pepper, log });
+
+// Forget what is due at start and then every hour: players gone for 12 months, claimed names with
+// no run after 7 days, old locks and logs past 30 days.
+function housekeeping() {
+  try {
+    cleanup(db, Date.now());
+    log?.prune();
+  } catch (error) {
+    console.error(/** @type {Error} */ (error).message);
+  }
+}
+housekeeping();
+setInterval(housekeeping, 60 * 60 * 1000).unref();
 
 app.on("error", (/** @type {NodeJS.ErrnoException} */ error) => {
   console.error(

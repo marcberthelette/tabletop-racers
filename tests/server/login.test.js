@@ -148,7 +148,7 @@ test("a claim retried with the same ID and PIN gets a new token; a wrong PIN cou
 });
 
 test("100 failed logins an hour server-wide refuse new logins until the hour ends", async (t) => {
-  const server = await start(t);
+  const server = await start(t, { limits: { ipCalls: 100_000 } });
   await server.claim("Crunchy Toaster");
   // Unknown names, 4 tries each, so no name is locked.
   let tries = 0;

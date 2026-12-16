@@ -16,11 +16,21 @@ export const newId = () => crypto.randomUUID();
 export const fingerprintOf = (seed) =>
   Buffer.from(seed.padEnd(32, "-").slice(0, 32)).toString("base64url");
 
-/** Start a server for one test; `t.after` closes it. @param {import("node:test").TestContext} t */
-export async function start(t) {
+/**
+ * Start a server for one test; `t.after` closes it.
+ * @param {import("node:test").TestContext} t
+ * @param {Partial<Parameters<typeof createApp>[0]>} [options] limits, size or log for the test
+ */
+export async function start(t, options = {}) {
   const db = openDatabase(":memory:");
   let time = Date.UTC(2026, 11, 15);
-  const app = createApp({ db, now: () => time, pepper: Buffer.alloc(32, 7), cost: CHEAP });
+  const app = createApp({
+    db,
+    now: () => time,
+    pepper: Buffer.alloc(32, 7),
+    cost: CHEAP,
+    ...options,
+  });
   await new Promise((done) => app.listen(0, "127.0.0.1", () => done(undefined)));
   t.after(() => new Promise((done) => app.close(() => done(undefined))));
   const { port } = /** @type {import("node:net").AddressInfo} */ (app.address());
@@ -29,14 +39,15 @@ export async function start(t) {
   /**
    * One call. Answers the status and the body read as JSON when there is one.
    * @param {string} method @param {string} path
-   * @param {{ body?: unknown, raw?: string, token?: string, origin?: string }} [options]
+   * @param {{ body?: unknown, raw?: string, token?: string, origin?: string, ip?: string }} [options]
    */
-  async function call(method, path, { body, raw, token, origin } = {}) {
+  async function call(method, path, { body, raw, token, origin, ip } = {}) {
     /** @type {Record<string, string>} */
     const headers = {};
     if (body !== undefined || raw !== undefined) headers["Content-Type"] = "application/json";
     if (token) headers.Authorization = `Bearer ${token}`;
     if (origin) headers.Origin = origin;
+    if (ip) headers["CF-Connecting-IP"] = ip;
     const response = await fetch(base + path, {
       method,
       headers,
@@ -68,6 +79,7 @@ export async function start(t) {
     claim,
     /** Move the clock on. @param {number} ms */
     wait: (ms) => void (time += ms),
+    now: () => time,
   };
 }
 

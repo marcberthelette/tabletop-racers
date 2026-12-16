@@ -1,12 +1,13 @@
 // The server's HTTP API, version 1 (api/openapi.json): claim or rename a racer name, log in with
 // the name and PIN, log out, send runs, delete runs, Opt out. Every write carries a token issued
 // at claim or login; the database keeps only its SHA-256, and the PIN only as a scrypt hash.
-// Nothing here stores an IP address.
+// Nothing here stores an IP address: limits by address are counted in memory only.
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { MAX_STEPS, readSamples } from "../src/game/ghost.js";
 import { racerKey, randomName, readName } from "../src/game/names.js";
 import { isPin, isStrongPin } from "../src/game/pin.js";
+import { LIMITS, createWindow, ipKeys } from "./abuse.js";
 import { failed, isLocked } from "./locks.js";
 import { COST, checkPin, createLimit, hashPin } from "./pin.js";
 
@@ -20,6 +21,7 @@ const MAX_TOKENS = 10;
 const MAX_LAPS = 9;
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 /** Failed logins an hour, server-wide, past which new logins are refused before scrypt runs. */
 export const FAILURES_PER_HOUR = 100;
 /** scrypt runs at once; the rest wait. */
@@ -31,6 +33,8 @@ const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** A token, and a track fingerprint: 32 bytes in URL-safe base64, 43 characters. */
 const KEY = /^[A-Za-z0-9_-]{43}$/;
+/** What a run takes besides its ghost, counted against the player's bytes. */
+const ROW_BYTES = 100;
 const SQLITE_CONSTRAINT_UNIQUE = 2067;
 const SQLITE_CONSTRAINT_PRIMARYKEY = 1555;
 
@@ -83,9 +87,21 @@ function readRun(run) {
  *   pepper: Buffer,
  *   now?: () => number,
  *   cost?: { N: number, r: number, p: number },
+ *   limits?: Partial<typeof LIMITS>,
+ *   size?: () => number,
+ *   log?: (call: { id: string | null, route: string, status: number }) => void,
  * }} options
  */
-export function createApp({ db, pepper, now = Date.now, cost = COST }) {
+export function createApp({
+  db,
+  pepper,
+  now = Date.now,
+  cost = COST,
+  limits = {},
+  size = () => databaseBytes(db),
+  log = () => {},
+}) {
+  const max = { ...LIMITS, ...limits };
   const sql = {
     player: db.prepare("SELECT id, name, name_key, pin FROM players WHERE id = ?"),
     named: db.prepare("SELECT id, name, pin FROM players WHERE name_key = ?"),
@@ -109,6 +125,11 @@ export function createApp({ db, pepper, now = Date.now, cost = COST }) {
     ),
     remove: db.prepare("DELETE FROM players WHERE id = ?"),
     clear: db.prepare("DELETE FROM runs WHERE player = ?"),
+    holding: db.prepare(
+      `SELECT count(*) AS rows, coalesce(sum(coalesce(length(ghost), 0) + ${ROW_BYTES}), 0) AS bytes
+        FROM runs WHERE player = ?`,
+    ),
+    has: db.prepare("SELECT 1 FROM runs WHERE player = ? AND track = ? AND mode = ? AND laps = ?"),
     run: db.prepare(
       `INSERT INTO runs (player, track, mode, laps, time, ghost, saved) VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (player, track, mode, laps) DO UPDATE
@@ -116,6 +137,23 @@ export function createApp({ db, pepper, now = Date.now, cost = COST }) {
         WHERE excluded.time < runs.time`,
     ),
   };
+
+  // Per address, new players per address and server-wide, and renames per player: memory only.
+  const ipCalls = createWindow(max.ipCalls, MINUTE);
+  const ipNew = createWindow(max.ipNew, DAY);
+  const newPlayers = createWindow(max.newPerDay, DAY);
+  const renames = createWindow(max.renamesPerDay, DAY);
+
+  /** The address the call came from: Cloudflare's header, else the socket's. @param {import("node:http").IncomingMessage} req */
+  const addressOf = (req) => {
+    const header = req.headers["cf-connecting-ip"];
+    return typeof header === "string" && header ? header : req.socket.remoteAddress;
+  };
+
+  /** Writes are refused once the database is at its size cap. */
+  function roomLeft() {
+    if (size() >= max.dbBytes) throw new Refusal(507, "database full");
+  }
 
   /** @type {Map<string, number[]>} the times of each ID's calls in the last minute */
   const calls = new Map();
@@ -131,6 +169,7 @@ export function createApp({ db, pepper, now = Date.now, cost = COST }) {
   const sweep = setInterval(() => {
     const at = now();
     for (const [id, times] of calls) if (times.every((t) => t <= at - MINUTE)) calls.delete(id);
+    for (const window of [ipCalls, ipNew, newPlayers, renames]) window.sweep(at);
   }, MINUTE);
   sweep.unref();
 
@@ -229,6 +268,11 @@ export function createApp({ db, pepper, now = Date.now, cost = COST }) {
     }
     if (!existing) {
       if (!isStrongPin(body.pin)) throw new Refusal(400, "weak pin");
+      // Asked before the slow hash, counted only once the player is made.
+      const { players } = ipKeys(addressOf(req));
+      if (!ipNew.peek(players, now())) throw new Refusal(429, "too many new players");
+      if (!newPlayers.peek("all", now())) throw new Refusal(503, "full today");
+      roomLeft();
       const pin = await hashOf(/** @type {string} */ (body.pin));
       const at = now();
       try {
@@ -236,6 +280,8 @@ export function createApp({ db, pepper, now = Date.now, cost = COST }) {
         sql.create.run(id, name, key, at, at, pin);
         const token = issue(id);
         db.exec("COMMIT");
+        ipNew.hit(players, at);
+        newPlayers.hit("all", at);
         return { status: 201, body: { name, token } };
       } catch (error) {
         db.exec("ROLLBACK");
@@ -247,20 +293,23 @@ export function createApp({ db, pepper, now = Date.now, cost = COST }) {
     }
     if (body.pin !== undefined) throw new Refusal(400, "bad body");
     authorise(req, id);
+    roomLeft();
+    if (!renames.peek(id, now())) throw new Refusal(429, "too many renames");
     try {
       sql.rename.run(name, key, now(), id);
     } catch (error) {
       if (isTaken(error)) throw new Refusal(409, "taken", { suggestion: suggestion() });
       throw error;
     }
+    renames.hit(id, now());
     return { status: 200, body: { name } };
   }
 
   /**
    * POST /login: the racer name, in either order, and its PIN give a new token for that player.
-   * @param {unknown} body
+   * @param {unknown} body @param {{ id: string | null }} ctx
    */
-  async function login(body) {
+  async function login(body, ctx) {
     if (!isObject(body) || !only(body, ["name", "pin"])) throw new Refusal(400, "bad body");
     const { name, pin } = body;
     if (readName(/** @type {string} */ (name)) === null || !isPin(pin)) {
@@ -270,28 +319,53 @@ export function createApp({ db, pepper, now = Date.now, cost = COST }) {
     const player = sql.named.get(key);
     await tryPin(key, pin, /** @type {string | null} */ (player?.pin ?? null));
     const id = String(player?.id);
+    ctx.id = id;
     sql.active.run(now(), id);
     return { status: 200, body: { id, name: player?.name, token: issue(id) } };
   }
 
   /**
+   * A player holds at most so many bytes and runs: refuse a call that would take them past it.
+   * A faster time for a run already held adds no row.
+   * @param {string} id @param {{ track: string, mode: string, laps: number, ghost: string | null }[]} read
+   */
+  function holds(id, read) {
+    const held = /** @type {{ rows: number, bytes: number }} */ (sql.holding.get(id));
+    let rows = held.rows;
+    let bytes = held.bytes;
+    const seen = new Set();
+    for (const r of read) {
+      const key = `${r.track} ${r.mode} ${r.laps}`;
+      if (seen.has(key) || sql.has.get(id, r.track, r.mode, r.laps)) continue;
+      seen.add(key);
+      rows++;
+      bytes += (r.ghost?.length ?? 0) + ROW_BYTES;
+    }
+    if (rows > max.playerRows || bytes > max.playerBytes) throw new Refusal(413, "player full");
+  }
+
+  /**
    * POST /runs: keep each run unless the player already has a faster one for it.
    * @param {import("node:http").IncomingMessage} req @param {unknown} body
+   * @param {{ id: string | null }} ctx
    */
-  function postRuns(req, body) {
+  function postRuns(req, body, ctx) {
     if (!isObject(body) || !only(body, ["id", "runs"])) throw new Refusal(400, "bad body");
     const { id, runs } = body;
     if (typeof id !== "string" || !ID.test(id) || !Array.isArray(runs)) {
       throw new Refusal(400, "bad body");
     }
+    ctx.id = id;
     count(id);
-    const read = runs.map(readRun);
+    const read = /** @type {NonNullable<ReturnType<typeof readRun>>[]} */ (runs.map(readRun));
     if (read.some((r) => r === null)) throw new Refusal(400, "bad run");
     authorise(req, id);
+    roomLeft();
+    holds(id, read);
     const at = now();
     db.exec("BEGIN");
     try {
-      for (const r of /** @type {NonNullable<ReturnType<typeof readRun>>[]} */ (read)) {
+      for (const r of read) {
         sql.run.run(id, r.track, r.mode, r.laps, r.time, r.ghost, at);
       }
       db.exec("COMMIT");
@@ -306,14 +380,17 @@ export function createApp({ db, pepper, now = Date.now, cost = COST }) {
    * Find what a call asks for and answer it.
    * @param {import("node:http").IncomingMessage} req
    * @param {() => Promise<unknown>} readBody
+   * @param {{ id: string | null }} ctx the player the call is about, once known, for the log
    * @returns {Promise<{ status: number, body?: unknown }>}
    */
-  async function route(req, readBody) {
+  async function route(req, readBody, ctx) {
+    if (!ipCalls.hit(ipKeys(addressOf(req)).calls, now())) throw new Refusal(429, "too many calls");
     const path = new URL(req.url ?? "/", "http://server").pathname;
     const player = /^\/api\/v1\/players\/([^/]+)(\/runs|\/token)?$/.exec(path);
     if (player) {
       const [, id, part] = player;
       if (!ID.test(id)) throw new Refusal(400, "bad id");
+      ctx.id = id;
       if (!part && req.method === "PUT") {
         count(id);
         return putPlayer(req, id, await readBody());
@@ -329,11 +406,11 @@ export function createApp({ db, pepper, now = Date.now, cost = COST }) {
     }
     if (path === "/api/v1/login") {
       if (req.method !== "POST") throw new Refusal(405, "method not allowed");
-      return login(await readBody());
+      return login(await readBody(), ctx);
     }
     if (path === "/api/v1/runs") {
       if (req.method !== "POST") throw new Refusal(405, "method not allowed");
-      return postRuns(req, await readBody());
+      return postRuns(req, await readBody(), ctx);
     }
     throw new Refusal(404, "not found");
   }
@@ -355,8 +432,9 @@ export function createApp({ db, pepper, now = Date.now, cost = COST }) {
     }
     /** @type {{ status: number, body?: unknown }} */
     let answer;
+    const ctx = { id: /** @type {string | null} */ (null) };
     try {
-      answer = await route(req, () => readJson(req));
+      answer = await route(req, () => readJson(req), ctx);
     } catch (error) {
       if (error instanceof Refusal) answer = error;
       else {
@@ -364,6 +442,7 @@ export function createApp({ db, pepper, now = Date.now, cost = COST }) {
         answer = { status: 500, body: { error: "server error" } };
       }
     }
+    log({ id: ctx.id, route: describe(req), status: answer.status });
     if (answer.status === 413) res.setHeader("Connection", "close");
     if (answer.body === undefined) res.writeHead(answer.status).end();
     else {
@@ -403,4 +482,19 @@ function readJson(req) {
     });
     req.on("error", reject);
   });
+}
+
+/** The database's size in bytes. @param {import("node:sqlite").DatabaseSync} db */
+const databaseBytes = (db) =>
+  Number(db.prepare("PRAGMA page_count").get()?.page_count) *
+  Number(db.prepare("PRAGMA page_size").get()?.page_size);
+
+/**
+ * The route a call took, for the log: the method and path with a player's ID as `:id`, cut short
+ * and with anything unusual replaced, since an unknown path is the caller's own text.
+ * @param {import("node:http").IncomingMessage} req
+ */
+function describe(req) {
+  const path = (req.url ?? "/").split("?")[0].replace(/^(\/api\/v1\/players\/)[^/]+/, "$1:id");
+  return `${req.method} ${path}`.replace(/[^\x21-\x7e ]/g, "?").slice(0, 80);
 }
