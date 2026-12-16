@@ -27,6 +27,7 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 - **A silent box is visible.** A job waiting for the box shows as pending, never green. The guide says how to see whether the runner is online and when it last ran a job.
 - **A nightly audit needs no box.** A scheduled workflow on a hosted runner runs `make deps-scan`; when it fails GitHub emails the owner. It files nothing.
 - **Setup is a guide, not a script.** `docs/current/lab-setup.md` is a numbered checklist the owner follows top to bottom: `sudo useradd -m lab`, the `chmod` lines, GitHub's own "New self-hosted runner" commands run as `lab` (so the version and checksum are always GitHub's current ones), the service install, the one `sudo` line for Playwright's system packages, the three settings above, and one command that shows the runner online. It ends with how to update, check and remove the runner. The agent never runs `sudo`.
+- **Risky paths wait for the owner.** The box job uses an Actions environment named `lab` with the owner as required reviewer, but only for a pull request that changes `.github/`, `Makefile`, `scripts/`, `package.json`, `package-lock.json` or `playwright.config.js`; any other pull request, and every push to `main`, runs at once. The workflow picks the environment from the changed paths, and a gate test fails if a box job on a pull request has neither the environment nor a path check. The guide has the owner create the environment. (Owner answer #1.)
 - **The build pull request is `guarded`:** it edits CI workflows and adds a host.
 
 ## Decided by the agent
@@ -52,12 +53,18 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 - **Publish:** [[spec-11-01-smoke-gate]]'s "`make publish` runs `make e2e` first" is not carried over, since every commit on `main` is already fully checked; the owner can ask for it again.
 - **Docs:** `docs/current/` gets a short CI page: what runs where, the 10-minute number, what to do when the box is off.
 
+## Answered by the owner (2026-12-16)
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Should a pull request that edits CI, `Makefile`, `scripts/` or `package.json` wait for the owner's OK before its branch code runs on the box? | Yes: an Actions environment with the owner as required reviewer, for those paths only |
+
 ## Acceptance scenarios
 - **A pull request runs everything.** Given a pull request from a branch of this repository, when it opens, then the box job runs `make check` and `check` passes only if it passes (the owner confirms on the machine; the pull request lists it).
 - **A failing test blocks.** Given a test that fails, when the box job ends, then `check` fails and the pull request cannot merge.
 - **A fork never reaches the box.** Given the workflows, when the gate test reads them, then every box job carries the same-repository condition and no workflow pairs `pull_request_target` with the box (test, written first).
 - **A newer push replaces an older run.** Given a queued run for a pull request, when a newer commit arrives, then the older run is cancelled and `main` pushes are never cancelled.
 - **A docs-only change is quick.** Given a change to docs only, when CI runs, then it takes the hosted quick path and does not wait for the box.
+- **A risky change waits.** Given a pull request that changes `.github/` or `Makefile`, when it opens, then the box job waits for the owner's approval before it starts; a pull request that changes only `src/` starts at once.
 - **The box is off.** Given the runner is offline, when a pull request opens, then `check` stays pending and the guide's one command shows the runner offline.
 - **The guide is enough.** Given a fresh Ubuntu machine and `docs/current/lab-setup.md`, when the owner follows it step by step, then the runner is online in about 10 minutes with no step missing (checked by the owner on the machine).
 - **The nightly audit.** Given a new high advisory, when the nightly run happens, then it fails and GitHub emails the owner; no issue is filed.
