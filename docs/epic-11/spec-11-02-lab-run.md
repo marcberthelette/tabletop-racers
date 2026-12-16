@@ -35,7 +35,13 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 - **Retry:** each failed test is run once more by itself. Failed twice: `bug` and `ready`. Failed once, passed on the retry: `flaky`, no `ready`.
 - **One issue per failing test and phone,** titled "Lab: <test title> fails on main (<phone>)", with a hidden marker holding the test and phone. If an open issue has that marker, the run adds a comment with the new commit instead of a second issue.
 - **Caps:** at most 5 issues in one run; more than 5 failing tests become one `lab-down` issue that says "many tests failed at once, check the machine".
-- The commit check uses `git merge-base --is-ancestor` in the clone.
+- The commit check uses only `git merge-base --is-ancestor` in the clone, never the compare API (the token has Issues only).
+- Every issue body goes through the repo's gitleaks before filing; a hit files the no-detail notice of answer #15 instead.
+- The token's exact value is replaced with `[redacted]` in all output and issue bodies, with a test.
+- Cleaning order: control characters, backticks, personal data, the token, then cut to 40 lines; a unit test per step.
+- The token lasts one year, set when the owner makes it (owner's stance, answer #22: fewer renewals); the 14-day notice warns before it ends. With no expiry header, no notice is filed and the lab logs that once.
+- "Passes again" on an issue that is `in-progress` adds the comment but keeps `ready`.
+- Today's `ready` count from GitHub is read from the lab issues' label events (issue events API).
 - One audit issue per advisory ID, with the marker; a repeat finding comments on the open issue.
 - The token is read from its file and never passed on the command line.
 - Lab `bug` issues follow `/work-issue`'s existing bugs-first order.
@@ -69,7 +75,7 @@ The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests;
 - **A fixed issue:** after a "passes again" comment, `/work-issue` leaves that issue alone.
 - **The `ready` cap** counts open lab issues with `ready`, at the moment of filing.
 - The issue logic is a Node script in `scripts/lab/` with the GitHub client passed in, so a test can use a fake one.
-- A results file counts only if its commit is on `main` (head or ancestor, through the compare API) and matches the commit recorded when the run started; otherwise `lab-down`.
+- A results file counts only if its commit is on `main` (head or ancestor) and matches the commit recorded when the run started; otherwise `lab-down`.
 - The 5-per-run cap counts test-and-phone pairs.
 - The per-day `ready` count is the higher of the local state and what GitHub shows for lab issues today.
 - Adding `ready` back to an existing issue counts against both caps.
