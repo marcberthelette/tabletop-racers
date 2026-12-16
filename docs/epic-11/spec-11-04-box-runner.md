@@ -65,6 +65,11 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 - **Queue:** the 30-minute timeout and the one-job queue are the only limit on a stuck or spammed queue.
 - **Re-runs:** re-running a box job on a risky pull request is assumed to ask for approval again; the guide marks this unconfirmed.
 - **Docs-only skip:** a pull request that edits `scripts/docs_only.sh` is already `guarded` through `scripts/`; no new rule.
+- **The `lab` environment:** deployment branches are limited to this repository's branches; "prevent self-review" stays off, since the owner opens risky pull requests too and agents never hold the approver's login (owner answer #5).
+- **A stale approval:** a run waiting for approval is cancelled by the concurrency group when its pull request is superseded; the guide says to reject one left over after a close.
+- **Bot branches:** Dependabot and other bot branches in this repository follow the same path rule, with no special case.
+- **More gate assertions:** the gate test also checks that `check` has no `environment:` and runs on a hosted runner, and that box jobs have `permissions: contents: read` and nothing else.
+- **Ports:** tests use 4173 and the game server 8787, so they do not clash.
 - **Publish:** [[spec-11-01-smoke-gate]]'s "`make publish` runs `make e2e` first" is not carried over, since every commit on `main` is already fully checked; the owner can ask for it again.
 - **Docs:** `docs/current/` gets a short CI page: what runs where, the 10-minute number, what to do when the box is off.
 
