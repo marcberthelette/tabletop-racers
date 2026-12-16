@@ -1,8 +1,9 @@
 name: check
 
-# The whole `make check` runs on the owner's box, a self-hosted runner labelled `tabletop-lab`
-# (spec 11-04, docs/current/ci.md). A docs-only change takes the quick path on a hosted runner.
-# `check` is the one required check: it fails unless the path that ran passed.
+# `make check` is split in two that run at the same time (spec 11-04, docs/current/ci.md): the box,
+# a self-hosted runner labelled `tabletop-lab`, runs `make quality` and the Android tests on its
+# GPU; a hosted runner runs the iPhone tests. A docs-only change takes the quick path, hosted.
+# `check` is the one required check: it fails unless every path that ran passed.
 on:
   push:
     branches: [main]
@@ -82,8 +83,11 @@ jobs:
       - name: Free the test port
         run: pkill -f 'serve.mjs dist 4173' || true
       - run: make setup-tools
-      - run: npx playwright install chromium webkit
-      - run: make check
+      - run: npx playwright install chromium
+      - run: make quality
+      - run: make e2e-android
+        env:
+          PW_GPU: '1'
 
   # The box, for every other pull request and every push to main: runs at once.
   lab-fast:
@@ -103,13 +107,36 @@ jobs:
       - name: Free the test port
         run: pkill -f 'serve.mjs dist 4173' || true
       - run: make setup-tools
-      - run: npx playwright install chromium webkit
-      - run: make check
+      - run: npx playwright install chromium
+      - run: make quality
+      - run: make e2e-android
+        env:
+          PW_GPU: '1'
+
+  # Hosted: the iPhone tests (WebKit) on a GitHub runner, at the same time as the box. Nothing of
+  # the owner's is on it, so it needs no approval.
+  iphone:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: make e2e-iphone
 
   # The one check the branch rule requires. Hosted, so it posts even while the box is off. A
   # skipped box job on a full run (a fork's pull request) is never a pass.
   check:
-    needs: [scope, quick, lab, lab-fast]
+    needs: [scope, quick, lab, lab-fast, iphone]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
@@ -118,12 +145,14 @@ jobs:
           QUICK: ${{ needs.quick.result }}
           LAB: ${{ needs.lab.result }}
           LAB_FAST: ${{ needs.lab-fast.result }}
+          IPHONE: ${{ needs.iphone.result }}
         run: |
-          echo "full=$FULL quick=$QUICK lab=$LAB lab-fast=$LAB_FAST"
+          echo "full=$FULL quick=$QUICK lab=$LAB lab-fast=$LAB_FAST iphone=$IPHONE"
           if [ "$FULL" = false ]; then [ "$QUICK" = success ]; exit; fi
           [ "$FULL" = true ] || { echo "the scope job did not finish"; exit 1; }
           if [ "$LAB" = skipped ] && [ "$LAB_FAST" = skipped ]; then
             echo "the box job was skipped: a fork's pull request never runs on the box"
             exit 1
           fi
+          [ "$IPHONE" = success ] || exit 1
           [ "$LAB" = success ] || [ "$LAB_FAST" = success ]

@@ -109,13 +109,17 @@ function verdict(env) {
 }
 
 test("a skipped box job is never a pass, and a failing one blocks", () => {
-  const full = { FULL: "true", QUICK: "skipped" };
+  const full = { FULL: "true", QUICK: "skipped", IPHONE: "success" };
   assert.equal(verdict({ ...full, LAB: "success", LAB_FAST: "skipped" }), 0);
   assert.equal(verdict({ ...full, LAB: "skipped", LAB_FAST: "success" }), 0);
   assert.notEqual(verdict({ ...full, LAB: "skipped", LAB_FAST: "skipped" }), 0, "a fork");
   assert.notEqual(verdict({ ...full, LAB: "skipped", LAB_FAST: "failure" }), 0);
   assert.notEqual(verdict({ ...full, LAB: "skipped", LAB_FAST: "cancelled" }), 0);
   assert.notEqual(verdict({ FULL: "", QUICK: "skipped", LAB: "skipped", LAB_FAST: "skipped" }), 0);
+  // The iPhone job must pass too, even when the box passed.
+  for (const iphone of ["failure", "skipped", "cancelled"]) {
+    assert.notEqual(verdict({ ...full, IPHONE: iphone, LAB: "success", LAB_FAST: "skipped" }), 0);
+  }
   // A docs-only change: the quick path on a hosted runner.
   const docs = { FULL: "false", LAB: "skipped", LAB_FAST: "skipped" };
   assert.equal(verdict({ ...docs, QUICK: "success" }), 0);
@@ -167,4 +171,37 @@ test("the nightly audit runs hosted, needs no box, and only scans dependencies",
   assert.ok(!/cron: '0 /.test(nightly.text), "a minute off the hour");
   for (const job of jobs(nightly.text)) assert.equal(key(job.text, "runs-on"), "ubuntu-latest");
   assert.match(nightly.text, /run: make deps-scan/);
+});
+
+test("CI covers all of `make check`: quality and Android on the box, iPhone hosted", () => {
+  const make = readFileSync(join(root, "Makefile"), "utf8");
+  assert.match(make, /^check: quality e2e$/m);
+  assert.match(make, /^e2e-android:\n\t\$\(MAKE\) e2e E2E_ARGS=--project=pixel$/m);
+  assert.match(make, /^e2e-iphone:\n\t\$\(MAKE\) e2e E2E_ARGS=--project=iphone$/m);
+  const config = readFileSync(join(root, "playwright.config.js"), "utf8");
+  assert.deepEqual(
+    [...config.matchAll(/name: "(\w+)"/g)].map((m) => m[1]),
+    ["pixel", "iphone"],
+  );
+  const all = jobs(check.text);
+  for (const job of boxJobs) {
+    const runs = [...job.text.matchAll(/- run: (.*)$/gm)].map((m) => m[1]);
+    assert.ok(runs.includes("make quality"), `${job.name}: make quality`);
+    assert.ok(runs.includes("make e2e-android"), `${job.name}: make e2e-android`);
+    assert.ok(job.text.includes("PW_GPU: '1'"), `${job.name}: the GPU`);
+    assert.ok(!runs.includes("make e2e-iphone"), `${job.name}: iPhone is hosted`);
+  }
+  const iphone = /** @type {{ text: string }} */ (all.find((j) => j.name === "iphone"));
+  assert.equal(key(iphone.text, "runs-on"), "ubuntu-latest");
+  assert.equal(key(iphone.text, "environment"), undefined);
+  assert.match(iphone.text, /- run: make e2e-iphone$/m);
+  const checkJob = /** @type {{ text: string }} */ (all.find((j) => j.name === "check"));
+  assert.match(key(checkJob.text, "needs") ?? "", /\biphone\b/);
+});
+
+test("the GPU flags are only on the Android phone and only when PW_GPU is set", () => {
+  const config = readFileSync(join(root, "playwright.config.js"), "utf8");
+  assert.match(config, /process\.env\.PW_GPU/);
+  assert.match(config, /name: "pixel", use: \{ \.\.\.devices\["Pixel 7"\], \.\.\.gpu \}/);
+  assert.match(config, /name: "iphone", use: \{ \.\.\.devices\["iPhone 14"\] \}/);
 });

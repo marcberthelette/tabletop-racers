@@ -74,7 +74,8 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 - **A wide list:** `guard.py`'s patterns also match any path with `auth`, `session`, `secret`, `.env`, `billing`, `payment` or `purchase` in it (for example `src/game/session.js`), so such a change waits for approval; the guide says so.
 - **Publish:** [[spec-11-01-smoke-gate]]'s "`make publish` runs `make e2e` first" is not carried over, since every commit on `main` is already fully checked; the owner can ask for it again.
 - **Docs:** `docs/current/` gets a short CI page: what runs where, the 10-minute number, what to do when the box is off.
-- **At build:** the two box jobs are `lab` (with the `lab` environment, for a risky pull request) and `lab-fast` (without); the spec's fallback for an environment expression GitHub might reject, taken from the start, so no guess about how GitHub reads an empty `environment:` is needed. Both run `make setup-tools`, `npx playwright install chromium webkit` and `make check` on the box. The approval list is `.github/approval.py`, which imports `guard.py`'s `PATHS` and adds the lockfile.
+- **Split (owner, 2026-12-16, after the first runs):** the browser tests took 11 minutes on the box in software, and the flaky tests were all Android. So the box runs `make quality` and the Android tests with `PW_GPU=1` (Chromium on the graphics card, about three times faster), and the iPhone tests run in a hosted `iphone` job at the same time; `check` needs all of them. This reverses "the whole `make check` on the box" and "shared runners no longer decide" above for the iPhone half only; a gate test checks the two parts equal `make check`. The review of the whole suite stays open.
+- **At build:** the two box jobs are `lab` (with the `lab` environment, for a risky pull request) and `lab-fast` (without); the spec's fallback for an environment expression GitHub might reject, taken from the start, so no guess about how GitHub reads an empty `environment:` is needed. Both run `make setup-tools`, `npx playwright install chromium`, `make quality` and `make e2e-android` (with `PW_GPU=1`) on the box. The approval list is `.github/approval.py`, which imports `guard.py`'s `PATHS` and adds the lockfile.
 
 ## Answered by the owner (2026-12-16)
 | # | Question | Answer |
@@ -86,6 +87,7 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 | 5 | Do agents push and call `gh` as the owner's login or another? | Not the owner's: the agents' pipeline does not use the owner's GitHub login (read as: the approver's login is never an agent's) |
 | 6 | Will the owner set up the runner from the guide, on the build branch, before merging it? | Yes |
 | 7 | Should a pull request that changes only `package-lock.json` wait for approval before running on the box? | Yes: add the lockfile to the approval list only; `guard.py` is unchanged |
+| 8 | Split CI: Android and the quality checks on the box with the graphics card, iPhone on a hosted runner? | Yes (2026-12-16): a quick win; reviewing the whole suite comes later |
 
 ## Acceptance scenarios
 - **A pull request runs everything.** Given a pull request from a branch of this repository, when it opens, then the box job runs `make check` and `check` passes only if it passes (the owner confirms on the machine; the pull request lists it).

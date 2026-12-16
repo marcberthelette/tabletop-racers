@@ -1,5 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// PW_GPU=1 (the owner's box) draws the Android game on the graphics card through Vulkan instead of
+// in software: about three times faster. Without a working card Chromium falls back to software.
+const gpu = process.env.PW_GPU
+  ? {
+      channel: "chromium",
+      launchOptions: {
+        args: ["--use-angle=vulkan", "--enable-features=Vulkan", "--ignore-gpu-blocklist"],
+      },
+    }
+  : {};
+
 // Two phones: Android (Chromium) and iPhone (WebKit, the engine behind every iOS browser).
 export default defineConfig({
   testDir: "e2e",
@@ -9,7 +20,7 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: "http://127.0.0.1:4173", trace: "retain-on-failure" },
   projects: [
-    { name: "pixel", use: { ...devices["Pixel 7"] } },
+    { name: "pixel", use: { ...devices["Pixel 7"], ...gpu } },
     { name: "iphone", use: { ...devices["iPhone 14"] } },
   ],
   webServer: [

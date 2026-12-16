@@ -16,8 +16,9 @@ Do it from the pull request's branch, before merging: the pull request moves `ch
 ## 2. The runner
 1. On GitHub, open the repository's Settings → Actions → Runners → New self-hosted runner → Linux x64. Register it to **this repository**, not an organisation.
 2. Run GitHub's own commands from that page as `lab` (`sudo -iu lab`), so the version and checksum are always GitHub's current ones. When `./config.sh` asks, give the labels `tabletop-lab` (GitHub adds `self-hosted` and `linux`); keep the default name and work folder.
-3. Install it as a service, so it survives a reboot: as `lab`, `sudo ./svc.sh install lab` is run by you from the runner folder (it needs `sudo`), then `sudo ./svc.sh start`.
-4. Playwright's browsers need system packages, once: `sudo npx --yes playwright@1.66.0 install-deps chromium webkit`. Run it again after a Playwright bump that needs new ones.
+3. Install it as a service, so it survives a reboot: as `lab`, `sudo ./svc.sh install lab` is run by you from the runner folder (it needs `sudo`), then `sudo ./svc.sh start`. `/home/lab` is private, so from your own account that is `sudo bash -c 'cd /home/lab/actions-runner && ./svc.sh install lab && ./svc.sh start'`.
+4. Playwright's browsers need system packages, once: `sudo npx --yes playwright@1.66.0 install-deps chromium`. Run it again after a Playwright bump that needs new ones. (The iPhone tests run on a hosted runner, so the box needs no WebKit libraries.)
+5. The graphics card, so the Android tests run about three times faster: `sudo usermod -aG render,video lab`, then restart the runner service so it picks the groups up (check with `sudo -iu lab id`). Chromium reaches the card through Vulkan (`mesa-vulkan-drivers`); to see it works, from the runner's folder run a page with `--use-angle=vulkan --enable-features=Vulkan --ignore-gpu-blocklist` and read `UNMASKED_RENDERER_WEBGL`: a card name such as `AMD Radeon ... (RADV ...)` is the card, `SwiftShader` is software. With no working card the tests still pass, only slower.
 
 ## 3. The GitHub settings
 1. **Settings → Actions → General → "Fork pull request workflows from outside collaborators"**: "Require approval for all outside collaborators". This is the wall against strangers on a public repository. Never approve a fork's run without reading its workflow diff.
