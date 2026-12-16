@@ -8,6 +8,7 @@ import { NONE, hold, race, tap } from "./helpers.js";
 const API = "http://127.0.0.1:4174";
 const ACCOUNT = "tabletop-racers:account";
 const CODE = "T1lAbcdEF-_9";
+const PIN = "402913";
 
 /**
  * Open the game talking to the test server, and record every call that reaches it.
@@ -79,6 +80,13 @@ async function openRacer(page) {
 /** Tap a button in the Racer name screen by its words. */
 const tapIn = (page, name) => tap(page, name);
 
+/** Turn Sync on for a name not claimed yet: tap Sync, pick the PIN, start. */
+async function startSync(page, pin = PIN) {
+  await tapIn(page, "Sync");
+  await page.locator("#pin-new").fill(pin);
+  await tapIn(page, "Start Sync");
+}
+
 test("nothing is sent at first: seven finished races make no call to the server", async ({
   page,
 }) => {
@@ -105,7 +113,7 @@ test("the 8th-race panel shows the random name and Sync; choosing Sync sends the
   expect(choice).toBe("pause");
   await expect(page.locator("#online-name")).toHaveText(name);
   await expect(page.getByRole("button", { name: "Pause" })).toHaveAttribute("aria-pressed", "true");
-  await tapIn(page, "Sync");
+  await startSync(page);
   await expect
     .poll(() => calls.map((c) => `${c.method} ${c.path.split("/")[3]}`))
     .toEqual(["PUT players", "POST runs"]);
@@ -123,7 +131,12 @@ test("the 8th-race panel shows the random name and Sync; choosing Sync sends the
 test("only what is listed is sent: ID, fingerprint, mode, laps, time and ghost, never the code", async ({
   page,
 }) => {
-  const calls = await openSynced(page, { choice: "sync" });
+  const calls = await openSynced(page);
+  await openRacer(page);
+  await startSync(page);
+  await expect.poll(() => accountOf(page).then((a) => a.token)).toBeTruthy();
+  await tapIn(page, "Back");
+  await tapIn(page, "Back");
   await saveCodedBest(page);
   await finishRace(page);
   await expect.poll(() => calls.filter((c) => c.path === "/api/v1/runs").length).toBe(1);
@@ -144,12 +157,12 @@ test("only what is listed is sent: ID, fingerprint, mode, laps, time and ghost, 
 test("unique names: a taken name shows the free one the server gave", async ({ page, request }) => {
   const taken = "Fizzy Teapot";
   const other = await request.put(`${API}/api/v1/players/${crypto.randomUUID()}`, {
-    data: { name: taken },
+    data: { name: taken, pin: "552018" },
   });
   expect([201, 409]).toContain(other.status());
   await openSynced(page, { name: taken });
   await openRacer(page);
-  await tapIn(page, "Sync");
+  await startSync(page);
   await expect(page.locator("#online-line")).toHaveText(
     new RegExp(`^${taken} was taken: you are `),
   );
@@ -178,7 +191,7 @@ test("Pause keeps runs: turning Sync on later sends every unsent best", async ({
   await tap(page, "Menu");
   expect(calls).toEqual([]);
   await openRacer(page);
-  await tapIn(page, "Sync");
+  await startSync(page);
   // The two seeded bests and the race's own.
   await expect.poll(() => calls.find((c) => c.path === "/api/v1/runs")?.body.runs.length).toBe(3);
 });
@@ -188,7 +201,7 @@ test("server off: the race plays as usual, Not available right now, then the run
 }) => {
   const calls = await openSynced(page);
   await openRacer(page);
-  await tapIn(page, "Sync");
+  await startSync(page);
   await expect.poll(() => accountOf(page).then((a) => a.token)).toBeTruthy();
   await tapIn(page, "Back");
   await tapIn(page, "Back");
@@ -213,7 +226,7 @@ test("Opt out: the player is deleted on the server and nothing more is sent", as
   const calls = await openSynced(page);
   await saveCodedBest(page);
   await openRacer(page);
-  await tapIn(page, "Sync");
+  await startSync(page);
   await expect.poll(() => calls.some((c) => c.path === "/api/v1/runs")).toBe(true);
   const { id } = await accountOf(page);
 
@@ -233,4 +246,67 @@ test("Opt out: the player is deleted on the server and nothing more is sent", as
   await finishRace(page);
   await tap(page, "Menu");
   expect(calls.length).toBe(before);
+});
+
+test("Sync first asks for a PIN: an easy one is refused and nothing is sent", async ({ page }) => {
+  const calls = await openSynced(page);
+  await openRacer(page);
+  await tapIn(page, "Sync");
+  await expect(page.locator("#pin-new")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause" })).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#pin-new").fill("123456");
+  await tapIn(page, "Start Sync");
+  await expect(page.locator("#online-line")).toHaveText(/too easy/);
+  expect(calls).toEqual([]);
+  await startSync(page);
+  await expect.poll(() => accountOf(page).then((a) => a.token)).toBeTruthy();
+  await expect(page.locator("#pin-new")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Sync" })).toHaveAttribute("aria-pressed", "true");
+  expect(calls[0].body).toEqual({ name: (await accountOf(page)).name, pin: PIN });
+  expect(JSON.stringify(await page.evaluate(() => ({ ...localStorage })))).not.toContain(PIN);
+});
+
+test("log in on another device: a run there is saved under the same player", async ({
+  page,
+  browser,
+}, testInfo) => {
+  await openSynced(page);
+  await openRacer(page);
+  await startSync(page);
+  await expect.poll(() => accountOf(page).then((a) => a.token)).toBeTruthy();
+  const first = await accountOf(page);
+
+  const context = await browser.newContext(testInfo.project.use);
+  const second = await context.newPage();
+  const calls = await openSynced(second);
+  await saveCodedBest(second);
+  await openRacer(second);
+  await tapIn(second, "Log in");
+  const [adjective, noun] = first.name.split(" ");
+  await second.locator("#login-adjective").selectOption(adjective);
+  await second.locator("#login-noun").selectOption(noun);
+  await second.locator("#login-pin").fill("402914");
+  await tapIn(second, "Log in");
+  await expect(second.locator("#online-line")).toHaveText("Wrong name or PIN");
+  await second.locator("#login-pin").fill(PIN);
+  await tapIn(second, "Log in");
+  await expect(second.locator("#online-line")).toHaveText(`Logged in as ${first.name}`);
+  const after = await accountOf(second);
+  expect([after.id, after.name, after.choice]).toEqual([first.id, first.name, "sync"]);
+  await expect.poll(() => calls.find((c) => c.path === "/api/v1/runs")?.body.id).toBe(first.id);
+  await expect(second.getByRole("button", { name: "Log out" })).toBeVisible();
+
+  // Log out on the second phone only: it becomes a new player, the first keeps sending.
+  await tapIn(second, "Log out");
+  await expect(second.locator("#confirm")).toBeVisible();
+  await tap(second, "Log out");
+  await expect(second.locator("#online-line")).toHaveText("Logged out on this phone");
+  const out = await accountOf(second);
+  expect(out.token).toBeNull();
+  expect(out.id).not.toBe(first.id);
+  expect(calls.at(-1)).toMatchObject({
+    method: "DELETE",
+    path: `/api/v1/players/${first.id}/token`,
+  });
+  await context.close();
 });
