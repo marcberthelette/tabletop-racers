@@ -40,6 +40,15 @@ Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-la
 - **Not ephemeral:** the runner is registered once and stays; `actions/checkout` cleans the workspace each run. A poisoned workspace is a box to rebuild, which is accepted.
 - **Job timeout:** 30 minutes, so a hung browser frees the runner.
 - **Nightly time:** a minute off the hour, hosted, with a note in the workflow that GitHub emails the account that last changed its schedule.
+- **A skipped box job is never a pass:** on a full run `check` fails if the box job was skipped, as it is for a fork pull request, with the reason in its log; the gate test asserts it.
+- **Cancelled runs:** a run cancelled by a newer push posts no result; the required check is the one on the latest commit.
+- **Runs twice by design:** a branch with an open pull request runs once, on the pull request event; the merge runs once more on `main`, and `main` runs are never cancelled.
+- **No other triggers on the box:** no workflow puts `workflow_dispatch` or `schedule` on a box job; the gate test checks it.
+- **Server data:** the guide checks that the game server's data folder is mode 700 and owned by the server user, not `lab`, and says `lab` can reach the server on `127.0.0.1` as spec 09-01 allowed.
+- **Box off for days:** only the owner may bypass the branch rule; agents never do, so a fix to a broken workflow waits for the box.
+- **Nightly audit:** GitHub disables scheduled workflows after 60 days without repository activity; the guide's check section says how to notice it.
+- **Rebase churn:** with "up to date before merging" the agent rebases once and merges when that run is green.
+- **Leftovers:** a job first kills any process left on port 4173; the job timeout covers hangs.
 - **Publish:** [[spec-11-01-smoke-gate]]'s "`make publish` runs `make e2e` first" is not carried over, since every commit on `main` is already fully checked; the owner can ask for it again.
 - **Docs:** `docs/current/` gets a short CI page: what runs where, the 10-minute number, what to do when the box is off.
 
