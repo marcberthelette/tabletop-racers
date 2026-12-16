@@ -24,6 +24,7 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 - **One root script, reviewed by the owner.** `make lab-setup` prints one root script for the owner to read and run: it creates the users, installs both system units (the test run and the filing step) and gives the key only to the filing unit. The agent never runs it. (Owner answer #6.)
 - **The filing code is not the tested code.** `make lab-setup` installs a copy of the issue logic outside the checkout; the filing step runs nothing from the checkout and changes only when the owner reruns setup. It reads the test results as untrusted data. (Owner answer #7.)
 - **The tested code has no network.** Install and audit run with network access; build and tests run with systemd `PrivateNetwork=yes` (their own loopback only), `ProtectSystem=strict`, `ProtectHome`, `NoNewPrivileges` and `PrivateTmp`, so they cannot reach the home network or the server's ports. (Owner answer #8.)
+- **Install is walled too.** The install and audit step keeps internet access but is denied private address ranges (`IPAddressDeny=` on 10/8, 172.16/12, 192.168/16 and link-local), with `ProtectSystem=strict`, `ProtectHome`, `NoNewPrivileges` and `PrivateTmp`. (Owner answer #9.)
 - **At most 3 lab issues with `ready` are open at once.** A further `bug` issue is filed without `ready` until one closes, so a fix that breaks something else cannot loop overnight. (Owner answer #4.)
 - **Issues carry data, not instructions.** Because `/work-issue` trusts these issues, The body is therefore a fixed template filled with the commit, the phone, the test's title and at most 40 lines of its error output inside a code block, with backticks and control characters removed. Nothing else from the log goes in.
 - **A run that only fails to start is not a bug in the game.** If the install, the build or the browser setup fails, the lab files at most one `lab-down` issue, without `ready`, and runs no tests.
@@ -59,6 +60,16 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 - Only the last 5 runs' traces and logs are kept.
 - `docs/current/` says what to do if the key leaks: revoke it in the App settings, make a new one, rerun `make lab-setup`.
 - The build pull request is `guarded`: it adds a host and edits the `/work-issue` skill.
+- `make check` is split: `npm audit` runs in the install step (it needs the network); everything else in `quality`, plus `e2e`, runs in the offline step.
+- The filing step has its own walls: `ProtectSystem=strict`, `ProtectHome`, `NoNewPrivileges`, `PrivateTmp`, write access only to its state folder, network only for the GitHub API.
+- The tests write their JSON into a drop folder; the filer moves it into its own folder before reading it.
+- The root script copies `scripts/lab/` from a stated `main` commit and prints that commit and a sha256 of the copied files; `scripts/` changes are already guarded.
+- The users are `lab` (install, build, tests) and `lab-filer` (key, issues).
+- When a slot under the `ready` cap frees up, the lab does not add `ready` to a waiting `bug`; that stays the owner's call.
+- An `npm audit` finding becomes `bug` and `ready`, under both caps; a major version bump stays `guarded` under the existing rules.
+- A `flaky` issue has neither `bug` nor `feature`, so `/work-issue` treats it as a draft.
+- The edited `/work-issue` skill holds the App's numeric ID as a constant, recorded by the owner's App setup step.
+- The App has Issues read and write, plus the Metadata read GitHub adds to every App. Its setup docs say: webhooks off, installable on the owner's account only, on this repository only.
 - **No expiry notice:** App tokens are made fresh each run, so nothing expires to warn about.
 - **Personal data:** the hostname, `/home/...` paths and user names are removed from error output before filing; the issues are public.
 - **Labels:** the owner creates `flaky` and `lab-down` once, as a step in the docs; the lab never creates labels.
@@ -77,6 +88,7 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 | 6 | May `make lab-setup` print one root script for the owner to run? | Yes: it creates the users, installs both units, and gives the key only to the filing unit |
 | 7 | Where does the filing step run its code from? | A copy installed by `make lab-setup` outside the checkout; nothing from the checkout runs next to the key |
 | 8 | Is the tested code cut off from the home network and the server's ports? | Yes: build and tests run with `PrivateNetwork=yes` and systemd hardening; install and audit keep network |
+| 9 | Is the install step walled off from the home network too? | Yes: internet only, private ranges denied, same systemd hardening |
 | 4 | A cap beyond 5 per run? | At most 3 open lab issues with `ready`; more are filed without it |
 
 ## Acceptance scenarios
@@ -94,6 +106,7 @@ Frame-rate and input-delay numbers (a later spec); running on pull requests; a G
 - **The checkout cannot change the filer.** Given a commit that changes `scripts/lab/`, when the lab runs it, then the filing step still runs the installed copy.
 - **A look-alike issue.** Given an open issue with a lab marker written by another account, when the run fails that test, then it files its own issue and ignores the look-alike.
 - **No network for tests.** Given a test that tries to reach a host outside its own loopback, when the run goes, then the connection fails.
+- **No home network for install.** Given an install script that tries to reach a private address, when the install step runs, then the connection is refused.
 - **Two runs at once.** Given a run in progress, when the timer fires again, then the second stops at once.
 
 ## Definition of done
