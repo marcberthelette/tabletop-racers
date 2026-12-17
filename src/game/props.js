@@ -1,8 +1,8 @@
 // Where a world's props go: on empty cells only, never on the road and never off the table (its
 // edge is the grid's), and the same for the same tiles every time. Pure: the chance comes from a seed.
-import { mulberry32 } from "./rng.js?v=9d7424c";
+import { mulberry32 } from "./rng.js?v=b2f76df";
 
-/** @typedef {import("./track.js?v=9d7424c").Track} Track */
+/** @typedef {import("./track.js?v=b2f76df").Track} Track */
 /** @typedef {{ kind: string, x: number, y: number, rotation: number }} Prop x, y: its middle */
 
 /**
@@ -21,7 +21,7 @@ export function trackSeed(track) {
 
 /**
  * @param {Track} track
- * @param {import("./worlds.js?v=9d7424c").World} world
+ * @param {import("./worlds.js?v=b2f76df").World} world
  * @returns {Prop[]}
  */
 export function placeProps(track, world) {

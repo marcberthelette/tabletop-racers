@@ -1,9 +1,9 @@
 // Editing a tile track, and the rules for track names. Pure: every edit returns a new track.
-import { MAX_COLS, MAX_ROWS } from "./track.js?v=9d7424c";
+import { MAX_COLS, MAX_ROWS } from "./track.js?v=b2f76df";
 
-/** @typedef {import("./track.js?v=9d7424c").Track} Track */
-/** @typedef {import("./track.js?v=9d7424c").Tile} Tile */
-/** @typedef {import("./track.js?v=9d7424c").TileType} TileType */
+/** @typedef {import("./track.js?v=b2f76df").Track} Track */
+/** @typedef {import("./track.js?v=b2f76df").Tile} Tile */
+/** @typedef {import("./track.js?v=b2f76df").TileType} TileType */
 
 /** The longest name a track can have. */
 export const NAME_LENGTH = 30;

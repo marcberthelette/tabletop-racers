@@ -202,6 +202,82 @@ body .pad button[data-look="gas"] {
   font-weight: bold;
 }
 
+/* The start lights (spec 07-08): a dark board hung under the timer; five lamps light one by one. */
+#lights {
+  --lamp: clamp(22px, 4vw, 34px);
+  /* Under the panels (the pause menu covers it), unlike the timer, which stays above them. */
+  z-index: 0;
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 56px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: calc(var(--lamp) * 0.3);
+  padding: calc(var(--lamp) * 0.3);
+  border-radius: calc(var(--lamp) * 0.55);
+  border: 2px solid var(--lights-rim, #3a404c);
+  background: linear-gradient(#272c36, var(--lights-board, #1b1f27));
+  box-shadow:
+    0 6px 0 rgb(0 0 0 / 35%),
+    inset 0 2px 0 rgb(255 255 255 / 8%);
+  pointer-events: none;
+}
+
+#lights[hidden] {
+  display: none;
+}
+
+/* The two cables the board hangs from. */
+#lights::before,
+#lights::after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  width: 6px;
+  height: 14px;
+  background: #0e1118;
+}
+
+#lights::before {
+  left: 24%;
+}
+
+#lights::after {
+  right: 24%;
+}
+
+#lights .lamp {
+  box-sizing: content-box;
+  width: var(--lamp);
+  height: var(--lamp);
+  border-radius: 50%;
+  /* The unlit lamp has a white rim, so lit and unlit differ by more than colour. */
+  background: var(--lights-unlit, #2a2f38);
+  border: 2px solid rgb(255 255 255 / 55%);
+  outline: calc(var(--lamp) * 0.14) solid #0b0d12;
+}
+
+#lights .lamp.on {
+  background: radial-gradient(
+    circle at 35% 30%,
+    #ff9a8f,
+    var(--lights-lit, #ff2d20) 45%,
+    color-mix(in srgb, var(--lights-lit, #ff2d20) 70%, black)
+  );
+  border-color: #ffd0cb;
+  box-shadow:
+    0 0 14px 4px color-mix(in srgb, var(--lights-lit, #ff2d20) 65%, transparent),
+    0 0 34px 8px color-mix(in srgb, var(--lights-lit, #ff2d20) 28%, transparent);
+}
+
+/* On a very short phone the board is smaller, so it keeps clear of the pause button and the lap. */
+@media (max-height: 340px) {
+  #lights {
+    --lamp: 20px;
+    top: calc(env(safe-area-inset-top) + 46px);
+  }
+}
+
 #hint {
   top: calc(30% + 76px);
   font-size: 20px;
@@ -236,7 +312,7 @@ body:is(
     [data-dialog="create"],
     [data-dialog="board"]
   )
-  :is(#hud, #banner),
+  :is(#hud, #banner, #lights),
 body[data-pad="keys"] .pad.race-only {
   display: none;
 }

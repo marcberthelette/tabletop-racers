@@ -8,7 +8,7 @@ export const LANE = 0.5;
 /** @param {number} colour */
 export const css = (colour) => `#${colour.toString(16).padStart(6, "0")}`;
 
-/** @type {Record<import("../game/track.js?v=9d7424c").TileType, string>} */
+/** @type {Record<import("../game/track.js?v=b2f76df").TileType, string>} */
 const ROADS = {
   straight: "M.5 0V1",
   curve: "M.5 1A.5 .5 0 0 1 1 .5",
@@ -18,8 +18,8 @@ const ROADS = {
 };
 
 /**
- * @param {import("../game/track.js?v=9d7424c").TileType} type
- * @param {import("../game/worlds.js?v=9d7424c").World} world
+ * @param {import("../game/track.js?v=b2f76df").TileType} type
+ * @param {import("../game/worlds.js?v=b2f76df").World} world
  */
 export function tileSvg(type, world) {
   const { road, edge, line } = world.colours;
@@ -33,7 +33,7 @@ export function tileSvg(type, world) {
   return `<svg viewBox="0 0 1 1" aria-hidden="true">${path(edge, LANE + 2 * world.track.edge)}${path(road, LANE)}${mark}</svg>`;
 }
 
-/** Give the page the world's table, for the builder's grid, and its menu panel (spec 07-01). @param {import("../game/worlds.js?v=9d7424c").World} world */
+/** Give the page the world's table, for the builder's grid, and its menu panel (spec 07-01). @param {import("../game/worlds.js?v=b2f76df").World} world */
 export function useWorldColours(world) {
   const root = document.documentElement.style;
   root.setProperty("--table", css(world.colours.table));
@@ -61,4 +61,17 @@ export function useWorldColours(world) {
   root.setProperty("--btn-held", rgba(b.heldFill));
   root.setProperty("--btn-brake", css(b.brake));
   root.setProperty("--btn-gas", css(b.gas));
+  // The start lights (spec 07-08); a world without them leaves the page's red on dark.
+  const lights = world.startLights;
+  /** @type {[string, number | undefined][]} */
+  const lightColours = [
+    ["lit", lights?.lit],
+    ["unlit", lights?.unlit],
+    ["board", lights?.board],
+    ["rim", lights?.rim],
+  ];
+  for (const [name, colour] of lightColours) {
+    if (colour === undefined) root.removeProperty(`--lights-${name}`);
+    else root.setProperty(`--lights-${name}`, css(colour));
+  }
 }

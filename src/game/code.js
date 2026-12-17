@@ -9,14 +9,14 @@
 // URL-safe base64 alphabet, so a code is safe in links and file names. The route is walked from
 // the start tile in race direction, so a track has one way to be written. Every tile but the start
 // and the last has a turn; the last tile is the finish (A to B) or leads back to the start (laps).
-import { MAX_COLS, MAX_ROWS, checkTrack, edges } from "./track.js?v=9d7424c";
+import { MAX_COLS, MAX_ROWS, checkTrack, edges } from "./track.js?v=b2f76df";
 
 /**
- * @typedef {import("./track.js?v=9d7424c").Track} Track
- * @typedef {import("./track.js?v=9d7424c").Tile} Tile
- * @typedef {import("./track.js?v=9d7424c").Mode} Mode
- * @typedef {import("./track.js?v=9d7424c").Problem} Problem
- * @typedef {import("./track.js?v=9d7424c").Rotation} Rotation
+ * @typedef {import("./track.js?v=b2f76df").Track} Track
+ * @typedef {import("./track.js?v=b2f76df").Tile} Tile
+ * @typedef {import("./track.js?v=b2f76df").Mode} Mode
+ * @typedef {import("./track.js?v=b2f76df").Problem} Problem
+ * @typedef {import("./track.js?v=b2f76df").Rotation} Rotation
  * @typedef {{ x: number, y: number, cols: number, rows: number }} Box
  */
 
