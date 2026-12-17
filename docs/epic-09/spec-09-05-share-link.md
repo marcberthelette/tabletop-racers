@@ -17,7 +17,7 @@ A player can send a friend one link to a track they built or picked. The friend 
 - Boards, the server and publishing the track: [[spec-09-06-shared-boards]].
 - Sharing ghosts or a best time, short links kept on the server, a QR code (`docs/ideas.md`).
 - The track's name and the sender's identity: the link carries the track only.
-- A to B tracks (switched off for now, [[spec-07-07-menu-rework]]; a link to one is read, saved and hidden as other A to B tracks are).
+- A to B tracks (switched off for now, [[spec-07-07-menu-rework]]; a link to one is refused while they are off, see Decided by the agent).
 
 ## Answered by the owner (2026-12-17)
 | # | Question | Answer |
@@ -33,7 +33,7 @@ A player can send a friend one link to a track they built or picked. The friend 
 - **Who can share:** any track with a code: a built-in track, or a saved valid track. An unfinished track has no code and has no Share button.
 - **Where:** a Share button in the builder for a valid track and on the menu next to Track Editor. It uses the phone's share sheet when the browser has one, and otherwise copies the link and says "Link copied". If neither works the link is shown to copy by hand.
 - **Opening a link:** the game reads the code from the address with the pure reader of [[spec-10-03-track-code]], then removes `#t=...` from the address so a reload does not import again. A string that is not exactly a valid code is refused: nothing is saved, nothing is run, and the player sees "This link does not work" with OK, then the menu as normal.
-- **A new track** is saved as a saved track, marked as opened from a link (so it cannot be published, [[spec-09-06-shared-boards]]), named "Shared track" (then "Shared track 2" and so on, the next free name), sitting in the middle of the full grid (spec 10-03, "Where a track sits"). The game then shows it chosen on the menu with the note "New track from a link: <name>". It does not start a race by itself.
+- **A new track** is saved after the player taps Add on "Add this track?" (Cancel saves nothing), as a saved track, marked as opened from a link (so it cannot be published, [[spec-09-06-shared-boards]]), named "Shared track" (then "Shared track 2" and so on, the next free name), sitting in the middle of the full grid (spec 10-03, "Where a track sits"). The game then shows it chosen on the menu with the note "New track from a link: <name>". It does not start a race by itself.
 - **A track the phone already has** (a built-in track, or a saved one with the same code) is not saved again: the game chooses it on the menu and says "You already have <name>" with its best time or "no best time yet". Nothing is changed.
 - **The 50-track limit** applies: with 50 saved tracks the link is not saved and the player sees "Your phone is full of tracks: delete one first" with OK; the player opens the link again once there is room.
 - **Best times and ghosts** belong to the code, so a friend who already raced that layout sees their own best times. Nothing is sent to anyone by opening a link.
@@ -61,7 +61,12 @@ A player can send a friend one link to a track they built or picked. The friend 
 - A link opened mid-race or in the builder waits for the menu; a newer link replaces a waiting one; "Discard changes?" still protects the builder's edits.
 - `from: "link"` is an optional field of the version 2 entry, with no format bump; older tabs ignore it.
 - The link's address is `location.origin` plus `/#t=`.
-- When the share sheet is missing or cancelled the link is copied; when copying is blocked it shows in a read-only field to select.
+- With no share sheet the link is copied; when copying is blocked, or the share sheet failed (Safari may then refuse to copy), it shows in a read-only field to select. A share sheet the player closes does nothing.
+- A second tap on Share while the share sheet is open is ignored.
+- Add tapped twice saves one track (the duplicate check at save), held by a unit test.
+- Checks run in this order: "You already have", then the full phone, then "Add this track?".
+- The privacy page's "Never your saved tracks" gains "unless you share one yourself; the link goes through the app you pick, never the server", with the line of owner answer #5.
+- Only `#t=...` is cleared from the address; `?test`, `?v=` and the rest stay.
 - A unit test feeds hostile fragments (HTML, script text, a huge string, `%`-encoded text) and checks nothing is saved or put into the page.
 
 ## Acceptance scenarios
