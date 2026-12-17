@@ -45,6 +45,9 @@ Playing or building A to B tracks (switched off, owner answer #66; the code stay
 - **Touch rules:** every control is at least 44 by 44 pixels, nothing scrolls on the menu, Settings or Account on 568 by 320, the PIN fields use a numeric keypad and never keep the PIN, and Tab and Enter work every button and slider.
 
 ## Decided by the agent
+- Saved A to B tracks do not count toward the 50-track cap, so a hidden track cannot block a save; unsent A to B bests already on the phone are still sent at Log in or New, like any other best.
+- Esc closes a pop-up before it closes the Account screen; Log in and New cannot start while another call is in flight; a send in flight when the player logs out or opts out finishes under the token that started it, and its marks are set only on the server's confirmation.
+- The Account label's text comes from the stored name, never from a server reply; the 8th-race panel stays closed for a phone that is already logged in.
 - A remembered track that is gone, or that was a saved A to B track, falls back to Short loop, and so does the menu after the chosen track is deleted.
 - A logged-in phone whose token the server revoked becomes a guest and keeps its unsent bests; a phone whose claim never finished counts as a guest.
 - Two tabs or a lost reply are safe: a best is marked sent only after the server confirms it, the server keeps the faster entry, and the other tab re-reads the stored account before Create or Log in.
@@ -113,3 +116,4 @@ Playing or building A to B tracks (switched off, owner answer #66; the code stay
 | 69 | Bests per player on a shared phone | A separate spec later; this one keeps one best per track and laps on the phone |
 | 70 | Opt out and the sent marks | Keep clearing them, as today, and say so in the Opt out question |
 | 71 | The privacy page | Yes: consent is logging in or creating an account; the new wording is the owner's to review in the pull request |
+| 72 | Random on the menu | Removed for now (the owner's request of 2026-12-17); `pickTrack` and its test stay, the idea is in `docs/ideas.md` |
