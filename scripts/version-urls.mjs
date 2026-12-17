@@ -19,16 +19,20 @@ export const plainImports = (source) =>
   [...source.matchAll(RELATIVE)].map((m) => m[3]).filter((spec) => !spec.includes("?v="));
 
 /**
- * The page's script tag and the import map entry for PixiJS. Throws if either is not found, so a
- * change to the page cannot silently drop the version.
+ * The page's script tag, its stylesheet and the import map entry for PixiJS. Throws if any is not
+ * found, so a change to the page cannot silently drop the version. An older stylesheet beside a
+ * newer page would break the layout until the cache expires.
  * @param {string} html @param {string} v from urlVersion
  */
 export function versionPage(html, v) {
   const script = 'src="./src/main.js"';
+  const style = 'href="./src/style.css"';
   const pixi = '"./vendor/pixi/pixi.min.mjs"';
   if (!html.includes(script)) throw new Error("the page's script tag was not found");
+  if (!html.includes(style)) throw new Error("the page's stylesheet link was not found");
   if (!html.includes(pixi)) throw new Error("the PixiJS import map entry was not found");
   return html
     .replace(script, `src="./src/main.js?v=${v}"`)
+    .replace(style, `href="./src/style.css?v=${v}"`)
     .replace(pixi, `"./vendor/pixi/pixi.min.mjs?v=${v}"`);
 }

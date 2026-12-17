@@ -54,17 +54,27 @@ test("every relative import, re-export and dynamic import gets the version", () 
   assert.deepEqual(plainImports(out), []);
 });
 
-test("the page's script tag and the PixiJS import map entry get the version", () => {
-  const html = `<script type="importmap">
+test("the page's script tag, stylesheet and PixiJS import map entry get the version", () => {
+  const html = `<link rel="stylesheet" href="./src/style.css" />
+<script type="importmap">
   { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs" } }
 </script>
 <script type="module" src="./src/main.js"></script>`;
   const out = versionPage(html, "ab12cd3");
+  assert.match(out, /href="\.\/src\/style\.css\?v=ab12cd3"/);
+  assert.throws(
+    () => versionPage('<script type="module" src="./src/main.js"></script>', "x"),
+    /stylesheet/,
+  );
   assert.match(out, /"\.\/vendor\/pixi\/pixi\.min\.mjs\?v=ab12cd3"/);
   assert.match(out, /src="\.\/src\/main\.js\?v=ab12cd3"/);
   assert.throws(() => versionPage("<html></html>", "ab12cd3"), /script tag/);
   assert.throws(
-    () => versionPage('<script type="module" src="./src/main.js"></script>', "x"),
+    () =>
+      versionPage(
+        '<link rel="stylesheet" href="./src/style.css" /><script type="module" src="./src/main.js"></script>',
+        "x",
+      ),
     /import map/,
   );
 });
@@ -98,6 +108,7 @@ test("a build versions every file, and the same commit builds the same files twi
   }
   const page = readFileSync("dist/index.html", "utf8");
   assert.ok(page.includes(`src="./src/main.js?v=${v}"`));
+  assert.ok(page.includes(`href="./src/style.css?v=${v}"`), "the stylesheet carries the version");
   assert.ok(page.includes(`"./vendor/pixi/pixi.min.mjs?v=${v}"`));
   // The source files stay plain.
   assert.ok(readFileSync("src/main.js", "utf8").includes('from "./game/tracks.js"'));
