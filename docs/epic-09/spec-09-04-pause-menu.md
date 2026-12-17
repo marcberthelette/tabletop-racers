@@ -37,7 +37,7 @@ A confirmation anywhere else (the finish panel, the menu, the builder, Settings)
 - **The question dialog cannot be answered by a tap that opened it:** buttons act on pointer down as everywhere, and the tap guard of the dialog applies as for the other questions.
 
 ## Decided by the agent
-- The ghost switch looks like the other pause buttons, in the secondary style, with its state in its text ("Ghost: On"); no toggle graphic. The panel gets a second row of secondary buttons, Leaderboard and Ghost, above the first row's Restart, Settings and Menu, with Resume still alone at the bottom right.
+- The ghost switch looks like the other pause buttons, in the secondary style, with its state in its text ("Ghost: Best time", a racer name or "Ghost: Off"); no toggle graphic. The panel gets a second row of secondary buttons, Leaderboard and Ghost, above the first row's Restart, Settings and Menu, with Resume still alone at the bottom right.
 - One saved on/off value, kept in the existing `tabletop-racers:settings` entry through `src/storage.js`, on by default; a missing or unknown value reads as On and it is never sent anywhere; the owner asked for the pause menu only, so Settings gets no row (a "Show ghosts" row is a later pass if wanted).
 - The Ghost button is shown only when a ghost can exist (a race on a track that keeps ghosts); not on a track with none, such as the builder's test drive.
 - The confirmation text is the existing dialog's: "Restart this race?" with "Restart" and "Cancel"; "Leave the race?" with "Leave" and "Cancel" (reading "Menu" or "Builder" would repeat the button).
