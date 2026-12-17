@@ -1485,10 +1485,18 @@ body[data-screen="builder"] #builder {
   font-size: 16px;
 }
 
+/* The player's own row: dark text on a light gold, readable on the cream card. */
 #board-rows li.mine > button,
 #finish-board-rows li.mine {
-  border-color: #ffd166;
-  color: #ffd166;
+  border-color: #c98a00;
+  background: #fff1c2;
+  color: var(--panel-text);
+}
+
+#board-rows li.mine > button[aria-pressed="true"] {
+  border-color: var(--panel-accent);
+  background: var(--panel-accent);
+  color: #fff;
 }
 
 #board-rows li.apart,

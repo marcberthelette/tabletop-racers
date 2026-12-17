@@ -7,8 +7,8 @@ import { onTap } from "../input/tap.js";
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
-/** How many tries a time took. @param {number} n */
-const triesText = (n) => `${n} ${n === 1 ? "try" : "tries"}`;
+/** How many tries a time took; a dash when the count is not known. @param {number | null} n */
+const triesText = (n) => (n === null ? "–" : `${n} ${n === 1 ? "try" : "tries"}`);
 
 /** @param {string[]} parts */
 const spans = (parts) =>
@@ -18,6 +18,26 @@ const spans = (parts) =>
     if (i === 3) span.className = "tries";
     return span;
   });
+
+/**
+ * The board's title: `Leaderboard - Short loop - 3 laps`, or `... - A to B` for an A to B track.
+ * @param {string} name @param {number | null} laps null when the track has none to name
+ * @param {boolean} aToB
+ */
+export const boardTitle = (name, laps, aToB) =>
+  [
+    "Leaderboard",
+    name,
+    aToB
+      ? name === "A to B"
+        ? ""
+        : "A to B"
+      : laps === null
+        ? ""
+        : `${laps} ${laps === 1 ? "lap" : "laps"}`,
+  ]
+    .filter(Boolean)
+    .join(" - ");
 
 /**
  * Rows for a list: the top, then the player's own row below a gap when it is not among them.
@@ -38,12 +58,15 @@ export function fillRows(list, board, name, { limit = 10, tap } = {}) {
       if (own && i === rows.length) item.className = "apart";
       if (row.name === name) item.className += " mine";
       const parts = [String(row.rank), row.name, formatTime(row.time), triesText(row.tries)];
-      const text = parts.join("  ");
+      const text = [...parts.slice(0, 3), row.tries === null ? "tries unknown" : parts[3]].join(
+        "  ",
+      );
       if (tap) {
         const button = document.createElement("button");
         button.type = "button";
         button.dataset.entry = row.ghost;
         button.setAttribute("aria-pressed", "false");
+        button.setAttribute("aria-label", text);
         button.append(...spans(parts));
         onTap(button, () => tap(row));
         item.append(button);
@@ -66,7 +89,7 @@ export function fillRows(list, board, name, { limit = 10, tap } = {}) {
  * }} options
  */
 export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
-  const title = byId("board-track");
+  const title = byId("board-title");
   const list = byId("board-rows");
   const line = byId("board-line");
   const race = /** @type {HTMLButtonElement} */ (byId("board-race"));
@@ -114,12 +137,13 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
 
   return {
     /**
-     * @param {{ title: string, code: string | null, laps: number, raced: boolean }} track the board
-     *   of this track; a code of null is a track with none
+     * @param {{ title: string, code: string | null, laps: number, aToB?: boolean, raced: boolean }} track
+     *   the board of this track; a code of null is a track with none. The title names the track and
+     *   its laps, or A to B; Random has no laps to name.
      */
-    async show({ title: name, code, laps, raced }) {
+    async show({ title: name, code, laps, aToB = false, raced }) {
       const mine = ++shown;
-      title.textContent = name;
+      title.textContent = boardTitle(name, code === null && !aToB ? null : laps, aToB);
       list.replaceChildren();
       choose(null);
       clear.hidden = !raced;

@@ -178,3 +178,24 @@ test("a player's own row in the cached top is fresh", async (t) => {
   const board = await s.call("GET", `/boards/${built.fingerprint}/1`, { id: me.id });
   assert.equal(board.body.top[0].tries, 3);
 });
+
+test("a time with no tries on record has no count (null), not 0", async (t) => {
+  const s = await start(t);
+  const me = await s.claim("Crunchy Toaster");
+  // Sent with no tries, as an imported best is: the phone never counted its races.
+  await s.call("POST", "/runs", {
+    body: { id: me.id, rules: RULES_VERSION, runs: [best()] },
+    token: me.token,
+  });
+  const board = await s.call("GET", `/boards/${built.fingerprint}/1`, { id: me.id });
+  assert.equal(board.body.top[0].tries, null);
+  assert.equal(board.body.you.tries, null);
+  // Once races are counted, the count shows.
+  s.wait(60_000);
+  await s.call("POST", "/runs", {
+    body: { id: me.id, rules: RULES_VERSION, send: SEND, runs: [], tries: tries(2) },
+    token: me.token,
+  });
+  const after = await s.call("GET", `/boards/${built.fingerprint}/1`, { id: me.id });
+  assert.equal(after.body.you.tries, 2);
+});

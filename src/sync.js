@@ -52,7 +52,7 @@ export function newPlayerId() {
  * @typedef {"ok" | "old-game" | "old-server" | null} Rules
  * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed
  * @typedef {{ ok: true } | { ok: false, reason: "wrong" | "locked" | "unavailable" }} LoggedIn
- * @typedef {{ rank: number, name: string, time: number, tries: number, ghost: string }} BoardRow
+ * @typedef {{ rank: number, name: string, time: number, tries: number | null, ghost: string }} BoardRow
  * @typedef {{ ok: true, top: BoardRow[], you: BoardRow | null } | { ok: false, reason: "none" | "unavailable" }} Board
  */
 

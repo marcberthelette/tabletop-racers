@@ -63,7 +63,7 @@ test("with Sync on the finish panel shows the board with the new time, and the b
   await tap(page, "Menu");
   await tap(page, "Leaderboard");
   await expect(page.locator("#board")).toBeVisible();
-  await expect(page.locator("#board-track")).toHaveText("Short loop");
+  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Short loop - 5 laps");
   await expect(page.locator("#board-rows li.mine")).toContainText(name);
   await tap(page, "Back");
   await expect(page.locator("#board")).toBeHidden();
@@ -237,4 +237,66 @@ test("Out of step: a server on newer rules gets nothing, and the card says New v
   await expect(page.locator("#finish-board")).toBeHidden();
   expect(sent).toEqual([]);
   expect(await page.evaluate(() => window.__game.account().owed)).toEqual({});
+});
+
+test("the board's title names the track and its laps, or A to B", async ({ page }) => {
+  await open(page);
+  await page.route(`${API}/api/v1/boards/**`, (route) =>
+    route.fulfill({ json: { top: [], you: null } }),
+  );
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Short loop - 3 laps");
+  await tap(page, "Back");
+  await pick(page, "A to B");
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board-title")).toHaveText("Leaderboard - A to B");
+});
+
+test("a time with an unknown count shows a dash, a known one its tries", async ({ page }) => {
+  await open(page);
+  const row = (rank, tries) => ({
+    rank,
+    name: `Racer ${rank}`,
+    time: 900 + rank,
+    tries,
+    ghost: `g${rank}`,
+  });
+  await page.route(`${API}/api/v1/boards/**`, (route) =>
+    route.fulfill({ json: { top: [row(1, null), row(2, 1), row(3, 4)], you: null } }),
+  );
+  await tap(page, "Leaderboard");
+  const tries = page.locator("#board-rows .tries");
+  await expect(tries).toHaveText(["–", "1 try", "4 tries"]);
+  await expect(page.locator("#board-rows li button").first()).toHaveAttribute(
+    "aria-label",
+    /tries unknown/,
+  );
+});
+
+test("the player's own row is readable: dark text on a light gold, never gold on cream", async ({
+  page,
+}) => {
+  await open(page);
+  const { name } = await page.evaluate(() => window.__game.account());
+  await page.route(`${API}/api/v1/boards/**`, (route) =>
+    route.fulfill({
+      json: {
+        top: [
+          { rank: 1, name: "Other Racer", time: 901, tries: 2, ghost: "g1" },
+          { rank: 2, name, time: 902, tries: 3, ghost: "g2" },
+        ],
+        you: { rank: 2, name, time: 902, tries: 3, ghost: "g2" },
+      },
+    }),
+  );
+  await tap(page, "Leaderboard");
+  const mine = page.locator("#board-rows li.mine > button");
+  await expect(mine).toBeVisible();
+  const colours = await mine.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { color: s.color, background: s.backgroundColor };
+  });
+  const [r, g, b] = colours.color.match(/\d+/g).map(Number);
+  expect(r + g + b, "the text is dark").toBeLessThan(300);
+  expect(colours.background).not.toBe("rgba(0, 0, 0, 0)");
 });
