@@ -1,7 +1,7 @@
 // The server's HTTP API, version 1 (api/openapi.json): claim or rename a racer name, log in with
 // the name and PIN, log out, send runs, delete runs, Opt out. Every write carries a token issued
 // at claim or login; the database keeps only its SHA-256, and the PIN only as a scrypt hash.
-// Nothing here stores an IP address: limits by address are counted in memory only.
+// Limits by address are counted in memory only; the log names the address of each call.
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { MAX_STEPS, readSamples } from "../src/game/ghost.js";
@@ -130,7 +130,7 @@ const isPlace = (at) =>
  *   cost?: { N: number, r: number, p: number },
  *   limits?: Partial<typeof LIMITS>,
  *   size?: () => number,
- *   log?: (call: { id: string | null, route: string, status: number }) => void,
+ *   log?: (call: { id: string | null, address?: string, route: string, status: number }) => void,
  *   judge?: import("./check.js").Judge,
  *   flagLog?: import("./flags.js").FlagLog,
  * }} options
@@ -592,7 +592,7 @@ export function createApp({
         answer = { status: 500, body: { error: "server error" } };
       }
     }
-    log({ id: ctx.id, route: describe(req), status: answer.status });
+    log({ id: ctx.id, address: addressOf(req), route: describe(req), status: answer.status });
     if (answer.status === 413) res.setHeader("Connection", "close");
     if (answer.body === undefined) res.writeHead(answer.status).end();
     else {

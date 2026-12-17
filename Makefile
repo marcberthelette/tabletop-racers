@@ -60,10 +60,12 @@ start:
 publish:
 	bash scripts/publish.sh
 
-# The owner's command: the game's server, on the owner's machine behind the Cloudflare Tunnel
-# (docs/current/server.md). Never run by CI or an agent; `make check` only runs its unit tests.
+# The owner's command: the game's server, in Docker Compose on the owner's machine behind the
+# Cloudflare Tunnel (docs/current/server.md). Builds the image from this clone, starts it in the
+# background, and replaces the container when the code changed. Never run by CI or an agent;
+# `make check` only reads its files (tests/gates/docker.test.js).
 server:
-	node scripts/node-version.mjs 24
-	node server/main.js
+	@command -v docker >/dev/null || { echo "Docker is not installed: see docs/current/server.md" >&2; exit 1; }
+	docker compose up -d --build
 
 .PHONY: setup-tools setup lint format types unit build budget e2e e2e-android e2e-iphone deps-scan quality check start server publish

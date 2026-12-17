@@ -34,14 +34,14 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **Delete my times** (owner answer #8): Settings has a button that deletes the player's entries and ghosts from the server, and a short note saying what is kept: the the ID, the racer name, the PIN and token hashes, times and ghosts, and that logs keep the ID 30 days.
 - **Nothing before Sync** (owner answer #16): the ID and the racer name are sent only once Sync is on. The name is claimed when Sync is first turned on; if it is taken, the panel shows a free one then.
 - **Opt out deletes the player** (owner answer #17): Opt out deletes the player's ID, name, entries and ghosts from the server and frees the name. A player with no activity for 12 months is deleted the same way (to revisit). A player who claimed a name but sent no run within 7 days is deleted the same way, freeing the name (owner answer #34).
-- **No stored IPs** (owner answers #15 and #18): the server keeps no IP address on disk. Its logs name the ID only and are deleted after 30 days. Limits by IP are counted in memory only and reset when the server restarts.
+- **No stored IPs** (owner answers #15 and #18; the log part is replaced by [[spec-09-03-docker]] owner answer #56: the log now holds the address and the ID, on standard output): the server keeps no IP address on disk. Its logs name the ID only and are deleted after 30 days. Limits by IP are counted in memory only and reset when the server restarts.
 - **Abuse limits** (owner answer #15): beyond 10 calls a minute per ID, each IP gets a cap on calls a minute and on new players a day, the database has a size cap past which new players are refused, and a free Cloudflare rate-limit rule sits in front.
 - **A privacy page** (owner answer #19): one page on the site, linked from Settings and the 8th-race panel, says what is sent, where, for how long and how to delete it. No age check. It names the role "the developer" and the game's email address as responsible, never the owner's name, and says the data is held in Ontario, Canada (owner answer #35), where federal privacy law (PIPEDA) applies to it (unconfirmed). Both web addresses keep the owner's domain, so they show the owner's name; the page does not repeat it (owner answer #36). It also covers players elsewhere, such as the EU (GDPR) and Quebec (Law 25), whether or not those laws apply (unconfirmed): consent is turning Sync on, the rights are deletion and Opt out, the contact is the game's email, and the traffic passes through Cloudflare, a US company (owner answer #38). The owner reviews its text, and the name lists, in this spec's pull request. It says the game is not aimed at children under 13, and that a parent can use Opt out or the game's email to delete a child's data; there is no age check (owner answer #39). This line is revisited when weapons come to the game.
 - **Code the server runs is reviewed** (owner answer #14): any pull request that changes code the server imports, `src/game/` included, is `guarded`. The server runs as its own user that can write only its database folder. The owner creates that user and starts the server by hand for now (owner answer #33), following steps in `docs/current/`; `make server` never uses sudo.
 - **What crosses the network:** the ID, the racer name, and finished runs (the track's fingerprint, mode, laps, time, ghost), and at login the name and PIN. Never saved tracks, settings or anything else.
 
 ## Decided by the agent
-- **Log files** are capped in size per day, so a flood cannot fill the disk within 30 days.
+- **Log files** are capped in size per day, so a flood cannot fill the disk within 30 days. (Replaced by [[spec-09-03-docker]] answer #56: no files; Docker's capped log.)
 - **Name locks** are counted in SQLite, so a restart does not reset them; the server-wide hourly cap and per-IP counts stay in memory.
 - **PIN hashes:** scrypt with a salt per PIN plus the pepper, its parameters stored with each hash so they can be raised later.
 - **The token is the proof:** a rename or an Opt out needs only the token, not the PIN. After Opt out, a run batch still on its way gets 401 and stops.
@@ -52,7 +52,7 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 - **Logs** hold the ID, the route and the status only: never a PIN, token or request body. "Activity" for the 12-month deletion is any call carrying the player's token.
 - **After "Delete my times"** the `synced` marks stay, so Sync does not send the deleted times again; only new bests go.
 - **More caps:** about 2 MB per player on top of the 500 MB database cap; new players counted per IPv6 /48, and at most about 200 new players a day server-wide; about 5 renames a day per player; at most 4 scrypt hashes at once, the rest queued; at most 10 tokens per player, the oldest dropped past that. A locked name also blocks the claim retry. Whether Cloudflare's free rule counts IPv6 by address or by /64 is unconfirmed.
-- **Logs:** the server writes its own daily log files in the data folder, deletes them after 30 days and prints nothing per request.
+- **Logs:** the server writes its own daily log files in the data folder, deletes them after 30 days and prints nothing per request. (Replaced by [[spec-09-03-docker]] answer #56: a line a call on standard output.)
 - **Database version:** the database records its format version; an older server refuses to start on a newer one.
 - **Split batches:** each part marks its runs as sent only once the server confirms; a failed part is retried later. Two tabs claiming at once: the last write to storage wins and the other tab picks it up from the storage event.
 - **The API contract** is `api/openapi.json`, created by this spec (nothing in the repo checks it for breaking changes yet); `docs/current/` links to it.
@@ -141,7 +141,7 @@ The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and pu
 | 15 | Limits beyond the per-ID one | Yes: per IP in memory only, caps on new players and database size, Cloudflare's free rule in front |
 | 16 | Anything sent before Sync is on? | No: the name is claimed when Sync turns on |
 | 17 | Can a player be fully deleted? | Yes: Opt out deletes the player and frees the name; inactive players are deleted after 12 months, to revisit |
-| 18 | IPs and logs | No IPs stored; logs carry the ID only, kept 30 days; for now |
+| 18 | IPs and logs | No IPs stored; logs carry the ID only, kept 30 days; for now (replaced 2026-12-17 by 09-03 answer #56) |
 | 19 | A privacy note? | Yes: one page, linked from Settings and the 8th-race panel |
 | 4 | What names a track when its time is sent? | A fingerprint of its code, whatever is most effective; not the name, which is unique only on one phone |
 | 20 | Logging in: is the username the racer name? | Yes: two words, a noun and a prefix or suffix; log in with the name and a PIN on another device |
