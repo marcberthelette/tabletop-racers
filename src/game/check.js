@@ -9,12 +9,12 @@
 // limits how far it can have gone, and nowhere a drift could look like speeding up.
 //
 // A careful fake can still pass: one that drives the track by the rules, at the limits.
-import { TOY_CAR } from "./cars.js?v=37dba83";
-import { STEP, offTable, onRoad, startPose } from "./drive.js?v=37dba83";
-import { EVERY, FIELDS, TURN } from "./ghost.js?v=37dba83";
-import { FALL_STEPS, GONE_STEPS, respawnPose } from "./race.js?v=37dba83";
-import { checkTrack } from "./track.js?v=37dba83";
-import { BREAKFAST } from "./worlds.js?v=37dba83";
+import { TOY_CAR } from "./cars.js?v=bb61624";
+import { STEP, offTable, onRoad, startPose } from "./drive.js?v=bb61624";
+import { EVERY, FIELDS, TURN } from "./ghost.js?v=bb61624";
+import { FALL_STEPS, GONE_STEPS, respawnPose } from "./race.js?v=bb61624";
+import { checkTrack } from "./track.js?v=bb61624";
+import { BREAKFAST } from "./worlds.js?v=bb61624";
 
 /** Changed when this check changes what it accepts: entries record the version they passed. */
 export const CHECK_VERSION = 1;
@@ -36,9 +36,9 @@ const turnBetween = (a, b) => ((((a - b + TURN / 2) % TURN) + TURN) % TURN) - TU
 
 /**
  * @typedef {{ ok: true } | { ok: false, reason: string }} Verdict
- * @param {{ track: import("./track.js?v=37dba83").Track, mode: import("./track.js?v=37dba83").Mode, laps: number,
- *   time: number, samples: Int16Array, car?: import("./cars.js?v=37dba83").Car,
- *   world?: import("./worlds.js?v=37dba83").World }} run the samples in the track's own coordinates
+ * @param {{ track: import("./track.js?v=bb61624").Track, mode: import("./track.js?v=bb61624").Mode, laps: number,
+ *   time: number, samples: Int16Array, car?: import("./cars.js?v=bb61624").Car,
+ *   world?: import("./worlds.js?v=bb61624").World }} run the samples in the track's own coordinates
  * @returns {Verdict}
  */
 export function checkRun({ track, mode, laps, time, samples, car = TOY_CAR, world = BREAKFAST }) {

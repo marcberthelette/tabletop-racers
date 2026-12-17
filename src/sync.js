@@ -5,9 +5,9 @@
 // the code. Nothing is sent while Sync is off. Each call waits at most 5 seconds, and a failure is
 // retried at the next finished race or when the screen opens, never in a loop.
 
-import { MAX_STEPS, readSamples } from "./game/ghost.js?v=37dba83";
-import { randomName } from "./game/names.js?v=37dba83";
-import { RULES_VERSION } from "./game/rules.js?v=37dba83";
+import { MAX_STEPS, readSamples } from "./game/ghost.js?v=bb61624";
+import { randomName } from "./game/names.js?v=bb61624";
+import { RULES_VERSION } from "./game/rules.js?v=bb61624";
 
 /** The server's address, fixed at build. */
 export const API = "https://api-tabletop-racers.marcberthelette.com/api/v1";
@@ -46,8 +46,8 @@ export function newPlayerId() {
 }
 
 /**
- * @typedef {ReturnType<typeof import("./storage.js?v=37dba83").createAccount>} AccountStore
- * @typedef {(typeof import("./storage.js?v=37dba83").SYNC_CHOICES)[number]} Choice
+ * @typedef {ReturnType<typeof import("./storage.js?v=bb61624").createAccount>} AccountStore
+ * @typedef {(typeof import("./storage.js?v=bb61624").SYNC_CHOICES)[number]} Choice
  * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean, needsPin: boolean, full: boolean, rules: Rules }} Status
  * @typedef {"ok" | "old-game" | "old-server" | null} Rules
  * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed

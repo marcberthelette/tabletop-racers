@@ -9,17 +9,17 @@ import {
   sameTiles,
   tileAt,
   turn,
-} from "../game/builder.js?v=37dba83";
-import { generateLap } from "../game/generate.js?v=37dba83";
-import { checkTrack } from "../game/track.js?v=37dba83";
-import { tileSvg } from "../render/tiles.js?v=37dba83";
-import { ask, tell } from "./dialog.js?v=37dba83";
+} from "../game/builder.js?v=bb61624";
+import { generateLap } from "../game/generate.js?v=bb61624";
+import { checkTrack } from "../game/track.js?v=bb61624";
+import { tileSvg } from "../render/tiles.js?v=bb61624";
+import { ask, tell } from "./dialog.js?v=bb61624";
 
 /**
- * @typedef {import("../game/track.js?v=37dba83").Track} Track
- * @typedef {import("../game/track.js?v=37dba83").Mode} Mode
- * @typedef {import("../game/track.js?v=37dba83").TileType} TileType
- * @typedef {import("../storage.js?v=37dba83").SavedTrack} SavedTrack
+ * @typedef {import("../game/track.js?v=bb61624").Track} Track
+ * @typedef {import("../game/track.js?v=bb61624").Mode} Mode
+ * @typedef {import("../game/track.js?v=bb61624").TileType} TileType
+ * @typedef {import("../storage.js?v=bb61624").SavedTrack} SavedTrack
  */
 
 /** How far a finger may move, in CSS pixels, and still be a tap that turns a tile. */
@@ -39,8 +39,8 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 /**
  * @param {{
- *   tracks: ReturnType<typeof import("../storage.js?v=37dba83").createTracks>,
- *   world: import("../game/worlds.js?v=37dba83").World,
+ *   tracks: ReturnType<typeof import("../storage.js?v=bb61624").createTracks>,
+ *   world: import("../game/worlds.js?v=bb61624").World,
  *   onRace: (track: Track, mode: Mode) => void,
  *   onSaved: (id: string) => void,
  *   onLeave: () => void,
