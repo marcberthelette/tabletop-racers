@@ -28,6 +28,9 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 | 7 | Review round 1: runs would send the track's code, against spec 09-01 answer #4 and the privacy page | Keep the rule: runs send the fingerprint only; the code goes up only on Publish, and the stored runs are checked then |
 | 8 | Review round 1: anyone could publish first and become the author | The author is the player's inner ID, so it survives a rename (a later feature) |
 | 10 | Does publishing send the track's name? | No: no track name is sent; names come once they are picked from lists (`docs/ideas.md`) |
+| 12 | Review round 2: does Delete my times remove the author's name? | No: it removes times only; Opt out is the full erase |
+| 13 | Review round 2: delete a published track after 12 months with no race? | Not in this spec: a maintenance script the owner runs by hand, with a window to set (`docs/ideas.md`) |
+| 14 | Review round 2: ask to publish before Share? | Yes, with "Just the link". A guest (Sync off) shares the link only: the friend can race the track, but no time goes to the server |
 | 11 | Who is the author? | Keep it simple: the first player to publish the track, whoever raced it first or fastest; no check that they built it. If that player opts out, the author becomes "former racer" |
 | 9 | Review round 1: Opt out and an authored track | The track stays public with no link to the player, and the privacy page and the Opt out question say so |
 
@@ -49,15 +52,15 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 - **The Publish button** is on the menu beside Share, for a track that can be published and is not yet. With Sync off it reads "Publish" and opens the Account screen with "Turn Sync on to publish".
 - **Publishing** sends the code and no track name (owner answer #10) (`PUT /api/v1/tracks/<fingerprint>` with the token). The server reads it with the pure reader of `src/game/` ([[spec-10-03-track-code]]), never trusting the phone; a code that does not read, or whose fingerprint is not the address's, gets 400. It stores the code, checks the stored runs, marks the track published and, if it has no author, makes this player its author. **The author is the first player to publish** (owner answer #11), whoever raced it first or fastest; the server does not check who built it or ask for a time on the server. The phone's Publish rules above are the only guard. The board appears already filled with every stored result on that track.
 - **Already published:** a player who built the same layout after it was published gets "Already published by <author>", and their result is on its board.
-- **Share and publish:** Share stays a link ([[spec-09-05-share-link]]). Sharing a track that can be published and is not yet asks first "Publish it so your friend can race you on its board?", with Publish and Just the link.
+- **Share and publish:** Share stays a link ([[spec-09-05-share-link]]). Sharing a track that can be published and is not yet, with Sync on, asks first (owner answer #14) "Publish it so your friend can race you on its board?", with Publish and Just the link.
 - **Not available:** a publish the server did not take keeps the track unpublished and says "Not published: try again later". The game plays on.
 
 ### (c) The board
 - **A board per published track and laps**, as for the built-in ones: the top 10, racer names, times and tries, the player's own row, "Race its ghost". Its title adds "by <author>". An unpublished track says "Not published yet", with Publish when this player can publish it.
 - **Public:** a published track's code, author and board are readable by anyone. An unpublished track, and the results on it, are never shown. The privacy page and the Account screen say that publishing makes the track and its author's racer name public.
-- **Opt out** (owner answer #9) deletes the player's results as today; a track they authored stays published with no link to them (the author is emptied), shown "by a former racer". The privacy page and the Opt out question say so. **Delete my times** keeps authorship.
+- **Opt out** (owner answer #9) deletes the player's results as today; a track they authored stays published with no link to them (the author is emptied), shown "by a former racer". **Delete my times** removes times only and keeps the player as author (owner answer #12). The privacy page and the Opt out question say so. **Delete my times** keeps authorship.
 - **Limits:** 10 publishes an hour per player (429); the existing per-player and 500 MB caps apply to tracks and results.
-- **Cleanups:** an unpublished track with no result left is deleted; a published track with no result for 12 months is deleted.
+- **Cleanups:** an unpublished track with no result left is deleted. A published track is never deleted by the hourly cleanups (owner answer #13): removing old ones is a maintenance script the owner runs by hand, not in this spec (`docs/ideas.md`).
 - **The game plays fully without the server.**
 
 ## Decided by the agent
@@ -76,6 +79,12 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 - Unpublished and unknown tracks answer the same 404, so no one can probe for a private track.
 - The phone sends the times it still owes before it publishes, so the author's own time is on the new board.
 - `docs/current/server.md` gets the by-hand command to clear a track's author or delete a track (server stopped), and a line to back up before the format 6 move.
+- A guest (Sync off, Pause or logged out) gets no publish question on Share: the link is shared at once; the Publish button behaves as with Sync off.
+- A track opened from a link keeps its link mark even if edited back to the same code, so the game never offers Publish for it; a direct call to the server can still publish it (owner answer #11 accepts this).
+- The 7-day and 12-month player cleanups empty the author like Opt out, shown "by a former racer".
+- Fingerprints sent in runs are held by the existing per-player caps; no new limit.
+- A published track is reached only by its fingerprint: there is no list of published tracks.
+- An offensive published track is removed by hand (the command in `docs/current/server.md`); no report button.
 - Built in three parts, each its own pull request: (a) the database and runs with codes, (b) publish, (c) the board.
 
 ## Acceptance scenarios
@@ -91,8 +100,10 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 - **Share asks.** Given an unpublished own track with a best, when Share is tapped, then the publish question shows before the link.
 - **Sync off.** Given Sync off, when Publish is tapped, then the Account screen opens with "Turn Sync on to publish".
 - **Cheated run.** Given a published track and a run that breaks the rules, then it is flagged and not on the board.
+- **Guest shares.** Given Sync off and an own track with a best, when Share is tapped, then the link is shared at once, with no publish question, and nothing is sent.
+- **Delete my times.** Given an author who taps Delete my times, then their times leave the board and the track still shows "by <name>".
 - **Opt out.** Given an author who opts out, then the track stays published, shown "by a former racer".
-- **Limits and cleanups.** An 11th publish in an hour gets 429; an unpublished track with no results, and a published one with no result for 12 months, are deleted.
+- **Limits and cleanups.** An 11th publish in an hour gets 429; an unpublished track with no results is deleted; a published one with no result for 12 months stays.
 
 ## Definition of done
 - [ ] each scenario passes as a test, written first (server tests over a real HTTP server, the move from a format 5 database; Playwright through publish, share and board on Android and iPhone)
