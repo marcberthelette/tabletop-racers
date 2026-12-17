@@ -13,7 +13,7 @@ updated: 2026-12-17
 ## Outcome
 The menu is simpler: one Track name slider for the loop tracks, Laps, one Track Editor button and Race, with Leaderboard, Account and Settings as three icons in the card's top-right corner. Settings keeps only the look and feel of the game. A new Account screen holds everything about the racer name and Sync: a guest sees Log in and New; a logged-in player sees their name, one Sync slider, Delete my times, Privacy and Log out.
 
-The look, drawn from the owner's description and waiting for the owner's approval (owner answer #58); once approved the build matches it:
+The approved look (owner answer #58); the build matches it:
 
 ![[spec-07-07-menu-rework.png]]
 
@@ -21,7 +21,7 @@ The look, drawn from the owner's description and waiting for the owner's approva
 Playing or building A to B tracks (switched off, owner answer #66; the code stays), renaming a logged-in player (an idea), a Random track on the menu (an idea), changing a PIN or a forgotten PIN ([[spec-09-01-server]] answers #23 and #30), the server, its calls and limits, the leaderboard screen itself, the builder's palette, the pause menu, and what any slider or switch in Settings does.
 
 ## Business rules
-- **The picture is the look once the owner approves it** (owner answer #58): the build matches `spec-07-07-menu-rework.png`. The look needs no `guarded` label; the account screens (log in and PIN) are authentication, so the pull request is labelled `guarded` anyway (agent rules: when in doubt, label it).
+- **The approved picture is the look** (owner answer #58): the build matches `spec-07-07-menu-rework.png`. The look needs no `guarded` label; the account screens (log in and PIN) are authentication, so the pull request is labelled `guarded` anyway (agent rules: when in doubt, label it).
 - **Track type is gone, and A to B is switched off for now** (owner answers #59 and #66; replaces [[spec-07-05-sliders]] answers #6 and #7). One Track name slider goes through the loop tracks only: Short loop first (still what the menu opens on), the other built-in loops, then the player's saved loops in list order, then unfinished saved tracks last, with " · unfinished". There is no A to B stop, and a saved A to B track does not show; nothing is deleted. Laps (1 to 5, 3 at first) always shows. The chosen track is remembered for the visit as today. The code for A to B stays (rules, `mode`, the check, boards, saved tracks and best times); the player just cannot choose or build one until it is switched back on.
 - **The builder is loops only for now** (owner answer #66): the Laps / A to B joined row is hidden and every track is built, tested and saved as a loop. A saved A to B track is never opened by Track Editor (it does not show), and saving a loop never changes another track.
 - **Random is gone for now** (replaces [[spec-10-02-more-tracks]] answer #2 on the menu): no Random stop. The generator and the built-in loops are untouched. Back on the menu it is a line in `docs/ideas.md`.
@@ -74,7 +74,6 @@ Playing or building A to B tracks (switched off, owner answer #66; the code stay
 
 ## Definition of done
 - [ ] each scenario passes as a test, written first and seen to fail
-- [ ] the owner approved the picture (answer #58)
 - [ ] the build matches `spec-07-07-menu-rework.png`
 - [ ] `docs/current/` is updated (racing, settings, server, builder)
 - [ ] `make check` passes
@@ -83,7 +82,7 @@ Playing or building A to B tracks (switched off, owner answer #66; the code stay
 ## Answered by the owner (2026-12-17)
 | # | Question | Answer |
 | --- | --- | --- |
-| 58 | The look | The owner's description, drawn as seven screens in `spec-07-07-menu-rework.png`; **not yet approved**: the owner looks and says what to change |
+| 58 | The look | The owner's description, drawn as seven screens in `spec-07-07-menu-rework.png`; approved by the owner on 2026-12-17 |
 | 59 | Track type gone: stops of the one slider | Short loop first, other built-in loops, saved loops, unfinished last; Laps always shows (changed by #66: no A to B) |
 | 60 | Track Editor | Opens the chosen track (a built-in one as an unsaved copy); the builder gains New track and Delete track |
 | 61 | Where the three icons sit | In the card's top-right corner: Leaderboard, Account, Settings; the screen's own icon becomes Back, the bottom Back button goes, "?" moves bottom left |
