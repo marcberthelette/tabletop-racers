@@ -45,7 +45,8 @@ test("no guide tells the owner to install Node for the server", () => {
 test("the port is published on 127.0.0.1 alone, fixed, and .env cannot change it or the name", () => {
   assert.deepEqual(list("ports"), ["127.0.0.1:8787:8787"]);
   assert.match(compose, /^\s*container_name:\s*tabletop-racers-server\s*$/m);
-  assert.doesNotMatch(/^\s*container_name:.*$/m.exec(compose)?.[0] ?? "", /\$/);
+  for (const line of compose.match(/^\s*container_name:.*$/gm) ?? [])
+    assert.doesNotMatch(line, /\$/);
   assert.doesNotMatch(compose, /network_mode:\s*["']?host/);
   assert.doesNotMatch(compose, /^\s*expose:/m);
 });
@@ -109,8 +110,34 @@ test(".dockerignore leaves everything out except the three things the image hold
   );
 });
 
+/** One service's block of compose.yaml. @param {string} name */
+const service = (name) =>
+  new RegExp(`^  ${name}:\\s*\\n((?:   .*\\n|\\s*\\n)*)`, "m").exec(compose)?.[1] ?? "";
+
+test("the tunnel runs beside the server on Compose's network, locked down, with its token from .env", () => {
+  const tunnel = service("tunnel");
+  assert.match(tunnel, /image:\s*cloudflare\/cloudflared/);
+  assert.match(
+    tunnel,
+    /TUNNEL_TOKEN:\s*["']?\$\{TUNNEL_TOKEN:\?[^}]+\}["']?\s*$/m,
+    "token read from .env",
+  );
+  assert.match(tunnel, /restart:\s*unless-stopped/);
+  assert.match(tunnel, /read_only:\s*true/);
+  assert.match(tunnel, /cap_drop:\s*\n\s*- ALL/);
+  assert.match(tunnel, /no-new-privileges:true/);
+  assert.match(tunnel, /service_healthy/, "starts after the server is healthy");
+  assert.doesNotMatch(tunnel, /^\s*ports:/m, "publishes nothing");
+  assert.doesNotMatch(tunnel, /network_mode/);
+  assert.doesNotMatch(tunnel, /\bvolumes:/, "mounts nothing");
+  assert.match(tunnel, /--loglevel\s+warn/, "no request logs");
+  assert.doesNotMatch(tunnel, /container_name:.*\$/);
+});
+
 test("no secret is in compose.yaml, and .env is not read into the image", () => {
   assert.doesNotMatch(compose, /env_file/);
-  assert.doesNotMatch(compose, /pepper|PIN|TOKEN|SECRET|PASSWORD/i);
+  // The one secret is the tunnel's token, named here and read from .env, never written out.
+  const withoutToken = compose.replace(/TUNNEL_TOKEN:\s*["']?\$\{TUNNEL_TOKEN:\?[^}]+\}["']?/, "");
+  assert.doesNotMatch(withoutToken, /pepper|PIN|TOKEN|SECRET|PASSWORD/i);
   assert.doesNotMatch(dockerfile, /ARG\s+(SERVER_|.*SECRET|.*TOKEN)/);
 });

@@ -1,7 +1,9 @@
-# The game's server (spec 09-03): `make server` runs `docker compose up -d --build`. Only the port
-# on 127.0.0.1 is published, for the Cloudflare Tunnel on this machine. The data folder is the one
-# place the container may write. No secret goes in this file or in `.env`, which holds only the
-# server user's IDs and, if wanted, the data folder: docs/current/server.md.
+# The game's server and its Cloudflare Tunnel (spec 09-03): `make server` runs
+# `docker compose up -d --build`. The server's port is published on 127.0.0.1 alone; the tunnel
+# reaches it as `server:8787` over Compose's own network and publishes nothing. The data folder is
+# the one place the server may write. No secret is written in this file: `.env` (ignored by git and
+# by the image) holds the server user's IDs, the tunnel's token and, if wanted, the data folder:
+# docs/current/server.md.
 name: tabletop-racers
 services:
   server:
@@ -39,6 +41,27 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: tabletop-racers-tunnel
+    # The tunnel's public hostname in Cloudflare points at http://server:8787. No request logs.
+    command: tunnel --no-autoupdate --loglevel warn run
+    environment:
+      TUNNEL_TOKEN: "${TUNNEL_TOKEN:?TUNNEL_TOKEN is needed: put the tunnel's token in .env, see docs/current/server.md}"
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      server:
+        condition: service_healthy
     logging:
       driver: json-file
       options:
