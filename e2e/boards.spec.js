@@ -3,7 +3,7 @@
 // is cached for 10 seconds, and a board another test filled would hide this test's time.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { hold, pick, race, tap } from "./helpers.js";
+import { hold, pick, race, sure, tap } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 const PIN = "402913";
@@ -201,10 +201,12 @@ test("Tries: a quit, a restart and a finish without a best add 3 tries, sent onl
   await reachGo(page);
   await tap(page, "Pause");
   await tap(page, "Menu");
+  await sure(page);
   await race(page, "Short loop", 1);
   await reachGo(page);
   await tap(page, "Pause");
   await tap(page, "Restart");
+  await sure(page);
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   expect(sent).toEqual([]);
   // Slower than the first time: no new best.

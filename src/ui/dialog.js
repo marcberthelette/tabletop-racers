@@ -23,8 +23,13 @@ export function ask(question, yes, no) {
   if (opener instanceof HTMLElement) opener.blur();
   const menu = byId("menu");
   const builder = byId("builder");
+  // The pause panel and the board can be under a question too (spec 09-04).
+  const paused = byId("paused");
+  const board = byId("board");
   menu.inert = true;
   builder.inert = true;
+  paused.inert = true;
+  board.inert = true;
   // A question asked from another panel (Racer name) goes back to it once answered.
   const before = document.body.dataset.dialog;
   document.body.dataset.dialog = "confirm";
@@ -36,6 +41,9 @@ export function ask(question, yes, no) {
       if (before) document.body.dataset.dialog = before;
       else delete document.body.dataset.dialog;
       menu.inert = before !== undefined;
+      // A question asked from another panel keeps the pause panel shut; otherwise it is usable again.
+      paused.inert = before !== undefined;
+      board.inert = false;
       // The builder stays shut a moment longer, so a second tap cannot reach a tile under the dim.
       setTimeout(() => (builder.inert = false), 300);
       // Focus goes back to the button that asked, if it can still be used.

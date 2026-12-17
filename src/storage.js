@@ -532,13 +532,13 @@ export const CONTROL_MODES = /** @type {const} */ (["auto", "always", "never"]);
 export const NEXT_TILE_STEPS = /** @type {const} */ ([
   -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60,
 ]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number] }} Settings */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean }} Settings */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
-const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0 };
+const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0, ghost: true };
 
 /**
- * The player's settings: one entry, `{ v: 1, size, controls, nextTile }`. A value that is not one of the
+ * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost }`. A value that is not one of the
  * known choices falls back to its default on its own; storage that fails gives the defaults.
  * @param {() => Store} open gives the storage; it may throw
  * @returns {{ get: () => Settings, set: (patch: Partial<Settings>) => void }}
@@ -559,6 +559,8 @@ export function createSettings(open) {
       size: size ?? DEFAULTS.size,
       controls: controls ?? DEFAULTS.controls,
       nextTile: nextTile ?? DEFAULTS.nextTile,
+      // Only an explicit false turns ghosts off; an older entry has no field and reads On.
+      ghost: data?.ghost !== false,
     };
   };
   return {
@@ -578,7 +580,8 @@ export function createSettings(open) {
         const same =
           next.size === now.size &&
           next.controls === now.controls &&
-          next.nextTile === now.nextTile;
+          next.nextTile === now.nextTile &&
+          next.ghost === now.ghost;
         if (same && store.getItem(SETTINGS)) return;
         store.setItem(SETTINGS, JSON.stringify({ v: 1, ...next }));
       } catch {

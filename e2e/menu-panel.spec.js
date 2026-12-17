@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { open, race, tap, touch, pick, KITCHEN } from "./helpers.js";
+import { open, race, sure, tap, touch, pick, KITCHEN } from "./helpers.js";
 
 const card = (page) => page.locator("#menu-card");
 const box = async (page, selector) => {
@@ -275,6 +275,7 @@ test("the fade plays when the player comes back to the menu", async ({ page }) =
   await page.evaluate(() => window.__game.step(null));
   await tap(page, "Pause");
   await tap(page, "Menu");
+  await sure(page);
   await expect(card(page)).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.__faded)).toBe(true);
 });
@@ -290,6 +291,7 @@ test("reduce motion: the card simply appears", async ({ browser }) => {
   await race(page);
   await tap(page, "Pause");
   await tap(page, "Menu");
+  await sure(page);
   await expect(card(page)).toBeVisible();
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => window.__faded)).toBe(false);
@@ -304,9 +306,11 @@ test("the fade still plays when a slow frame holds the page up before the panel 
   await race(page);
   await page.evaluate(() => window.__game.step(null));
   await tap(page, "Pause");
-  // Menu is tapped and the page then stalls for longer than the fade's marker lasts.
+  await tap(page, "Menu");
+  await page.waitForFunction(() => !window.__game.guarded());
+  // The answer is tapped and the page then stalls for longer than the fade's marker lasts.
   await page.evaluate(() => {
-    const menu = [...document.querySelectorAll("#paused [data-to-menu]")][0];
+    const menu = document.getElementById("confirm-ok");
     menu.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
     const until = performance.now() + 400;
     while (performance.now() < until);

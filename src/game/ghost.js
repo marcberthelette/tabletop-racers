@@ -184,3 +184,19 @@ export function poseAt(ghost, step) {
     scale: (samples[a + 3] + (samples[b + 3] - samples[a + 3]) * t) / 100,
   };
 }
+
+/**
+ * Which ghost a race draws: one at most. The board ghost the player picked comes before their own
+ * best-time ghost, and nothing is drawn when the player turned ghosts off (spec 09-04).
+ * @param {{ on: boolean, board: boolean, own: boolean }} has `board` and `own`: a ghost is loaded
+ * @returns {"board" | "own" | null}
+ */
+export const ghostShown = ({ on, board, own }) =>
+  !on ? null : board ? "board" : own ? "own" : null;
+
+/**
+ * The pause menu's Ghost button: Off, the picked racer's name, or Best time.
+ * @param {{ on: boolean, boardName: string | null }} state
+ */
+export const ghostLabel = ({ on, boardName }) =>
+  `Ghost: ${on ? (boardName ?? "Best time") : "Off"}`;

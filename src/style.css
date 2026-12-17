@@ -907,6 +907,29 @@ body[data-screen="builder"] #builder {
   flex-wrap: wrap;
 }
 
+/* Both buttons of the first row are hidden on a race with no board and no ghost: no empty row. */
+#paused-card .row:not(:has(:not([hidden]))) {
+  display: none;
+}
+
+#paused-card [hidden] {
+  display: none;
+}
+
+/* A question over the pause panel: the panel's card steps aside, the dim stays (spec 09-04). */
+body[data-dialog="confirm"] #paused {
+  background: transparent;
+}
+
+body[data-dialog="confirm"] #paused-card {
+  visibility: hidden;
+}
+
+/* A question asked over the board (Race its ghost) shows above it. */
+#confirm {
+  z-index: 4;
+}
+
 #paused-card button,
 #finish-card button {
   min-height: 44px;

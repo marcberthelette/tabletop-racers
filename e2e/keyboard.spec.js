@@ -185,6 +185,12 @@ test("pause screen by keyboard: Tab to Restart and Enter restarts; Enter alone d
   expect(await paused(page)).toBe(true);
   await tabTo(page, "Restart");
   await page.keyboard.press("Enter");
+  // Restart asks first (spec 09-04): the question's Restart answers it.
+  expect(await paused(page)).toBe(true);
+  await expect(page.locator("#confirm")).toBeVisible();
+  await page.waitForFunction(() => !window.__game.guarded());
+  await tabTo(page, "Restart");
+  await page.keyboard.press("Enter");
   expect(await paused(page)).toBe(false);
   expect(await page.evaluate(() => window.__game.race().state.phase)).toBe("countdown");
 });

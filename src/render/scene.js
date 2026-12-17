@@ -322,6 +322,12 @@ export async function createScene(host) {
         other?.y ?? 0,
         other?.heading ?? 0,
         other?.scale ?? 0,
+        // The board ghost moves, or is switched off, while the player's car stands still.
+        board ? 1 : 0,
+        board?.x ?? 0,
+        board?.y ?? 0,
+        board?.heading ?? 0,
+        board?.scale ?? 0,
         mark ? 1 : 0,
         mark?.x ?? 0,
         mark?.y ?? 0,

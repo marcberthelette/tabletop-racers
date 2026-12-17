@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "09"
 updated: 2026-12-17
 ---
 # Spec 09-04: the pause menu asks, shows the board and switches the ghost
 
-**Status:** Specified — 2026-12-17
+**Status:** Complete — 2026-12-17
 **Epic:** [[epic-09]]
 **Pass:** later
 
@@ -53,11 +53,12 @@ A confirmation anywhere else (the finish panel, the menu, the builder, Settings)
 - Hiding the ghost cannot be used to cheat: the run is still recorded, saved and sent, and the server checks it.
 
 - On or off only hides or draws a ghost loaded at race start, so it shows on Resume; a pick or a clear needs a new race.
+- Found in the build: the scene did not redraw when only the board ghost moved or was switched off while the player's car stood still; its "has anything changed" check now includes the board ghost (`src/render/scene.js`).
 - With no own best yet and no picked ghost, the button still reads "Ghost: Best time": the label is the switch's state.
 - "Race its ghost" from the pause board loads the ghost, then asks, then restarts; a failed load shows "Not available right now" and neither restarts nor counts a try. Cancel returns to the board with the pick kept.
 - "Clear ghost" while the switch is Off leaves it Off.
 - The on/off field is optional in the stored settings entry, so an older entry reads as On with no migration.
-- Escape on a question acts as Cancel and focus returns to the button that opened it; Android back goes up one layer (question, board, pause panel).
+- Escape on a question acts as Cancel and focus returns to the button that opened it. The game keeps no browser history, so the phone's back button is not handled here (it leaves the page, as everywhere in the game); Esc and the on-screen Back go up one layer (question, board, pause panel).
 - `docs/current/server.md` and `docs/current/racing.md` lose their "board ghost beside the own ghost" text when this is built.
 
 ## Acceptance scenarios
@@ -76,6 +77,6 @@ A confirmation anywhere else (the finish panel, the menu, the builder, Settings)
 - **No ghost switch where no ghost.** Given a paused race with nothing that keeps ghosts, then there is no Ghost button.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (rules in `tests/`, the screens in `e2e/` on the Android and iPhone projects)
-- [ ] `docs/current/` describes the pause panel and the saved ghost choice
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first (rules in `tests/`, the screens in `e2e/` on the Android and iPhone projects)
+- [x] `docs/current/` describes the pause panel and the saved ghost choice
+- [x] `make check` passes

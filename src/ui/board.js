@@ -80,11 +80,13 @@ export function fillRows(list, board, name, { limit = 10, tap } = {}) {
 }
 
 /**
+ * `onRace` answers false when the race was not started after all (the player said Cancel to a
+ * question), so the board is usable again.
  * @param {{
  *   account: import("../sync.js").AccountStore,
  *   sync: ReturnType<typeof import("../sync.js").createSync>,
  *   onBack: () => void,
- *   onRace: (ghost: { time: number, samples: Int16Array, at: [number, number] | null, name: string }) => void,
+ *   onRace: (ghost: { time: number, samples: Int16Array, at: [number, number] | null, name: string }) => void | boolean | Promise<void | boolean>,
  *   onClear: () => void,
  * }} options
  */
@@ -132,7 +134,11 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
       say("Not available right now");
       return;
     }
-    onRace({ ...ghost, name: row.name });
+    // Cancel on a question about restarting leaves the board as it was, the pick kept.
+    if ((await onRace({ ...ghost, name: row.name })) === false && mine === shown) {
+      race.disabled = false;
+      say("Tap a time to race its ghost.");
+    }
   });
 
   return {

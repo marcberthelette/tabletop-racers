@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { BREAKFAST } from "../src/game/worlds.js";
 import { autopilot } from "../tests/autopilot.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { open, press, race, skipCountdown, tap, wait, pick } from "./helpers.js";
+import { open, press, race, skipCountdown, sure, tap, wait, pick } from "./helpers.js";
 
 const scene = (page) => page.evaluate(() => window.__game.scene());
 
@@ -71,6 +71,7 @@ test("ten restarts leave the number of drawn objects unchanged", async ({ page }
   for (let i = 0; i < 10; i++) {
     await tap(page, "Pause");
     await tap(page, "Restart");
+    await sure(page);
   }
   expect((await scene(page)).objects).toBe(before);
 });
