@@ -6,7 +6,14 @@ import { emptyTrack } from "./game/builder.js";
 import { boxOf, writeCode } from "./game/code.js";
 import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
-import { createRecorder, ghostLabel, ghostShown, poseAt, shiftSamples } from "./game/ghost.js";
+import {
+  createRecorder,
+  ghostLabel,
+  ghostShown,
+  nextGhost,
+  poseAt,
+  shiftSamples,
+} from "./game/ghost.js";
 import { createMarks } from "./game/marks.js";
 import { randomName, readName } from "./game/names.js";
 import { pickTrack } from "./game/pick.js";
@@ -469,12 +476,18 @@ let boardGhost = null;
 let rival = null;
 /** The racer whose board ghost this race has, or null when it has none. @type {string | null} */
 let rivalName = null;
+/**
+ * The ghost drawn: a leaderboard ghost picked for the race, the player's own best run, or none.
+ * Kept in memory; only on or off is saved, and a reload starts on the player's own best run.
+ * @type {import("./game/ghost.js").GhostChoice}
+ */
+let ghostChoice = settings.ghost ? "own" : "off";
 /** The pause panel's Leaderboard and Ghost buttons: only where the race has a board and a ghost. */
 const showPauseButtons = () => {
   $("#pause-board").hidden = !setup?.board;
   const own = $("#pause-ghost");
   own.hidden = !setup?.ghost;
-  own.textContent = ghostLabel({ on: settings.ghost, boardName: rivalName });
+  own.textContent = ghostLabel({ choice: ghostChoice, boardName: rivalName });
 };
 /** The tyre marks of this race. */
 let marks = createMarks();
@@ -486,6 +499,17 @@ const advance = (input) => {
   if (race.state.car.sliding && race.state.phase === "racing")
     marks.add(race.state.car, race.state.time);
 };
+/** The picked board ghost, moved onto a race's layout, or null if none is picked for its track. @param {RaceSetup} next */
+const rivalFor = (next) => {
+  const bg = boardGhost;
+  if (!bg || next.board?.code !== bg.code || next.board.laps !== bg.laps) return null;
+  return {
+    time: bg.time,
+    samples: bg.at
+      ? shiftSamples(bg.samples, next.at.x - bg.at[0], next.at.y - bg.at[1])
+      : bg.samples,
+  };
+};
 /** @param {RaceSetup} next */
 const start = (next) => {
   setup = next;
@@ -496,17 +520,10 @@ const start = (next) => {
   // The best run so far plays beside this one; this one is recorded to maybe replace it.
   ghost = next.ghost ? ghosts.start(next.ghost, next.at) : null;
   recorder = next.ghost ? createRecorder() : null;
-  const bg = boardGhost;
-  rival =
-    bg && next.board?.code === bg.code && next.board.laps === bg.laps
-      ? {
-          time: bg.time,
-          samples: bg.at
-            ? shiftSamples(bg.samples, next.at.x - bg.at[0], next.at.y - bg.at[1])
-            : bg.samples,
-        }
-      : null;
-  rivalName = rival && bg ? bg.name : null;
+  rival = rivalFor(next);
+  // Leaderboard is a choice only while this race has that ghost.
+  if (ghostChoice === "board" && !rival) ghostChoice = "own";
+  rivalName = rival && boardGhost ? boardGhost.name : null;
   marks = createMarks();
   showTrack(next.track, true);
   for (const el of document.querySelectorAll("[data-to-menu]")) {
@@ -659,12 +676,20 @@ onTap($("#resume"), () => setPaused(false));
 for (const el of document.querySelectorAll("[data-to-menu]")) {
   onTap(el, el.closest("#paused") ? leaveAsked : leave);
 }
-// Ghost: Off hides the ghost car and On shows it again; the choice is kept (spec 09-04).
-onTap($("#pause-ghost"), () => {
-  if (!paused) return;
-  settings = { ...settings, ghost: !settings.ghost };
-  saved.set({ ghost: settings.ghost });
+// The Ghost button steps through leaderboard (when one is picked), personal best and off; on or off
+// is kept (spec 09-04, issue #150).
+/** @param {import("./game/ghost.js").GhostChoice} choice */
+const chooseGhost = (choice) => {
+  ghostChoice = choice;
+  const on = choice !== "off";
+  if (on !== settings.ghost) {
+    settings = { ...settings, ghost: on };
+    saved.set({ ghost: on });
+  }
   showPauseButtons();
+};
+onTap($("#pause-ghost"), () => {
+  if (paused) chooseGhost(nextGhost(ghostChoice, rival !== null));
 });
 
 // Landscape only. Turning to portrait or hiding the tab pauses a race; it waits on the pause menu.
@@ -832,6 +857,7 @@ const openBoard = (from = "menu") => {
   void boardScreen.show(
     from === "pause" && setup
       ? {
+          resume: true,
           title: setup.name ?? "",
           code,
           laps: setup.board?.laps ?? 1,
@@ -861,8 +887,15 @@ const boardScreen = createBoardScreen({
   account,
   sync,
   onBack: closeBoard,
-  onClear: () => (boardGhost = null),
-  onRace: async (ghost) => {
+  onClear: () => {
+    boardGhost = null;
+    // Also out of the race that is running, which goes back to the player's own best run.
+    rival = null;
+    rivalName = null;
+    if (ghostChoice === "board") ghostChoice = "own";
+    showPauseButtons();
+  },
+  onRace: (ghost) => {
     const from = boardFrom;
     const c = choice();
     const board =
@@ -872,17 +905,17 @@ const boardScreen = createBoardScreen({
           ? null
           : { code: c.code, laps: c.mode === "laps" ? laps : 1 };
     if (!board) return;
-    // From the pause menu the race restarts, so ask first; Cancel leaves the board as it was.
-    if (from === "pause" && !(await ask("Restart this race?", "Restart", "Cancel"))) return false;
     boardGhost = { ...ghost, code: board.code, laps: board.laps };
-    // Picking a ghost to race turns the ghost on.
-    if (!settings.ghost) {
-      settings = { ...settings, ghost: true };
-      saved.set({ ghost: true });
-    }
+    // Picking a ghost to race turns the ghost on, to that ghost.
+    chooseGhost("board");
     closeBoard();
-    if (from === "pause") restartRace();
-    else raceChosen();
+    if (from === "pause" && setup) {
+      // Resume: the race goes on, and the ghost plays from the race's own clock.
+      rival = rivalFor(setup);
+      rivalName = ghost.name;
+      showPauseButtons();
+      setPaused(false);
+    } else raceChosen();
   },
 });
 onTap($("#open-board"), () => openBoard("menu"));
@@ -1034,7 +1067,7 @@ const frame = (now) => {
   }
   // The ghost plays from "Go" until its own finish, and is gone when this race is over.
   // One ghost at most: the board ghost picked, else the player's own best run, or none when off.
-  const shows = ghostShown({ on: settings.ghost, board: rival !== null, own: ghost !== null });
+  const shows = ghostShown({ choice: ghostChoice, board: rival !== null, own: ghost !== null });
   const going = race?.state.phase === "racing" ? race.state.time : null;
   ghostPose = shows === "own" && ghost && going !== null ? poseAt(ghost, going) : null;
   rivalPose = shows === "board" && rival && going !== null ? poseAt(rival, going) : null;

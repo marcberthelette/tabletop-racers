@@ -186,17 +186,35 @@ export function poseAt(ghost, step) {
 }
 
 /**
- * Which ghost a race draws: one at most. The board ghost the player picked comes before their own
- * best-time ghost, and nothing is drawn when the player turned ghosts off (spec 09-04).
- * @param {{ on: boolean, board: boolean, own: boolean }} has `board` and `own`: a ghost is loaded
- * @returns {"board" | "own" | null}
+ * What the pause menu's Ghost button can say: a leaderboard ghost picked for this race, the
+ * player's own best run, or no ghost (issue #150).
+ * @typedef {"board" | "own" | "off"} GhostChoice
  */
-export const ghostShown = ({ on, board, own }) =>
-  !on ? null : board ? "board" : own ? "own" : null;
 
 /**
- * The pause menu's Ghost button: Off, the picked racer's name, or Best time.
- * @param {{ on: boolean, boardName: string | null }} state
+ * The choice after a tap: leaderboard, personal best, off and round again when a leaderboard ghost
+ * is picked; personal best and off when not. A choice the race cannot honour starts the cycle.
+ * @param {GhostChoice} choice @param {boolean} picked a leaderboard ghost is picked for the race
+ * @returns {GhostChoice}
  */
-export const ghostLabel = ({ on, boardName }) =>
-  `Ghost: ${on ? (boardName ?? "Best time") : "Off"}`;
+export function nextGhost(choice, picked) {
+  /** @type {GhostChoice[]} */
+  const order = picked ? ["board", "own", "off"] : ["own", "off"];
+  const at = order.indexOf(choice);
+  return order[(at + 1) % order.length];
+}
+
+/**
+ * Which ghost a race draws: one at most, the one chosen, if the race has it.
+ * @param {{ choice: GhostChoice, board: boolean, own: boolean }} has `board` and `own`: that ghost is loaded
+ * @returns {"board" | "own" | null}
+ */
+export const ghostShown = ({ choice, board, own }) =>
+  choice === "board" && board ? "board" : choice === "own" && own ? "own" : null;
+
+/**
+ * The pause menu's Ghost button: Off, Personal best, or the picked racer's name.
+ * @param {{ choice: GhostChoice, boardName: string | null }} state
+ */
+export const ghostLabel = ({ choice, boardName }) =>
+  `Ghost: ${choice === "off" ? "Off" : choice === "board" ? (boardName ?? "Personal best") : "Personal best"}`;
