@@ -1,9 +1,6 @@
-// Cleanups and logs: players that never came back, claimed names that never sent a run, and log
-// files past 30 days; logs hold the ID, the route and the status only.
+// Cleanups and the log: players that never came back, claimed names that never sent a run, and the
+// log's lines on standard output (the time, the address, the ID, the route and the status).
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import test from "node:test";
 import { cleanup, DAY } from "../../server/cleanup.js";
 import { createLog } from "../../server/log.js";
@@ -68,54 +65,42 @@ test("old name locks go too", async (t) => {
   assert.equal(server.db.prepare("SELECT count(*) AS n FROM locks").get()?.n, 0);
 });
 
-/** A folder for logs, removed after the test. @param {import("node:test").TestContext} t */
-function folder(t) {
-  const dir = mkdtempSync(join(tmpdir(), "racers-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  return dir;
-}
-
-test("the log is one file a day, a line a call: the time, the ID, the route and the status", (t) => {
-  const dir = folder(t);
+test("the log is a line a call on standard output: the time, the address, the ID, the route and the status", () => {
+  /** @type {string[]} */
+  const lines = [];
   let time = Date.UTC(2026, 11, 15, 23, 59);
-  const log = createLog(dir, () => time);
+  const log = createLog(
+    (line) => void lines.push(line),
+    () => time,
+  );
   const id = newId();
-  log({ id, route: "PUT /api/v1/players/:id", status: 201 });
+  log({ id, address: "203.0.113.7", route: "PUT /api/v1/players/:id", status: 201 });
   log({ id: null, route: "POST /api/v1/login", status: 401 });
   time += 60_000;
-  log({ id, route: "POST /api/v1/runs", status: 200 });
-  assert.deepEqual(readdirSync(dir).sort(), ["2026-12-15.log", "2026-12-16.log"]);
-  assert.equal(
-    readFileSync(join(dir, "2026-12-15.log"), "utf8"),
-    `2026-12-15T23:59:00.000Z ${id} PUT /api/v1/players/:id 201\n` +
-      "2026-12-15T23:59:00.000Z - POST /api/v1/login 401\n",
+  log({ id, address: "2001:db8::1", route: "POST /api/v1/runs", status: 200 });
+  assert.deepEqual(lines, [
+    `2026-12-15T23:59:00.000Z 203.0.113.7 ${id} PUT /api/v1/players/:id 201`,
+    "2026-12-15T23:59:00.000Z - - POST /api/v1/login 401",
+    `2026-12-16T00:00:00.000Z 2001:db8::1 ${id} POST /api/v1/runs 200`,
+  ]);
+});
+
+test("an address a caller wrote is cut short and cleaned, so it cannot add a line", () => {
+  /** @type {string[]} */
+  const lines = [];
+  const log = createLog(
+    (line) => void lines.push(line),
+    () => 0,
   );
-});
-
-test("a day's log is capped, so a flood cannot fill the disk, and says so once", (t) => {
-  const dir = folder(t);
-  const log = createLog(dir, () => Date.UTC(2026, 11, 15), 500);
-  for (let i = 0; i < 100; i++) log({ id: newId(), route: "POST /api/v1/runs", status: 200 });
-  const text = readFileSync(join(dir, "2026-12-15.log"), "utf8");
-  assert.ok(text.length <= 500 + 80, `${text.length} bytes`);
-  assert.equal(text.split("\n").filter((l) => l.includes("log full")).length, 1);
-});
-
-test("logs older than 30 days are deleted, other files are left alone", (t) => {
-  const dir = folder(t);
-  const time = Date.UTC(2026, 11, 15);
-  const log = createLog(dir, () => time);
-  for (const day of ["2026-11-14", "2026-11-15", "2026-12-14"]) {
-    writeFileSync(join(dir, `${day}.log`), "x\n");
-  }
-  writeFileSync(join(dir, "notes.txt"), "keep");
-  log.prune();
-  assert.deepEqual(readdirSync(dir).sort(), ["2026-11-15.log", "2026-12-14.log", "notes.txt"]);
-  assert.ok(existsSync(join(dir, "notes.txt")));
+  log({ id: null, address: "1.2.3.4\nFAKE line " + "x".repeat(200), route: "GET /", status: 404 });
+  assert.equal(lines.length, 1);
+  assert.doesNotMatch(lines[0], /\n/);
+  assert.ok(lines[0].length < 140);
 });
 
 test("a log that cannot be written never stops a call", () => {
-  const log = createLog("/nonexistent/folder/for/logs", () => 0);
+  const log = createLog(() => {
+    throw new Error("the pipe is closed");
+  });
   log({ id: null, route: "GET /", status: 404 });
-  log.prune();
 });

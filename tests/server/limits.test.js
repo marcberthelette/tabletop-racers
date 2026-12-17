@@ -198,19 +198,20 @@ test("the default row limit is the built-in tracks and 50 saved, each with every
   assert.equal(LIMITS.dbBytes, 500 * 1024 * 1024);
 });
 
-test("the log names the route, the ID and the status, and never a token, PIN or body", async (t) => {
-  /** @type {{ id: string | null, route: string, status: number }[]} */
+test("the log names the address, the route, the ID and the status, and never a token, PIN or body", async (t) => {
+  /** @type {{ id: string | null, address?: string, route: string, status: number }[]} */
   const lines = [];
   const server = await start(t, { log: (line) => lines.push(line) });
   const me = await server.claim(name(0));
   await server.call("POST", "/runs", { body: { id: me.id, runs: [run()] }, token: me.token });
   await server.call("POST", "/login", { body: { name: name(0), pin: "402914" } });
-  await server.call("GET", "/nothing");
+  await server.call("GET", "/nothing", { ip: "203.0.113.9" });
+  const address = "127.0.0.1";
   assert.deepEqual(lines, [
-    { id: me.id, route: "PUT /api/v1/players/:id", status: 201 },
-    { id: me.id, route: "POST /api/v1/runs", status: 200 },
-    { id: null, route: "POST /api/v1/login", status: 401 },
-    { id: null, route: "GET /api/v1/nothing", status: 404 },
+    { id: me.id, address, route: "PUT /api/v1/players/:id", status: 201 },
+    { id: me.id, address, route: "POST /api/v1/runs", status: 200 },
+    { id: null, address, route: "POST /api/v1/login", status: 401 },
+    { id: null, address: "203.0.113.9", route: "GET /api/v1/nothing", status: 404 },
   ]);
   const text = JSON.stringify(lines);
   for (const secret of [me.token, PIN, "402914"]) assert.ok(!text.includes(secret));

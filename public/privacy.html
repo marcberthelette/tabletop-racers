@@ -114,10 +114,16 @@
         Your tries for each built-in track and laps, and, for 30 days, the random ID of each send.
       </li>
       <li>
-        A log of each call: the time, your ID, which call it was and whether it worked. Never a PIN,
-        a key or what was sent. The logs are deleted after 30 days, even after you opt out.
+        A log of each call: the time, your IP address, your ID, which call it was and whether it
+        worked. Never a PIN, a key or what was sent. It is used for statistics and to make the game
+        more secure. The log is the server's console output, which Docker keeps on that computer;
+        its files roll over, the oldest going first, once they reach 30 MB, so it holds the most
+        recent calls, not a fixed number of days. Opt out does not remove your lines from it; they
+        go when it rolls over.
       </li>
-      <li>No IP address is written to disk. Limits by address are counted in memory only.</li>
+      <li>
+        Limits by address are counted in memory only and are forgotten when the server restarts.
+      </li>
     </ul>
 
     <h2>Where it goes</h2>
@@ -137,7 +143,7 @@
       <li>
         <strong>Opt out</strong> (the same screen) deletes everything the server holds about you
         (the ID, the name, the PIN and key hashes, the times and ghosts) and frees your name. The
-        logs keep your ID for up to 30 days.
+        log keeps your ID and IP address until it rolls over.
       </li>
       <li>Email the address above and ask for the same, if you cannot use the game.</li>
       <li>A name claimed with no time sent within 7 days is deleted.</li>

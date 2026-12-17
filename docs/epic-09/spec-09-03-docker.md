@@ -27,7 +27,7 @@ A published image or a registry; the Cloudflare Tunnel in a container (it stays 
 - **Never root.** The container runs as the server user's own user and group IDs (`SERVER_UID`, `SERVER_GID`, which the guide has the owner write into `.env`; compose stops with a message if either is missing), so the data folder keeps its owner and mode 700.
 - **A small locked-down container.** Node 24 (the version the checks run on), a read-only root filesystem with the data folder the only place it can write, no added privileges, all Linux capabilities dropped, and the image holds only `server/`, `src/game/` and `package.json`.
 - **It restarts and stops cleanly.** `restart: unless-stopped`; a stop signal closes the database (as `server/main.js` does on SIGTERM) within 10 seconds, so the SQLite file is never cut off mid-write. A health check asks `GET /api/v1/version` on the local port; Docker shows the container as unhealthy when it fails.
-- **Docker's own log cannot grow without limit.** The server prints nothing per request (spec 09-01's log rules stand: the day's files in `logs/`); Docker's log for the container is kept to 3 files of 10 MB.
+- **The log is standard output** (owner answer #56). The server prints a line a call (time, address, player ID, route, status) and Docker keeps it, to 3 files of 10 MB, so the log cannot fill the disk and needs no locking, rotation or retention code. This replaces the day files in `logs/` and spec 09-01's "no stored IPs" and "30 days" log rules; the privacy page says what the log holds and that it has no fixed retention.
 - **Rules unchanged.** Backups copy only `db/`, made with SQLite's backup or `VACUUM INTO` from the host, never the pepper or the logs; a copy of the pepper is kept apart; update the server before `make publish` when `RULES_VERSION` changed. The guide states each again for Docker.
 - **`make check` never needs Docker.** A test in `tests/gates/` reads `compose.yaml`, `Dockerfile`, `.dockerignore` and the `Makefile`, and fails if: `.env` can change the container name or the published port, `make server` runs anything but Docker Compose, a port is published on anything but `127.0.0.1`, the container can run as root or has no read-only filesystem, the data folder is not a bind mount, the image copies anything outside `server/`, `src/game/` and `package.json`, or `.env` or the data folder can enter the image.
 
@@ -51,7 +51,7 @@ A published image or a registry; the Cloudflare Tunnel in a container (it stays 
 - Not verified by the agent: the container is built and started by the owner on the first run, as with [[spec-11-04-box-runner]]; the agent checks the files with the gate test and `docker compose config`.
 
 ## Acceptance scenarios
-- **First start.** Given Docker, a data folder owned by the server user and `.env` with its IDs, when the owner runs `make server`, then `docker compose ps` shows the server healthy, `http://127.0.0.1:8787/api/v1/version` answers, and the folder holds `db/`, `logs/` and `pepper`, owned by the server user, not root.
+- **First start.** Given Docker, a data folder owned by the server user and `.env` with its IDs, when the owner runs `make server`, then `docker compose ps` shows the server healthy, `http://127.0.0.1:8787/api/v1/version` answers, and the folder holds `db/` and `pepper`, owned by the server user, not root.
 - **Restart keeps everything.** Given players with PINs, when the container is stopped and started, or the box rebooted, then every player, time and PIN is still there, and nothing was written outside the data folder.
 - **Update.** Given a running server, when the owner pulls and runs `make server` again, then the new code runs on the same data, and an older database is moved forward as in spec 09-01.
 - **Not reachable from outside.** Given the box on a network, when another machine connects to port 8787 of the box, then it is refused; only the tunnel (on the box) reaches the server.
@@ -78,4 +78,5 @@ A published image or a registry; the Cloudflare Tunnel in a container (it stays 
 | 52 | Where the image comes from | Built on the box from the clone; no registry, no token, no workflow |
 | 53 | Cloudflare Tunnel in a container | No: it stays on the host, as set up |
 | 54 | How the data is kept | A bind mount of the existing data folder, container run as the server user, never root, folder stays mode 700 |
+| 56 | Where the log goes, and what it holds | Standard output, read with `docker logs`; each line has the IP address and the player ID, for statistics and security; the privacy page says so (2026-12-17) |
 | 55 | How the server user runs Docker | Normal Docker, the user in the `docker` group, accepted on the closed box (as epic 11); not rootless |
