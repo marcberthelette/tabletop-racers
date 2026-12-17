@@ -132,7 +132,7 @@ test("a custom track has no board", async ({ page }) => {
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
   await pick(page, "Custom");
   await tap(page, "Leaderboard");
-  await expect(page.locator("#board-line")).toContainText("built-in");
+  await expect(page.locator("#board-line")).toContainText("Finish the track");
 });
 
 /**

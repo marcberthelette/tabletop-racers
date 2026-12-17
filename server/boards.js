@@ -30,7 +30,8 @@ const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
 /**
  * `tries` is null for a time with no count on record, such as an imported best.
  * @typedef {{ rank: number, name: string, time: number, tries: number | null, ghost: string }} Row
- * @typedef {{ top: Row[], you: Row | null }} Board
+ * `author` is the author's current racer name, null for a built-in track or an author who has left.
+ * @typedef {{ top: Row[], you: Row | null, author: string | null, builtIn: boolean }} Board
  */
 
 /** @param {import("node:sqlite").DatabaseSync} db @param {() => number} now */
@@ -51,6 +52,11 @@ export function createBoards(db, now) {
     JOIN ghosts g ON g.player = r.player AND g.track = r.track AND g.layer = r.layer
       AND g.laps = r.laps`;
   const sql = {
+    // A published track: its mode and the author's current racer name.
+    track: db.prepare(
+      `SELECT t.mode, p.name AS author FROM tracks t LEFT JOIN players p ON p.id = t.author
+        WHERE t.fingerprint = ? AND t.published IS NOT NULL`,
+    ),
     top: db.prepare(
       `SELECT r.entry AS ghost, p.name, r.time, r.tries ${FROM}
         JOIN players p ON p.id = r.player
@@ -83,13 +89,13 @@ export function createBoards(db, now) {
   return {
     /**
      * A board: the top 10 and, for a known player ID, their own row with its rank. Null when the
-     * fingerprint is not a built-in track's, or A to B is asked in more than one lap.
+     * track is not published (it answers like an unknown one), or A to B is asked in more than one lap.
      * @param {string} fingerprint @param {number} laps @param {string | null} [player]
      * @returns {Board | null}
      */
     read(fingerprint, laps, player = null) {
-      const built = BY_FINGERPRINT.get(fingerprint);
-      if (!built || (built.mode === "aToB" && laps !== 1)) return null;
+      const found = sql.track.get(fingerprint);
+      if (!found || (found.mode === "aToB" && laps !== 1)) return null;
       const key = `${fingerprint}/${laps}`;
       let held = cache.get(key);
       if (!held || now() - held.at >= CACHE) {
@@ -121,7 +127,12 @@ export function createBoards(db, now) {
       }
       // The player's own row is never cached, so it also replaces its copy in the cached top.
       const top = you ? held.top.map((r) => (r.ghost === you?.ghost ? you : r)) : held.top;
-      return { top, you };
+      return {
+        top,
+        you,
+        author: found.author === null ? null : String(found.author),
+        builtIn: BY_FINGERPRINT.has(fingerprint),
+      };
     },
 
     /**

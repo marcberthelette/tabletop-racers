@@ -121,7 +121,7 @@ export function createAccountScreen({ account, sync, guarded, arm }) {
     if (
       choice === "optout" &&
       !(await ask(
-        "Opt out? Your times on the server are deleted. Times on this phone will be sent to the next account that logs in here.",
+        "Opt out? Your times on the server are deleted, and tracks you published stay, by a former racer. Times on this phone will be sent to the next account that logs in here.",
         "Opt out",
         "Cancel",
       ))

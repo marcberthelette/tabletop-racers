@@ -86,14 +86,17 @@ export function fillRows(list, board, name, { limit = 10, tap } = {}) {
  *   onBack: () => void,
  *   onRace: (ghost: { time: number, samples: Int16Array, at: [number, number] | null, name: string }) => void,
  *   onClear: () => void,
- * }} options
+ *   onPublish: (code: string) => Promise<string | null>,
+ * }} options `onPublish` publishes the track and answers what to tell the player, or null
  */
-export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
+export function createBoardScreen({ account, sync, onBack, onRace, onClear, onPublish }) {
   const title = byId("board-title");
   const list = byId("board-rows");
   const line = byId("board-line");
   const race = /** @type {HTMLButtonElement} */ (byId("board-race"));
   const clear = /** @type {HTMLButtonElement} */ (byId("board-clear"));
+  const by = byId("board-by");
+  const publish = /** @type {HTMLButtonElement} */ (byId("board-publish"));
   /** The row tapped, and the track the screen is for; a later show() makes an older answer stale. */
   let chosen = /** @type {import("../sync.js").BoardRow | null} */ (null);
   let shown = 0;
@@ -135,33 +138,66 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
     onRace({ ...ghost, name: row.name });
   });
 
+  /** @typedef {{ title: string, code: string | null, laps: number, aToB?: boolean, raced: boolean, resume?: boolean, publishable?: boolean }} Show */
+  /** The track the screen shows, for Publish to load its board again. @type {Show | null} */
+  let current = null;
+  /** The board of the track shown, under `mine`'s turn. @param {Show} track @param {number} mine @param {string} [note] */
+  const load = async (track, mine, note) => {
+    const { code, laps, publishable = false } = track;
+    if (!code) return;
+    say("Loading…", true);
+    const board = await sync.board(code, laps);
+    if (mine !== shown) return;
+    publish.hidden = true;
+    if (!board.ok) {
+      if (board.reason === "none") {
+        say(note ?? "Not published yet");
+        publish.hidden = !publishable;
+      } else say("Not available right now");
+      return;
+    }
+    by.textContent = `by ${board.builtIn ? "Tabletop Racers" : (board.author ?? "a former racer")}`;
+    by.hidden = false;
+    fillRows(list, board, account.get().name, { tap: choose });
+    say(
+      note ??
+        (board.top.length === 0 ? "No times yet. Be the first." : "Tap a time to race its ghost."),
+    );
+  };
+  onTap(publish, async () => {
+    if (!current?.code || publish.disabled) return;
+    const track = current;
+    const mine = shown;
+    publish.disabled = true;
+    const text = await onPublish(track.code ?? "");
+    publish.disabled = false;
+    if (mine !== shown || text === null) return;
+    await load(track, mine, text);
+  });
+
   return {
     /**
-     * @param {{ title: string, code: string | null, laps: number, aToB?: boolean, raced: boolean, resume?: boolean }} track
-     *   the board of this track; a code of null is a track with none. The title names the track and
-     *   its laps, or A to B; Random has no laps to name.
+     * @param {Show} track the board of this track; a code of null is a track with none. The title
+     *   names the track and its laps, or A to B; its line says who made it. A track not published
+     *   says so, with Publish when this player can publish it.
      */
-    async show({ title: name, code, laps, aToB = false, raced, resume = false }) {
+    async show(track) {
+      const { title: name, code, laps, aToB = false, raced, resume = false } = track;
       const mine = ++shown;
+      current = track;
       title.textContent = boardTitle(name, code === null && !aToB ? null : laps, aToB);
+      by.hidden = true;
+      publish.hidden = true;
       list.replaceChildren();
       choose(null);
       // From the pause menu the button picks the ghost and goes on with the race (issue #150).
       race.textContent = resume ? "Resume" : "Race its ghost";
       clear.hidden = !raced;
       if (!code) {
-        say("Only the built-in tracks have a board. Pick one to see it.");
+        say("Finish the track to see its board.");
         return;
       }
-      say("Loading…", true);
-      const board = await sync.board(code, laps);
-      if (mine !== shown) return;
-      if (!board.ok) {
-        say(board.reason === "none" ? "No board for this track." : "Not available right now");
-        return;
-      }
-      fillRows(list, board, account.get().name, { tap: choose });
-      say(board.top.length === 0 ? "No times yet. Be the first." : "Tap a time to race its ghost.");
+      await load(track, mine);
     },
   };
 }
