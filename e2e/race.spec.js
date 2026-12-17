@@ -26,29 +26,18 @@ async function hide(page, hidden) {
 const saved = (page) =>
   page.evaluate(() => Object.keys(localStorage).filter((k) => k !== "tabletop-racers:account"));
 
-test("menu: Loop holds Random and the eight loops; A to B holds one track; a lap track asks for 1 to 5 laps, 3 by default", async ({
+test("menu: Track name holds the eight loops and no A to B; a lap track asks for 1 to 5 laps, 3 by default", async ({
   page,
 }) => {
   const problems = await open(page);
-  // Loop holds Random and the eight loops (its stops are the Track name slider); A to B holds the A to B track.
-  const stops = async (type) => {
-    await page.evaluate((t) => {
-      const el = document.getElementById("slide-type");
-      el.value = String(t);
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-    }, type);
-    return Number(await page.locator("#slide-name").getAttribute("max")) + 1;
-  };
-  expect(await stops(0)).toBe(9);
-  expect(await stops(1)).toBe(1);
-  await stops(0);
+  // The eight loops are the stops of the one Track name slider.
+  expect(Number(await page.locator("#slide-name").getAttribute("max")) + 1).toBe(8);
+  await expect(page.locator("#slide-type")).toHaveCount(0);
   const laps = page.locator("#slide-laps");
   expect(await laps.getAttribute("min")).toBe("1");
   expect(await laps.getAttribute("max")).toBe("5");
   await expect(laps).toHaveValue("3");
   await expect(page.locator("#laps-value")).toHaveText("3 laps");
-  await pick(page, "A to B");
-  await expect(laps).toBeHidden();
   await pick(page, "Long loop");
   await expect(laps).toBeVisible();
   expect(problems).toEqual([]);

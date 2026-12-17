@@ -1,4 +1,5 @@
-// Spec 07-05: the menu chooses a race with three sliders: Track type, Track name and Laps.
+// Spec 07-05, reworked by spec 07-07: the menu chooses a race with two sliders, Track name (the loop
+// tracks only) and Laps.
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { KITCHEN, RUN, loops, open, pick, slide, tap } from "./helpers.js";
@@ -26,24 +27,25 @@ const value = (page, id) => page.locator(`#${id}`).inputValue();
 const names = (page) => page.locator("#name-value").textContent();
 const box = (page, selector) => page.locator(selector).boundingBox();
 
-test("menu sliders: Track type, Track name and Laps, and no track rows or laps buttons", async ({
+test("menu sliders: Track name and Laps, no Track type, and no track rows or laps buttons", async ({
   page,
 }) => {
   await open(page);
-  for (const id of ["slide-type", "slide-name", "slide-laps"]) {
+  await expect(page.locator("#slide-type")).toHaveCount(0);
+  await expect(page.getByText("Track type")).toHaveCount(0);
+  for (const id of ["slide-name", "slide-laps"]) {
     await expect(page.locator(`#${id}`)).toBeVisible();
     const b = await box(page, `#${id}`);
     expect(b.height, id).toBeGreaterThanOrEqual(44);
   }
   await expect(page.locator("#tracks")).toHaveCount(0);
   await expect(page.locator("[data-laps]")).toHaveCount(0);
-  expect(await page.locator("#type-value").textContent()).toBe("Loop");
   expect(await names(page)).toBe("Short loop");
   expect(await page.locator("#laps-value").textContent()).toBe("3 laps");
   expect(await value(page, "slide-laps")).toBe("3");
 });
 
-test("track type: A to B holds the built-in A to B then the saved ones, and Laps hides but keeps its space", async ({
+test("A to B is off: a saved A to B track is not a stop, nothing is deleted, and Laps always shows", async ({
   page,
 }) => {
   await open(page);
@@ -51,63 +53,40 @@ test("track type: A to B holds the built-in A to B then the saved ones, and Laps
     "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN),
     "tabletop-racers:track:r": entry("Route", "aToB", RUN),
   });
-  const before = (await box(page, "#menu-card")).height;
-  // Loop: Random, the eight loops, Kitchen.
-  expect(await page.locator("#slide-name").getAttribute("max")).toBe("9");
-  await slide(page, "slide-type", 1);
-  expect(await page.locator("#type-value").textContent()).toBe("A to B");
-  expect(await page.locator("#slide-name").getAttribute("max")).toBe("1");
-  expect(await names(page)).toBe("A to B");
-  await slide(page, "slide-name", 1);
-  expect(await names(page)).toBe("Route");
-  await expect(page.locator("#laps")).toBeHidden();
-  expect(await page.locator("#laps").evaluate((el) => getComputedStyle(el).visibility)).toBe(
-    "hidden",
+  // The eight built-in loops, then Kitchen: no A to B and no Route.
+  expect(await page.locator("#slide-name").getAttribute("max")).toBe("8");
+  const seen = [];
+  for (let i = 0; i <= 8; i++) {
+    await slide(page, "slide-name", i);
+    seen.push(await names(page));
+  }
+  expect(seen).not.toContain("A to B");
+  expect(seen).not.toContain("Route");
+  expect(seen.at(-1)).toBe("Kitchen");
+  await expect(page.locator("#laps")).toBeVisible();
+  // Nothing was deleted: the stored track is still there.
+  expect(await page.evaluate(() => localStorage.getItem("tabletop-racers:track:r") !== null)).toBe(
+    true,
   );
-  expect((await box(page, "#menu-card")).height).toBe(before);
-  // Hidden from Tab and from screen readers.
-  await expect(page.locator("#slide-laps")).toBeHidden();
 });
 
-test("track name: a saved loop shows on the right, Race names it, Edit and Delete work on it", async ({
+test("track name: a saved loop shows on the right, Race names it, and Delete track in the builder removes it", async ({
   page,
 }) => {
   await open(page);
   await seed(page, { "tabletop-racers:track:k": entry("Kitchen run", "laps", KITCHEN) });
-  await expect(page.getByRole("button", { name: "Edit" })).toBeDisabled();
   await pick(page, "Kitchen run");
   expect(await names(page)).toBe("Kitchen run");
   await expect(page.getByRole("button", { name: /^Race, Kitchen run, 3 laps$/ })).toBeVisible();
   await slide(page, "slide-laps", 2);
   await expect(page.getByRole("button", { name: /^Race, Kitchen run, 2 laps$/ })).toBeVisible();
   expect(await page.locator("#slide-name").getAttribute("aria-valuetext")).toBe("Kitchen run");
-  await expect(page.getByRole("button", { name: "Edit" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Delete track" })).toBeEnabled();
+  await tap(page, "Track Editor");
   await tap(page, "Delete track");
   await settle(page);
   await tap(page, "Delete");
-  expect(await names(page)).toBe("Random");
-});
-
-test("switching type picks the track last chosen under it, and keeps the laps", async ({
-  page,
-}) => {
-  await open(page);
-  await seed(page, {
-    "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN),
-    "tabletop-racers:track:r": entry("Route", "aToB", RUN),
-  });
-  await pick(page, "Kitchen");
-  await slide(page, "slide-laps", 4);
-  await pick(page, "Route");
-  expect(await names(page)).toBe("Route");
-  await slide(page, "slide-type", 0);
-  expect(await names(page)).toBe("Kitchen");
-  expect(await value(page, "slide-laps")).toBe("4");
-  // A track never chosen under a type: its first track.
-  await slide(page, "slide-name", 0);
-  await slide(page, "slide-type", 1);
-  expect(await names(page)).toBe("Route");
+  await expect(page.locator("#menu")).toBeVisible();
+  expect(await names(page)).toBe("Short loop");
 });
 
 test("the table behind follows Track name, stop by stop", async ({ page }) => {
@@ -117,7 +96,7 @@ test("the table behind follows Track name, stop by stop", async ({ page }) => {
   const first = await shown();
   await slide(page, "slide-name", 2);
   const second = await shown();
-  await slide(page, "slide-name", 9);
+  await slide(page, "slide-name", 8);
   const third = await shown();
   expect(new Set([first.key, second.key, third.key]).size).toBe(3);
   expect(third.key).toMatch(/^saved:/);
@@ -136,43 +115,37 @@ test("many tracks: 20 saved loops, no tick marks, and the slider still snaps to 
     );
   }
   await seed(page, items);
-  expect(await page.locator("#slide-name").getAttribute("max")).toBe("28");
+  expect(await page.locator("#slide-name").getAttribute("max")).toBe("27");
   expect(await page.locator("#slide-name").getAttribute("step")).toBe("1");
   await expect(page.locator("#row-name .ticks i")).toHaveCount(0);
-  // Every stop is a track: Random and the eight built-in loops, then all 20 of the player's.
+  // Every stop is a track: the eight built-in loops, then all 20 of the player's.
   const seen = new Set();
-  for (let i = 0; i <= 28; i++) {
+  for (let i = 0; i <= 27; i++) {
     await slide(page, "slide-name", i);
     seen.add(await names(page));
   }
-  expect(seen.size).toBe(29);
+  expect(seen.size).toBe(28);
 });
 
-test("few tracks: tick marks show while a type has 10 stops or fewer", async ({ page }) => {
+test("few tracks: tick marks show while there are 10 stops or fewer", async ({ page }) => {
   await open(page);
-  await expect(page.locator("#row-name .ticks i")).toHaveCount(9);
+  await expect(page.locator("#row-name .ticks i")).toHaveCount(8);
 });
 
-test("unfinished track: last under both types with its note, and Race is disabled", async ({
-  page,
-}) => {
+test("unfinished track: last, with its note, and Race is disabled", async ({ page }) => {
   await open(page);
   await seed(page, {
     "tabletop-racers:track:g": entry("Gap", "laps", gapped),
     "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN),
   });
-  // Loop: Random, the eight loops, Kitchen, Gap.
-  await slide(page, "slide-name", 10);
+  // The eight loops, Kitchen, Gap.
+  await slide(page, "slide-name", 9);
   expect(await names(page)).toBe("Gap · unfinished");
   await expect(page.getByRole("button", { name: /^Race/ })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Edit" })).toBeEnabled();
-  // A to B: the built-in, then Gap.
-  await slide(page, "slide-type", 1);
-  await slide(page, "slide-name", 1);
-  expect(await names(page)).toBe("Gap · unfinished");
-  await expect(page.getByRole("button", { name: /^Race/ })).toBeDisabled();
-  // The type decides: no laps under A to B.
-  await expect(page.locator("#laps")).toBeHidden();
+  // Track Editor opens an unfinished track to edit.
+  await expect(page.getByRole("button", { name: "Track Editor" })).toBeEnabled();
+  await tap(page, "Track Editor");
+  await expect(page.locator("#problems")).toContainText("Gap");
 });
 
 test("keyboard: arrows move a slider one stop, Enter on the menu starts the race", async ({
@@ -230,7 +203,7 @@ test("short phones: nothing scrolls, with many tracks too", async ({ page }) => 
       );
     });
     expect(scrolls, `${width} by ${height}`).toBe(false);
-    for (const id of ["slide-type", "slide-name", "slide-laps"]) {
+    for (const id of ["slide-name", "slide-laps"]) {
       const b = await box(page, `#${id}`);
       expect(b.height, id).toBeGreaterThanOrEqual(44);
     }

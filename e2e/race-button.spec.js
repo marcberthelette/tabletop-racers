@@ -51,10 +51,8 @@ test("obvious: Race is the tallest button, bottom right, and names the choice", 
   await expect(page.getByRole("button", { name: "Race, Short loop, 3 laps" })).toBeVisible();
 });
 
-test("follows the choice: A to B, then Long loop with 1 lap", async ({ page }) => {
+test("follows the choice: Long loop with 1 lap, then 2", async ({ page }) => {
   await open(page);
-  await pick(page, "A to B");
-  await expect(page.locator("#go-sub")).toHaveText("A to B");
   await pick(page, "Long loop");
   await pickLaps(page, 1);
   await expect(page.locator("#go-sub")).toHaveText("Long loop · 1 lap");
@@ -134,14 +132,15 @@ test("starts the race on the chosen track and laps", async ({ page }) => {
   expect(await page.evaluate(() => window.__game.race().path.length)).toBe(36);
 });
 
-test("secondary buttons are plainer: Edit, Copy, Delete track and New track are 44 tall", async ({
+test("the secondary button is plainer than Race: Track Editor is at least 44 tall, outlined, not filled", async ({
   page,
 }) => {
   await open(page);
-  for (const name of ["Edit", "Copy", "Delete track", "New track"]) {
-    const box = await page.getByRole("button", { name, exact: true }).boundingBox();
-    expect(box.height).toBe(44);
-  }
+  const button = page.getByRole("button", { name: "Track Editor", exact: true });
+  expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    "rgba(0, 0, 0, 0)",
+  );
 });
 
 test("builder matches: its Race has the menu's colour and label", async ({ page }) => {
@@ -149,7 +148,7 @@ test("builder matches: its Race has the menu's colour and label", async ({ page 
   await seed(page, { "tabletop-racers:track:k": entry("Kitchen") });
   const menuColour = await go(page).evaluate((el) => getComputedStyle(el).backgroundColor);
   await pick(page, "Kitchen");
-  await tap(page, "Edit");
+  await tap(page, "Track Editor");
   const build = page.locator("#build-race");
   await expect(build).toBeEnabled();
   await expect(build).toContainText("▶ Race");

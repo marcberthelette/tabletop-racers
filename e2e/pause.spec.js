@@ -3,10 +3,9 @@
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { hold, open as openGame, race, tap } from "./helpers.js";
+import { hold, open as openGame, race, tap, syncOn } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
-const PIN = "402913";
 const TOUCH = { pointerType: "touch", isPrimary: true };
 
 /** Open the game talking to the test server. @param {import("@playwright/test").Page} page */
@@ -14,19 +13,6 @@ async function open(page) {
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}`);
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
-}
-
-/** Turn Sync on from the menu. @param {import("@playwright/test").Page} page */
-async function syncOn(page) {
-  await tap(page, "Settings");
-  const { name } = await page.evaluate(() => window.__game.account());
-  await tap(page, name);
-  await tap(page, "Sync");
-  await page.locator("#pin-new").fill(PIN);
-  await tap(page, "Start Sync");
-  await expect.poll(() => page.evaluate(() => window.__game.account().token)).toBeTruthy();
-  await tap(page, "Back");
-  await tap(page, "Back");
 }
 
 /** Step the race on screen to a little past "Go". @param {import("@playwright/test").Page} page */

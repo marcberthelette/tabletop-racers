@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { writeGhost } from "../../src/game/ghost.js";
 import { readName } from "../../src/game/names.js";
-import { bestKey, createAccount, ghostKey, isTrackCode } from "../../src/storage.js";
+import {
+  bestKey,
+  createAccount,
+  createBests,
+  ghostKey,
+  isGuest,
+  isSyncing,
+  isTrackCode,
+} from "../../src/storage.js";
 
 const KEY = "tabletop-racers:account";
 const CODE = "T1lAbcdEF-_9";
@@ -149,4 +157,64 @@ test("unsent bests carry the layout's place from the ghost of the same time", ()
     [`${CODE}:aToB:1`, null],
     [`${CODE}:laps:3`, [3, 4]],
   ]);
+});
+
+test("a guest has no token; a player who is logged in has one (spec 07-07)", () => {
+  const guest = make().get();
+  assert.equal(isGuest(guest), true);
+  assert.equal(isSyncing({ ...guest, choice: "sync" }), false, "Sync saved, but no claimed name");
+  const member = { ...guest, token: "tok", choice: /** @type {const} */ ("sync") };
+  assert.equal(isGuest(member), false);
+  assert.equal(isSyncing(member), true);
+  assert.equal(isSyncing({ ...member, choice: "pause" }), false);
+});
+
+test("nothing was lost: a phone logged in before the update is still logged in, with its Sync choice and races", () => {
+  const before = JSON.stringify({
+    v: 1,
+    id: "id-old",
+    name: "Crunchy Toaster",
+    token: "tok-old",
+    choice: "sync",
+    races: 12,
+    panel: true,
+    pending: [],
+    owed: { "T1lAbcdEF-_9:laps:3": 2 },
+    batch: null,
+  });
+  const account = make(memory({ [KEY]: before })).get();
+  assert.equal(isGuest(account), false);
+  assert.deepEqual(
+    [account.id, account.name, account.token, account.choice, account.races, account.panel],
+    ["id-old", "Crunchy Toaster", "tok-old", "sync", 12, true],
+  );
+});
+
+test("a phone with Sync or Opt out saved but no name claimed is a guest, and keeps its saved choice", () => {
+  for (const choice of ["sync", "optout"]) {
+    const store = memory({
+      [KEY]: JSON.stringify({ v: 1, id: "id-x", name: "Crunchy Toaster", token: null, choice }),
+    });
+    const account = make(store).get();
+    assert.equal(isGuest(account), true);
+    assert.equal(account.choice, choice);
+    assert.equal(isSyncing(account), false);
+  }
+});
+
+test("a slower time is not a best: another player's slower race records and sends nothing; a faster one is the new best", () => {
+  const store = memory();
+  const account = make(store);
+  const bests = createBests(() => store);
+  const key = bestKey(CODE, "laps", 3);
+  bests.finish(key, 2400);
+  account.markSent([{ key: `${CODE}:laps:3`, time: 2400 }]);
+  assert.deepEqual(bests.finish(key, 2600), { best: 2400, isNew: false });
+  assert.deepEqual(account.unsent(), [], "nothing new to send");
+  assert.deepEqual(bests.finish(key, 2300), { best: 2300, isNew: true });
+  assert.deepEqual(
+    account.unsent().map((r) => r.time),
+    [2300],
+    "the faster time goes up under whoever is logged in",
+  );
 });
