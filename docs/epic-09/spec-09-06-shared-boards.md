@@ -33,6 +33,7 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 | 14 | Review round 2: ask to publish before Share? | Yes, with "Just the link". A guest (Sync off) shares the link only: the friend can race the track, but no time goes to the server |
 | 15 | Review round 3: do other players' stored times go public when anyone publishes the layout? | Yes; the privacy page and the Sync note say so |
 | 16 | Review round 3: can times sent before this update show on a newly published board? | Yes, as recommended: only testers have synced so far (if real players had, they would be kept off) |
+| 17 | Review round 4: count tries on players' own tracks? | Yes. After this update there is no difference between a built-in track and a player's track, besides the author (a player or the app itself) |
 | 11 | Who is the author? | Keep it simple: the first player to publish the track, whoever raced it first or fastest; no check that they built it. If that player opts out, the author becomes "former racer" |
 | 9 | Review round 1: Opt out and an authored track | The track stays public with no link to the player, and the privacy page and the Opt out question say so |
 
@@ -65,12 +66,14 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 - **Opt out** (owner answer #9) deletes the player's results as today; a track they authored stays published with no link to them (the author is emptied), shown "by a former racer". **Delete my times** removes times only and keeps the player as author (owner answer #12). The privacy page and the Opt out question say so.
 - **Limits:** 10 publishes an hour per player (429); the existing per-player and 500 MB caps apply to tracks and results.
 - **Cleanups:** an unpublished track with no result left is deleted. A published track is never deleted by the hourly cleanups (owner answer #13): removing old ones is a maintenance script the owner runs by hand, not in this spec (`docs/ideas.md`).
+- **One kind of track** (owner answer #17): after this update a built-in track and a published player's track behave the same everywhere (boards, ghosts, checks, tries, the finish panel's top 3); the only difference is the author, a player or the app itself.
+- **Tries on every track** (owner answer #17): with Sync on, tries are counted on every saved track as on the built-in ones (not on the builder's test drive), sent with the fingerprint only and kept per player, track and laps; the privacy page's "Tries" line says so.
 - **The game plays fully without the server.**
 
 ## Decided by the agent
 - The fingerprint stays the board's address, so `GET /api/v1/boards/<fingerprint>/<laps>` is unchanged for the built-in tracks.
 - A track opened from a link is marked so on the phone (`from: "link"` in its saved entry) and never shows Publish; built from scratch or edited, it is the player's own (a new code).
-- Built-in tracks have no author; their boards show no "by".
+- Built-in tracks have no author row; their boards read "by Tabletop Racers" (owner answer #17: the app is their author).
 - Results keep the `mode` out: the code holds it.
 - A result with tries and no time is not listed on a board, as today.
 - Publish is idempotent: publishing again changes nothing and answers the author.
@@ -96,6 +99,16 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 - The format 6 move runs only from format 5, in one transaction.
 - A code longer than the longest valid code is refused with 400 before the reader runs.
 - Fake fingerprints in runs and players made only to publish are held by the per-player caps, the 10 publishes an hour and the per-address new-player limits; taking authorship by a direct call is logged only (owner answer #11).
+- The server sends the author's racer name only, never their player ID (boards, publish replies, "Already published").
+- After a publish or "Already published", the phone marks the track published in its saved entry and hides Publish.
+- A failed publish is not retried on its own; the button stays and the question does not come back.
+- A publish with a missing or bad token gets 401, handled like the existing logged-out flow.
+- A refused publish (400) counts toward the 10 an hour, so codes cannot be tried for free.
+- The server works out the fingerprint from the code it read, never from the request body.
+- A publish clears that board's 10-second cache.
+- A publish counts as player activity for the 12-month cleanup.
+- At the format 6 move, a format 5 run keyed by fingerprint, mode and laps becomes one result keyed by fingerprint and laps (the mode is in the code), and its tries join it; nothing merges.
+- Editing a published track makes a new code: the player's own new track.
 - Built in three parts, each its own pull request: (a) the database and runs with codes, (b) publish, (c) the board.
 
 ## Acceptance scenarios
@@ -113,6 +126,7 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 - **Cheated run.** Given a published track and a run that breaks the rules, then it is flagged and not on the board.
 - **Guest shares.** Given Sync off and an own track with a best, when Share is tapped, then the link is shared at once, with no publish question, and nothing is sent.
 - **Others' times public.** Given player B's stored times on a layout, when player A publishes it, then B's times show on its board.
+- **Tries on own tracks.** Given Sync on, when a player restarts twice and finishes once on their own published track, then its board shows 3 tries for them.
 - **Delete my times.** Given an author who taps Delete my times, then their times leave the board and the track still shows "by <name>".
 - **Opt out.** Given an author who opts out, then the track stays published, shown "by a former racer".
 - **Limits and cleanups.** An 11th publish in an hour gets 429; an unpublished track with no results is deleted; a published one with no result for 12 months stays.
