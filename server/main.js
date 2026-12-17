@@ -1,8 +1,11 @@
-// Start the server: `make server` on the owner's machine, reached only through the Cloudflare
-// Tunnel. It listens on 127.0.0.1 alone. How to run it: docs/current/server.md.
+// Start the server: `make server` on the owner's machine runs it in Docker (spec 09-03), reached
+// only through the Cloudflare Tunnel. By itself it listens on 127.0.0.1 alone; in the container it
+// listens on all interfaces, and only the port published on 127.0.0.1 is reachable from outside.
+// How to run it: docs/current/server.md.
 //
 //   TABLETOP_RACERS_DATA  the data folder (default ~/tabletop-racers-data); ":memory:" for tests
 //   PORT                  the local port (default 8787)
+//   HOST                  the address to listen on (default 127.0.0.1; the Docker image sets 0.0.0.0)
 //   TABLETOP_RACERS_LIMITS  JSON of limits to change, read only with ":memory:" (the browser
 //                         tests play every race from one address); the real server ignores it
 import { mkdirSync } from "node:fs";
@@ -19,6 +22,7 @@ import { loadPepper } from "./pin.js";
 
 const data = process.env.TABLETOP_RACERS_DATA || join(homedir(), "tabletop-racers-data");
 const port = Number(process.env.PORT || 8787);
+const host = process.env.HOST || "127.0.0.1";
 
 let file = data;
 /** @type {ReturnType<typeof createLog> | undefined} */
@@ -71,8 +75,8 @@ app.on("error", (/** @type {NodeJS.ErrnoException} */ error) => {
   );
   process.exit(1);
 });
-app.listen(port, "127.0.0.1", () => {
-  console.log(`Tabletop Racers server on http://127.0.0.1:${port}, data in ${data}`);
+app.listen(port, host, () => {
+  console.log(`Tabletop Racers server on http://${host}:${port}, data in ${data}`);
 });
 
 const stop = () => app.close(() => (db.close(), process.exit(0)));

@@ -1,0 +1,5 @@
+# Everything is left out of the image, then only what the server runs comes back in.
+*
+!package.json
+!server
+!src/game

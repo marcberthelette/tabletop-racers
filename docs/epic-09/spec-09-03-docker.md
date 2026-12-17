@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "09"
 updated: 2026-12-17
 ---
 # Spec 09-03: the server in Docker
 
-**Status:** Specified — 2026-12-17
+**Status:** Built — 2026-12-17 — owed: the owner builds and starts it once and sees "healthy"
 **Epic:** [[epic-09]]
 **Pass:** later
 
@@ -63,12 +63,12 @@ A published image or a registry; the Cloudflare Tunnel in a container (it stays 
 - **Same command, new engine.** Given the `Makefile`, when `make -n server` is read, then it runs `docker compose up -d --build` and never `node server/main.js`; no document tells the owner to install Node for the server.
 
 ## Definition of done
-- [ ] the gate test is written first and fails, then each scenario that can be tested without Docker passes as a test
-- [ ] `server/main.js` reads `HOST`, with a unit test that the default is `127.0.0.1`
-- [ ] the `server` target runs `docker compose up -d --build` (the gate test reads it), and `docs/current/server.md` and the header of `server/main.js` say so; finished specs keep their history
-- [ ] `docs/current/server.md` holds the Docker guide
+- [x] the gate test is written first and fails, then each scenario that can be tested without Docker passes as a test
+- [x] `server/main.js` reads `HOST`, with a unit test that the default is `127.0.0.1`
+- [x] the `server` target runs `docker compose up -d --build` (the gate test reads it), and `docs/current/server.md` and the header of `server/main.js` say so; finished specs keep their history
+- [x] `docs/current/server.md` holds the Docker guide
 - [ ] the owner has built and started it once and seen "healthy"
-- [ ] `make check` passes
+- [x] `make check` passes
 
 ## Answered by the owner (2026-12-17)
 | # | Question | Answer |
