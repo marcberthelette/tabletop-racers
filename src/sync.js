@@ -53,7 +53,7 @@ export function newPlayerId() {
  * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed
  * @typedef {{ ok: true } | { ok: false, reason: "wrong" | "locked" | "unavailable" }} LoggedIn
  * @typedef {{ rank: number, name: string, time: number, tries: number | null, ghost: string }} BoardRow
- * @typedef {{ ok: true, top: BoardRow[], you: BoardRow | null } | { ok: false, reason: "none" | "unavailable" }} Board
+ * @typedef {{ ok: true, top: BoardRow[], you: BoardRow | null, author: string | null, builtIn: boolean } | { ok: false, reason: "none" | "unavailable" }} Board
  */
 
 /**
@@ -443,7 +443,13 @@ export function createSync({
       if (!answer) return { ok: false, reason: "unavailable" };
       if (answer.status === 404) return { ok: false, reason: "none" };
       if (answer.status !== 200) return { ok: false, reason: "unavailable" };
-      return { ok: true, top: answer.body.top, you: answer.body.you };
+      return {
+        ok: true,
+        top: answer.body.top,
+        you: answer.body.you,
+        author: typeof answer.body.author === "string" ? answer.body.author : null,
+        builtIn: answer.body.builtIn === true,
+      };
     },
 
     /**

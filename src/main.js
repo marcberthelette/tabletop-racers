@@ -210,6 +210,10 @@ const slideLaps = /** @type {HTMLInputElement} */ ($("#slide-laps"));
 const nameTicks = $("#row-name .ticks");
 const publishButton = $("#publish");
 
+/** Whether Publish is offered for a track by its code: a saved one among the choices, with Sync on. @param {string} code */
+const publishableCode = (code) =>
+  isSyncing(account.get()) && choices.some((c) => c.saved && c.code === code && canPublish(c));
+
 // Publish (spec 09-06): a track the player saved, with a best time, that is not published yet.
 /** @param {Choice} c */
 const canPublish = (c) => {
@@ -640,7 +644,7 @@ const showFinishBoard = async (done) => {
   finishBoard.hidden = false;
 };
 
-/** The codes that have a board: the built-in tracks. */
+/** The built-in tracks' codes: published from the first start, with no author. */
 const BUILT_IN_CODES = new Set(CODES.values());
 
 const raceChosen = () => {
@@ -659,7 +663,7 @@ const raceChosen = () => {
     best,
     ghost,
     at: boxOf(c.track),
-    board: shipped && code && BUILT_IN_CODES.has(code) ? { code, laps: raceLaps } : null,
+    board: shipped && code ? { code, laps: raceLaps } : null,
     code: shipped ? code : null,
     fromBuilder: false,
   });
@@ -870,12 +874,7 @@ const openBoard = (from = "menu", now = false) => {
   if (from === "menu" ? document.body.dataset.screen !== "menu" : !paused || !setup?.board) return;
   boardFrom = from;
   const c = choice();
-  const code =
-    from === "pause"
-      ? (setup?.board?.code ?? null)
-      : c.valid && c.code && BUILT_IN_CODES.has(c.code)
-        ? c.code
-        : null;
+  const code = from === "pause" ? (setup?.board?.code ?? null) : c.valid ? c.code : null;
   keys.releaseAll();
   $(from === "pause" ? "#paused" : "#menu").inert = true;
   document.body.dataset.dialog = "board";
@@ -888,6 +887,7 @@ const openBoard = (from = "menu", now = false) => {
           laps: setup.board?.laps ?? 1,
           aToB: setup.mode === "aToB",
           raced: boardGhost !== null && boardGhost.code === code,
+          publishable: code !== null && publishableCode(code),
         }
       : {
           title: c.name,
@@ -895,6 +895,7 @@ const openBoard = (from = "menu", now = false) => {
           laps: c.mode === "laps" ? laps : 1,
           aToB: c.mode === "aToB",
           raced: boardGhost !== null && boardGhost.code === code,
+          publishable: code !== null && publishableCode(code),
         },
   );
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -912,6 +913,12 @@ const boardScreen = createBoardScreen({
   account,
   sync,
   onBack: closeBoard,
+  onPublish: async (code) => {
+    const text = await publishTrack(code);
+    // Publishing changes the menu's Publish button, which is behind the board.
+    if (text !== null) showChoice();
+    return text;
+  },
   onClear: () => {
     boardGhost = null;
     // Also out of the race that is running, which goes back to the player's own best run.
@@ -926,7 +933,7 @@ const boardScreen = createBoardScreen({
     const board =
       from === "pause"
         ? setup?.board
-        : !c.code || !BUILT_IN_CODES.has(c.code)
+        : !c.code
           ? null
           : { code: c.code, laps: c.mode === "laps" ? laps : 1 };
     if (!board) return;

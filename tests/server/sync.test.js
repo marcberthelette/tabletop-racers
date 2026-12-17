@@ -468,6 +468,7 @@ test("a board: the top 10 and, with Sync on, the player's own rank; no ID withou
     [2, "Crunchy Toaster", 20],
   ]);
   assert.equal(synced.ok && synced.you?.rank, 2);
+  assert.deepEqual(synced.ok && [synced.author, synced.builtIn], [null, true], "the game's own");
   const get = me.calls.filter((c) => c.method === "GET").at(-1);
   assert.equal(get?.headers["X-Player-ID"], me.account.get().id);
 
@@ -721,4 +722,18 @@ test("Publish sends the bests owed first, so the author's own time is on the new
     .slice(before)
     .map((c) => `${c.method} ${c.path.split("/").slice(0, 2).join("/")}`);
   assert.deepEqual(paths, ["GET /version", "POST /runs", "PUT /tracks"]);
+});
+
+test("the board of a published track names its author, and an unpublished one answers none", async (t) => {
+  const server = await start(t);
+  const a = phone(server, "Crunchy Toaster");
+  const watcher = phone(server, "Bouncy Kettle");
+  a.best(OWN_CODE, 5, 3);
+  await a.sync.choose("sync", PIN);
+  assert.deepEqual(await watcher.sync.board(OWN_CODE, 3), { ok: false, reason: "none" });
+  await a.sync.publish(OWN_CODE);
+  const board = await watcher.sync.board(OWN_CODE, 3);
+  assert.equal(board.ok && board.author, "Crunchy Toaster");
+  assert.equal(board.ok && board.builtIn, false);
+  assert.equal(board.ok && board.top.length, 1, "the time sent before is on it");
 });

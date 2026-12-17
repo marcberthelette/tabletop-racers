@@ -292,7 +292,7 @@ test("Opt out asks first: Cancel returns the handle; confirming makes the player
   await release(2);
   await expect(page.locator("#confirm")).toBeVisible();
   await expect(page.locator("#confirm-text")).toHaveText(
-    /Your times on the server are deleted\. Times on this phone will be sent to the next account that logs in here\./,
+    /Your times on the server are deleted, and tracks you published stay, by a former racer\. Times on this phone will be sent to the next account that logs in here\./,
   );
   await tap(page, "Cancel");
   await expect(slider).toHaveValue("0");

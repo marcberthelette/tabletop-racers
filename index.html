@@ -321,9 +321,11 @@
     <section id="board" class="screen">
       <div id="board-card" class="card">
         <h2 id="board-title">Leaderboard</h2>
+        <p id="board-by" hidden></p>
         <ol id="board-rows"></ol>
         <p id="board-line" role="status"></p>
         <div class="row">
+          <button type="button" id="board-publish" class="main" hidden>Publish</button>
           <button type="button" id="board-race" class="main" disabled>Race its ghost</button>
           <button type="button" id="board-clear" hidden>Clear ghost</button>
           <button type="button" id="board-back">Back</button>
@@ -355,8 +357,8 @@
             <button type="button" id="open-create">New</button>
           </div>
           <p class="note">
-            Guests play fully; best times stay on this phone. An account puts them on the
-            leaderboards.
+            Guests play fully; best times stay on this phone. An account puts them on the public
+            leaderboards: the built-in tracks' and any track someone publishes.
             <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener">Privacy</a>
           </p>
         </div>

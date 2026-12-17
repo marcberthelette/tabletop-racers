@@ -63,7 +63,7 @@ test("every built-in track has a board; a fingerprint not on the table has none"
     assert.match(built.fingerprint, /^[A-Za-z0-9_-]{43}$/);
     const answer = await board(server, built.fingerprint, built.mode === "aToB" ? 1 : 3);
     assert.equal(answer.status, 200, built.name);
-    assert.deepEqual(answer.body, { top: [], you: null });
+    assert.deepEqual(answer.body, { top: [], you: null, author: null, builtIn: true });
   }
   const own = createHash("sha256").update("T1someones-own-track").digest("base64url");
   for (const fingerprint of [own, "x".repeat(43)]) {
