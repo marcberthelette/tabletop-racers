@@ -215,7 +215,10 @@ test("a run over the ghost limit has no ghost and stays off the boards", async (
     body: { id: me.id, runs: [runOf(36000, 3, { ghost: null })] },
     token: me.token,
   });
-  assert.equal(server.db.prepare("SELECT count(*) AS n FROM runs").get()?.n, 1);
+  assert.equal(
+    server.db.prepare("SELECT count(*) AS n FROM results WHERE time IS NOT NULL").get()?.n,
+    1,
+  );
   assert.deepEqual((await board(server)).body.top, []);
 });
 
@@ -262,7 +265,7 @@ test("Pause keeps entries on the boards: only deleting takes them off", async (t
   assert.equal((await board(server)).body.top.length, 1);
 });
 
-test("a database of format 2 is moved up to the current format: runs get ghost IDs, and are unchecked", (t) => {
+test("a database of format 2 is moved up to the current format: times get ghost IDs, and are unchecked", (t) => {
   const dir = `${process.env.TMPDIR ?? "/tmp"}/racers-${process.pid}-${Date.now()}.sqlite`;
   t.after(() => import("node:fs").then((fs) => fs.rmSync(dir, { force: true })));
   const old = new DatabaseSync(dir);
@@ -281,8 +284,8 @@ test("a database of format 2 is moved up to the current format: runs get ghost I
   `);
   old.close();
   const db = openDatabase(dir);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "5");
-  const rows = db.prepare("SELECT entry, place FROM runs").all();
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "6");
+  const rows = db.prepare("SELECT entry, place FROM results").all();
   assert.equal(rows.length, 2);
   assert.equal(new Set(rows.map((r) => r.entry)).size, 2);
   for (const row of rows) assert.match(String(row.entry), /^[0-9a-f]{32}$/);
@@ -290,7 +293,7 @@ test("a database of format 2 is moved up to the current format: runs get ghost I
   // Not checked yet, and the table of flags is there.
   assert.deepEqual(
     db
-      .prepare("SELECT checked FROM runs")
+      .prepare("SELECT checked FROM results")
       .all()
       .map((r) => r.checked),
     [null, null],

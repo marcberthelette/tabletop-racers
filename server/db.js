@@ -1,10 +1,11 @@
-// The server's database: players with their PIN hashes, their token hashes, their runs (each with
-// the random ID of its ghost) and the login locks, in SQLite built into Node.
+// The server's database: players with their PIN hashes, their token hashes, the tracks it has
+// seen, each player's results on them (with the random ID of the ghost) and the ghosts apart, and
+// the login locks, in SQLite built into Node.
 // One writer, WAL mode. A backup must use SQLite's backup or `VACUUM INTO`, not a plain copy.
 import { DatabaseSync } from "node:sqlite";
 
 /** The format version of the database. A newer one is refused, never written over. */
-export const DB_VERSION = 5;
+export const DB_VERSION = 6;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
@@ -21,21 +22,46 @@ CREATE TABLE IF NOT EXISTS tokens (
   created INTEGER NOT NULL
 ) STRICT;
 CREATE INDEX IF NOT EXISTS tokens_player ON tokens(player);
-CREATE TABLE IF NOT EXISTS runs (
-  player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
-  track TEXT NOT NULL,
+-- Every track the server has seen (spec 09-06). The fingerprint is what a run names; the code is
+-- known only for a built-in or a published track. Published and seen are times; the author is the
+-- player's ID, emptied when they Opt out.
+CREATE TABLE IF NOT EXISTS tracks (
+  id INTEGER PRIMARY KEY,
+  fingerprint TEXT NOT NULL UNIQUE,
+  code TEXT UNIQUE,
   mode TEXT NOT NULL,
+  published INTEGER,
+  author TEXT REFERENCES players(id) ON DELETE SET NULL,
+  seen INTEGER NOT NULL
+) STRICT;
+-- A player's best time and tries on a track, per laps and layer (0: no layer). A result with only
+-- tries has no time. Tries are empty for a time with no count on record.
+CREATE TABLE IF NOT EXISTS results (
+  player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  track INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+  layer INTEGER NOT NULL DEFAULT 0,
   laps INTEGER NOT NULL,
-  time INTEGER NOT NULL,
-  ghost TEXT,
-  saved INTEGER NOT NULL,
+  time INTEGER,
+  saved INTEGER,
   entry TEXT,
   place TEXT,
   checked INTEGER,
-  PRIMARY KEY (player, track, mode, laps)
+  tries INTEGER,
+  PRIMARY KEY (player, track, layer, laps)
 ) STRICT;
-CREATE UNIQUE INDEX IF NOT EXISTS runs_entry ON runs(entry);
-CREATE INDEX IF NOT EXISTS runs_board ON runs(track, mode, laps, time, saved);
+CREATE UNIQUE INDEX IF NOT EXISTS results_entry ON results(entry);
+CREATE INDEX IF NOT EXISTS results_board ON results(track, layer, laps, time, saved);
+-- The ghost of a result with a time, apart so a board reads times without reading ghosts.
+CREATE TABLE IF NOT EXISTS ghosts (
+  player TEXT NOT NULL,
+  track INTEGER NOT NULL,
+  layer INTEGER NOT NULL,
+  laps INTEGER NOT NULL,
+  ghost TEXT NOT NULL,
+  PRIMARY KEY (player, track, layer, laps),
+  FOREIGN KEY (player, track, layer, laps) REFERENCES results(player, track, layer, laps)
+    ON DELETE CASCADE
+) STRICT;
 -- No foreign key: a flag outlives a name unused for 7 days, for its 30 days; Opt out deletes it.
 CREATE TABLE IF NOT EXISTS flags (
   player TEXT NOT NULL,
@@ -51,16 +77,7 @@ CREATE TABLE IF NOT EXISTS flags (
   PRIMARY KEY (player, track, mode, laps)
 ) STRICT;
 CREATE INDEX IF NOT EXISTS flags_at ON flags(at);
--- Tries per track and laps (spec 09-02), and the send IDs seen for 30 days, so a resend is not
--- counted twice. Both go with the player.
-CREATE TABLE IF NOT EXISTS tries (
-  player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
-  track TEXT NOT NULL,
-  mode TEXT NOT NULL,
-  laps INTEGER NOT NULL,
-  count INTEGER NOT NULL,
-  PRIMARY KEY (player, track, mode, laps)
-) STRICT;
+-- The send IDs seen for 30 days, so a resend is not counted twice. They go with the player.
 CREATE TABLE IF NOT EXISTS sends (
   player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
   send TEXT NOT NULL,
@@ -87,8 +104,37 @@ const MOVES = {
   // The version of the check an entry passed, or null: not checked (yet). The flags table is made
   // by the schema above.
   3: "ALTER TABLE runs ADD COLUMN checked INTEGER;",
-  // The tries and sends tables are made by the schema above.
-  4: "SELECT 1;",
+  // The tries table (the sends table is made by the schema above); format 6 moves it away again.
+  4: `CREATE TABLE IF NOT EXISTS tries (
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    track TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    laps INTEGER NOT NULL,
+    count INTEGER NOT NULL,
+    PRIMARY KEY (player, track, mode, laps)
+  ) STRICT;`,
+  // The runs and tries tables become tracks, results and ghosts (spec 09-06, part a). The new
+  // tables are made by the schema above, before this runs. A track is known by its fingerprint
+  // alone: no code, unpublished.
+  5: `INSERT INTO tracks (fingerprint, mode, seen)
+      SELECT track, min(mode), min(saved) FROM runs GROUP BY track;
+    INSERT OR IGNORE INTO tracks (fingerprint, mode, seen)
+      SELECT track, min(mode), 0 FROM tries GROUP BY track;
+    INSERT INTO results (player, track, layer, laps, time, saved, entry, place, checked, tries)
+      SELECT r.player, t.id, 0, r.laps, r.time, r.saved, r.entry, r.place, r.checked, x.count
+      FROM runs r JOIN tracks t ON t.fingerprint = r.track
+      LEFT JOIN tries x ON x.player = r.player AND x.track = r.track AND x.mode = r.mode
+        AND x.laps = r.laps;
+    INSERT INTO ghosts (player, track, layer, laps, ghost)
+      SELECT r.player, t.id, 0, r.laps, r.ghost
+      FROM runs r JOIN tracks t ON t.fingerprint = r.track WHERE r.ghost IS NOT NULL;
+    INSERT INTO results (player, track, layer, laps, tries)
+      SELECT x.player, t.id, 0, x.laps, x.count
+      FROM tries x JOIN tracks t ON t.fingerprint = x.track
+      WHERE NOT EXISTS (SELECT 1 FROM runs r WHERE r.player = x.player AND r.track = x.track
+        AND r.mode = x.mode AND r.laps = x.laps);
+    DROP TABLE runs;
+    DROP TABLE tries;`,
 };
 
 /**
@@ -109,10 +155,11 @@ export function openDatabase(path) {
   }
   db.exec("BEGIN");
   try {
+    // The schema first: a move up to format 6 copies into its new tables.
+    db.exec(SCHEMA);
     for (let v = version ?? DB_VERSION; v < DB_VERSION; v++) {
       db.exec(MOVES[/** @type {keyof typeof MOVES} */ (v)]);
     }
-    db.exec(SCHEMA);
     db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('version', ?)").run(
       String(DB_VERSION),
     );

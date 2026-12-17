@@ -19,6 +19,7 @@ export const BUILT_IN = TRACKS.map((t) => {
   return {
     id: t.id,
     name: t.name,
+    code,
     mode: t.mode,
     track: t.track,
     fingerprint: fingerprintOfCode(code),
@@ -34,30 +35,45 @@ const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
 
 /** @param {import("node:sqlite").DatabaseSync} db @param {() => number} now */
 export function createBoards(db, now) {
+  // The built-in tracks are rows of the tracks table, published, with their code and no author: a
+  // row made earlier from a run's fingerprint gains its code.
+  const at = now();
+  const known = db.prepare(
+    `INSERT INTO tracks (fingerprint, code, mode, published, seen) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (fingerprint) DO UPDATE SET code = excluded.code,
+        published = coalesce(tracks.published, excluded.published)`,
+  );
+  for (const b of BUILT_IN) known.run(b.fingerprint, b.code, b.mode, at, at);
+
+  // A board reads the results with a time, a ghost and a passed check on a track and laps.
+  const FROM = `FROM results r
+    JOIN tracks t ON t.id = r.track
+    JOIN ghosts g ON g.player = r.player AND g.track = r.track AND g.layer = r.layer
+      AND g.laps = r.laps`;
   const sql = {
     top: db.prepare(
-      `SELECT r.entry AS ghost, p.name, r.time, t.count AS tries FROM runs r
+      `SELECT r.entry AS ghost, p.name, r.time, r.tries ${FROM}
         JOIN players p ON p.id = r.player
-        LEFT JOIN tries t ON t.player = r.player AND t.track = r.track AND t.mode = r.mode
-          AND t.laps = r.laps
-        WHERE r.track = ? AND r.mode = ? AND r.laps = ? AND r.ghost IS NOT NULL
+        WHERE t.fingerprint = ? AND r.layer = 0 AND r.laps = ? AND r.time IS NOT NULL
           AND r.checked IS NOT NULL
         ORDER BY r.time ASC, r.saved ASC, r.entry ASC LIMIT ${SHOWN}`,
     ),
     mine: db.prepare(
-      `SELECT r.entry AS ghost, p.name, r.time, r.saved, t.count AS tries FROM runs r
+      `SELECT r.entry AS ghost, p.name, r.time, r.saved, r.tries ${FROM}
         JOIN players p ON p.id = r.player
-        LEFT JOIN tries t ON t.player = r.player AND t.track = r.track AND t.mode = r.mode
-          AND t.laps = r.laps
-        WHERE r.player = ? AND r.track = ? AND r.mode = ? AND r.laps = ? AND r.ghost IS NOT NULL
-          AND r.checked IS NOT NULL`,
+        WHERE r.player = ? AND t.fingerprint = ? AND r.layer = 0 AND r.laps = ?
+          AND r.time IS NOT NULL AND r.checked IS NOT NULL`,
     ),
     ahead: db.prepare(
-      `SELECT count(*) AS n FROM runs WHERE track = ? AND mode = ? AND laps = ? AND ghost IS NOT NULL AND checked IS NOT NULL
-        AND (time < ? OR (time = ? AND saved < ?))`,
+      `SELECT count(*) AS n ${FROM}
+        WHERE t.fingerprint = ? AND r.layer = 0 AND r.laps = ? AND r.time IS NOT NULL
+          AND r.checked IS NOT NULL AND (r.time < ? OR (r.time = ? AND r.saved < ?))`,
     ),
+    // Only a published track's ghost is readable.
     ghost: db.prepare(
-      "SELECT time, ghost, place FROM runs WHERE entry = ? AND ghost IS NOT NULL AND checked IS NOT NULL",
+      `SELECT r.time, g.ghost, r.place ${FROM}
+        WHERE r.entry = ? AND r.time IS NOT NULL AND r.checked IS NOT NULL
+          AND t.published IS NOT NULL`,
     ),
   };
 
@@ -77,7 +93,7 @@ export function createBoards(db, now) {
       const key = `${fingerprint}/${laps}`;
       let held = cache.get(key);
       if (!held || now() - held.at >= CACHE) {
-        const rows = sql.top.all(fingerprint, built.mode, laps);
+        const rows = sql.top.all(fingerprint, laps);
         held = {
           at: now(),
           top: rows.map((r, i) => ({
@@ -92,16 +108,9 @@ export function createBoards(db, now) {
       }
       /** @type {Row | null} */
       let you = null;
-      const mine = player ? sql.mine.get(player, fingerprint, built.mode, laps) : undefined;
+      const mine = player ? sql.mine.get(player, fingerprint, laps) : undefined;
       if (mine) {
-        const ahead = sql.ahead.get(
-          fingerprint,
-          built.mode,
-          laps,
-          mine.time,
-          mine.time,
-          mine.saved,
-        );
+        const ahead = sql.ahead.get(fingerprint, laps, mine.time, mine.time, mine.saved);
         you = {
           rank: Number(ahead?.n) + 1,
           name: String(mine.name),

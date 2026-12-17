@@ -5,7 +5,9 @@ import { fingerprintOf, run, start } from "./helpers.js";
 /** @param {Awaited<ReturnType<typeof start>>} server @param {string} id */
 const entries = (server, id) =>
   server.db
-    .prepare("SELECT track, mode, laps, time FROM runs WHERE player = ? ORDER BY track, laps")
+    .prepare(
+      "SELECT t.fingerprint AS track, t.mode, r.laps, r.time FROM results r JOIN tracks t ON t.id = r.track WHERE r.player = ? AND r.time IS NOT NULL ORDER BY t.fingerprint, r.laps",
+    )
     .all(id)
     .map((row) => ({ ...row }));
 

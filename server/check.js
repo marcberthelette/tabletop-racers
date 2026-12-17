@@ -7,6 +7,7 @@ import { CHECK_VERSION, checkRun } from "../src/game/check.js";
 import { boxOf } from "../src/game/code.js";
 import { readSamples, shiftSamples } from "../src/game/ghost.js";
 import { BUILT_IN } from "./boards.js";
+import { createResults } from "./results.js";
 
 /** Two ghosts this close, sample by sample, are one: the rounding, and a little. */
 const SAME = 2;
@@ -48,8 +49,12 @@ function alike(a, b) {
  */
 export function createJudge(db) {
   const others = db.prepare(
-    `SELECT ghost, place FROM runs WHERE track = ? AND mode = ? AND laps = ? AND player <> ?
-      AND checked IS NOT NULL AND ghost IS NOT NULL AND time BETWEEN ? AND ?`,
+    `SELECT g.ghost, r.place FROM results r
+      JOIN tracks t ON t.id = r.track
+      JOIN ghosts g ON g.player = r.player AND g.track = r.track AND g.layer = r.layer
+        AND g.laps = r.laps
+      WHERE t.fingerprint = ? AND r.layer = 0 AND r.laps = ? AND r.player <> ?
+        AND r.checked IS NOT NULL AND r.time BETWEEN ? AND ?`,
   );
   return (run, player) => {
     const built = BY_FINGERPRINT.get(run.track);
@@ -66,14 +71,7 @@ export function createJudge(db) {
       samples,
     });
     if (!verdict.ok) return verdict;
-    for (const other of others.all(
-      run.track,
-      run.mode,
-      run.laps,
-      player,
-      run.time - 1,
-      run.time + 1,
-    )) {
+    for (const other of others.all(run.track, run.laps, player, run.time - 1, run.time + 1)) {
       const theirs = readSamples(String(other.ghost), run.time);
       const at = other.place
         ? /** @type {[number, number]} */ (JSON.parse(String(other.place)))
@@ -133,26 +131,25 @@ export function flag(db, flagLog, player, run, reason, now) {
  */
 export function recheck(db, judge, flagLog, now) {
   const done = { checked: 0, flagged: 0, cleared: 0 };
+  const results = createResults(db);
   const stale = db
     .prepare(
-      `SELECT player, track, mode, laps, time, ghost, place FROM runs
-        WHERE ghost IS NOT NULL AND (checked IS NULL OR checked < ?)`,
+      `SELECT r.player, r.track AS id, t.fingerprint AS track, t.mode, r.laps, r.time, g.ghost, r.place
+        FROM results r
+        JOIN tracks t ON t.id = r.track
+        JOIN ghosts g ON g.player = r.player AND g.track = r.track AND g.layer = r.layer
+          AND g.laps = r.laps
+        WHERE r.layer = 0 AND r.time IS NOT NULL AND (r.checked IS NULL OR r.checked < ?)`,
     )
     .all(CHECK_VERSION);
-  const pass = db.prepare(
-    "UPDATE runs SET checked = ? WHERE player = ? AND track = ? AND mode = ? AND laps = ?",
-  );
-  const drop = db.prepare(
-    "DELETE FROM runs WHERE player = ? AND track = ? AND mode = ? AND laps = ?",
-  );
   for (const row of stale) {
     const run = asSent(row);
     const verdict = judge(run, String(row.player));
     if (!verdict) continue;
     done.checked++;
-    if (verdict.ok) pass.run(CHECK_VERSION, row.player, row.track, row.mode, row.laps);
+    if (verdict.ok) results.pass(String(row.player), Number(row.id), run.laps, CHECK_VERSION);
     else {
-      drop.run(row.player, row.track, row.mode, row.laps);
+      results.drop(String(row.player), Number(row.id), run.laps);
       flag(db, flagLog, String(row.player), run, verdict.reason, now);
       done.flagged++;
     }
@@ -168,14 +165,8 @@ export function recheck(db, judge, flagLog, now) {
       db.prepare("DELETE FROM flags WHERE player = ? AND track = ? AND mode = ? AND laps = ?").run(
         ...key,
       );
-      db.prepare(
-        `INSERT INTO runs (player, track, mode, laps, time, ghost, saved, entry, place, checked)
-          VALUES (?, ?, ?, ?, ?, ?, ?, lower(hex(randomblob(16))), ?, ?)
-          ON CONFLICT (player, track, mode, laps) DO UPDATE
-          SET time = excluded.time, ghost = excluded.ghost, saved = excluded.saved,
-            entry = excluded.entry, place = excluded.place, checked = excluded.checked
-          WHERE excluded.time < runs.time`,
-      ).run(...key, row.time, row.ghost, now, row.place, CHECK_VERSION);
+      const track = results.track(run.track, run.mode, now);
+      if (track !== null) results.store(String(row.player), track, run, now, CHECK_VERSION);
       done.cleared++;
     } else if (verdict) {
       db.prepare(

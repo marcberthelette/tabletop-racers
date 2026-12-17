@@ -18,6 +18,7 @@ test("the page says what is sent, where, for how long and how to delete it", () 
     /slow hash/i,
     /fingerprint of the track/i,
     /Your tries/,
+    /on a track, built-in or your own/,
     /rules version/i,
     /random ID for that send/i,
     /never your saved tracks/i,

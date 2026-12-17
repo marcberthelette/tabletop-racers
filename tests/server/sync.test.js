@@ -73,7 +73,11 @@ function phone(server, name = "Crunchy Toaster", store = memory(), rules = null,
 
 /** @param {Awaited<ReturnType<typeof start>>} server @param {string} id */
 const entries = (server, id) =>
-  server.db.prepare("SELECT track, time FROM runs WHERE player = ?").all(id);
+  server.db
+    .prepare(
+      "SELECT t.fingerprint AS track, r.time FROM results r JOIN tracks t ON t.id = r.track WHERE r.player = ? AND r.time IS NOT NULL",
+    )
+    .all(id);
 
 test("nothing is sent while Sync is off, whatever is raced", async (t) => {
   const server = await start(t);
@@ -127,7 +131,11 @@ test("same track, same fingerprint: two phones' runs land under one track", asyn
   b.best(CODE, 9);
   await a.sync.choose("sync", PIN);
   await b.sync.choose("sync", PIN);
-  const tracks = server.db.prepare("SELECT DISTINCT track FROM runs").all();
+  const tracks = server.db
+    .prepare(
+      "SELECT DISTINCT t.fingerprint AS track FROM results r JOIN tracks t ON t.id = r.track WHERE r.time IS NOT NULL",
+    )
+    .all();
   assert.deepEqual(
     tracks.map((r) => r.track),
     [await fingerprint(CODE)],

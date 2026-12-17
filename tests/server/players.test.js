@@ -109,7 +109,7 @@ test("Opt out deletes the player: the name is free, the token ends", async (t) =
   await server.claim("Crunchy Toaster");
   const again = await server.call("DELETE", `/players/${me.id}`, { token: me.token });
   assert.equal(again.status, 404, "a retry finds nothing: done");
-  for (const table of ["tokens", "runs"]) {
+  for (const table of ["tokens", "results"]) {
     const left = server.db
       .prepare(`SELECT count(*) AS n FROM ${table} WHERE player = ?`)
       .get(me.id);

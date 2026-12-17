@@ -18,7 +18,9 @@ const best = (/** @type {object} */ change = {}) =>
 /** @param {Awaited<ReturnType<typeof start>>} s @param {string} id */
 const stored = (s, id) =>
   s.db
-    .prepare("SELECT count FROM tries WHERE player = ? AND track = ? AND laps = 1")
+    .prepare(
+      "SELECT r.tries AS count FROM results r JOIN tracks t ON t.id = r.track WHERE r.player = ? AND t.fingerprint = ? AND r.laps = 1",
+    )
     .get(id, built.fingerprint)?.count;
 
 test("GET /version answers the rules version and needs no player", async (t) => {
@@ -35,7 +37,10 @@ test("a send for other rules is refused whole: no time, no try", async (t) => {
     token: me.token,
   });
   assert.deepEqual([answer.status, answer.body], [409, { error: "rules", rules: RULES_VERSION }]);
-  assert.equal(s.db.prepare("SELECT count(*) AS n FROM runs").get()?.n, 0);
+  assert.equal(
+    s.db.prepare("SELECT count(*) AS n FROM results WHERE time IS NOT NULL").get()?.n,
+    0,
+  );
   assert.equal(stored(s, me.id), undefined);
 });
 
