@@ -16,6 +16,8 @@ export const LIMITS = Object.freeze({
   newPerDay: 200,
   /** Renames a day for one player. */
   renamesPerDay: 5,
+  /** Publishes an hour for one player (spec 09-06); a refused one counts too. */
+  publishesPerHour: 10,
   /** The database size past which every write is refused. */
   dbBytes: 500 * MB,
   /** What one player may hold: runs with their ghosts, in bytes. */

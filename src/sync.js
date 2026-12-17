@@ -241,6 +241,8 @@ export function createSync({
         ghost: run.ghost,
         // Where the layout sat on the grid, so a board ghost can be moved onto another layout.
         ...(run.at ? { at: run.at } : {}),
+        // The size of the table it was raced on, which the server checks a fall against.
+        ...(run.at && run.table ? { table: run.table } : {}),
       };
       const length = JSON.stringify(sent).length + 1;
       if (batches.length === 0 || size + length > BATCH) {
@@ -442,6 +444,34 @@ export function createSync({
       if (answer.status === 404) return { ok: false, reason: "none" };
       if (answer.status !== 200) return { ok: false, reason: "unavailable" };
       return { ok: true, top: answer.body.top, you: answer.body.you };
+    },
+
+    /**
+     * Publish a track (spec 09-06): the bests owed go first, so the author's own time is on the new
+     * board, then the track's code goes up, never before. The first to publish is its author.
+     * @param {string} code the track's code
+     * @returns {Promise<{ ok: true, already: boolean, builtIn: boolean, author: string | null } | { ok: false, reason: "sync" | "unavailable" | "loggedOut" | "refused" }>}
+     */
+    async publish(code) {
+      const { id, token, choice } = account.get();
+      if (choice !== "sync" || !token) return { ok: false, reason: "sync" };
+      let track;
+      try {
+        track = await fingerprint(code);
+      } catch {
+        report({ available: false });
+        return { ok: false, reason: "unavailable" };
+      }
+      await sendUnsent();
+      const answer = await call("PUT", `/tracks/${track}`, { id, code }, token);
+      if (!answer) return { ok: false, reason: "unavailable" };
+      if (answer.status === 401 || answer.status === 404) {
+        loggedOut();
+        return { ok: false, reason: "loggedOut" };
+      }
+      if (answer.status !== 200 && answer.status !== 201) return { ok: false, reason: "refused" };
+      const { already, builtIn, author } = answer.body;
+      return { ok: true, already: !!already, builtIn: !!builtIn, author: author ?? null };
     },
 
     /**

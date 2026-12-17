@@ -29,6 +29,7 @@ import {
   createAccount,
   createBests,
   createGhosts,
+  createPublished,
   createSettings,
   createTracks,
   ghostKey,
@@ -76,6 +77,7 @@ const showTrack = (track, props) =>
 const bests = createBests(() => localStorage);
 const ghosts = createGhosts(() => localStorage);
 const tracks = createTracks(() => localStorage);
+const published = createPublished(() => localStorage);
 // What older versions saved moves to keys under each track's code, at every load (spec 10-03).
 const merged = tracks.move();
 /** The built-in tracks' codes: their best times and ghosts are kept under them. */
@@ -206,6 +208,15 @@ const goLaps = $("#go-laps");
 const slideName = /** @type {HTMLInputElement} */ ($("#slide-name"));
 const slideLaps = /** @type {HTMLInputElement} */ ($("#slide-laps"));
 const nameTicks = $("#row-name .ticks");
+const publishButton = $("#publish");
+
+// Publish (spec 09-06): a track the player saved, with a best time, that is not published yet.
+/** @param {Choice} c */
+const canPublish = (c) => {
+  const code = c.code;
+  if (!c.saved || !c.valid || code === null || published.published(code)) return false;
+  return [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, c.mode, c.mode === "laps" ? n : 1)));
+};
 
 makeTicks($("#laps .ticks"), 5);
 /** The mark under the handle shows in bold. @param {string} where @param {number} index */
@@ -261,6 +272,7 @@ const showChoice = () => {
   slideLaps.parentElement?.style.setProperty("--f", String((laps - 1) / 4));
   write($("#laps-value"), lapWords);
   go.disabled = !c.valid;
+  publishButton.hidden = !canPublish(c);
   // The name is data, so it goes in as text; the laps are never cut.
   write(goName, c.valid ? c.name : "Unfinished track");
   write(goLaps, c.valid ? ` · ${lapWords}` : "");
@@ -291,6 +303,35 @@ for (const input of [slideName, slideLaps]) tapAnywhere(input);
 const say = (text) => {
   menuMessage.textContent = text;
 };
+let publishing = false;
+/**
+ * Publish a track and say how it went. With Sync off the Account screen opens instead.
+ * @param {string} code
+ * @returns {Promise<string | null>} what to tell the player, or null when nothing happened here
+ */
+const publishTrack = async (code) => {
+  if (publishing) return null;
+  if (!isSyncing(account.get())) {
+    openAccount("menu", "Turn Sync on to publish");
+    return null;
+  }
+  publishing = true;
+  const result = await sync.publish(code);
+  publishing = false;
+  if (!result.ok) return "Not published: try again later";
+  published.markPublished(code);
+  if (!result.already) return "Published: anyone can now race it";
+  const by = result.builtIn ? "Tabletop Racers" : (result.author ?? "a former racer");
+  return `Already published by ${by}`;
+};
+onTap(publishButton, async () => {
+  const code = choice().code;
+  if (code === null || document.body.dataset.screen !== "menu") return;
+  const text = await publishTrack(code);
+  if (text === null) return;
+  say(text);
+  showChoice();
+});
 const toMenu = () => {
   race = null;
   setPaused(false);
@@ -534,8 +575,32 @@ const finish = (done) => {
       // A race on other rules shows the message in place of the board.
       if (await showRulesMessage(done, noticeShown)) return;
       await showFinishBoard(done);
+      if (isNew && done) await askToPublish(done);
     });
   }
+};
+/**
+ * After the first best time on a track the player saved, asked once per track (spec 09-06).
+ * @param {RaceSetup} done
+ */
+const askToPublish = async (done) => {
+  const code = done.code;
+  if (code === null || done.fromBuilder || BUILT_IN_CODES.has(code)) return;
+  if (!isSyncing(account.get()) || published.published(code) || published.asked(code)) return;
+  if (!tracks.list().tracks.some((t) => t.code === code)) return;
+  if (setup !== done || document.body.dataset.screen !== "finish") return;
+  published.markAsked(code);
+  if (
+    !(await ask(
+      "Publish this track? Anyone can then race it on its leaderboard",
+      "Publish",
+      "Not now",
+    ))
+  ) {
+    return;
+  }
+  const text = await publishTrack(code);
+  if (text !== null) void tell(text);
 };
 const finishBoard = $("#finish-board");
 const finishRules = $("#finish-rules");
@@ -736,14 +801,14 @@ onTap($("#open-version"), openVersion);
 
 // Account (spec 07-07): from the menu or Settings, Back returns to the menu; as the guest screen
 // after the 8th race, Back returns to the finish panel.
-/** @param {"menu" | "panel"} from */
-const openAccount = (from) => {
+/** @param {"menu" | "panel"} from @param {string} [note] the first line the screen shows */
+const openAccount = (from, note) => {
   keys.releaseAll();
   for (const el of document.querySelectorAll("#settings, #finish, #menu, #paused")) {
     /** @type {HTMLElement} */ (el).inert = true;
   }
   document.body.dataset.dialog = "account";
-  accountScreen.show({ panel: from === "panel" });
+  accountScreen.show({ panel: from === "panel", note });
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
 };

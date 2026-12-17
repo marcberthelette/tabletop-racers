@@ -8,8 +8,10 @@ import { MAX_STEPS, readSamples } from "../src/game/ghost.js";
 import { racerKey, randomName, readName } from "../src/game/names.js";
 import { isPin, isStrongPin } from "../src/game/pin.js";
 import { LIMITS, createWindow, ipKeys } from "./abuse.js";
-import { createBoards } from "./boards.js";
-import { createJudge, flag } from "./check.js";
+import { BUILT_IN, createBoards, fingerprintOfCode } from "./boards.js";
+import { createJudge, flag, recheck } from "./check.js";
+import { MAX_CODE, readCode } from "../src/game/code.js";
+import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
 import { createResults } from "./results.js";
 import { CHECK_VERSION } from "../src/game/check.js";
 import { RULES_VERSION } from "../src/game/rules.js";
@@ -68,11 +70,16 @@ const only = (body, keys) => Object.keys(body).every((k) => keys.includes(k));
  * @param {unknown} run
  */
 function readRun(run) {
-  if (!isObject(run) || !only(run, ["track", "mode", "laps", "time", "ghost", "at"])) return null;
+  if (!isObject(run) || !only(run, ["track", "mode", "laps", "time", "ghost", "at", "table"])) {
+    return null;
+  }
   const { track, mode, laps, time, ghost } = run;
   // Where the run's layout sat on the grid, so a board ghost can be moved onto another layout.
   const at = run.at ?? null;
   if (at !== null && !isPlace(at)) return null;
+  // The size of the table the run was raced on (spec 09-06): only with where the layout sat.
+  const table = run.table ?? null;
+  if (table !== null && (at === null || !isTable(table))) return null;
   if (typeof track !== "string" || !KEY.test(track)) return null;
   if (mode !== "laps" && mode !== "aToB") return null;
   if (!Number.isInteger(laps) || Number(laps) < 1 || Number(laps) > MAX_LAPS) return null;
@@ -86,6 +93,7 @@ function readRun(run) {
     time: Number(time),
     ghost: /** @type {string | null} */ (ghost),
     at: /** @type {[number, number] | null} */ (at),
+    table: /** @type {[number, number] | null} */ (table),
   };
 }
 
@@ -115,6 +123,16 @@ function readTries(list) {
   }
   return out;
 }
+
+/** A table's size: columns and rows, within the grid's own limits. @param {unknown} table */
+const isTable = (table) =>
+  Array.isArray(table) &&
+  table.length === 2 &&
+  table.every((n) => Number.isInteger(n)) &&
+  table[0] >= 1 &&
+  table[0] <= MAX_COLS &&
+  table[1] >= 1 &&
+  table[1] <= MAX_ROWS;
 
 /** A layout's position: two whole numbers, each a grid cell. @param {unknown} at */
 const isPlace = (at) =>
@@ -179,6 +197,15 @@ export function createApp({
     seen: db.prepare("SELECT 1 FROM sends WHERE player = ? AND send = ?"),
     sent: db.prepare("INSERT INTO sends (player, send, at) VALUES (?, ?, ?)"),
     unflag: db.prepare("DELETE FROM flags WHERE player = ?"),
+    track: db.prepare(
+      `SELECT t.published, t.author, p.name FROM tracks t LEFT JOIN players p ON p.id = t.author
+        WHERE t.fingerprint = ?`,
+    ),
+    // The first publish sets the code, the time and the author; a track published once never
+    // takes another author, whatever happens to the first.
+    publish: db.prepare(
+      "UPDATE tracks SET code = ?, published = ?, author = ? WHERE fingerprint = ? AND published IS NULL",
+    ),
     holding: db.prepare(
       `SELECT count(*) AS rows, coalesce(sum(coalesce(length(g.ghost), 0) + ${ROW_BYTES}), 0) AS bytes
         FROM results r LEFT JOIN ghosts g ON g.player = r.player AND g.track = r.track
@@ -197,6 +224,7 @@ export function createApp({
   const ipNew = createWindow(max.ipNew, DAY);
   const newPlayers = createWindow(max.newPerDay, DAY);
   const renames = createWindow(max.renamesPerDay, DAY);
+  const publishes = createWindow(max.publishesPerHour, HOUR);
 
   /** The address the call came from: Cloudflare's header, else the socket's. @param {import("node:http").IncomingMessage} req */
   const addressOf = (req) => {
@@ -223,7 +251,7 @@ export function createApp({
   const sweep = setInterval(() => {
     const at = now();
     for (const [id, times] of calls) if (times.every((t) => t <= at - MINUTE)) calls.delete(id);
-    for (const window of [ipCalls, ipNew, newPlayers, renames]) window.sweep(at);
+    for (const window of [ipCalls, ipNew, newPlayers, renames, publishes]) window.sweep(at);
   }, MINUTE);
   sweep.unref();
 
@@ -472,6 +500,58 @@ export function createApp({
   }
 
   /**
+   * PUT /tracks/<fingerprint>: publish the track whose code comes in the body (spec 09-06, part b).
+   * The server reads the code itself and takes the fingerprint from it. The first publish makes the
+   * player the author, for good; the runs stored before are checked then.
+   * @param {import("node:http").IncomingMessage} req @param {string} fingerprint
+   * @param {unknown} body @param {{ id: string | null }} ctx
+   */
+  function publish(req, fingerprint, body, ctx) {
+    if (!isObject(body) || !only(body, ["id", "code"])) throw new Refusal(400, "bad body");
+    const { id, code } = body;
+    if (typeof id !== "string" || !ID.test(id)) throw new Refusal(400, "bad body");
+    ctx.id = id;
+    count(id);
+    authorise(req, id);
+    const read =
+      typeof code === "string" && code.length <= MAX_CODE
+        ? readCode(code)
+        : /** @type {const} */ ({ ok: false });
+    const fits = read.ok && typeof code === "string" && fingerprintOfCode(code) === fingerprint;
+    // A publish again of a track already published changes nothing and is not counted (spec 09-06);
+    // a refused code is, so the address cannot be used to try codes for free.
+    const again = fits && sql.track.get(fingerprint)?.published != null;
+    if (!again) {
+      if (!publishes.hit(id, now())) throw new Refusal(429, "too many publishes");
+      roomLeft();
+    }
+    if (!fits || !read.ok) throw new Refusal(400, "bad code");
+    const at = now();
+    const builtIn = BUILT_IN.some((b) => b.fingerprint === fingerprint);
+    db.exec("BEGIN");
+    try {
+      const made = results.track(fingerprint, read.mode, at);
+      if (made === null) throw new Refusal(400, "bad code");
+      const already = sql.track.get(fingerprint)?.published != null;
+      if (!already) sql.publish.run(code, at, id, fingerprint);
+      db.exec("COMMIT");
+      if (!already) {
+        // The runs stored before are checked now, outside the write above, each in its own step.
+        recheck(db, judge, flagLog, at, fingerprint);
+        boards.clear();
+      }
+      const author = sql.track.get(fingerprint);
+      return {
+        status: already ? 200 : 201,
+        body: { already, builtIn, author: author?.author ? String(author.name) : null },
+      };
+    } catch (error) {
+      if (db.isTransaction) db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  /**
    * Find what a call asks for and answer it.
    * @param {import("node:http").IncomingMessage} req
    * @param {() => Promise<unknown>} readBody
@@ -524,6 +604,12 @@ export function createApp({
           "Cache-Control": req.headers["x-player-id"] ? "private, no-store" : "public, max-age=10",
         },
       };
+    }
+    const trackCall = /^\/api\/v1\/tracks\/([^/]+)$/.exec(path);
+    if (trackCall) {
+      if (req.method !== "PUT") throw new Refusal(405, "method not allowed");
+      if (!KEY.test(trackCall[1])) throw new Refusal(404, "not found");
+      return publish(req, trackCall[1], await readBody(), ctx);
     }
     const ghostCall = /^\/api\/v1\/ghosts\/([0-9a-f]{32})$/.exec(path);
     if (ghostCall) {

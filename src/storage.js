@@ -57,6 +57,39 @@ export function createBests(open) {
   };
 }
 
+const PUBLISHED = `${PREFIX}published:`;
+const ASKED = `${PREFIX}asked:`;
+
+/**
+ * Which tracks the phone has published, and which it has already asked the player about (spec
+ * 09-06), by track code. Nothing here throws: storage that cannot be used marks nothing.
+ * @param {() => Store} open
+ */
+export function createPublished(open) {
+  /** @param {string} prefix @param {string} code */
+  const has = (prefix, code) => {
+    try {
+      return open().getItem(prefix + code) === "1";
+    } catch {
+      return false;
+    }
+  };
+  /** @param {string} prefix @param {string} code */
+  const mark = (prefix, code) => {
+    try {
+      open().setItem(prefix + code, "1");
+    } catch {
+      // Asked or offered again next time; the server never publishes a track twice.
+    }
+  };
+  return {
+    published: (/** @type {string} */ code) => has(PUBLISHED, code),
+    markPublished: (/** @type {string} */ code) => mark(PUBLISHED, code),
+    asked: (/** @type {string} */ code) => has(ASKED, code),
+    markAsked: (/** @type {string} */ code) => mark(ASKED, code),
+  };
+}
+
 /** The most tracks a player can save. */
 export const MAX_TRACKS = 50;
 const TRACK = `${PREFIX}track:`;
@@ -603,7 +636,7 @@ export const SYNC_CHOICES = /** @type {const} */ (["sync", "pause", "optout"]);
  *   owed: Record<string, number>, batch: Batch | null,
  * }} Account
  * @typedef {{ send: string, tries: { key: string, count: number }[] }} Batch
- * @typedef {{ key: string, code: string, mode: Mode, laps: number, time: number, ghost: string | null, at: [number, number] | null }} UnsentRun
+ * @typedef {{ key: string, code: string, mode: Mode, laps: number, time: number, ghost: string | null, at: [number, number] | null, table: [number, number] | null }} UnsentRun
  */
 const ACCOUNT = `${PREFIX}account`;
 const SYNCED = `${PREFIX}synced:`;
@@ -728,6 +761,16 @@ export function createAccount(open, { newId, newName, isName }) {
         const store = open();
         /** @type {UnsentRun[]} */
         const runs = [];
+        // The table each saved track was made for, which the server needs to check a fall (spec
+        // 09-06): its columns and rows.
+        /** @type {Map<string, [number, number]>} */
+        const tables = new Map();
+        for (const saved of keysStarting(store, TRACK)) {
+          const entry = readEntry(store.getItem(saved) ?? "");
+          if (entry.kind === "track" && entry.code) {
+            tables.set(entry.code, [entry.track.cols, entry.track.rows]);
+          }
+        }
         for (const full of keysStarting(store, BEST).sort()) {
           const key = full.slice(BEST.length);
           const [code, mode, lapsText] = key.split(":");
@@ -744,6 +787,8 @@ export function createAccount(open, { newId, newName, isName }) {
             ghost:
               ghost.kind === "ghost" && ghost.time === time ? writeSamples(ghost.samples) : null,
             at: ghost.kind === "ghost" && ghost.time === time ? ghost.at : null,
+            table:
+              ghost.kind === "ghost" && ghost.time === time ? (tables.get(code) ?? null) : null,
           });
         }
         return runs;

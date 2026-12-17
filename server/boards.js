@@ -134,7 +134,9 @@ export function createBoards(db, now) {
       return {
         time: Number(row.time),
         ghost: String(row.ghost),
-        at: row.place ? /** @type {[number, number]} */ (JSON.parse(String(row.place))) : null,
+        at: row.place
+          ? /** @type {[number, number]} */ (JSON.parse(String(row.place)).slice(0, 2))
+          : null,
       };
     },
 
