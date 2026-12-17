@@ -1,14 +1,14 @@
 // The leaderboard of a built-in track (spec 09-02): the top 10 and the player's own row, one row
 // to tap to race its ghost. Opened from the menu's trophy button; the finish panel shows a short
 // version of the same rows with Sync on.
-import { formatTime } from "../game/race.js?v=bb61624";
-import { onTap } from "../input/tap.js?v=bb61624";
+import { formatTime } from "../game/race.js?v=bcf1789";
+import { onTap } from "../input/tap.js?v=bcf1789";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
-/** How many tries a time took. @param {number} n */
-const triesText = (n) => `${n} ${n === 1 ? "try" : "tries"}`;
+/** How many tries a time took; a dash when the count is not known. @param {number | null} n */
+const triesText = (n) => (n === null ? "–" : `${n} ${n === 1 ? "try" : "tries"}`);
 
 /** @param {string[]} parts */
 const spans = (parts) =>
@@ -20,12 +20,32 @@ const spans = (parts) =>
   });
 
 /**
+ * The board's title: `Leaderboard - Short loop - 3 laps`, or `... - A to B` for an A to B track.
+ * @param {string} name @param {number | null} laps null when the track has none to name
+ * @param {boolean} aToB
+ */
+export const boardTitle = (name, laps, aToB) =>
+  [
+    "Leaderboard",
+    name,
+    aToB
+      ? name === "A to B"
+        ? ""
+        : "A to B"
+      : laps === null
+        ? ""
+        : `${laps} ${laps === 1 ? "lap" : "laps"}`,
+  ]
+    .filter(Boolean)
+    .join(" - ");
+
+/**
  * Rows for a list: the top, then the player's own row below a gap when it is not among them.
  * The player's row is the one with their racer name, so it shows without Sync too.
  * @param {HTMLElement} list
- * @param {Extract<import("../sync.js?v=bb61624").Board, { ok: true }>} board
+ * @param {Extract<import("../sync.js?v=bcf1789").Board, { ok: true }>} board
  * @param {string} name the player's racer name
- * @param {{ limit?: number, tap?: (row: import("../sync.js?v=bb61624").BoardRow) => void }} [options]
+ * @param {{ limit?: number, tap?: (row: import("../sync.js?v=bcf1789").BoardRow) => void }} [options]
  *   `tap` makes each row a button
  */
 export function fillRows(list, board, name, { limit = 10, tap } = {}) {
@@ -38,12 +58,15 @@ export function fillRows(list, board, name, { limit = 10, tap } = {}) {
       if (own && i === rows.length) item.className = "apart";
       if (row.name === name) item.className += " mine";
       const parts = [String(row.rank), row.name, formatTime(row.time), triesText(row.tries)];
-      const text = parts.join("  ");
+      const text = [...parts.slice(0, 3), row.tries === null ? "tries unknown" : parts[3]].join(
+        "  ",
+      );
       if (tap) {
         const button = document.createElement("button");
         button.type = "button";
         button.dataset.entry = row.ghost;
         button.setAttribute("aria-pressed", "false");
+        button.setAttribute("aria-label", text);
         button.append(...spans(parts));
         onTap(button, () => tap(row));
         item.append(button);
@@ -58,21 +81,21 @@ export function fillRows(list, board, name, { limit = 10, tap } = {}) {
 
 /**
  * @param {{
- *   account: import("../sync.js?v=bb61624").AccountStore,
- *   sync: ReturnType<typeof import("../sync.js?v=bb61624").createSync>,
+ *   account: import("../sync.js?v=bcf1789").AccountStore,
+ *   sync: ReturnType<typeof import("../sync.js?v=bcf1789").createSync>,
  *   onBack: () => void,
  *   onRace: (ghost: { time: number, samples: Int16Array, at: [number, number] | null, name: string }) => void,
  *   onClear: () => void,
  * }} options
  */
 export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
-  const title = byId("board-track");
+  const title = byId("board-title");
   const list = byId("board-rows");
   const line = byId("board-line");
   const race = /** @type {HTMLButtonElement} */ (byId("board-race"));
   const clear = /** @type {HTMLButtonElement} */ (byId("board-clear"));
   /** The row tapped, and the track the screen is for; a later show() makes an older answer stale. */
-  let chosen = /** @type {import("../sync.js?v=bb61624").BoardRow | null} */ (null);
+  let chosen = /** @type {import("../sync.js?v=bcf1789").BoardRow | null} */ (null);
   let shown = 0;
 
   /** @param {string} text @param {boolean} [busy] */
@@ -81,7 +104,7 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
     byId("board-card").toggleAttribute("aria-busy", busy);
   };
 
-  /** @param {import("../sync.js?v=bb61624").BoardRow | null} row */
+  /** @param {import("../sync.js?v=bcf1789").BoardRow | null} row */
   const choose = (row) => {
     chosen = row;
     for (const b of list.querySelectorAll("button")) {
@@ -114,12 +137,13 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
 
   return {
     /**
-     * @param {{ title: string, code: string | null, laps: number, raced: boolean }} track the board
-     *   of this track; a code of null is a track with none
+     * @param {{ title: string, code: string | null, laps: number, aToB?: boolean, raced: boolean }} track
+     *   the board of this track; a code of null is a track with none. The title names the track and
+     *   its laps, or A to B; Random has no laps to name.
      */
-    async show({ title: name, code, laps, raced }) {
+    async show({ title: name, code, laps, aToB = false, raced }) {
       const mine = ++shown;
-      title.textContent = name;
+      title.textContent = boardTitle(name, code === null && !aToB ? null : laps, aToB);
       list.replaceChildren();
       choose(null);
       clear.hidden = !raced;

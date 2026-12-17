@@ -2,10 +2,10 @@
 // times are sent (Sync), held back (Pause) or never sent with everything deleted (Opt out); the PIN
 // asked when Sync first starts; Log in and Log out; and "Delete my times". Opened from Settings,
 // and once as the panel after the 8th finished race.
-import { ADJECTIVES, NOUNS, makeName, readName, swapName } from "../game/names.js?v=bb61624";
-import { isPin, isStrongPin } from "../game/pin.js?v=bb61624";
-import { onTap } from "../input/tap.js?v=bb61624";
-import { ask } from "./dialog.js?v=bb61624";
+import { ADJECTIVES, NOUNS, makeName, readName, swapName } from "../game/names.js?v=bcf1789";
+import { isPin, isStrongPin } from "../game/pin.js?v=bcf1789";
+import { onTap } from "../input/tap.js?v=bcf1789";
+import { ask } from "./dialog.js?v=bcf1789";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -15,8 +15,8 @@ export const CHOICE_WORDS = { sync: "Sync on", pause: "Sync off", optout: "Opted
 
 /**
  * @param {{
- *   account: import("../sync.js?v=bb61624").AccountStore,
- *   sync: ReturnType<typeof import("../sync.js?v=bb61624").createSync>,
+ *   account: import("../sync.js?v=bcf1789").AccountStore,
+ *   sync: ReturnType<typeof import("../sync.js?v=bcf1789").createSync>,
  *   guarded: () => boolean,
  *   onBack: () => void,
  * }} options
@@ -109,7 +109,7 @@ export function createOnlineScreen({ account, sync, guarded, onBack }) {
 
   for (const el of choices) {
     onTap(el, async () => {
-      const choice = /** @type {import("../sync.js?v=bb61624").Choice} */ (el.dataset.sync);
+      const choice = /** @type {import("../sync.js?v=bcf1789").Choice} */ (el.dataset.sync);
       const now = account.get();
       if (guarded()) return;
       if (choice === "sync" && !now.token) {
