@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "07"
 updated: 2026-12-17
 ---
 # Spec 07-09: finish celebration
 
-**Status:** Specified — 2026-12-17
+**Status:** Complete — 2026-12-17
 **Epic:** [[epic-07]]
 **Pass:** first: nothing like it is shipped.
 
@@ -37,9 +37,9 @@ The approved look (owner, 2026-12-17; the picture is the look, so the build is n
 - Pieces are small rectangles, spun as they fall, in the world's accent colours and white.
 - The second small burst of a new best is drawn together with the first one at the start, so the once-per-finish rule holds.
 - The pieces are removed when the burst ends, and at once when Race again or Menu is tapped mid-burst, so none carry into the next race.
-- A capped number of pieces, reused rather than made new; colours from the world's data, white if it has none.
+- A capped number of pieces, 150, drawn from the burst's list; colours from the world's data, white if it has none.
 - Speed: no dropped frames on the test phones while the burst falls (set at build; a number a test holds).
-- Drawn in `src/render/` with PixiJS; nothing in `src/game/` changes. "Reduce motion" is read when the finish panel shows.
+- Drawn in `src/render/confetti.js` on a 2D canvas of its own (not PixiJS, so the scene is not redrawn every frame), at most 150 rectangles; the pieces' paths come from a seed in the pure `src/game/confetti.js` (so a test can hold them), and the colours are the world's `confetti` list (breakfast: red, green, yellow, blue, orange, white). "Reduce motion" is read when the finish panel shows.
 
 ## Acceptance scenarios
 - **Finish.** Given a race finished, when the finish panel shows, then a small burst of confetti falls behind it.
@@ -50,6 +50,6 @@ The approved look (owner, 2026-12-17; the picture is the look, so the build is n
 
 ## Definition of done
 - [x] the owner approved the look in the picture in this spec (2026-12-17)
-- [ ] each scenario passes as a test, written first (Playwright on Android and iPhone for the burst and reduce motion)
-- [ ] `docs/current/racing.md` describes the finish celebration
-- [ ] `make check` passes
+- [x] each scenario passes as a test, written first (Playwright on Android and iPhone for the burst and reduce motion)
+- [x] `docs/current/racing.md` describes the finish celebration
+- [x] `make check` passes

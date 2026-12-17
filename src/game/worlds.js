@@ -25,6 +25,8 @@
  * @property {{ lit: number, unlit: number, board: number, rim: number }} [startLights] the start
  *   light board (spec 07-08): the lit lamp, the unlit lamp, the board and its rim; a world with none
  *   gets red lamps on a dark board
+ * @property {number[]} [confetti] the colours of the finish confetti (spec 07-09); a world with
+ *   none gets white pieces
  * @property {{ edge: number }} track the width of the road's raised edges, in tiles
  * @property {{ road: Surface, offRoad: Surface }} surface
  * @property {{ onGrid: number, kinds: PropKind[] }} props how many props go on empty cells, and
@@ -66,6 +68,7 @@ export const BREAKFAST = {
     gas: 0x269655,
   },
   startLights: { lit: 0xff2d20, unlit: 0x2a2f38, board: 0x1b1f27, rim: 0x3a404c },
+  confetti: [0xd62828, 0x269655, 0xf2c230, 0x4aa3df, 0xf08a24, 0xffffff],
   track: { edge: 0.05 },
   // Off the road the top speed stays at 40% (A-002), so the driving of spec 02-02 is unchanged.
   surface: { road: { grip: 1, speed: 1 }, offRoad: { grip: 1, speed: 0.4 } },
