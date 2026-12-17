@@ -316,7 +316,7 @@ export function createSync({
     /**
      * A race that counts as a try: a finish, a quit or a restart. Kept on the phone, and sent with
      * the next race end. Nothing is counted with Sync off.
-     * @param {string} code the built-in track's code @param {string} mode @param {number} laps
+     * @param {string} code the track's code @param {string} mode @param {number} laps
      */
     countTry(code, mode, laps) {
       const { choice, token, owed } = account.get();

@@ -49,7 +49,7 @@ import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js";
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
  * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null }} Choice
- * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, fromBuilder: boolean }} RaceSetup
+ * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean }} RaceSetup
  */
 
 const params = new URLSearchParams(location.search);
@@ -344,6 +344,7 @@ const builder = createBuilder({
       ghost: null,
       at: boxOf(track),
       board: null,
+      code: null,
       fromBuilder: true,
     }),
   // The menu selects the track just saved when it is shown again.
@@ -552,10 +553,14 @@ const showRulesMessage = async (done, noticeShown) => {
   if (setup === done && document.body.dataset.screen === "finish") finishRules.hidden = false;
   return true;
 };
-/** A race on a built-in track that reached Go is a try, when Sync is on: a finish, quit or restart. */
+/**
+ * A race on any track with a code that reached Go is a try, when Sync is on: a finish, quit or
+ * restart (spec 09-06: a player's track counts like a built-in one). The builder's test drive has
+ * no code and counts nothing.
+ */
 const countTry = () => {
-  if (setup?.board && race && race.state.phase !== "countdown") {
-    sync.countTry(setup.board.code, setup.mode, setup.laps);
+  if (setup?.code && race && race.state.phase !== "countdown") {
+    sync.countTry(setup.code, setup.mode, setup.laps);
   }
 };
 /** With Sync on, the board of the track just raced, after the new best has been sent. @param {RaceSetup | null} done */
@@ -590,6 +595,7 @@ const raceChosen = () => {
     ghost,
     at: boxOf(c.track),
     board: shipped && code && BUILT_IN_CODES.has(code) ? { code, laps: raceLaps } : null,
+    code: shipped ? code : null,
     fromBuilder: false,
   });
 };

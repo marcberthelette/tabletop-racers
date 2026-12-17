@@ -3,7 +3,7 @@
 // is cached for 10 seconds, and a board another test filled would hide this test's time.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { hold, pick, race, release, slide, sure, tap, syncOn } from "./helpers.js";
+import { KITCHEN, hold, pick, race, release, slide, sure, tap, syncOn } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 
@@ -198,6 +198,47 @@ test("Tries: a quit, a restart and a finish without a best add 3 tries, sent onl
   const body = JSON.parse(sent[0]);
   expect(body.runs).toEqual([]);
   expect(body.tries.reduce((n, t) => n + t.count, 0)).toBe(3);
+});
+
+test("Tries count on a player's own track too, sent by its fingerprint (spec 09-06)", async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate((track) => {
+    localStorage.setItem(
+      "tabletop-racers:track:kitchen",
+      JSON.stringify({
+        version: 1,
+        name: "Kitchen",
+        mode: "laps",
+        cols: track.cols,
+        rows: track.rows,
+        tiles: track.tiles,
+      }),
+    );
+  }, KITCHEN);
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await syncOn(page);
+  /** @type {string[]} */
+  const sent = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/runs")) sent.push(r.postData() ?? "");
+  });
+  await race(page, "Kitchen", 1);
+  await reachGo(page);
+  await tap(page, "Pause");
+  await tap(page, "Restart");
+  await sure(page);
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+  expect(sent).toEqual([]);
+  await page.waitForTimeout(3500);
+  await driveAfter(page, 20);
+  await expect.poll(() => sent.length).toBeGreaterThan(0);
+  const body = JSON.parse(sent[0]);
+  expect(body.tries.reduce((n, t) => n + t.count, 0)).toBe(2);
+  expect(body.tries[0].track).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  expect(body.runs).toHaveLength(1);
 });
 
 test("Out of step: a server on newer rules gets nothing, and the card says New version available", async ({

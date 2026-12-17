@@ -110,7 +110,7 @@ test("an honest run is checked, counted and on the board", async (t) => {
     board.top.map((/** @type {{ name: string, time: number }} */ r) => [r.name, r.time]),
     [["Zesty Kettle", run.time]],
   );
-  const row = s.db.prepare("SELECT checked FROM runs").get();
+  const row = s.db.prepare("SELECT checked FROM results WHERE time IS NOT NULL").get();
   assert.equal(row?.checked, CHECK_VERSION);
   assert.equal(s.logged.length, 0);
 });
@@ -125,7 +125,10 @@ test("a fake is flagged and kept off the board, and the answer is the same", asy
   const answer = await s.send(a, [sent(run, { ghost: writeSamples(fake) })]);
   assert.deepEqual([answer.status, answer.body], [200, { saved: 1 }]);
   assert.deepEqual((await s.board()).top, []);
-  assert.equal(s.db.prepare("SELECT count(*) AS n FROM runs").get()?.n, 0);
+  assert.equal(
+    s.db.prepare("SELECT count(*) AS n FROM results WHERE time IS NOT NULL").get()?.n,
+    0,
+  );
   const flag = s.db.prepare("SELECT reason, version, time FROM flags").get();
   assert.deepEqual({ ...flag }, { reason: "speed", version: CHECK_VERSION, time: run.time });
   assert.equal(s.logged.length, 1);
@@ -144,7 +147,7 @@ test("a flagged run never replaces an honest entry, and a player's other runs st
   await s.send(a, [
     sent(fake, { time: Math.min(fake.time, slow.time - 1), ghost: writeSamples(jumped) }),
   ]);
-  const rows = s.db.prepare("SELECT time FROM runs").all();
+  const rows = s.db.prepare("SELECT time FROM results WHERE time IS NOT NULL").all();
   assert.deepEqual(
     rows.map((r) => r.time),
     [slow.time],
@@ -191,7 +194,7 @@ test("a run on a track that is not built in is kept and never checked or shown",
   const a = await s.claim();
   const run = honest(built, 1, 7);
   await s.send(a, [sent(run, { track: "0".repeat(43) })]);
-  const row = s.db.prepare("SELECT checked FROM runs").get();
+  const row = s.db.prepare("SELECT checked FROM results WHERE time IS NOT NULL").get();
   assert.equal(row?.checked, null);
   assert.equal(s.logged.length, 0);
 });
@@ -235,12 +238,16 @@ test("at start, entries stored before the check are checked once, and flagged on
   const fake = bad.samples.slice();
   for (let i = 40; i < fake.length / 4; i++) fake[i * 4] += 120;
   // As part (a) stored them: no check.
+  const track = Number(s.db.prepare("SELECT id FROM tracks WHERE fingerprint = ?").get(SHORT)?.id);
   const put = s.db.prepare(
-    `INSERT INTO runs (player, track, mode, laps, time, ghost, saved, entry, place)
-      VALUES (?, ?, 'laps', 1, ?, ?, 1, lower(hex(randomblob(16))), NULL)`,
+    `INSERT INTO results (player, track, layer, laps, time, saved, entry, place)
+      VALUES (?, ?, 0, 1, ?, 1, lower(hex(randomblob(16))), NULL)`,
   );
-  put.run(a.id, SHORT, good.time, writeSamples(good.samples));
-  put.run(b.id, SHORT, bad.time, writeSamples(fake));
+  const gho = s.db.prepare("INSERT INTO ghosts VALUES (?, ?, 0, 1, ?)");
+  put.run(a.id, track, good.time);
+  gho.run(a.id, track, writeSamples(good.samples));
+  put.run(b.id, track, bad.time);
+  gho.run(b.id, track, writeSamples(fake));
   assert.deepEqual((await s.board()).top, []);
   const judge = createJudge(s.db);
   const flags = { add: () => {}, forget: () => {}, prune: () => {} };

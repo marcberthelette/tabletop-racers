@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built — parts (b) and (c) owed
 epic: "09"
 updated: 2026-12-17
 ---
 # Spec 09-06: publish a track, and its board
 
-**Status:** Specified — 2026-12-17
+**Status:** Built — parts (b) and (c) owed — 2026-12-17
 **Epic:** [[epic-09]]
 **Pass:** later. It changes the shipped leaderboard, which shows only the built-in tracks ([[spec-09-02-leaderboard]]), and how the server stores runs. It builds on [[spec-09-05-share-link]].
 
@@ -115,6 +115,7 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 - Tries on players' own tracks use the existing limits (50 a send, one per 3 seconds); no new limit.
 - Publishing a layout that is a built-in track answers "Already published by Tabletop Racers".
 - [[spec-09-05-share-link]] says a track saved from a link "has no owner mark"; it gets the `from: "link"` mark of this spec, and 09-05's line is brought in line at its own review.
+- Part (a), as built: `flags` stays keyed by the track's fingerprint (not its ID), so a flag outlives a track row the cleanup deleted; `tracks` also holds the mode (a fingerprint is made from the code, which holds it), and a run naming a known fingerprint with another mode gets 400; `results.tries` is empty, not 0, for a time with no count on record; a result with only tries is kept as its own row; the built-in tracks' rows are made or completed at each start; the format 6 move builds the new tables first, then copies from `runs` and `tries`, and `tries` is made for older databases by the format 4 move; `server/results.js` is the one writer of results.
 - Built in three parts, each its own pull request: (a) the database and runs with codes, (b) publish, (c) the board.
 
 ## Acceptance scenarios

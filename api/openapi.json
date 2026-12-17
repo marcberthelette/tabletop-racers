@@ -287,7 +287,7 @@
         "operationId": "postRuns",
         "tags": ["runs"],
         "summary": "Send finished runs",
-        "description": "One entry per player, track, mode and laps: the faster time is kept, so sending twice changes nothing. One malformed run refuses the whole call. A run on a built-in track is replayed against the game's rules before it counts; one that fails is flagged and kept off the boards, never replaces an honest entry, and the answer is the same, so a faked time cannot be told apart from an accepted one by the caller.",
+        "description": "One entry per player, track, mode and laps: the faster time is kept, so sending twice changes nothing. One malformed run refuses the whole call. A run on a track the server has not seen makes an unpublished track (spec 09-06): stored with its fingerprint alone, never checked or shown. A fingerprint held with another mode is refused (400). A run on a built-in track is replayed against the game's rules before it counts; one that fails is flagged and kept off the boards, never replaces an honest entry, and the answer is the same, so a faked time cannot be told apart from an accepted one by the caller.",
         "security": [
           {
             "token": []
@@ -689,7 +689,7 @@
             "items": {
               "$ref": "#/components/schemas/Tries"
             },
-            "description": "Races started on built-in tracks since the last send: finishes, quits and restarts. At most 50 in all, and no more than the time since the player's last send allows (one per 3 seconds, the first free); a send over either is not counted and is logged for the owner."
+            "description": "Races started on any track since the last send: finishes, quits and restarts. At most 50 in all, and no more than the time since the player's last send allows (one per 3 seconds, the first free); a send over either is not counted and is logged for the owner."
           }
         }
       },
@@ -794,7 +794,7 @@
           "track": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{43}$",
-            "description": "The fingerprint of a built-in track."
+            "description": "The fingerprint of the track raced, built-in or the player's own. The server keeps a track it has not seen as unpublished, by its fingerprint alone, never shown."
           },
           "mode": {
             "type": "string",

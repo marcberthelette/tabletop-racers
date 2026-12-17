@@ -183,7 +183,7 @@ test("a player holds at most about 2 MB and so many runs; past it a write gets 4
   assert.equal(rows.status, 413);
   assert.equal(rows.body.error, "player full");
   assert.equal((await send([at(1, 4)])).status, 200, "a faster time for a run held is no new row");
-  server.db.prepare("UPDATE runs SET ghost = ? WHERE player = ?").run("A".repeat(2000), me.id);
+  server.db.prepare("UPDATE ghosts SET ghost = ? WHERE player = ?").run("A".repeat(2000), me.id);
   assert.equal((await send([at(1, 4)])).status, 413, "past its bytes");
   assert.equal(
     (await server.call("DELETE", `/players/${me.id}/runs`, { token: me.token })).status,

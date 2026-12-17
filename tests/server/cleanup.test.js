@@ -41,7 +41,7 @@ test("a player with no call for 12 months is deleted with their runs", async (t)
   server.wait(1);
   assert.equal(cleanup(server.db, server.now()).quiet, 1);
   assert.equal(count(server), 0);
-  assert.equal(server.db.prepare("SELECT count(*) AS n FROM runs").get()?.n, 0);
+  assert.equal(server.db.prepare("SELECT count(*) AS n FROM results").get()?.n, 0);
 });
 
 test("a login is activity too", async (t) => {
