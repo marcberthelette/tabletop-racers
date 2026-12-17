@@ -33,3 +33,4 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Racer line and login on the main menu: a "Racer - Guest" line with a Login button beside the title, so login is not buried in Settings; the owner is not sure about the layout and the flow, to rethink before designing.
 - Random track on the menu, back after the menu rework (spec 07-07 removed its stop): one stop that races one of the built-in loops with chance, never the one picked last; the rule `pickTrack` is kept.
 - Rename a logged-in player: change the racer name from the Account screen (spec 07-07 has none), asking the server first and leaving the old name when the new one is taken.
+- A to B tracks back: switched off in spec 07-07 (not on the menu, hidden in the builder); the code, saved tracks and best times were kept, so it is showing the stop and the builder's choice again and switching their tests back on.

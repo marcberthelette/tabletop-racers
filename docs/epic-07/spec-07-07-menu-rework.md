@@ -11,18 +11,19 @@ updated: 2026-12-17
 **Pass:** later
 
 ## Outcome
-The menu is simpler: one Track name slider for every track, Laps, one Track Editor button and Race, with Leaderboard, Account and Settings as three icons in the card's top-right corner. Settings keeps only the look and feel of the game. A new Account screen holds everything about the racer name and Sync: a guest sees Log in and New; a logged-in player sees their name, one Sync slider, Delete my times, Privacy and Log out.
+The menu is simpler: one Track name slider for the loop tracks, Laps, one Track Editor button and Race, with Leaderboard, Account and Settings as three icons in the card's top-right corner. Settings keeps only the look and feel of the game. A new Account screen holds everything about the racer name and Sync: a guest sees Log in and New; a logged-in player sees their name, one Sync slider, Delete my times, Privacy and Log out.
 
 The look, drawn from the owner's description and waiting for the owner's approval (owner answer #58); once approved the build matches it:
 
 ![[spec-07-07-menu-rework.png]]
 
 ## Out of scope
-Renaming a logged-in player (an idea), a Random track on the menu (an idea), changing a PIN or a forgotten PIN ([[spec-09-01-server]] answers #23 and #30), the server, its calls and limits, the leaderboard screen itself, the builder's palette, the pause menu, and what any slider or switch in Settings does.
+Playing or building A to B tracks (switched off, owner answer #66; the code stays), renaming a logged-in player (an idea), a Random track on the menu (an idea), changing a PIN or a forgotten PIN ([[spec-09-01-server]] answers #23 and #30), the server, its calls and limits, the leaderboard screen itself, the builder's palette, the pause menu, and what any slider or switch in Settings does.
 
 ## Business rules
 - **The picture is the look once the owner approves it** (owner answer #58): the build matches `spec-07-07-menu-rework.png`. The look needs no `guarded` label; the account screens (log in and PIN) are authentication, so the pull request is labelled `guarded` anyway (agent rules: when in doubt, label it).
-- **Track type is gone** (owner answers #59 and replaces [[spec-07-05-sliders]] answers #6 and #7). One Track name slider goes through every track: Short loop first (still what the menu opens on), the other built-in loops, then A to B, then the player's saved tracks in list order (loops and A to B mixed), then unfinished saved tracks last, with " · unfinished". Laps (1 to 5, 3 at first) shows only while a loop track is chosen; for A to B it hides and keeps its room. The chosen track is remembered for the visit as today.
+- **Track type is gone, and A to B is switched off for now** (owner answers #59 and #66; replaces [[spec-07-05-sliders]] answers #6 and #7). One Track name slider goes through the loop tracks only: Short loop first (still what the menu opens on), the other built-in loops, then the player's saved loops in list order, then unfinished saved tracks last, with " · unfinished". There is no A to B stop, and a saved A to B track does not show; nothing is deleted. Laps (1 to 5, 3 at first) always shows. The chosen track is remembered for the visit as today. The code for A to B stays (rules, `mode`, the check, boards, saved tracks and best times); the player just cannot choose or build one until it is switched back on.
+- **The builder is loops only for now** (owner answer #66): the Laps / A to B joined row is hidden and every track is built, tested and saved as a loop. A saved A to B track is never opened by Track Editor (it does not show), and saving a loop never changes another track.
 - **Random is gone for now** (replaces [[spec-10-02-more-tracks]] answer #2 on the menu): no Random stop. The generator and the built-in loops are untouched. Back on the menu it is a line in `docs/ideas.md`.
 - **Track Editor** (owner answer #60) replaces Edit, Copy, Delete track and New track. It opens the builder on the chosen track: a saved track to edit, a built-in one as an unsaved copy (as Copy does today, nothing saved until Save, which offers the next free name). An unfinished saved track opens to edit. The builder gains New track (an empty grid) and Delete track (saved tracks only; the same "Delete" question and saves notice as today), so nothing the player could do is lost. Copying a saved track is Save with a new name.
 - **Three icons** (owner answer #61): Leaderboard, Account and Settings, in that order left to right, in the card's top-right corner on the title's line, each at least 44 by 44 pixels. They replace the trophy and gear that sat at the screen's corner. On the Settings screen the gear becomes a back arrow; on the Account screen the account icon does. Leaderboard and the other icon stay. The bottom Back button is gone from both, Esc is still Back, and the panel's "What's new" (?) moves to the bottom left of Settings. The button preview pads stay below, as today.
@@ -44,6 +45,7 @@ Renaming a logged-in player (an idea), a Random track on the menu (an idea), cha
 - Log in and New open as pop-ups of the same card style over the Account screen, with the screen behind shut; Esc is Back.
 - The New and Log in lists are the two lists of today's Racer name panel (an adjective and a noun, from `src/game/names.js`); no rude name can be built.
 - Create checks both PIN fields as the player types; the mismatch line shows once the second field has 6 digits.
+- The browser tests that choose or build A to B through the menu or the builder are switched off with this spec, each with a line naming it; the rules' unit tests stay. Without this the tests would fail on a choice that is gone on purpose.
 - Removing Random removes its stop, its `Race` line and its tests; `pickTrack` in `src/game/pick.js` is kept for when it returns, with its unit test.
 - Track Editor's Delete track reuses the existing delete question; a saved track's Save name rules are unchanged.
 - Docs updated when built: `docs/current/racing.md`, `settings.md`, `server.md`, `builder.md`.
@@ -51,7 +53,8 @@ Renaming a logged-in player (an idea), a Random track on the menu (an idea), cha
 - The picture is a layout, not a pixel match: the card's colours and radius come from the world's panel as today.
 
 ## Acceptance scenarios
-- **One slider for every track.** Given the menu, when it opens, then there is no Track type row; Track name starts on Short loop and its stops run built-in loops, A to B, saved tracks, unfinished ones last; Laps shows for a loop and hides, keeping its room, for A to B (browser test, both phones).
+- **One slider for every loop track.** Given the menu, when it opens, then there is no Track type row; Track name starts on Short loop and its stops run built-in loops, saved loops, unfinished ones last; no stop is A to B, a saved A to B track does not show, and Laps always shows (browser test, both phones).
+- **A to B is off.** Given a saved A to B track in storage, when the menu and the builder show, then neither offers it nor the A to B choice, and the stored track and its best times are untouched (unit test of storage, browser test); the rules' own unit tests for A to B still pass.
 - **No Random.** Given the menu, when every stop is visited, then none is "Random" (unit test).
 - **Track Editor on a saved track.** Given a saved track chosen, when Track Editor is tapped, then the builder opens on that track to edit (browser test).
 - **Track Editor on a built-in track.** Given Short loop chosen, when Track Editor is tapped, then the builder opens on an unsaved copy and Save offers "Short loop copy" (browser test).
@@ -81,10 +84,11 @@ Renaming a logged-in player (an idea), a Random track on the menu (an idea), cha
 | # | Question | Answer |
 | --- | --- | --- |
 | 58 | The look | The owner's description, drawn as seven screens in `spec-07-07-menu-rework.png`; **not yet approved**: the owner looks and says what to change |
-| 59 | Track type gone: stops of the one slider | Short loop first, other built-in loops, A to B, saved tracks, unfinished last; Laps only for loops |
+| 59 | Track type gone: stops of the one slider | Short loop first, other built-in loops, saved loops, unfinished last; Laps always shows (changed by #66: no A to B) |
 | 60 | Track Editor | Opens the chosen track (a built-in one as an unsaved copy); the builder gains New track and Delete track |
 | 61 | Where the three icons sit | In the card's top-right corner: Leaderboard, Account, Settings; the screen's own icon becomes Back, the bottom Back button goes, "?" moves bottom left |
 | 62 | Guest and existing phones | A guest has no claimed name; existing unclaimed phones become guests; New starts at the phone's random name; bests go up after New; logged-in phones stay logged in |
 | 63 | Sync slider | Three stops Sync, Pause, Opt out; Opt out asks first; Pause is the default, a new account starts on Sync |
 | 64 | Rename after logging in | Not for now (an idea) |
 | 65 | The 8th-race panel | Shows the guest Account screen once, with its line about sending times; never to a logged-in player |
+| 66 | A to B tracks | Switched off for now: not on the menu, hidden in the Track Editor and the builder; the code stays; only loops are played and built |
