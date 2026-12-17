@@ -925,11 +925,6 @@ body[data-dialog="confirm"] #paused-card {
   visibility: hidden;
 }
 
-/* A question asked over the board (Race its ghost) shows above it. */
-#confirm {
-  z-index: 4;
-}
-
 #paused-card button,
 #finish-card button {
   min-height: 44px;

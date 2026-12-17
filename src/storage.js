@@ -1,20 +1,20 @@
 // Best times and saved tracks, kept only in this browser and never sent anywhere. The one place
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
-import { cleanName, copyName, nameKey } from "./game/builder.js?v=b14f514";
-import { boxOf, readCode, writeCode } from "./game/code.js?v=b14f514";
-import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js?v=b14f514";
-import { VERSION, readTrack, writeTrack } from "./game/track.js?v=b14f514";
-import { TRACKS } from "./game/tracks.js?v=b14f514";
+import { cleanName, copyName, nameKey } from "./game/builder.js?v=6ca1e82";
+import { boxOf, readCode, writeCode } from "./game/code.js?v=6ca1e82";
+import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js?v=6ca1e82";
+import { VERSION, readTrack, writeTrack } from "./game/track.js?v=6ca1e82";
+import { TRACKS } from "./game/tracks.js?v=6ca1e82";
 
-/** @typedef {import("./game/track.js?v=b14f514").Track} Track */
-/** @typedef {import("./game/track.js?v=b14f514").Mode} Mode */
+/** @typedef {import("./game/track.js?v=6ca1e82").Track} Track */
+/** @typedef {import("./game/track.js?v=6ca1e82").Mode} Mode */
 
 const PREFIX = "tabletop-racers:";
 
 /**
  * @param {string} track the track's code (spec 10-03)
- * @param {import("./game/track.js?v=b14f514").Mode} mode
+ * @param {import("./game/track.js?v=6ca1e82").Mode} mode
  * @param {number} laps
  */
 export const bestKey = (track, mode, laps) => `${PREFIX}best:${track}:${mode}:${laps}`;
@@ -447,7 +447,7 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
      * where the track's layout sits now, if it was raced with the layout elsewhere.
      * @param {string} key
      * @param {{ x: number, y: number }} at the top-left cell of the track's box now
-     * @returns {import("./game/ghost.js?v=b14f514").Ghost | null}
+     * @returns {import("./game/ghost.js?v=6ca1e82").Ghost | null}
      */
     start(key, at) {
       try {
