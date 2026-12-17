@@ -44,6 +44,10 @@ A published image or a registry; the Cloudflare Tunnel in a container (it stays 
 - The guide also says: stop the container before ever running `node server/main.js` on the same data folder, never both; a plain copy of `db/` is not a backup (WAL); take a `VACUUM INTO` backup before updating when `server/db.js` changed, since database moves only go forward; after a reboot the container runs the last built image, and if `.env` or the data folder is gone it stays down, which is intended.
 - Behind Docker, a request with no `CF-Connecting-IP` header shows the bridge address, not the socket's; it already counts as one local address, so the code stays and `docs/current/server.md` notes it.
 - A few seconds of downtime on update is accepted: the game plays offline and syncs later. The image holds no `npm` or `corepack`.
+- A server that hangs but keeps running shows as "unhealthy" and is not restarted, since Docker's `restart` reacts only to the process exiting; no auto-heal tool.
+- Docker Hub becomes a host the box pulls `node:24-slim` from on each build; the major-version tag stays, and pinning a digest is a one-line change if the owner wants the supply chain tighter.
+- "Never both on one data folder" stays a guide rule, not a lock file: port 8787 already stops a second copy.
+- First cutover: the guide has the owner stop the hand-run Node server before the first `make server`, and enable Docker at boot so the restart after a reboot holds.
 - Not verified by the agent: the container is built and started by the owner on the first run, as with [[spec-11-04-box-runner]]; the agent checks the files with the gate test and `docker compose config`.
 
 ## Acceptance scenarios
