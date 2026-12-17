@@ -34,6 +34,9 @@ Playing or building A to B tracks (switched off, owner answer #66; the code stay
 - **Log in** opens a pop-up over the Account screen with the two name lists and the PIN, Back and Log in. Messages and rules are as today: "Wrong name or PIN" (the same for an unknown name), "Too many wrong PINs: try again later", a PIN never kept on the phone. Logged in, the Account screen shows the player's name and the phone sends its unsent bests.
 - **New** opens a pop-up with the same two lists, the PIN and the PIN again. Create stays off until both PIN fields match and pass the PIN rules (6 digits, not one digit repeated, not a straight run). If they differ the pop-up says "The two PINs do not match". The lists start at the name this phone already holds. Create claims the name for the phone's ID with that PIN, as Sync does today: a taken name is replaced by a free one the server gives, with the same line, and the phone then sends its unsent bests, with Sync on. A call that fails says "Not available right now" and the player stays a guest; a refusal (server full, too many new players) says what the game says today.
 - **Times set before an account belong to whoever logs in next** (owner answer #68). Best times are the phone's: one per track and laps, kept on the phone. Log in and New send every best not yet sent, whoever set it: times set as a guest, on Pause, or after a Log out. The person who logs in or creates the account takes them as their own, and they go up under that name; bests already sent stay marked and are never sent again under another name. Both pop-ups say so in one line: "Times set on this phone will be sent to this account." The server's check of each run is unchanged.
+- **Best times stay the phone's, for now** (owner answer #69): one best per track and laps on the phone, whoever races. Bests per player on a shared phone are a separate spec (an idea in `docs/ideas.md`), not this one.
+- **Opt out and the times** (owner answer #70): Opt out clears every "sent" mark, as today, so the phone's bests are all unsent again and go up with the next Log in or New, whoever that is. The Opt out question says so: "Your times on the server are deleted. Times on this phone will be sent to the next account that logs in here."
+- **The privacy page follows the game** (owner answer #71): `public/privacy.html` changes its consent line from "turning Sync on" to "logging in or creating an account", says that times set on this phone before an account are sent under the account that logs in, and that Opt out deletes the server's copy but not the phone's. The new wording goes to the owner for review in the pull request, and `tests/unit/privacy.test.js` covers it.
 - **Logging in lands on Sync** (owner answer #67): after Log in or New the Sync slider stands on Sync, and the Account screen shows it.
 - **Account, logged in:** the title "Account", Racer name (the name, not editable: owner answer #64), the Sync slider, Delete my times, Log out and Privacy. The Sync slider has three stops, Sync, Pause and Opt out, with the chosen one's name on the right (owner answer #63). It replaces the joined switch; every stop does what it does today. Pause is the default for a phone that has no choice saved, and a new account starts on Sync. Opt out asks first ("are you sure", as today); on Cancel the handle goes back where it was; once done the player is a guest again, with a new ID and name, and the times on the server are deleted as today.
 - **Delete my times, Log out, Privacy** work as today (Delete my times asks first; Log out asks first, revokes this phone's token, takes a new ID and a new random name kept in the background, and the player is a guest). Privacy opens `privacy.html`. They sit on the Account screen only; Settings no longer links to Privacy (replaces [[spec-09-01-server]] answers #8 and #19 for where).
@@ -42,6 +45,11 @@ Playing or building A to B tracks (switched off, owner answer #66; the code stay
 - **Touch rules:** every control is at least 44 by 44 pixels, nothing scrolls on the menu, Settings or Account on 568 by 320, the PIN fields use a numeric keypad and never keep the PIN, and Tab and Enter work every button and slider.
 
 ## Decided by the agent
+- A remembered track that is gone, or that was a saved A to B track, falls back to Short loop, and so does the menu after the chosen track is deleted.
+- A logged-in phone whose token the server revoked becomes a guest and keeps its unsent bests; a phone whose claim never finished counts as a guest.
+- Two tabs or a lost reply are safe: a best is marked sent only after the server confirms it, the server keeps the faster entry, and the other tab re-reads the stored account before Create or Log in.
+- The builder's New track and Delete track ask before dropping unsaved changes, with the existing wording.
+- The 8th-race panel is marked shown when it opens, not when it closes; a guest's backlog is not capped apart from the server's own limits.
 - A phone that was a guest with Sync on or Opt out saved keeps that stored choice for when it logs in, but is a guest (Sync off) until then; the 'claimed' state is kept on the phone, and phones logged in before the update are marked claimed.
 - The 8th-race Account screen shows once: a phone already past 8 races, or one that has shown it, is marked and never shows it again.
 - A double tap on Create or Log in is ignored while the call runs (the 300 ms guard and a busy state), so a second call cannot claim a second name; both clear the PIN fields after every attempt, success or not.
@@ -83,6 +91,7 @@ Playing or building A to B tracks (switched off, owner answer #66; the code stay
 ## Definition of done
 - [ ] each scenario passes as a test, written first and seen to fail
 - [ ] the build matches `spec-07-07-menu-rework.png`
+- [ ] the owner reviewed the privacy page's new wording
 - [ ] `docs/current/` is updated (racing, settings, server, builder)
 - [ ] `make check` passes
 - [ ] the owner looked on a phone
@@ -101,3 +110,6 @@ Playing or building A to B tracks (switched off, owner answer #66; the code stay
 | 66 | A to B tracks | Switched off for now: not on the menu, hidden in the Track Editor and the builder; the code stays; only loops are played and built |
 | 67 | After Log in or New, which Sync stop | Sync (as shipped: a logged-in phone has Sync on) |
 | 68 | Whose are the times set before an account | Option A: Log in and New send every unsent best; the person who logs in or creates the account takes ownership of them; both pop-ups say so in one line |
+| 69 | Bests per player on a shared phone | A separate spec later; this one keeps one best per track and laps on the phone |
+| 70 | Opt out and the sent marks | Keep clearing them, as today, and say so in the Opt out question |
+| 71 | The privacy page | Yes: consent is logging in or creating an account; the new wording is the owner's to review in the pull request |
