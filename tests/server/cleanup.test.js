@@ -11,8 +11,8 @@ const count = (/** @type {Awaited<ReturnType<typeof start>>} */ s) =>
 
 test("a claimed name with no run after 7 days is deleted and its name is free", async (t) => {
   const server = await start(t);
-  const idle = await server.claim("Crunchy Toaster");
-  const sent = await server.claim("Fizzy Teapot");
+  const idle = await server.claim("Goofy Taco");
+  const sent = await server.claim("Funky Pickle");
   await server.call("POST", "/runs", { body: { id: sent.id, runs: [run()] }, token: sent.token });
   server.wait(7 * DAY - 1);
   assert.deepEqual(cleanup(server.db, server.now()), { quiet: 0, unused: 0 });
@@ -24,12 +24,12 @@ test("a claimed name with no run after 7 days is deleted and its name is free", 
     server.db.prepare("SELECT count(*) AS n FROM tokens WHERE player = ?").get(idle.id)?.n,
     0,
   );
-  await server.claim("Crunchy Toaster");
+  await server.claim("Goofy Taco");
 });
 
 test("a player with no call for 12 months is deleted with their runs", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
+  const me = await server.claim("Goofy Taco");
   const body = { id: me.id, runs: [run()] };
   await server.call("POST", "/runs", { body, token: me.token });
   server.wait(365 * DAY - 1);
@@ -46,10 +46,10 @@ test("a player with no call for 12 months is deleted with their runs", async (t)
 
 test("a login is activity too", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
+  const me = await server.claim("Goofy Taco");
   await server.call("POST", "/runs", { body: { id: me.id, runs: [run()] }, token: me.token });
   server.wait(300 * DAY);
-  await server.call("POST", "/login", { body: { name: "Crunchy Toaster", pin: PIN } });
+  await server.call("POST", "/login", { body: { name: "Goofy Taco", pin: PIN } });
   server.wait(300 * DAY);
   assert.equal(cleanup(server.db, server.now()).quiet, 0);
 });
@@ -57,7 +57,7 @@ test("a login is activity too", async (t) => {
 test("old name locks go too", async (t) => {
   const server = await start(t);
   for (let i = 0; i < 5; i++) {
-    await server.call("POST", "/login", { body: { name: "Fizzy Teapot", pin: PIN } });
+    await server.call("POST", "/login", { body: { name: "Funky Pickle", pin: PIN } });
   }
   assert.equal(server.db.prepare("SELECT count(*) AS n FROM locks").get()?.n, 1);
   server.wait(7 * DAY + 1);

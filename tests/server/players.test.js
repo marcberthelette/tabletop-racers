@@ -7,16 +7,16 @@ test("claim: a new player gets their name and a token", async (t) => {
   const server = await start(t);
   const id = newId();
   const { status, body } = await server.call("PUT", `/players/${id}`, {
-    body: { name: "Crunchy Toaster", pin: PIN },
+    body: { name: "Goofy Taco", pin: PIN },
   });
   assert.equal(status, 201);
-  assert.equal(body.name, "Crunchy Toaster");
+  assert.equal(body.name, "Goofy Taco");
   assert.match(body.token, /^[A-Za-z0-9_-]{43}$/);
 });
 
 test("names from the lists: anything else is refused", async (t) => {
   const server = await start(t);
-  for (const name of ["Rude Toaster", "Crunchy", "crunchy toaster", "Crunchy Toaster Teapot", 7]) {
+  for (const name of ["Rude Taco", "Goofy", "goofy taco", "Goofy Taco Pickle", 7]) {
     const { status } = await server.call("PUT", `/players/${newId()}`, {
       body: { name, pin: PIN },
     });
@@ -26,13 +26,13 @@ test("names from the lists: anything else is refused", async (t) => {
 
 test("malformed calls are refused: a bad ID, body or JSON", async (t) => {
   const server = await start(t);
-  const name = { name: "Crunchy Toaster", pin: PIN };
+  const name = { name: "Goofy Taco", pin: PIN };
   assert.equal((await server.call("PUT", "/players/not-an-id", { body: name })).status, 400);
   const upper = newId().toUpperCase();
   assert.equal((await server.call("PUT", `/players/${upper}`, { body: name })).status, 400);
   assert.equal((await server.call("PUT", `/players/${newId()}`, { raw: "{" })).status, 400);
   assert.equal((await server.call("PUT", `/players/${newId()}`, { body: [1] })).status, 400);
-  const extra = { name: "Crunchy Toaster", pin: PIN, email: "x" };
+  const extra = { name: "Goofy Taco", pin: PIN, email: "x" };
   assert.equal((await server.call("PUT", `/players/${newId()}`, { body: extra })).status, 400);
   assert.equal((await server.call("GET", "/nothing")).status, 404);
   assert.equal((await server.call("PATCH", `/players/${newId()}`, { body: name })).status, 405);
@@ -40,15 +40,15 @@ test("malformed calls are refused: a bad ID, body or JSON", async (t) => {
 
 test("unique names: a name held in either order answers a free one", async (t) => {
   const server = await start(t);
-  await server.claim("Crunchy Toaster");
-  for (const name of ["Crunchy Toaster", "Toaster Crunchy"]) {
+  await server.claim("Goofy Taco");
+  for (const name of ["Goofy Taco", "Taco Goofy"]) {
     const { status, body } = await server.call("PUT", `/players/${newId()}`, {
       body: { name, pin: PIN },
     });
     assert.equal(status, 409);
     assert.equal(body.error, "taken");
     assert.ok(readName(body.suggestion), body.suggestion);
-    assert.notEqual(racerKey(body.suggestion), racerKey("Crunchy Toaster"));
+    assert.notEqual(racerKey(body.suggestion), racerKey("Goofy Taco"));
     const free = await server.call("PUT", `/players/${newId()}`, {
       body: { name: body.suggestion, pin: PIN },
     });
@@ -58,12 +58,12 @@ test("unique names: a name held in either order answers a free one", async (t) =
 
 test("an existing ID needs its token: a claim without it is refused", async (t) => {
   const server = await start(t);
-  const { id } = await server.claim("Crunchy Toaster");
-  const again = await server.call("PUT", `/players/${id}`, { body: { name: "Fizzy Teapot" } });
+  const { id } = await server.claim("Goofy Taco");
+  const again = await server.call("PUT", `/players/${id}`, { body: { name: "Funky Pickle" } });
   assert.equal(again.status, 401);
-  const other = await server.claim("Bouncy Kettle");
+  const other = await server.claim("Dizzy Narwhal");
   const wrong = await server.call("PUT", `/players/${id}`, {
-    body: { name: "Fizzy Teapot" },
+    body: { name: "Funky Pickle" },
     token: other.token,
   });
   assert.equal(wrong.status, 401, "another player's token");
@@ -71,20 +71,20 @@ test("an existing ID needs its token: a claim without it is refused", async (t) 
 
 test("rename and swap with the token; the old name is free at once", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
+  const me = await server.claim("Goofy Taco");
   const swap = await server.call("PUT", `/players/${me.id}`, {
-    body: { name: "Toaster Crunchy" },
+    body: { name: "Taco Goofy" },
     token: me.token,
   });
-  assert.deepEqual([swap.status, swap.body], [200, { name: "Toaster Crunchy" }]);
+  assert.deepEqual([swap.status, swap.body], [200, { name: "Taco Goofy" }]);
   const rename = await server.call("PUT", `/players/${me.id}`, {
-    body: { name: "Fizzy Teapot" },
+    body: { name: "Funky Pickle" },
     token: me.token,
   });
-  assert.deepEqual([rename.status, rename.body], [200, { name: "Fizzy Teapot" }]);
-  await server.claim("Crunchy Toaster");
+  assert.deepEqual([rename.status, rename.body], [200, { name: "Funky Pickle" }]);
+  await server.claim("Goofy Taco");
   const taken = await server.call("PUT", `/players/${me.id}`, {
-    body: { name: "Toaster Crunchy" },
+    body: { name: "Taco Goofy" },
     token: me.token,
   });
   assert.equal(taken.status, 409);
@@ -93,7 +93,7 @@ test("rename and swap with the token; the old name is free at once", async (t) =
 
 test("the database keeps only a hash of the token", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
+  const me = await server.claim("Goofy Taco");
   const rows = server.db.prepare("SELECT * FROM tokens").all();
   assert.equal(rows.length, 1);
   assert.ok(!JSON.stringify(rows).includes(me.token));
@@ -101,12 +101,12 @@ test("the database keeps only a hash of the token", async (t) => {
 
 test("Opt out deletes the player: the name is free, the token ends", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
+  const me = await server.claim("Goofy Taco");
   const before = await server.call("DELETE", `/players/${me.id}`);
   assert.equal(before.status, 401, "not without the token");
   const out = await server.call("DELETE", `/players/${me.id}`, { token: me.token });
   assert.equal(out.status, 204);
-  await server.claim("Crunchy Toaster");
+  await server.claim("Goofy Taco");
   const again = await server.call("DELETE", `/players/${me.id}`, { token: me.token });
   assert.equal(again.status, 404, "a retry finds nothing: done");
   for (const table of ["tokens", "results"]) {

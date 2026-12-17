@@ -38,7 +38,7 @@ let ids = 0;
 const make = (store = memory()) =>
   createAccount(() => store, {
     newId: () => `id-${++ids}`,
-    newName: () => "Crunchy Toaster",
+    newName: () => "Goofy Taco",
     isName,
   });
 /** @param {string} name */
@@ -52,7 +52,7 @@ test("the first time: a random ID and name, Sync off (Pause), no token, kept at 
     { ...first, id: "x" },
     {
       id: "x",
-      name: "Crunchy Toaster",
+      name: "Goofy Taco",
       token: null,
       choice: "pause",
       races: 0,
@@ -81,14 +81,14 @@ test("a broken entry or a value that is not known falls back; storage that fails
   store.items.set(KEY, JSON.stringify({ v: 1, id: "a", name: "Rude Name", choice: "x" }));
   const read = make(store).get();
   assert.equal(read.id, "a");
-  assert.equal(read.name, "Crunchy Toaster", "a name not from the lists is replaced");
+  assert.equal(read.name, "Goofy Taco", "a name not from the lists is replaced");
   assert.equal(read.choice, "pause");
   const off = createAccount(broken, {
     newId: () => "n",
-    newName: () => "Fizzy Teapot",
+    newName: () => "Funky Pickle",
     isName,
   });
-  assert.equal(off.get().name, "Fizzy Teapot");
+  assert.equal(off.get().name, "Funky Pickle");
   off.set({ choice: "sync" });
   off.markSent([{ key: "k", time: 1 }]);
   off.clearMarks();
@@ -212,7 +212,7 @@ test("nothing was lost: a phone logged in before the update is still logged in, 
   const before = JSON.stringify({
     v: 1,
     id: "id-old",
-    name: "Crunchy Toaster",
+    name: "Goofy Taco",
     token: "tok-old",
     choice: "sync",
     races: 12,
@@ -225,14 +225,14 @@ test("nothing was lost: a phone logged in before the update is still logged in, 
   assert.equal(isGuest(account), false);
   assert.deepEqual(
     [account.id, account.name, account.token, account.choice, account.races, account.panel],
-    ["id-old", "Crunchy Toaster", "tok-old", "sync", 12, true],
+    ["id-old", "Goofy Taco", "tok-old", "sync", 12, true],
   );
 });
 
 test("a phone with Sync or Opt out saved but no name claimed is a guest, and keeps its saved choice", () => {
   for (const choice of ["sync", "optout"]) {
     const store = memory({
-      [KEY]: JSON.stringify({ v: 1, id: "id-x", name: "Crunchy Toaster", token: null, choice }),
+      [KEY]: JSON.stringify({ v: 1, id: "id-x", name: "Goofy Taco", token: null, choice }),
     });
     const account = make(store).get();
     assert.equal(isGuest(account), true);
