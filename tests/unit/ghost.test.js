@@ -4,6 +4,8 @@ import { TOY_CAR } from "../../src/game/cars.js";
 import {
   MAX_STEPS,
   createRecorder,
+  ghostLabel,
+  ghostShown,
   isFaster,
   poseAt,
   readGhost,
@@ -190,4 +192,21 @@ test("the samples of a run, as sent to the server, fit its time or are refused",
   assert.equal(readSamples("not base64!", time), null);
   assert.equal(readSamples(/** @type {any} */ (12), time), null);
   assert.equal(readSamples(text, MAX_STEPS + 1), null, "longer than the longest run");
+});
+
+test("a race draws one ghost at most: the picked board ghost, else the player's own, else none", () => {
+  assert.equal(ghostShown({ on: true, board: true, own: true }), "board");
+  assert.equal(ghostShown({ on: true, board: true, own: false }), "board");
+  assert.equal(ghostShown({ on: true, board: false, own: true }), "own");
+  assert.equal(ghostShown({ on: true, board: false, own: false }), null);
+  for (const board of [true, false]) {
+    for (const own of [true, false]) assert.equal(ghostShown({ on: false, board, own }), null);
+  }
+});
+
+test("the Ghost button says Off, the picked racer's name, or Best time", () => {
+  assert.equal(ghostLabel({ on: false, boardName: "Sam" }), "Ghost: Off");
+  assert.equal(ghostLabel({ on: false, boardName: null }), "Ghost: Off");
+  assert.equal(ghostLabel({ on: true, boardName: "Sam" }), "Ghost: Sam");
+  assert.equal(ghostLabel({ on: true, boardName: null }), "Ghost: Best time");
 });
