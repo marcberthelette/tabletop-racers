@@ -72,23 +72,50 @@ function drawParts(parts, fade = 1, colour = undefined) {
   return g;
 }
 
-/** The tiled floor far below the table, with the table's shadow on it. @param {Track} track @param {World} world */
+/** The floor far below the table, with the table's shadow on it. @param {Track} track @param {World} world */
 function drawFloor(track, world) {
   const { floor, joint, shadow } = world.colours;
+  const root = new Container();
   const g = new Graphics();
   const [left, top] = [-FLOOR_BEYOND, -FLOOR_BEYOND];
   const [width, height] = [track.cols + 2 * FLOOR_BEYOND, track.rows + 2 * FLOOR_BEYOND];
   g.rect(left, top, width, height).fill(floor);
-  for (let x = left; x <= left + width; x += FLOOR_TILE) g.rect(x, top, 0.02, height).fill(joint);
-  for (let y = top; y <= top + height; y += FLOOR_TILE) g.rect(left, y, width, 0.02).fill(joint);
+  if (world.floorTiles) {
+    // The world's floor art: cream with red diamonds, a tile across, in a checker laid on the
+    // diagonal. Drawn once with the rest of the scene, not every frame.
+    const { red, cream } = world.floorTiles;
+    const h = 0.5;
+    g.rect(left, top, width, height).fill(cream);
+    for (let j = 0; j * h <= height; j += 2) {
+      for (let i = 0; i * h <= width; i += 2) {
+        const [x, y] = [left + i * h, top + j * h];
+        g.moveTo(x, y - h)
+          .lineTo(x + h, y)
+          .lineTo(x, y + h)
+          .lineTo(x - h, y)
+          .closePath()
+          .fill(red);
+      }
+    }
+    root.addChild(g);
+  } else {
+    for (let x = left; x <= left + width; x += FLOOR_TILE) g.rect(x, top, 0.02, height).fill(joint);
+    for (let y = top; y <= top + height; y += FLOOR_TILE) g.rect(left, y, width, 0.02).fill(joint);
+    root.addChild(g);
+  }
   // A soft shadow round the table: wider and fainter bands, so the drop reads as height.
+  const shade = new Graphics();
   for (const [out, alpha] of [
+    [DROP * 2, 0.1],
     [DROP, 0.15],
     [DROP / 2, 0.2],
   ]) {
-    g.rect(-out, -out, track.cols + 2 * out, track.rows + 2 * out).fill({ color: shadow, alpha });
+    shade
+      .rect(-out, -out, track.cols + 2 * out, track.rows + 2 * out)
+      .fill({ color: shadow, alpha });
   }
-  return g;
+  root.addChild(shade);
+  return root;
 }
 
 /** The table top with its grain: it ends at the grid's edge, with no rim. @param {Track} track @param {World} world */
@@ -107,6 +134,27 @@ function drawTable(track, world) {
     alpha: 0.35,
     alignment: 1,
   });
+  // The world's rim: a light band inside the grid's border, with a lighter line along its top.
+  if (world.tableRim) {
+    const { colour, width: w } = world.tableRim;
+    const [cols, rows] = [track.cols, track.rows];
+    const strips = [
+      [0, 0, cols, w],
+      [0, rows - w, cols, w],
+      [0, w, w, rows - 2 * w],
+      [cols - w, w, w, rows - 2 * w],
+    ];
+    for (const [x, y, sw, sh] of strips) g.rect(x, y, sw, sh).fill(colour);
+    const l = w / 4;
+    for (const [x, y, sw, sh] of [
+      [0, 0, cols, l],
+      [0, rows - w, cols, l],
+      [0, l, l, rows - 2 * l],
+      [cols - w, l, l, rows - 2 * l],
+    ]) {
+      g.rect(x, y, sw, sh).fill({ color: 0xffffff, alpha: 0.3 });
+    }
+  }
   return g;
 }
 

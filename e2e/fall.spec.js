@@ -56,23 +56,56 @@ test("seen on a phone: drive off the table, fall, come back on the road, and the
   expect(problems).toEqual([]);
 });
 
-test("the floor: past the table's edge the floor is drawn, and there is no rim", async ({
+/** Whether a colour is near another, channel by channel. */
+const near = ([r, g, b], colour, by = 12) =>
+  [r, g, b].every((c, i) => Math.abs(c - ((colour >> (16 - 8 * i)) & 0xff)) <= by);
+
+test("the floor: past the table's edge the diner floor is drawn, red and cream on the diagonal", async ({
   page,
 }) => {
   await faceTheEdge(page);
   const now = await scene(page);
+  // The rim is part of the table's layer, so the layers are the same as before.
   expect(now.layers).toEqual(["floor", "table", "track", "props", "rival", "ghost", "car"]);
   expect(now.floorColour).toBe(BREAKFAST.colours.floor);
-  // The camera shows 4 tiles from top to bottom round the car, half a tile from the bottom edge
-  // of the table: the bottom of the screen, between the pads, is floor.
+  // The camera shows 4 tiles from top to bottom round the car; its middle is at the middle of the
+  // screen, and the table's bottom edge is 0.4 tile below the car.
   const { width, height } = page.viewportSize();
   const tile = height / 4;
-  const [r, g, b] = await pixel(
-    page,
-    Math.round(width / 2 + tile / 4),
-    Math.round(height - tile / 4),
-  );
-  const floor = BREAKFAST.colours.floor;
-  const want = [floor >> 16, (floor >> 8) & 0xff, floor & 0xff];
-  for (const [i, c] of [r, g, b].entries()) expect(Math.abs(c - want[i])).toBeLessThanOrEqual(8);
+  const { red, cream } = BREAKFAST.floorTiles;
+  // Across the floor, well below the table's shadow, both tile colours show and nothing else
+  // does (today's plain floor is neither).
+  // A sample on the soft edge between two tiles is a blend of the two, so most must match.
+  const colours = new Set();
+  let samples = 0;
+  let matching = 0;
+  for (const up of [0.15, 0.4, 0.65, 0.9]) {
+    for (let x = width * 0.3; x < width * 0.7; x += tile / 6) {
+      const rgb = await pixel(page, Math.round(x), Math.round(height - up * tile));
+      const isRed = near(rgb, red, 40);
+      samples += 1;
+      if (!isRed && !near(rgb, cream, 40)) continue;
+      matching += 1;
+      colours.add(isRed ? "red" : "cream");
+    }
+  }
+  expect(matching / samples).toBeGreaterThan(0.9);
+  expect([...colours].sort()).toEqual(["cream", "red"]);
+});
+
+test("the rim: a light band along the table's edge, over the table's top and under the car", async ({
+  page,
+}) => {
+  await faceTheEdge(page);
+  const { width, height } = page.viewportSize();
+  const tile = height / 4;
+  const { colour, width: band } = BREAKFAST.tableRim;
+  // The edge is 0.4 tile below the middle of the screen; the band is just inside it.
+  const edge = height / 2 + 0.4 * tile;
+  const x = Math.round(width * 0.8);
+  const inBand = await pixel(page, x, Math.round(edge - (band / 2) * tile));
+  expect(near(inBand, colour, 24), String(inBand)).toBe(true);
+  // Above the band is the table's top, not the rim.
+  const above = await pixel(page, x, Math.round(edge - 2 * band * tile));
+  expect(near(above, colour, 24), String(above)).toBe(false);
 });

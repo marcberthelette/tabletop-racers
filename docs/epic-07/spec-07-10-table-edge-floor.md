@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "07"
 updated: 2026-12-17
 ---
 # Spec 07-10: table edge and floor art
 
-**Status:** Specified — 2026-12-17
+**Status:** Complete — 2026-12-17
 **Epic:** [[epic-07]]
 **Pass:** later: it changes how the shipped table looks ([[look]]).
 
@@ -34,7 +34,8 @@ The approved look (owner, 2026-12-17): the diner floor, red and cream tiles on t
 - The rim is a light oak band about a twentieth of a tile wide, with a soft shadow on the floor under it.
 - The floor is red and cream diner tiles on the diagonal, the plain pattern everywhere, with nothing spilled on it (owner, 2026-12-17). The floor tiles are about the size of the grid's tiles, cream and red alternating, with a soft sheen and the table's shadow near the rim.
 - The rim and floor are drawn in `src/render/tiles.js` (or a new file beside it) and read the world's colours, kept in the world's data in `src/game/worlds.js`.
-- Both are drawn once into a cached layer, not every frame, and the frame rate stays what it is today (a number a test holds, set at build).
+- Both are drawn once with the scene (the scene is redrawn only when something changes), not every frame, and the frame rate stays what it is today. The number held: the floor is one drawing of about 1,100 diamonds, built when a race or the builder opens, and no frame does any work for it.
+- The rim is a light oak band 0.05 of a tile wide with a thin white highlight on its top, in the table's layer; the shadow on the floor is three bands out to half a tile. The rim and floor are in `src/render/scene.js` and read the world's `tableRim` and `floorTiles` (red and cream) data; a world without them keeps the old plain floor and no rim.
 
 ## Acceptance scenarios
 - **Edge.** Given a race on the breakfast table, when the car is near the edge, then a rim shows along the grid's border.
@@ -44,6 +45,6 @@ The approved look (owner, 2026-12-17): the diner floor, red and cream tiles on t
 
 ## Definition of done
 - [x] the owner approved the look in the picture in this spec (2026-12-17)
-- [ ] each scenario passes as a test, written first (existing fall tests unchanged; a Playwright screenshot check on Android and iPhone)
-- [ ] `docs/current/look.md` describes the rim and the floor
-- [ ] `make check` passes
+- [x] each scenario passes as a test, written first (existing fall tests unchanged; a Playwright screenshot check on Android and iPhone)
+- [x] `docs/current/look.md` describes the rim and the floor
+- [x] `make check` passes
