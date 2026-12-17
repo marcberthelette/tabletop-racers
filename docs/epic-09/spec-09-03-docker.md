@@ -27,7 +27,7 @@ A published image or a registry; the Cloudflare Tunnel in a container (it stays 
 - **Never root.** The container runs as the server user's own user and group IDs (`SERVER_UID`, `SERVER_GID`, which the guide has the owner write into `.env`; compose stops with a message if either is missing), so the data folder keeps its owner and mode 700.
 - **A small locked-down container.** Node 24 (the version the checks run on), a read-only root filesystem with the data folder the only place it can write, no added privileges, all Linux capabilities dropped, and the image holds only `server/`, `src/game/` and `package.json`.
 - **It restarts and stops cleanly.** `restart: unless-stopped`; a stop signal closes the database (as `server/main.js` does on SIGTERM) within 10 seconds, so the SQLite file is never cut off mid-write. A health check asks `GET /api/v1/version` on the local port; Docker shows the container as unhealthy when it fails.
-- **The log is standard output** (owner answer #56). The server prints a line a call (time, address, player ID, route, status) and Docker keeps it, to 3 files of 10 MB, so the log cannot fill the disk and needs no locking, rotation or retention code. This replaces the day files in `logs/` and spec 09-01's "no stored IPs" and "30 days" log rules; the privacy page says what the log holds and that it has no fixed retention.
+- **The log is standard output** (owner answer #56). The server prints a line a call (time, address, player ID, route, status) and Docker keeps it, to 3 files of 10 MB, so the log cannot fill the disk and needs no locking, rotation or retention code. This replaces the day files in `logs/` and spec 09-01's "no stored IPs" and "30 days" log rules; the privacy page (`public/privacy.html`) and the Settings note (`index.html`) say the log holds the IP address and the player ID, for statistics and security, that it rolls over by size with no fixed number of days, and that Opt out does not remove those lines. Limits by address stay in memory only; `flags.log` is unchanged.
 - **Rules unchanged.** Backups copy only `db/`, made with SQLite's backup or `VACUUM INTO` from the host, never the pepper or the logs; a copy of the pepper is kept apart; update the server before `make publish` when `RULES_VERSION` changed. The guide states each again for Docker.
 - **`make check` never needs Docker.** A test in `tests/gates/` reads `compose.yaml`, `Dockerfile`, `.dockerignore` and the `Makefile`, and fails if: `.env` can change the container name or the published port, `make server` runs anything but Docker Compose, a port is published on anything but `127.0.0.1`, the container can run as root or has no read-only filesystem, the data folder is not a bind mount, the image copies anything outside `server/`, `src/game/` and `package.json`, or `.env` or the data folder can enter the image.
 
@@ -60,6 +60,7 @@ A published image or a registry; the Cloudflare Tunnel in a container (it stays 
 - **Twice.** Given the server running, when `make server` is run from a second clone, then it stops because the port is in use or the name is taken.
 - **Crash.** Given the server process dies, then Docker restarts it and the health check turns healthy again.
 - **The files cannot slip.** Given a change to `compose.yaml` that publishes the port on all interfaces, or runs as root, or lets the pepper into the image, when `make check` runs, then the gate test fails.
+- **The log.** Given a call from an address, when the server answers, then one line with the time, address, player ID, route and status is on standard output, and never a PIN, token or body (unit test); the privacy page says the log holds the IP address and ID and that Opt out does not remove them (unit test).
 - **Same command, new engine.** Given the `Makefile`, when `make -n server` is read, then it runs `docker compose up -d --build` and never `node server/main.js`; no document tells the owner to install Node for the server.
 
 ## Definition of done
@@ -67,6 +68,7 @@ A published image or a registry; the Cloudflare Tunnel in a container (it stays 
 - [x] `server/main.js` reads `HOST`, with a unit test that the default is `127.0.0.1`
 - [x] the `server` target runs `docker compose up -d --build` (the gate test reads it), and `docs/current/server.md` and the header of `server/main.js` say so; finished specs keep their history
 - [x] `docs/current/server.md` holds the Docker guide
+- [x] the privacy page and the Settings note say what the log holds, and the privacy test checks it
 - [ ] the owner has built and started it once and seen "healthy"
 - [x] `make check` passes
 
