@@ -9,10 +9,16 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  * @param {string} question
  * @param {string} yes the answer that goes ahead
  * @param {string | null} no the answer that stays, or null for a notice with one button
+ * @param {string | null} [field] a read-only text shown under the question, selected when tapped
  * @returns {Promise<boolean>}
  */
-export function ask(question, yes, no) {
+export function ask(question, yes, no, field = null) {
   const ok = byId("confirm-ok");
+  // A text to select and copy by hand, such as a link the phone could not share.
+  const copy = /** @type {HTMLInputElement} */ (byId("confirm-field"));
+  copy.hidden = field === null;
+  copy.value = field ?? "";
+  copy.onclick = () => copy.select();
   const cancel = byId("confirm-cancel");
   byId("confirm-text").textContent = question;
   ok.textContent = yes;
@@ -57,6 +63,6 @@ export function ask(question, yes, no) {
 /**
  * A notice over the screen with OK, such as "This track already exists". The text is set as
  * plain text, so a track's name is never read as HTML.
- * @param {string} text
+ * @param {string} text @param {string | null} [field]
  */
-export const tell = (text) => ask(text, "OK", null).then(() => undefined);
+export const tell = (text, field = null) => ask(text, "OK", null, field).then(() => undefined);

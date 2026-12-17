@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "09"
 updated: 2026-12-17
 ---
 # Spec 09-05: share a track by a link
 
-**Status:** Specified — 2026-12-17
+**Status:** Complete — 2026-12-17
 **Epic:** [[epic-09]]
 **Pass:** first: nothing like it is shipped. (The track code it carries is shipped: [[spec-10-03-track-code]].)
 
@@ -67,6 +67,7 @@ A player can send a friend one link to a track they built or picked. The friend 
 - Checks run in this order: "You already have", then the full phone, then "Add this track?".
 - The privacy page's "Never your saved tracks" gains "unless you share one yourself; the link goes through the app you pick, never the server", with the line of owner answer #5.
 - Only `#t=...` is cleared from the address; `?test`, `?v=` and the rest stay.
+- As built: the `from: "link"` mark is kept while the track's code is the same, so an edit that changes nothing (or a rename) keeps it, and an edit to another layout drops it; the shared name is `tracks.sharedName()`; the read-only link field is part of the existing question dialog (`confirm-field`); a link waits (in the address) while a race, the builder, a dialog or the saved-tracks notice is up, and is handled when the menu shows again; "You already have" says the best time for the laps chosen on the menu, as a save does.
 - A unit test feeds hostile fragments (HTML, script text, a huge string, `%`-encoded text) and checks nothing is saved or put into the page.
 
 ## Acceptance scenarios
@@ -83,7 +84,7 @@ A player can send a friend one link to a track they built or picked. The friend 
 - **Reload.** Given an imported link, when the page reloads, then nothing is saved twice.
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first (unit tests for making and reading the link; Playwright on Android and iPhone for share, open and bad link)
-- [ ] `docs/current/tracks.md` describes the link, and `public/privacy.html` the shared fingerprint
-- [ ] the pull request is labelled `guarded`
-- [ ] `make check` passes
+- [x] each scenario passes as a test, written first (unit tests for making and reading the link; Playwright on Android and iPhone for share, open and bad link)
+- [x] `docs/current/tracks.md` describes the link, and `public/privacy.html` the shared fingerprint
+- [x] the pull request is labelled `guarded`
+- [x] `make check` passes

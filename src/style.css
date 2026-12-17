@@ -526,6 +526,7 @@ body:is(
   border-top: 1px solid var(--panel-border);
 }
 
+#share,
 #publish,
 #track-editor {
   min-width: 44px;
@@ -602,6 +603,7 @@ button:disabled {
     padding-top: 4px;
   }
 
+  #share,
   #publish,
   #track-editor {
     padding: 0 12px;
@@ -685,6 +687,13 @@ body[data-fade="finish"] #finish-card {
   max-width: min(420px, calc(100vw - 48px));
   padding: 16px 20px;
   text-align: center;
+}
+
+#confirm-field {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  font: inherit;
 }
 
 /* One line for each track the move merged away (spec 10-03). */
