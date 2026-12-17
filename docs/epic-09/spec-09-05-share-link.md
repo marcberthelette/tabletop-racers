@@ -25,13 +25,14 @@ A player can send a friend one link to a track they built or picked. The friend 
 | 1 | Which epic? | Epic 09 |
 | 2 | One spec or two? | Two: this link, then [[spec-09-06-shared-boards]] |
 | 3 | The link | `https://tabletop-racers.marcberthelette.com/#t=<code>`: the code is in the address, nothing kept on a server |
+| 4 | Does Share publish? | No: publishing is its own button ([[spec-09-06-shared-boards]]) |
 
 ## Business rules
 - **The link is the game's address plus `#t=` and the track's code** ([[spec-10-03-track-code]]). The code never changes, so a link stays valid for as long as the game reads that code version. It holds no name, time, ghost, player or ID. The address part is the live site's: from another address (a test page, localhost) the link is made with that page's own address.
 - **Who can share:** any track with a code: a built-in track, or a saved valid track. An unfinished track has no code and has no Share button.
 - **Where:** a Share button in the builder for a valid track and on the menu next to Track Editor. It uses the phone's share sheet when the browser has one, and otherwise copies the link and says "Link copied". If neither works the link is shown to copy by hand.
 - **Opening a link:** the game reads the code from the address with the pure reader of [[spec-10-03-track-code]], then removes `#t=...` from the address so a reload does not import again. A string that is not exactly a valid code is refused: nothing is saved, nothing is run, and the player sees "This link does not work" with OK, then the menu as normal.
-- **A new track** is saved as a saved track, named "Shared track" (then "Shared track 2" and so on, the next free name), sitting in the middle of the full grid (spec 10-03, "Where a track sits"). The game then shows it chosen on the menu with the note "New track from a link: <name>". It does not start a race by itself.
+- **A new track** is saved as a saved track, marked as opened from a link (so it cannot be published, [[spec-09-06-shared-boards]]), named "Shared track" (then "Shared track 2" and so on, the next free name), sitting in the middle of the full grid (spec 10-03, "Where a track sits"). The game then shows it chosen on the menu with the note "New track from a link: <name>". It does not start a race by itself.
 - **A track the phone already has** (a built-in track, or a saved one with the same code) is not saved again: the game chooses it on the menu and says "You already have <name>" with its best time or "no best time yet". Nothing is changed.
 - **The 50-track limit** applies: with 50 saved tracks the link is not saved and the player sees "Your phone is full of tracks: delete one first" with OK; the player opens the link again once there is room.
 - **Best times and ghosts** belong to the code, so a friend who already raced that layout sees their own best times. Nothing is sent to anyone by opening a link.
