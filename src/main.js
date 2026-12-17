@@ -61,9 +61,14 @@ const params = new URLSearchParams(location.search);
 const $ = (selector) => /** @type {HTMLElement} */ (document.querySelector(selector));
 const host = $("#app");
 const notice = $("#notice");
-const shown = { timer: $("#timer"), lap: $("#lap"), banner: $("#banner"), hint: $("#hint") };
-/** What the banner says from the countdown to "Go", when the keyboard hint shows. */
-const COUNT = ["3", "2", "1", "Go"];
+const shown = {
+  timer: $("#timer"),
+  lap: $("#lap"),
+  banner: $("#banner"),
+  hint: $("#hint"),
+  lights: $("#lights"),
+};
+const lamps = [...shown.lights.querySelectorAll(".lamp")];
 
 const keys = readControls(document);
 const controls = keys.controls;
@@ -1201,7 +1206,12 @@ const frame = (now) => {
     write(shown.timer, text.time);
     write(shown.lap, text.lap);
     write(shown.banner, text.message);
-    shown.hint.hidden = !(document.body.dataset.pad === "keys" && COUNT.includes(text.message));
+    // The start lights: one more lit every half second, the whole board gone at the start (spec 07-08).
+    shown.lights.hidden = text.lights === null;
+    lamps.forEach((lamp, i) =>
+      lamp.classList.toggle("on", text.lights !== null && i < text.lights),
+    );
+    shown.hint.hidden = !(document.body.dataset.pad === "keys" && text.lights !== null);
   }
   // The ghost plays from "Go" until its own finish, and is gone when this race is over.
   // One ghost at most: the board ghost picked, else the player's own best run, or none when off.

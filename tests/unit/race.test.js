@@ -60,24 +60,30 @@ test("nine built-in tracks, each valid for its mode, with plain names", () => {
   assert.equal(new Set(TRACKS.map((t) => t.id)).size, 9);
 });
 
-test("countdown: 3, 2, 1, Go, and held gas does nothing until Go", () => {
+test("countdown: five lights, a half second apart, no numbers, and held gas does nothing until the start", () => {
   const r = race(SHORT_LOOP, "laps");
   const start = startPose(SHORT_LOOP, "laps");
-  const seen = [];
+  assert.equal(COUNTDOWN, 180, "3 seconds, as before the lights");
+  const lit = [];
   for (let i = 0; i < COUNTDOWN; i++) {
     assert.equal(r.state.phase, "countdown");
-    const { message } = hud(r.state);
-    if (seen.at(-1) !== message) seen.push(message);
+    const { message, lights } = hud(r.state);
+    assert.equal(message, "", "no 3, 2, 1");
+    // One more light at each half second: none lit at step 0, one at step 30, five at step 150.
+    assert.equal(lights, Math.floor(i / 30), `lights at step ${i}`);
+    if (lit.at(-1) !== lights) lit.push(lights);
     r.step(GAS);
     assert.deepEqual([r.state.car.x, r.state.car.y, r.state.car.speed], [start.x, start.y, 0]);
     assert.equal(r.state.time, 0);
   }
+  assert.deepEqual(lit, [0, 1, 2, 3, 4, 5]);
   assert.equal(r.state.phase, "racing");
-  assert.equal(hud(r.state).message, "Go");
-  assert.deepEqual(seen, ["3", "2", "1"]);
+  // At the start the board is gone, and there is no "Go": nothing stays on screen.
+  assert.deepEqual([hud(r.state).lights, hud(r.state).message], [null, ""]);
   r.step(GAS);
   assert.equal(r.state.time, 1);
   assert.ok(r.state.car.speed > 0);
+  assert.equal(hud(r.state).message, "", "no Go a moment later");
 });
 
 test("lap counts: passing every tile in order and crossing the line adds one lap", () => {

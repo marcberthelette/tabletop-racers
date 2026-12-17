@@ -61,4 +61,17 @@ export function useWorldColours(world) {
   root.setProperty("--btn-held", rgba(b.heldFill));
   root.setProperty("--btn-brake", css(b.brake));
   root.setProperty("--btn-gas", css(b.gas));
+  // The start lights (spec 07-08); a world without them leaves the page's red on dark.
+  const lights = world.startLights;
+  /** @type {[string, number | undefined][]} */
+  const lightColours = [
+    ["lit", lights?.lit],
+    ["unlit", lights?.unlit],
+    ["board", lights?.board],
+    ["rim", lights?.rim],
+  ];
+  for (const [name, colour] of lightColours) {
+    if (colour === undefined) root.removeProperty(`--lights-${name}`);
+    else root.setProperty(`--lights-${name}`, css(colour));
+  }
 }

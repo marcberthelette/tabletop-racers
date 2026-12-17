@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "07"
 updated: 2026-12-17
 ---
 # Spec 07-08: F1 start lights
 
-**Status:** Specified — 2026-12-17
+**Status:** Complete — 2026-12-17
 **Epic:** [[epic-07]]
 **Pass:** later: it replaces the 3, 2, 1 countdown that is shipped ([[racing]]).
 
@@ -40,7 +40,9 @@ The approved look (owner, 2026-12-17; the picture is the look, as spec 07-04's w
 - The lights and the board are redrawn from the countdown's state each frame, so Restart, Race again, a double tap or a pause at the start cannot leave a light stuck or run the sequence twice.
 - The builder's test drive shows the same lights, since it shares the countdown.
 - On very short phones (such as 640 by 320) the board shrinks so it does not touch the pause button or the lap label.
-- The lights are drawn in `src/render/`, not in `src/game/`; the countdown rule stays in `src/game/`.
+- The board is page elements and CSS (`#lights`), set each frame by `src/main.js`, rather than drawn in PixiJS: it is a small fixed HUD piece like the timer, and the world's colours reach it as CSS variables, as the buttons' do. The countdown rule stays in `src/game/race.js`.
+- The board sits under the pause menu and the dialogs (they cover it), unlike the timer, which stays above them; on a short phone (640 by 320) the lamps shrink to 20 pixels.
+- The keyboard hint ("Arrows or WASD to drive") shows during the countdown, as before.
 
 ## Acceptance scenarios
 - **No numbers.** Given a race is about to start, when the countdown runs, then no 3, 2, 1 or "Go" shows, only the light board.
@@ -53,6 +55,6 @@ The approved look (owner, 2026-12-17; the picture is the look, as spec 07-04's w
 
 ## Definition of done
 - [x] the owner approved the look in the picture in this spec (2026-12-17)
-- [ ] each scenario passes as a test, written first (unit test for the countdown steps; Playwright on Android and iPhone for the lights)
-- [ ] `docs/current/racing.md` describes the lights in place of 3, 2, 1, Go
-- [ ] `make check` passes
+- [x] each scenario passes as a test, written first (unit test for the countdown steps; Playwright on Android and iPhone for the lights)
+- [x] `docs/current/racing.md` describes the lights in place of 3, 2, 1, Go
+- [x] `make check` passes

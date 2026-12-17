@@ -3,16 +3,16 @@
 import { STEP, createDrive, offTable, startPose } from "./drive.js";
 import { checkTrack } from "./track.js";
 
-/** Steps of countdown: 3, 2, 1, a second each at 60 steps a second. */
+/** Steps of countdown: 3 seconds at 60 steps a second, the time the five lights take. */
 export const COUNTDOWN = 180;
+/** Steps between one start light and the next: half a second, so the fifth is lit at 2.5 seconds. */
+export const LIGHT_STEP = 30;
 /** Steps "Missed a tile" shows for: about 2 seconds. */
 export const MISSED_FOR = 120;
 /** Steps a fall takes: the car spins once and shrinks to nothing, about 1 second. */
 export const FALL_STEPS = 60;
 /** Steps with no car after a fall, before it comes back on the road: about half a second. */
 export const GONE_STEPS = 30;
-/** Steps "Go" shows for after the countdown. */
-const GO_FOR = 60;
 
 /**
  * @typedef {"countdown" | "racing" | "finished"} Phase
@@ -206,17 +206,20 @@ export function formatTime(steps) {
 }
 
 /**
- * What the screen shows during a race.
+ * What the screen shows during a race: `lights` is how many start lights are lit (one more every
+ * half second of the countdown), and null once the race has started, when the board is gone. There
+ * are no numbers and no "Go" (spec 07-08).
  * @param {RaceState} state
  */
 export function hud(state) {
   let message = "";
-  if (state.phase === "countdown") message = String(Math.ceil(state.countdown / 60));
-  else if (state.phase === "racing" && state.time < GO_FOR) message = "Go";
-  else if (state.phase === "racing" && state.time < state.missedUntil) message = "Missed a tile";
+  if (state.phase === "racing" && state.time < state.missedUntil) message = "Missed a tile";
+  const lights =
+    state.phase === "countdown" ? Math.floor((COUNTDOWN - state.countdown) / LIGHT_STEP) : null;
   return {
     time: formatTime(state.time),
     lap: state.mode === "laps" ? `Lap ${Math.min(state.lap + 1, state.laps)}/${state.laps}` : "",
     message,
+    lights,
   };
 }

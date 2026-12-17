@@ -22,6 +22,9 @@
  *   gas: number }} buttons the driving and pause buttons (spec 07-04): steering keys and pause are
  *   glass with a rim and an icon, lit by `heldFill` and `iconHeld` when held; brake and gas are
  *   solid pedals with the same icon colour
+ * @property {{ lit: number, unlit: number, board: number, rim: number }} [startLights] the start
+ *   light board (spec 07-08): the lit lamp, the unlit lamp, the board and its rim; a world with none
+ *   gets red lamps on a dark board
  * @property {{ edge: number }} track the width of the road's raised edges, in tiles
  * @property {{ road: Surface, offRoad: Surface }} surface
  * @property {{ onGrid: number, kinds: PropKind[] }} props how many props go on empty cells, and
@@ -62,6 +65,7 @@ export const BREAKFAST = {
     brake: 0xcd3a30,
     gas: 0x269655,
   },
+  startLights: { lit: 0xff2d20, unlit: 0x2a2f38, board: 0x1b1f27, rim: 0x3a404c },
   track: { edge: 0.05 },
   // Off the road the top speed stays at 40% (A-002), so the driving of spec 02-02 is unchanged.
   surface: { road: { grip: 1, speed: 1 }, offRoad: { grip: 1, speed: 0.4 } },
