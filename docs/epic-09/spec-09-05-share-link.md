@@ -47,7 +47,7 @@ A player can send a friend one link to a track they built or picked. The friend 
 - A link opened in a page already showing a race pauses and waits: the link is handled only on the menu (at load, the game is on the menu).
 - Two codes in one link, or text after the code, are refused as a whole.
 - The link is read at load and when the address changes (a link tapped while the game is open in another tab), once each.
-- A track saved from a link has no owner mark: it is the friend's own track after that, and editing it changes its code as for any saved track.
+- A track saved from a link is marked `from: "link"` in its saved entry, kept even if it is edited back to the same code, so it never offers Publish ([[spec-09-06-shared-boards]]). Editing it to a new code makes it the friend's own track, as for any saved track.
 - Under `?test` the page address is the test page's own, so browser tests can open a link directly.
 - No server call, no new storage key, no change to what crosses the network: this spec is not `guarded`.
 
