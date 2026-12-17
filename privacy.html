@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Privacy: Tabletop Racers</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        max-width: 38rem;
+        margin: 0 auto;
+        padding: 16px 16px 48px;
+        font:
+          17px/1.5 system-ui,
+          sans-serif;
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      h2 {
+        margin-top: 1.6em;
+        font-size: 1.15rem;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+      .todo {
+        padding: 8px 12px;
+        border: 2px dashed currentcolor;
+      }
+    </style>
+  </head>
+  <body>
+    <p><a href="./">Back to the game</a></p>
+    <h1>Privacy</h1>
+    <p>
+      This page says what Tabletop Racers sends, where it goes, how long it is kept and how to
+      delete it. The game works fully without any of it: nothing is sent until you turn Sync on.
+    </p>
+
+    <h2>Who is responsible</h2>
+    <p>
+      The developer of the game, who runs its server. Contact, and the way to ask for something to
+      be deleted:
+    </p>
+    <p class="todo" id="contact">
+      Email: <span id="contact-address">the game's email address is not set up yet</span>
+    </p>
+
+    <h2>Children</h2>
+    <p>
+      The game is not aimed at children under 13, and it has no age check. A parent can delete a
+      child's data with Opt out in the game (Settings, Racer name) or by email to the address above.
+    </p>
+
+    <h2>What is sent, and only when you turn Sync on</h2>
+    <ul>
+      <li>
+        A random ID made on your phone, and your racer name (an adjective and a noun from a fixed
+        list).
+      </li>
+      <li>
+        The 6-digit PIN you pick, when you turn Sync on and when you log in on another phone. The
+        server keeps only a slow hash of it, never the PIN itself, and the game never saves it on
+        your phone.
+      </li>
+      <li>
+        Your best times: a fingerprint of the track (a hash of its code, not the track), the mode,
+        the number of laps, the time and the ghost (the recorded path of that run).
+      </li>
+      <li>
+        Your tries: how many races you started on a built-in track, counted on your phone (a finish,
+        a quit or a restart) and sent only when a race ends, with a random ID for that send so a
+        resend is not counted twice.
+      </li>
+      <li>
+        The game's rules version, a single number, with each send, and again on its own before
+        anything is sent. It carries nothing about you.
+      </li>
+    </ul>
+    <p>
+      Never your saved tracks, your settings, an email, a name, a location or anything else. There
+      is no analytics and there are no ads. If you never turn Sync on, nothing is sent and the
+      server never hears of you.
+    </p>
+    <p>
+      A track's fingerprint is a one-way hash, but a very simple track's code could be guessed and
+      checked against it, so it is not a promise that nobody could tell which track it is.
+    </p>
+
+    <h2>Public leaderboards</h2>
+    <p>
+      The best times of the built-in tracks are shown on public leaderboards: anyone who opens the
+      game can see your racer name, your times, how many tries each took and your ghosts there, and
+      race against a ghost. Pause stops sending but keeps your entries on the boards until you use
+      Delete my times or Opt out, or after 12 months with no activity. Someone who does not use Sync
+      can look at a board without sending anything about themselves.
+    </p>
+    <p>
+      Every time on a built-in track's board is checked automatically against the game's rules. A
+      run that does not pass is kept off the board, and the server keeps it, with your ID and its
+      ghost, for 30 days to see whether the check was fair, then deletes it. Opt out deletes it at
+      once. Nothing different is shown to you: the game tells you the time was sent.
+    </p>
+
+    <h2>What the server keeps</h2>
+    <ul>
+      <li>Your ID, your racer name, a hash of your PIN, and a hash of the key of each device.</li>
+      <li>Your best times and ghosts, and, for 30 days, a run kept off a board by the check.</li>
+      <li>
+        Your tries for each built-in track and laps, and, for 30 days, the random ID of each send.
+      </li>
+      <li>
+        A log of each call: the time, your IP address, your ID, which call it was and whether it
+        worked. Never a PIN, a key or what was sent. It is used for statistics and to make the game
+        more secure. The log is the server's console output, which Docker keeps on that computer;
+        its files roll over, the oldest going first, once they reach 30 MB, so it holds the most
+        recent calls, not a fixed number of days. Opt out does not remove your lines from it; they
+        go when it rolls over.
+      </li>
+      <li>
+        Limits by address are counted in memory only and are forgotten when the server restarts.
+      </li>
+    </ul>
+
+    <h2>Where it goes</h2>
+    <p>
+      The server runs on a computer in Ontario, Canada, where Canada's federal privacy law (PIPEDA)
+      applies to it, as far as the developer knows. The traffic passes through Cloudflare, a company
+      in the United States. Cloudflare sees every request, your IP address and your PIN in transit
+      included, because it opens the encrypted connection before passing it on to the server.
+    </p>
+
+    <h2>How long it is kept, and how to delete it</h2>
+    <ul>
+      <li>
+        <strong>Delete my times</strong> (Settings, Racer name) deletes your times and ghosts from
+        the server and keeps your name.
+      </li>
+      <li>
+        <strong>Opt out</strong> (the same screen) deletes everything the server holds about you
+        (the ID, the name, the PIN and key hashes, the times and ghosts) and frees your name. The
+        log keeps your ID and IP address until it rolls over.
+      </li>
+      <li>Email the address above and ask for the same, if you cannot use the game.</li>
+      <li>A name claimed with no time sent within 7 days is deleted.</li>
+      <li>A player who has made no call for 12 months is deleted.</li>
+      <li>A backup, if one is kept, is kept for 30 days at most.</li>
+    </ul>
+    <p>
+      A forgotten PIN cannot be recovered: you can still play, and pick a new name and PIN by opting
+      out and turning Sync on again.
+    </p>
+
+    <h2>Your choice and your rights</h2>
+    <p>
+      Turning Sync on is your consent. Pause stops sending, and Opt out stops it and deletes your
+      data. Anyone can use these rights, wherever they live, including players in the European Union
+      (GDPR) and in Quebec (Law 25), whether or not those laws apply to the game.
+    </p>
+  </body>
+</html>

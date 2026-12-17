@@ -1,7 +1,7 @@
 // A race against the clock: the countdown, the timer in game steps, and progress tile by tile.
 // Pure rules: the same controls step for step give the same times.
-import { STEP, createDrive, offTable, startPose } from "./drive.js?v=33b95e5";
-import { checkTrack } from "./track.js?v=33b95e5";
+import { STEP, createDrive, offTable, startPose } from "./drive.js?v=37dba83";
+import { checkTrack } from "./track.js?v=37dba83";
 
 /** Steps of countdown: 3, 2, 1, a second each at 60 steps a second. */
 export const COUNTDOWN = 180;
@@ -18,7 +18,7 @@ const GO_FOR = 60;
  * @typedef {"countdown" | "racing" | "finished"} Phase
  * @typedef {object} RaceState
  * @property {Phase} phase
- * @property {import("./track.js?v=33b95e5").Mode} mode
+ * @property {import("./track.js?v=37dba83").Mode} mode
  * @property {number} countdown steps left before Go
  * @property {number} time steps since Go
  * @property {number} laps laps to race; 1 for A to B
@@ -27,12 +27,39 @@ const GO_FOR = 60;
  * @property {number[]} lapTimes steps each counted lap took
  * @property {number} missedUntil time until which "Missed a tile" shows
  * @property {number} fall steps since the car fell off the table; 0 when it is on it
- * @property {import("./drive.js?v=33b95e5").DriveState} car
+ * @property {import("./drive.js?v=37dba83").DriveState} car
  */
 
 /**
- * @param {{ track: import("./track.js?v=33b95e5").Track, mode: import("./track.js?v=33b95e5").Mode, laps: number,
- *   car: import("./cars.js?v=33b95e5").Car, world?: import("./worlds.js?v=33b95e5").World }} options
+ * Where the car comes back after a fall: the middle of the lane on the last tile passed, facing
+ * along it towards the next. Off the finish tile before the line, it is the tile before. Shared
+ * with the server's check of a run, which must find the car exactly there.
+ * @param {{ x: number, y: number }[]} path @param {import("./track.js?v=37dba83").Mode} mode
+ * @param {number} next index in the path of the next tile to pass
+ * @returns {{ x: number, y: number, heading: number, next: number }}
+ */
+export function respawnPose(path, mode, next) {
+  const last = path.length - 1;
+  const n = mode === "aToB" && next > last ? last : next;
+  const i = n - 1;
+  const tile = path[i];
+  const after = path[i + 1] ?? path[0];
+  const before = i > 0 ? path[i - 1] : mode === "laps" ? path[last] : null;
+  const out = { x: after.x - tile.x, y: after.y - tile.y };
+  const into = before ? { x: tile.x - before.x, y: tile.y - before.y } : out;
+  let x = tile.x + 0.5;
+  let y = tile.y + 0.5;
+  if (into.x !== out.x || into.y !== out.y) {
+    // A curve: half a tile from the corner between its two open edges, towards the middle.
+    x += (out.x - into.x) / 2 + ((into.x - out.x) * Math.SQRT1_2) / 2;
+    y += (out.y - into.y) / 2 + ((into.y - out.y) * Math.SQRT1_2) / 2;
+  }
+  return { x, y, heading: Math.atan2(into.x + out.x, -(into.y + out.y)), next: n };
+}
+
+/**
+ * @param {{ track: import("./track.js?v=37dba83").Track, mode: import("./track.js?v=37dba83").Mode, laps: number,
+ *   car: import("./cars.js?v=37dba83").Car, world?: import("./worlds.js?v=37dba83").World }} options
  */
 export function createRace({ track, mode, laps, car, world }) {
   const check = checkTrack(track, mode);
@@ -68,28 +95,15 @@ export function createRace({ track, mode, laps, car, world }) {
     car: drive.state,
   };
 
-  // Where the car comes back after a fall: the middle of the lane on the last tile passed, facing
-  // along it towards the next. Off the finish tile before the line, it is the tile before.
+  // Where the car comes back after a fall: see `respawnPose`.
   function respawn() {
-    if (mode === "aToB" && state.next > last) state.next = last;
-    const i = state.next - 1;
-    const tile = path[i];
-    const after = path[i + 1] ?? path[0];
-    const before = i > 0 ? path[i - 1] : mode === "laps" ? path[last] : null;
-    const out = { x: after.x - tile.x, y: after.y - tile.y };
-    const into = before ? { x: tile.x - before.x, y: tile.y - before.y } : out;
-    let x = tile.x + 0.5;
-    let y = tile.y + 0.5;
-    if (into.x !== out.x || into.y !== out.y) {
-      // A curve: half a tile from the corner between its two open edges, towards the middle.
-      x += (out.x - into.x) / 2 + ((into.x - out.x) * Math.SQRT1_2) / 2;
-      y += (out.y - into.y) / 2 + ((into.y - out.y) * Math.SQRT1_2) / 2;
-    }
-    const heading = Math.atan2(into.x + out.x, -(into.y + out.y));
+    const place = respawnPose(path, mode, state.next);
+    state.next = place.next;
+    const tile = path[place.next - 1];
     Object.assign(state.car, {
-      x,
-      y,
-      heading,
+      x: place.x,
+      y: place.y,
+      heading: place.heading,
       speed: 0,
       vx: 0,
       vy: 0,
@@ -118,7 +132,7 @@ export function createRace({ track, mode, laps, car, world }) {
     if (state.fall === FALL_STEPS + GONE_STEPS) respawn();
   }
 
-  /** @param {import("./drive.js?v=33b95e5").Controls} controls */
+  /** @param {import("./drive.js?v=37dba83").Controls} controls */
   function step(controls) {
     if (state.phase === "finished") return;
     if (state.phase === "countdown") {
@@ -171,7 +185,7 @@ export function createRace({ track, mode, laps, car, world }) {
  * The tile the race is waiting for next, to be tinted: the next one in race order, and once every
  * other tile is counted the one with the line. A tile that was missed stays until it is passed.
  * None while the car is falling or the race is over.
- * @param {{ mode: import("./track.js?v=33b95e5").Mode, path: { x: number, y: number }[], state: RaceState }} race
+ * @param {{ mode: import("./track.js?v=37dba83").Mode, path: { x: number, y: number }[], state: RaceState }} race
  * @returns {{ x: number, y: number } | null}
  */
 export function nextTile({ mode, path, state }) {

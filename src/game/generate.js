@@ -3,13 +3,13 @@
 // The loop is the outline of a shape of faces, the squares between four neighbouring cells.
 // The shape starts as a rectangle and gets bumps and bays. Its outline is one loop of cells,
 // and every cell on it is a straight or a curve.
-import { emptyTrack, sameTiles } from "./builder.js?v=33b95e5";
-import { mulberry32 } from "./rng.js?v=33b95e5";
-import { MAX_COLS, MAX_ROWS } from "./track.js?v=33b95e5";
+import { emptyTrack, sameTiles } from "./builder.js?v=37dba83";
+import { mulberry32 } from "./rng.js?v=37dba83";
+import { MAX_COLS, MAX_ROWS } from "./track.js?v=37dba83";
 
 /**
- * @typedef {import("./track.js?v=33b95e5").Track} Track
- * @typedef {import("./track.js?v=33b95e5").Tile} Tile
+ * @typedef {import("./track.js?v=37dba83").Track} Track
+ * @typedef {import("./track.js?v=37dba83").Tile} Tile
  */
 
 const MIN_TILES = 16;

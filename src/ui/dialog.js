@@ -1,6 +1,6 @@
 // A question over the screen with two answers, such as "Discard changes?". Buttons react on
 // pointerdown, as the game does, and the keyboard can press them too (see `src/input/tap.js`).
-import { onTap } from "../input/tap.js?v=33b95e5";
+import { onTap } from "../input/tap.js?v=37dba83";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -8,7 +8,7 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 /**
  * @param {string} question
  * @param {string} yes the answer that goes ahead
- * @param {string} no the answer that stays
+ * @param {string | null} no the answer that stays, or null for a notice with one button
  * @returns {Promise<boolean>}
  */
 export function ask(question, yes, no) {
@@ -16,7 +16,8 @@ export function ask(question, yes, no) {
   const cancel = byId("confirm-cancel");
   byId("confirm-text").textContent = question;
   ok.textContent = yes;
-  cancel.textContent = no;
+  cancel.textContent = no ?? "";
+  cancel.hidden = no === null;
   // Nothing is focused when the question opens, and the menu behind it cannot be reached.
   const opener = document.activeElement;
   if (opener instanceof HTMLElement) opener.blur();
@@ -24,14 +25,17 @@ export function ask(question, yes, no) {
   const builder = byId("builder");
   menu.inert = true;
   builder.inert = true;
+  // A question asked from another panel (Racer name) goes back to it once answered.
+  const before = document.body.dataset.dialog;
   document.body.dataset.dialog = "confirm";
   return new Promise((resolve) => {
     /** @param {boolean} answer */
     const answer = (answer) => () => {
       offOk();
       offCancel();
-      delete document.body.dataset.dialog;
-      menu.inert = false;
+      if (before) document.body.dataset.dialog = before;
+      else delete document.body.dataset.dialog;
+      menu.inert = before !== undefined;
       // The builder stays shut a moment longer, so a second tap cannot reach a tile under the dim.
       setTimeout(() => (builder.inert = false), 300);
       // Focus goes back to the button that asked, if it can still be used.
@@ -44,3 +48,10 @@ export function ask(question, yes, no) {
     const offCancel = onTap(cancel, answer(false));
   });
 }
+
+/**
+ * A notice over the screen with OK, such as "This track already exists". The text is set as
+ * plain text, so a track's name is never read as HTML.
+ * @param {string} text
+ */
+export const tell = (text) => ask(text, "OK", null).then(() => undefined);

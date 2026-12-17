@@ -4,17 +4,17 @@
 // opens; each frame only the car and the camera move, so drawing allocates nothing per frame.
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
 import { Application, Container, Graphics, GraphicsContext } from "pixi.js";
-import { view } from "../game/camera.js?v=33b95e5";
-import { POOL } from "../game/marks.js?v=33b95e5";
-import { edges } from "../game/track.js?v=33b95e5";
-import { LANE } from "./tiles.js?v=33b95e5";
+import { view } from "../game/camera.js?v=37dba83";
+import { POOL } from "../game/marks.js?v=37dba83";
+import { edges } from "../game/track.js?v=37dba83";
+import { LANE } from "./tiles.js?v=37dba83";
 
 /**
- * @typedef {import("../game/track.js?v=33b95e5").Track} Track
- * @typedef {import("../game/worlds.js?v=33b95e5").World} World
- * @typedef {import("../game/worlds.js?v=33b95e5").Part} Part
- * @typedef {import("../game/cars.js?v=33b95e5").Car} Car
- * @typedef {import("../game/props.js?v=33b95e5").Prop} Prop
+ * @typedef {import("../game/track.js?v=37dba83").Track} Track
+ * @typedef {import("../game/worlds.js?v=37dba83").World} World
+ * @typedef {import("../game/worlds.js?v=37dba83").Part} Part
+ * @typedef {import("../game/cars.js?v=37dba83").Car} Car
+ * @typedef {import("../game/props.js?v=37dba83").Prop} Prop
  */
 
 /** How far the floor reaches beyond the table, in tiles: further than the camera ever shows. */
@@ -38,19 +38,24 @@ const MID = [
  */
 const FINE = 100;
 
-/** The colour of the next-tile tint: the game's focus yellow. */
+/** The colour of the next-tile tint: the game's focus yellow; a dim is black. */
 const TINT = 0xffd166;
+const DIM = 0x000000;
 /** A tyre mark: one short dash, in tiles, along the way the car pointed. */
 const DASH = { w: 0.025, h: 0.07, colour: 0x1a1a1a };
 /** How see-through the ghost car is: 40% opaque. */
 const GHOST_ALPHA = 0.4;
+/** A board ghost to race against (spec 09-02): the same car in one flat light blue, a bit stronger. */
+const RIVAL = 0x4fc3f7;
+const RIVAL_ALPHA = 0.55;
 
 /**
  * A Graphics of shapes, in tiles from its middle.
  * @param {Part[]} parts
  * @param {number} [fade] how much of each part's own opacity is kept
+ * @param {number} [colour] one colour for every part, instead of their own
  */
-function drawParts(parts, fade = 1) {
+function drawParts(parts, fade = 1, colour = undefined) {
   const g = new Graphics();
   for (const p of parts) {
     const [x, y] = [p.x * FINE, p.y * FINE];
@@ -61,7 +66,7 @@ function drawParts(parts, fade = 1) {
       if (p.shape === "rect") g.rect(x - w / 2, y - h / 2, w, h);
       else g.roundRect(x - w / 2, y - h / 2, w, h, (p.r ?? 0) * FINE);
     }
-    g.fill({ color: p.colour, alpha: (p.alpha ?? 1) * fade });
+    g.fill({ color: colour ?? p.colour, alpha: (p.alpha ?? 1) * fade });
   }
   g.scale.set(1 / FINE);
   return g;
@@ -108,7 +113,7 @@ function drawTable(track, world) {
 /**
  * One toy-track piece: a road with raised edges, a joint where it meets the next piece, and a
  * line where a race starts or ends.
- * @param {Graphics} g @param {import("../game/track.js?v=33b95e5").Tile} tile @param {World} world
+ * @param {Graphics} g @param {import("../game/track.js?v=37dba83").Tile} tile @param {World} world
  */
 function drawTile(g, tile, world) {
   const { road, edge, line, shadow } = world.colours;
@@ -196,7 +201,9 @@ export async function createScene(host) {
   const car = { root: new Container(), shadow: new Graphics(), body: new Graphics() };
   // The ghost: the same car, see-through and with no shadow, below the player's car.
   const ghost = { root: new Container() };
-  // The next-tile tint: one square, moved to the tile and given its strength.
+  // A board ghost, in its own colour, under the player's own ghost.
+  const rival = { root: new Container() };
+  // The next-tile mark: one square, moved to the tile, given its strength and its colour.
   let tint = new Graphics();
   // The tyre marks: a fixed pool of dashes made when the scene is built, moved and faded as needed.
   /** @type {Graphics[]} */
@@ -239,7 +246,7 @@ export async function createScene(host) {
       });
       dashesShown = 0;
       // The tint is a child of the track, so it is drawn above the pieces and below the props.
-      tint = new Graphics().rect(0, 0, 1, 1).fill({ color: TINT });
+      tint = new Graphics().rect(0, 0, 1, 1).fill({ color: 0xffffff });
       tint.visible = false;
       pieces.addChild(tint);
       const layer = new Container();
@@ -280,7 +287,11 @@ export async function createScene(host) {
       ghost.root.label = "ghost";
       ghost.root.addChild(drawParts(model.parts, GHOST_ALPHA));
       ghost.root.visible = false;
-      stage.addChild(floor, table, pieces, layer, ghost.root, car.root);
+      rival.root = new Container();
+      rival.root.label = "rival";
+      rival.root.addChild(drawParts(model.parts, RIVAL_ALPHA, RIVAL));
+      rival.root.visible = false;
+      stage.addChild(floor, table, pieces, layer, rival.root, ghost.root, car.root);
       drawn = null;
     },
 
@@ -288,12 +299,15 @@ export async function createScene(host) {
      *   and how big: it shrinks as it falls off the table
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [other] where the
      *   ghost is, if there is one
-     * @param {{ x: number, y: number, alpha: number } | null} [mark] the tile to tint, and how much
-     * @param {{ marks: ReturnType<typeof import("../game/marks.js?v=33b95e5").createMarks>, time: number } | null} [trail]
+     * @param {{ x: number, y: number, alpha: number, look: "tint" | "dim" } | null} [mark] the
+     *   tile to mark, how strongly, and whether it is tinted or darkened
+     * @param {{ marks: ReturnType<typeof import("../game/marks.js?v=37dba83").createMarks>, time: number } | null} [trail]
      *   the tyre marks and the race's step count, which fades them
      * @param {number | null} [anchor] pixels from the left where the car is held, beside the
-     *   menu; null keeps it in the middle */
-    render(pose, other = null, mark = null, trail = null, anchor = null) {
+     *   menu; null keeps it in the middle
+     * @param {{ x: number, y: number, heading: number, scale: number } | null} [board] where the
+     *   board ghost is, if one is raced against */
+    render(pose, other = null, mark = null, trail = null, anchor = null, board = null) {
       const { width, height } = app.screen;
       const scale = pose.scale ?? 1;
       const now = [
@@ -329,6 +343,7 @@ export async function createScene(host) {
       if (mark) {
         tint.position.set(mark.x, mark.y);
         tint.alpha = mark.alpha;
+        tint.tint = mark.look === "dim" ? DIM : TINT;
       }
       if (trail) {
         dashesShown = 0;
@@ -348,6 +363,12 @@ export async function createScene(host) {
         ghost.root.rotation = other.heading;
         ghost.root.scale.set(other.scale);
       }
+      rival.root.visible = board !== null && board.scale > 0;
+      if (board) {
+        rival.root.position.set(board.x, board.y);
+        rival.root.rotation = board.heading;
+        rival.root.scale.set(board.scale);
+      }
       car.shadow.rotation = pose.heading;
       car.body.rotation = pose.heading;
       app.render();
@@ -359,9 +380,12 @@ export async function createScene(host) {
         layers: stage.children.map((c) => c.label),
         props,
         ghostVisible: ghost.root.visible,
+        rivalVisible: rival.root.visible,
         marks: dashesShown,
         car: carOnScreen,
-        tint: tint.visible ? { x: tint.x, y: tint.y, alpha: tint.alpha } : null,
+        tint: tint.visible
+          ? { x: tint.x, y: tint.y, alpha: tint.alpha, look: tint.tint === DIM ? "dim" : "tint" }
+          : null,
         objects: count(app.stage),
         tableColour,
         floorColour,
