@@ -23,7 +23,7 @@ The look is not yet approved. Before the build, a picture of the finish screen w
 
 ## Business rules
 - **Once per finish:** the burst plays once when the finish panel appears. Race again or Menu does not replay it.
-- **New best:** a burst only when the finish is a new best, marked as "New best!" today. Otherwise a small burst (see below).
+- **Which burst:** a new best (marked "New best!" today, and a first finish on a track counts as one) gets the large burst; any other finish, an equal time included, gets the small burst.
 - **Taps:** taps on the finish panel are ignored for 300 ms, as today, so the burst cannot block or start a race.
 - **Reduce motion:** with "reduce motion" on, no confetti falls; the panel shows as it does today.
 - **Behind the panel:** the confetti is drawn behind the finish panel and never covers its buttons or text.
@@ -33,7 +33,11 @@ The look is not yet approved. Before the build, a picture of the finish screen w
 - Ordinary finish: about 40 pieces falling for 1.5 seconds.
 - New best: about 150 pieces falling for 3 seconds, with a second small burst a quarter second later.
 - Pieces are small rectangles, spun as they fall, in the world's accent colours and white.
-- Drawn in `src/render/` with PixiJS; nothing in `src/game/` changes.
+- The second small burst of a new best is drawn together with the first one at the start, so the once-per-finish rule holds.
+- The pieces are removed when the burst ends, and at once when Race again or Menu is tapped mid-burst, so none carry into the next race.
+- A capped number of pieces, reused rather than made new; colours from the world's data, white if it has none.
+- Speed: no dropped frames on the test phones while the burst falls (set at build; a number a test holds).
+- Drawn in `src/render/` with PixiJS; nothing in `src/game/` changes. "Reduce motion" is read when the finish panel shows.
 
 ## Acceptance scenarios
 - **Finish.** Given a race finished, when the finish panel shows, then a small burst of confetti falls behind it.

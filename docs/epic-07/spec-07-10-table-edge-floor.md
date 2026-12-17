@@ -23,7 +23,7 @@ The look is not yet approved. Before the build, a picture of the table edge and 
 
 ## Business rules
 - **The edge is drawn, not a wall:** the rim is a line at the grid's border, drawn only. The car still falls when its middle goes past the edge, as today.
-- **The rim sits on the table:** the rim is drawn inside the table's edge, so the table's top still reads as the table.
+- **The rim sits on the table:** the rim is a band whose outer edge is the grid's border, drawn inside the table's top, under the car and the track pieces and over the table's top, so nothing of the car or the track is hidden.
 - **The floor is art only:** the floor is drawn below the table and has no effect on driving, grip, fall or time.
 - **Colours from the world:** the rim and the floor colours come from the world's data, so a later world brings its own with no code change.
 - **Drawn only in render:** nothing in `src/game/` changes; the rule for where the table ends stays as it is.
@@ -31,7 +31,8 @@ The look is not yet approved. Before the build, a picture of the table edge and 
 ## Decided by the agent
 - The rim is a light oak band about a twentieth of a tile wide, with a soft shadow on the floor under it.
 - The floor is square kitchen tiles in two dark tones with a thin grout line, replacing the plain dark pattern.
-- The rim and floor are drawn in `src/render/tiles.js` (or a new file beside it) and read the world's colours.
+- The rim and floor are drawn in `src/render/tiles.js` (or a new file beside it) and read the world's colours, kept in the world's data in `src/game/worlds.js`.
+- Both are drawn once into a cached layer, not every frame, and the frame rate stays what it is today (a number a test holds, set at build).
 
 ## Acceptance scenarios
 - **Edge.** Given a race on the breakfast table, when the car is near the edge, then a rim shows along the grid's border.
