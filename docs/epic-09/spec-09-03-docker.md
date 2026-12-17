@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "09"
 updated: 2026-12-17
 ---
 # Spec 09-03: the server in Docker
 
-**Status:** Built — 2026-12-17 — owed: the owner builds and starts it once and sees "healthy"
+**Status:** Complete — 2026-12-17
 **Epic:** [[epic-09]]
 **Pass:** later
 
@@ -69,7 +69,7 @@ A published image or a registry; the logging stack of `docs/ideas.md` (Prometheu
 - [x] the `server` target runs `docker compose up -d --build` (the gate test reads it), and `docs/current/server.md` and the header of `server/main.js` say so; finished specs keep their history
 - [x] `docs/current/server.md` holds the Docker guide
 - [x] the privacy page and the Settings note say what the log holds, and the privacy test checks it
-- [ ] the owner has built and started it once and seen "healthy"
+- [x] the owner has built and started it once and seen "healthy"
 - [x] `make check` passes
 
 ## Answered by the owner (2026-12-17)
