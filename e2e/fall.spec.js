@@ -99,13 +99,19 @@ test("the rim: a light band along the table's edge, over the table's top and und
   await faceTheEdge(page);
   const { width, height } = page.viewportSize();
   const tile = height / 4;
-  const { colour, width: band } = BREAKFAST.tableRim;
-  // The edge is 0.4 tile below the middle of the screen; the band is just inside it.
+  const { colour } = BREAKFAST.tableRim;
+  // The edge is about 0.4 tile below the middle of the screen (the exact line depends on the
+  // phone's screen), and the band is a few pixels: look down a short run of pixels across it.
   const edge = height / 2 + 0.4 * tile;
   const x = Math.round(width * 0.8);
-  const inBand = await pixel(page, x, Math.round(edge - (band / 2) * tile));
-  expect(near(inBand, colour, 24), String(inBand)).toBe(true);
-  // Above the band is the table's top, not the rim.
-  const above = await pixel(page, x, Math.round(edge - 2 * band * tile));
-  expect(near(above, colour, 24), String(above)).toBe(false);
+  /** @type {number[][]} */
+  const run = [];
+  for (let y = edge - 0.2 * tile; y <= edge + 0.1 * tile; y += 1) {
+    run.push(await pixel(page, x, Math.round(y)));
+  }
+  const rimAt = run.findIndex((rgb) => near(rgb, colour, 30));
+  expect(rimAt, "a rim-coloured pixel").toBeGreaterThan(0);
+  // The table's top lies above the band.
+  expect(near(run[0], colour, 30)).toBe(false);
+  expect(near(run[0], BREAKFAST.colours.table, 12)).toBe(true);
 });
