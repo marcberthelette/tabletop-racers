@@ -6,6 +6,7 @@ import {
   createRecorder,
   ghostLabel,
   ghostShown,
+  nextGhost,
   isFaster,
   poseAt,
   readGhost,
@@ -194,19 +195,29 @@ test("the samples of a run, as sent to the server, fit its time or are refused",
   assert.equal(readSamples(text, MAX_STEPS + 1), null, "longer than the longest run");
 });
 
-test("a race draws one ghost at most: the picked board ghost, else the player's own, else none", () => {
-  assert.equal(ghostShown({ on: true, board: true, own: true }), "board");
-  assert.equal(ghostShown({ on: true, board: true, own: false }), "board");
-  assert.equal(ghostShown({ on: true, board: false, own: true }), "own");
-  assert.equal(ghostShown({ on: true, board: false, own: false }), null);
+test("the Ghost button steps through two choices, or three once a leaderboard ghost is picked", () => {
+  assert.equal(nextGhost("own", false), "off");
+  assert.equal(nextGhost("off", false), "own");
+  assert.equal(nextGhost("board", true), "own");
+  assert.equal(nextGhost("own", true), "off");
+  assert.equal(nextGhost("off", true), "board");
+  // A choice the race cannot honour (the leaderboard one with no ghost picked) starts the cycle.
+  assert.equal(nextGhost("board", false), "own");
+});
+
+test("a race draws one ghost at most: the one chosen, if the race has it", () => {
+  assert.equal(ghostShown({ choice: "board", board: true, own: true }), "board");
+  assert.equal(ghostShown({ choice: "board", board: false, own: true }), null);
+  assert.equal(ghostShown({ choice: "own", board: true, own: true }), "own");
+  assert.equal(ghostShown({ choice: "own", board: true, own: false }), null);
   for (const board of [true, false]) {
-    for (const own of [true, false]) assert.equal(ghostShown({ on: false, board, own }), null);
+    for (const own of [true, false]) assert.equal(ghostShown({ choice: "off", board, own }), null);
   }
 });
 
-test("the Ghost button says Off, the picked racer's name, or Best time", () => {
-  assert.equal(ghostLabel({ on: false, boardName: "Sam" }), "Ghost: Off");
-  assert.equal(ghostLabel({ on: false, boardName: null }), "Ghost: Off");
-  assert.equal(ghostLabel({ on: true, boardName: "Sam" }), "Ghost: Sam");
-  assert.equal(ghostLabel({ on: true, boardName: null }), "Ghost: Best time");
+test("the Ghost button says Off, Personal best, or the picked racer's name", () => {
+  assert.equal(ghostLabel({ choice: "off", boardName: "Sam" }), "Ghost: Off");
+  assert.equal(ghostLabel({ choice: "own", boardName: "Sam" }), "Ghost: Personal best");
+  assert.equal(ghostLabel({ choice: "board", boardName: "Sam" }), "Ghost: Sam");
+  assert.equal(ghostLabel({ choice: "board", boardName: null }), "Ghost: Personal best");
 });

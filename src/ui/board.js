@@ -80,13 +80,11 @@ export function fillRows(list, board, name, { limit = 10, tap } = {}) {
 }
 
 /**
- * `onRace` answers false when the race was not started after all (the player said Cancel to a
- * question), so the board is usable again.
  * @param {{
  *   account: import("../sync.js").AccountStore,
  *   sync: ReturnType<typeof import("../sync.js").createSync>,
  *   onBack: () => void,
- *   onRace: (ghost: { time: number, samples: Int16Array, at: [number, number] | null, name: string }) => void | boolean | Promise<void | boolean>,
+ *   onRace: (ghost: { time: number, samples: Int16Array, at: [number, number] | null, name: string }) => void,
  *   onClear: () => void,
  * }} options
  */
@@ -134,24 +132,22 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
       say("Not available right now");
       return;
     }
-    // Cancel on a question about restarting leaves the board as it was, the pick kept.
-    if ((await onRace({ ...ghost, name: row.name })) === false && mine === shown) {
-      race.disabled = false;
-      say("Tap a time to race its ghost.");
-    }
+    onRace({ ...ghost, name: row.name });
   });
 
   return {
     /**
-     * @param {{ title: string, code: string | null, laps: number, aToB?: boolean, raced: boolean }} track
+     * @param {{ title: string, code: string | null, laps: number, aToB?: boolean, raced: boolean, resume?: boolean }} track
      *   the board of this track; a code of null is a track with none. The title names the track and
      *   its laps, or A to B; Random has no laps to name.
      */
-    async show({ title: name, code, laps, aToB = false, raced }) {
+    async show({ title: name, code, laps, aToB = false, raced, resume = false }) {
       const mine = ++shown;
       title.textContent = boardTitle(name, code === null && !aToB ? null : laps, aToB);
       list.replaceChildren();
       choose(null);
+      // From the pause menu the button picks the ghost and goes on with the race (issue #150).
+      race.textContent = resume ? "Resume" : "Race its ghost";
       clear.hidden = !raced;
       if (!code) {
         say("Only the built-in tracks have a board. Pick one to see it.");

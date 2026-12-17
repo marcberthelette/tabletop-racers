@@ -200,57 +200,91 @@ test("no Leaderboard and no Ghost button in a race with neither (a test world ke
   await expect(page.locator("#pause-ghost")).toBeHidden();
 });
 
-test("Race its ghost from the pause board asks; Cancel keeps the board, Restart races that ghost and shows its name", async ({
+/** On the board opened from the pause menu, pick the first row and tap its button. */
+async function pickRow(page) {
+  await page.waitForFunction(() => !window.__game.guarded());
+  await page.locator("#board-rows li button").first().dispatchEvent("pointerdown", TOUCH);
+  await expect(page.locator("#board-race")).toBeEnabled();
+  await page.locator("#board-race").dispatchEvent("pointerdown", TOUCH);
+}
+
+test("Resume from the pause board: the same race goes on with that ghost, no question, no try", async ({
   page,
 }) => {
   await boardFromPause(page, 2);
-  await page.waitForFunction(() => !window.__game.guarded());
-  await page.locator("#board-rows li button").first().dispatchEvent("pointerdown", TOUCH);
-  await expect(page.locator("#board-race")).toBeEnabled();
-  await page.locator("#board-race").dispatchEvent("pointerdown", TOUCH);
-  await expect(page.locator("#confirm-text")).toHaveText("Restart this race?");
-  await answer(page, false);
-  await expect(page.locator("#board")).toBeVisible();
-  await expect(page.locator("#board-race")).toBeEnabled();
-  expect(await page.evaluate(() => window.__game.boardGhost())).toBeNull();
-  expect(await phase(page)).toBe("racing");
-
-  await page.locator("#board-race").dispatchEvent("pointerdown", TOUCH);
-  await answer(page, true);
-  await expect.poll(() => phase(page)).toBe("countdown");
+  await expect(page.locator("#board-race")).toHaveText("Resume");
+  const before = await page.evaluate(() => window.__game.race().state.time);
+  const owedBefore = await tries(page);
+  await pickRow(page);
   await expect(page.locator("#board")).toBeHidden();
   await expect(page.locator("#paused")).toBeHidden();
-  const { name } = await page.evaluate(() => window.__game.boardGhost());
-  await reachGo(page);
+  await expect(page.locator("#confirm")).toBeHidden();
+  expect(await paused(page)).toBe(false);
+  expect(await phase(page)).toBe("racing");
+  // The same race: its time was not reset (it is further on), and no try was counted.
+  expect(await page.evaluate(() => window.__game.race().state.time)).toBeGreaterThanOrEqual(before);
+  expect(await tries(page)).toBe(owedBefore);
   await expect.poll(() => page.evaluate(() => window.__game.rival())).not.toBeNull();
   await tap(page, "Pause");
+  const { name } = await page.evaluate(() => window.__game.boardGhost());
   expect(await label(page)).toBe(`Ghost: ${name}`);
 });
 
-test("one ghost: with a board ghost raced, only it is drawn, not the player's own", async ({
+test("opened from the menu the board's button still says Race its ghost", async ({ page }) => {
+  await open(page);
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board-race")).toHaveText("Race its ghost");
+});
+
+test("three choices: with a board ghost picked the Ghost button steps board, personal best, off", async ({
   page,
 }) => {
   await boardFromPause(page, 3);
-  await page.waitForFunction(() => !window.__game.guarded());
-  await page.locator("#board-rows li button").first().dispatchEvent("pointerdown", TOUCH);
-  await page.locator("#board-race").dispatchEvent("pointerdown", TOUCH);
-  await answer(page, true);
-  await expect.poll(() => phase(page)).toBe("countdown");
-  await reachGo(page);
-  await expect.poll(async () => (await scene(page)).rivalVisible).toBe(true);
+  await pickRow(page);
+  await expect.poll(() => phase(page)).toBe("racing");
+  await tap(page, "Pause");
+  const { name } = await page.evaluate(() => window.__game.boardGhost());
+  const drawn = async () => {
+    await tap(page, "Resume");
+    await page.evaluate(() => {
+      for (let i = 0; i < 3; i++) window.__game.step(null);
+    });
+    const now = await scene(page);
+    await tap(page, "Pause");
+    return [now.rivalVisible, now.ghostVisible];
+  };
+  expect(await label(page)).toBe(`Ghost: ${name}`);
+  await expect.poll(async () => (await drawn())[0]).toBe(true);
   expect((await scene(page)).ghostVisible).toBe(false);
-  expect(await page.evaluate(() => window.__game.ghost())).toBeNull();
 
-  // Off hides the board ghost too, with the player's car standing still, and On brings it back.
-  await tap(page, "Pause");
-  await tap(page, /^Ghost: (?!Off)/);
+  await tap(page, `Ghost: ${name}`);
+  expect(await label(page)).toBe("Ghost: Personal best");
+  await expect.poll(drawn).toEqual([false, true]);
+
+  await tap(page, "Ghost: Personal best");
   expect(await label(page)).toBe("Ghost: Off");
-  await tap(page, "Resume");
-  await expect.poll(async () => (await scene(page)).rivalVisible).toBe(false);
-  await tap(page, "Pause");
+  await expect.poll(drawn).toEqual([false, false]);
+
   await tap(page, "Ghost: Off");
-  await tap(page, "Resume");
-  await expect.poll(async () => (await scene(page)).rivalVisible).toBe(true);
+  expect(await label(page)).toBe(`Ghost: ${name}`);
+  await expect.poll(drawn).toEqual([true, false]);
+});
+
+test("Clear ghost on the pause board takes the board ghost out: two choices again", async ({
+  page,
+}) => {
+  await boardFromPause(page, 4);
+  await pickRow(page);
+  await tap(page, "Pause");
+  await tap(page, "Leaderboard");
+  await tap(page, "Clear ghost");
+  await tap(page, "Back");
+  expect(await label(page)).toBe("Ghost: Personal best");
+  expect(await page.evaluate(() => window.__game.boardGhost())).toBeNull();
+  await tap(page, "Ghost: Personal best");
+  expect(await label(page)).toBe("Ghost: Off");
+  await tap(page, "Ghost: Off");
+  expect(await label(page)).toBe("Ghost: Personal best");
 });
 
 test("Ghost off hides the ghost, keeps recording, and is kept across races and a reload", async ({
@@ -258,8 +292,8 @@ test("Ghost off hides the ghost, keeps recording, and is kept across races and a
 }) => {
   await openGame(page);
   await withOwnGhost(page);
-  expect(await label(page)).toBe("Ghost: Best time");
-  await tap(page, "Ghost: Best time");
+  expect(await label(page)).toBe("Ghost: Personal best");
+  await tap(page, "Ghost: Personal best");
   expect(await label(page)).toBe("Ghost: Off");
   await tap(page, "Resume");
   await page.evaluate(() => {
@@ -287,7 +321,7 @@ test("Ghost off hides the ghost, keeps recording, and is kept across races and a
   expect(await label(page)).toBe("Ghost: Off");
 
   await tap(page, "Ghost: Off");
-  expect(await label(page)).toBe("Ghost: Best time");
+  expect(await label(page)).toBe("Ghost: Personal best");
   await tap(page, "Resume");
   await page.evaluate(() => {
     for (let i = 0; i < 40; i++) window.__game.step(null);
@@ -296,17 +330,12 @@ test("Ghost off hides the ghost, keeps recording, and is kept across races and a
 });
 
 test("picking a ghost from the pause board turns the ghost on again", async ({ page }) => {
-  await boardFromPause(page, 4);
+  await boardFromPause(page, 5);
   await tap(page, "Back");
-  await tap(page, "Ghost: Best time");
+  await tap(page, "Ghost: Personal best");
   expect(await label(page)).toBe("Ghost: Off");
   await tap(page, "Leaderboard");
-  await page.waitForFunction(() => !window.__game.guarded());
-  await page.locator("#board-rows li button").first().dispatchEvent("pointerdown", TOUCH);
-  await page.locator("#board-race").dispatchEvent("pointerdown", TOUCH);
-  await answer(page, true);
-  await expect.poll(() => phase(page)).toBe("countdown");
-  await reachGo(page);
+  await pickRow(page);
   await expect.poll(async () => (await scene(page)).rivalVisible).toBe(true);
   await tap(page, "Pause");
   const { name } = await page.evaluate(() => window.__game.boardGhost());
