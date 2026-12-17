@@ -2,12 +2,12 @@
 // their racer name, one Sync slider (Sync, Pause, Opt out), Delete my times, Log out and Privacy.
 // Log in and New are pop-ups over it. Opened from the menu or Settings, and once as the guest
 // screen after the 8th finished race, where Back returns to the finish panel.
-import { ADJECTIVES, NOUNS, makeName, readName } from "../game/names.js?v=06c0ce3";
-import { isPin, newPin } from "../game/pin.js?v=06c0ce3";
-import { onTap } from "../input/tap.js?v=06c0ce3";
-import { SYNC_CHOICES, isGuest } from "../storage.js?v=06c0ce3";
-import { ask } from "./dialog.js?v=06c0ce3";
-import { makeTicks, setSlider, tapAnywhere } from "./slider.js?v=06c0ce3";
+import { ADJECTIVES, NOUNS, makeName, readName } from "../game/names.js?v=9d7424c";
+import { isPin, newPin } from "../game/pin.js?v=9d7424c";
+import { onTap } from "../input/tap.js?v=9d7424c";
+import { SYNC_CHOICES, isGuest } from "../storage.js?v=9d7424c";
+import { ask } from "./dialog.js?v=9d7424c";
+import { makeTicks, setSlider, tapAnywhere } from "./slider.js?v=9d7424c";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -22,7 +22,7 @@ const FULL = "The server is full right now: your times stay on this phone";
  * 0.4 s or when keyboard focus reaches it. A touch screen has no hover: the screen it opens shows it.
  * The text comes from the name stored on the phone, never from a server reply.
  * @param {HTMLElement} button @param {HTMLElement} tip
- * @param {import("../sync.js?v=06c0ce3").AccountStore} account
+ * @param {import("../sync.js?v=9d7424c").AccountStore} account
  */
 export function labelAccountIcon(button, tip, account) {
   let timer = 0;
@@ -48,8 +48,8 @@ export function labelAccountIcon(button, tip, account) {
 
 /**
  * @param {{
- *   account: import("../sync.js?v=06c0ce3").AccountStore,
- *   sync: ReturnType<typeof import("../sync.js?v=06c0ce3").createSync>,
+ *   account: import("../sync.js?v=9d7424c").AccountStore,
+ *   sync: ReturnType<typeof import("../sync.js?v=9d7424c").createSync>,
  *   guarded: () => boolean,
  *   arm: () => void,
  * }} options `arm` starts the tap guard a screen change gives
@@ -121,7 +121,7 @@ export function createAccountScreen({ account, sync, guarded, arm }) {
     if (
       choice === "optout" &&
       !(await ask(
-        "Opt out? Your times on the server are deleted. Times on this phone will be sent to the next account that logs in here.",
+        "Opt out? Your times on the server are deleted, and tracks you published stay, by a former racer. Times on this phone will be sent to the next account that logs in here.",
         "Opt out",
         "Cancel",
       ))
@@ -255,9 +255,9 @@ export function createAccountScreen({ account, sync, guarded, arm }) {
 
   return {
     render,
-    /** @param {{ panel: boolean }} options the 8th-race panel says why it is asking */
-    show({ panel }) {
-      said = "";
+    /** @param {{ panel: boolean, note?: string }} options the 8th-race panel says why it is asking; a note is the first line shown */
+    show({ panel, note }) {
+      said = note ?? "";
       askLine.hidden = !panel;
       root.dataset.from = panel ? "panel" : "menu";
       render();

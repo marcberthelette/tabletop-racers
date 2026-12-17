@@ -1,20 +1,20 @@
 // Best times and saved tracks, kept only in this browser and never sent anywhere. The one place
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
-import { cleanName, copyName, nameKey } from "./game/builder.js?v=06c0ce3";
-import { boxOf, readCode, writeCode } from "./game/code.js?v=06c0ce3";
-import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js?v=06c0ce3";
-import { VERSION, readTrack, writeTrack } from "./game/track.js?v=06c0ce3";
-import { TRACKS } from "./game/tracks.js?v=06c0ce3";
+import { cleanName, copyName, nameKey } from "./game/builder.js?v=9d7424c";
+import { boxOf, readCode, writeCode } from "./game/code.js?v=9d7424c";
+import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js?v=9d7424c";
+import { VERSION, readTrack, writeTrack } from "./game/track.js?v=9d7424c";
+import { TRACKS } from "./game/tracks.js?v=9d7424c";
 
-/** @typedef {import("./game/track.js?v=06c0ce3").Track} Track */
-/** @typedef {import("./game/track.js?v=06c0ce3").Mode} Mode */
+/** @typedef {import("./game/track.js?v=9d7424c").Track} Track */
+/** @typedef {import("./game/track.js?v=9d7424c").Mode} Mode */
 
 const PREFIX = "tabletop-racers:";
 
 /**
  * @param {string} track the track's code (spec 10-03)
- * @param {import("./game/track.js?v=06c0ce3").Mode} mode
+ * @param {import("./game/track.js?v=9d7424c").Mode} mode
  * @param {number} laps
  */
 export const bestKey = (track, mode, laps) => `${PREFIX}best:${track}:${mode}:${laps}`;
@@ -57,6 +57,39 @@ export function createBests(open) {
   };
 }
 
+const PUBLISHED = `${PREFIX}published:`;
+const ASKED = `${PREFIX}asked:`;
+
+/**
+ * Which tracks the phone has published, and which it has already asked the player about (spec
+ * 09-06), by track code. Nothing here throws: storage that cannot be used marks nothing.
+ * @param {() => Store} open
+ */
+export function createPublished(open) {
+  /** @param {string} prefix @param {string} code */
+  const has = (prefix, code) => {
+    try {
+      return open().getItem(prefix + code) === "1";
+    } catch {
+      return false;
+    }
+  };
+  /** @param {string} prefix @param {string} code */
+  const mark = (prefix, code) => {
+    try {
+      open().setItem(prefix + code, "1");
+    } catch {
+      // Asked or offered again next time; the server never publishes a track twice.
+    }
+  };
+  return {
+    published: (/** @type {string} */ code) => has(PUBLISHED, code),
+    markPublished: (/** @type {string} */ code) => mark(PUBLISHED, code),
+    asked: (/** @type {string} */ code) => has(ASKED, code),
+    markAsked: (/** @type {string} */ code) => mark(ASKED, code),
+  };
+}
+
 /** The most tracks a player can save. */
 export const MAX_TRACKS = 50;
 const TRACK = `${PREFIX}track:`;
@@ -66,7 +99,7 @@ export const FORMAT = 2;
 
 /**
  * @typedef {Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">} TrackStore
- * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null }} SavedTrack
+ * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null, from?: "link" }} SavedTrack
  * @typedef {"name" | "taken" | "full" | "newer" | "failed"} Refusal
  * @typedef {{ ok: true, id: string, code: string | null, same: boolean } | { ok: false, reason: Refusal } | { ok: false, reason: "exists", name: string }} SaveResult
  */
@@ -94,7 +127,7 @@ const modeOf = (track, saved) => {
  * One saved entry: a track (format 1 or 2), one written by a newer version of the game, or one
  * that cannot be read.
  * @param {string} text
- * @returns {{ kind: "track", version: number, name: string, mode: Mode, track: Track, code: string | null } | { kind: "newer" | "broken" }}
+ * @returns {{ kind: "track", version: number, name: string, mode: Mode, track: Track, code: string | null, from?: "link" } | { kind: "newer" | "broken" }}
  */
 function readEntry(text) {
   const broken = { kind: /** @type {const} */ ("broken") };
@@ -121,6 +154,7 @@ function readEntry(text) {
       mode: read.mode,
       track: read.track,
       code: data.code,
+      ...(data.from === "link" ? { from: /** @type {const} */ ("link") } : {}),
     };
   }
   // Tiles: an unfinished track (format 2), or any track of format 1.
@@ -159,16 +193,24 @@ function scan(store) {
   for (const key of keysStarting(store, TRACK)) {
     const entry = readEntry(store.getItem(key) ?? "");
     if (entry.kind === "track") {
-      const { version, name, mode, track, code } = entry;
-      tracks.push({ id: key.slice(TRACK.length), version, name, mode, track, code });
+      const { version, name, mode, track, code, from } = entry;
+      tracks.push({
+        id: key.slice(TRACK.length),
+        version,
+        name,
+        mode,
+        track,
+        code,
+        ...(from ? { from } : {}),
+      });
     } else (entry.kind === "newer" ? newer : broken).push(key);
   }
   tracks.sort((a, b) => a.name.localeCompare(b.name));
   return { tracks, broken, newer };
 }
 
-/** A track's entry as saved now. @param {string} name @param {Mode} mode @param {Track} track @param {string | null} code */
-function entryText(name, mode, track, code) {
+/** A track's entry as saved now. @param {string} name @param {Mode} mode @param {Track} track @param {string | null} code @param {"link"} [from] opened from a link, so never published */
+function entryText(name, mode, track, code, from) {
   if (code === null) {
     const { cols, rows, tiles } = JSON.parse(writeTrack(track));
     return JSON.stringify({ version: FORMAT, name, mode, tiles, cols, rows });
@@ -183,6 +225,7 @@ function entryText(name, mode, track, code) {
     rows: track.rows,
     x,
     y,
+    ...(from ? { from } : {}),
   });
 }
 
@@ -261,10 +304,11 @@ export function createTracks(open, newId = randomId) {
   /**
    * Save a track, new when it has no id. Unfinished tracks are saved too, by their tiles; a
    * track that already exists is not saved again.
-   * @param {{ id?: string, name: string, mode: Mode, track: Track }} entry
+   * @param {{ id?: string, name: string, mode: Mode, track: Track, from?: "link" }} entry `from`
+   *   marks a new track opened from a link; an edit keeps the mark while the code stays the same
    * @returns {SaveResult}
    */
-  function save({ id, name, mode, track }) {
+  function save({ id, name, mode, track, from }) {
     try {
       const store = open();
       const { tracks, newer } = scan(store);
@@ -280,7 +324,11 @@ export function createTracks(open, newId = randomId) {
       const before = tracks.find((t) => t.id === id);
       if (!before && others.length >= MAX_TRACKS) return refuse("full");
       const saved = id ?? newId();
-      store.setItem(TRACK + saved, entryText(clean, mode, track, code));
+      const linked = before ? before.from === "link" && before.code === code : from === "link";
+      store.setItem(
+        TRACK + saved,
+        entryText(clean, mode, track, code, linked ? "link" : undefined),
+      );
       return { ok: true, id: saved, code, same: before !== undefined && before.code === code };
     } catch {
       return refuse("failed");
@@ -295,12 +343,13 @@ export function createTracks(open, newId = randomId) {
       try {
         const { tracks, broken, newer } = scan(open());
         return {
-          tracks: tracks.map(({ id, name, mode, track, code }) => ({
+          tracks: tracks.map(({ id, name, mode, track, code, from }) => ({
             id,
             name,
             mode,
             track,
             code,
+            ...(from ? { from } : {}),
           })),
           broken,
           newer: newer.length,
@@ -322,6 +371,15 @@ export function createTracks(open, newId = randomId) {
         return same && same.code ? { name: same.name, code: same.code } : null;
       } catch {
         return null;
+      }
+    },
+
+    /** The next free name for a track opened from a link: "Shared track", then "Shared track 2". */
+    sharedName() {
+      const taken = [...builtInNames, ...this.list().tracks.map((t) => nameKey(t.name))];
+      for (let n = 1; ; n++) {
+        const name = n === 1 ? "Shared track" : `Shared track ${n}`;
+        if (!taken.includes(nameKey(name))) return name;
       }
     },
 
@@ -447,7 +505,7 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
      * where the track's layout sits now, if it was raced with the layout elsewhere.
      * @param {string} key
      * @param {{ x: number, y: number }} at the top-left cell of the track's box now
-     * @returns {import("./game/ghost.js?v=06c0ce3").Ghost | null}
+     * @returns {import("./game/ghost.js?v=9d7424c").Ghost | null}
      */
     start(key, at) {
       try {
@@ -603,7 +661,7 @@ export const SYNC_CHOICES = /** @type {const} */ (["sync", "pause", "optout"]);
  *   owed: Record<string, number>, batch: Batch | null,
  * }} Account
  * @typedef {{ send: string, tries: { key: string, count: number }[] }} Batch
- * @typedef {{ key: string, code: string, mode: Mode, laps: number, time: number, ghost: string | null, at: [number, number] | null }} UnsentRun
+ * @typedef {{ key: string, code: string, mode: Mode, laps: number, time: number, ghost: string | null, at: [number, number] | null, table: [number, number] | null }} UnsentRun
  */
 const ACCOUNT = `${PREFIX}account`;
 const SYNCED = `${PREFIX}synced:`;
@@ -728,6 +786,16 @@ export function createAccount(open, { newId, newName, isName }) {
         const store = open();
         /** @type {UnsentRun[]} */
         const runs = [];
+        // The table each saved track was made for, which the server needs to check a fall (spec
+        // 09-06): its columns and rows.
+        /** @type {Map<string, [number, number]>} */
+        const tables = new Map();
+        for (const saved of keysStarting(store, TRACK)) {
+          const entry = readEntry(store.getItem(saved) ?? "");
+          if (entry.kind === "track" && entry.code) {
+            tables.set(entry.code, [entry.track.cols, entry.track.rows]);
+          }
+        }
         for (const full of keysStarting(store, BEST).sort()) {
           const key = full.slice(BEST.length);
           const [code, mode, lapsText] = key.split(":");
@@ -744,6 +812,8 @@ export function createAccount(open, { newId, newName, isName }) {
             ghost:
               ghost.kind === "ghost" && ghost.time === time ? writeSamples(ghost.samples) : null,
             at: ghost.kind === "ghost" && ghost.time === time ? ghost.at : null,
+            table:
+              ghost.kind === "ghost" && ghost.time === time ? (tables.get(code) ?? null) : null,
           });
         }
         return runs;

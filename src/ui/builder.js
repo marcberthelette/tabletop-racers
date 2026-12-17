@@ -9,17 +9,18 @@ import {
   sameTiles,
   tileAt,
   turn,
-} from "../game/builder.js?v=06c0ce3";
-import { generateLap } from "../game/generate.js?v=06c0ce3";
-import { checkTrack } from "../game/track.js?v=06c0ce3";
-import { tileSvg } from "../render/tiles.js?v=06c0ce3";
-import { ask, tell } from "./dialog.js?v=06c0ce3";
+} from "../game/builder.js?v=9d7424c";
+import { writeCode } from "../game/code.js?v=9d7424c";
+import { generateLap } from "../game/generate.js?v=9d7424c";
+import { checkTrack } from "../game/track.js?v=9d7424c";
+import { tileSvg } from "../render/tiles.js?v=9d7424c";
+import { ask, tell } from "./dialog.js?v=9d7424c";
 
 /**
- * @typedef {import("../game/track.js?v=06c0ce3").Track} Track
- * @typedef {import("../game/track.js?v=06c0ce3").Mode} Mode
- * @typedef {import("../game/track.js?v=06c0ce3").TileType} TileType
- * @typedef {import("../storage.js?v=06c0ce3").SavedTrack} SavedTrack
+ * @typedef {import("../game/track.js?v=9d7424c").Track} Track
+ * @typedef {import("../game/track.js?v=9d7424c").Mode} Mode
+ * @typedef {import("../game/track.js?v=9d7424c").TileType} TileType
+ * @typedef {import("../storage.js?v=9d7424c").SavedTrack} SavedTrack
  */
 
 /** How far a finger may move, in CSS pixels, and still be a tap that turns a tile. */
@@ -39,13 +40,14 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 /**
  * @param {{
- *   tracks: ReturnType<typeof import("../storage.js?v=06c0ce3").createTracks>,
- *   world: import("../game/worlds.js?v=06c0ce3").World,
+ *   tracks: ReturnType<typeof import("../storage.js?v=9d7424c").createTracks>,
+ *   world: import("../game/worlds.js?v=9d7424c").World,
  *   onRace: (track: Track, mode: Mode) => void,
  *   onSaved: (id: string) => void,
  *   onLeave: () => void,
  *   onNew: () => void,
  *   onDelete: (id: string) => void,
+ *   onShare: (code: string) => Promise<string | null>,
  *   bestText: (code: string, mode: Mode) => string | null,
  * }} options `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none
  */
@@ -57,6 +59,7 @@ export function createBuilder({
   onLeave,
   onNew,
   onDelete,
+  onShare,
   bestText,
 }) {
   const grid = byId("grid");
@@ -68,6 +71,7 @@ export function createBuilder({
   const saveMessage = byId("save-message");
   const modeButtons = [...document.querySelectorAll("#builder [data-mode]")];
   const deleteButton = byId("build-delete");
+  const shareButton = byId("build-share");
 
   /** @type {HTMLElement[][]} */
   const cells = [];
@@ -145,6 +149,8 @@ export function createBuilder({
     const messages = [...new Set(found.map((p) => p.message))];
     problems.textContent = `${name || "New track"}: ${messages.join(" · ") || "ready to race"}`;
     raceButton.disabled = !check.ok;
+    // Share is for a track with a code: a valid one, saved or not (spec 09-05).
+    shareButton.hidden = !check.ok;
     // Delete track is for a saved track only, never an unsaved copy or a new grid.
     deleteButton.hidden = id === undefined;
     for (const b of modeButtons) {
@@ -255,6 +261,12 @@ export function createBuilder({
     render();
   }
   onTap("build-generate", () => generate());
+  onTap("build-share", async () => {
+    const code = writeCode(track, mode);
+    if (code === null || document.body.dataset.dialog) return;
+    const text = await onShare(code);
+    if (text) note(text);
+  });
   onTap("build-race", () => {
     if (!raceButton.disabled) onRace(track, mode);
   });

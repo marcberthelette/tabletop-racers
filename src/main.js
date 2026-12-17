@@ -1,10 +1,10 @@
 // Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
 // pausing and saving.
-import { TILES_HIGH, menuLayout } from "./game/camera.js?v=06c0ce3";
-import { RACE_BUTTON, TOY_CAR } from "./game/cars.js?v=06c0ce3";
-import { boxOf, writeCode } from "./game/code.js?v=06c0ce3";
-import { placeProps } from "./game/props.js?v=06c0ce3";
-import { STEP, startPose } from "./game/drive.js?v=06c0ce3";
+import { TILES_HIGH, menuLayout } from "./game/camera.js?v=9d7424c";
+import { RACE_BUTTON, TOY_CAR } from "./game/cars.js?v=9d7424c";
+import { boxOf, writeCode } from "./game/code.js?v=9d7424c";
+import { placeProps } from "./game/props.js?v=9d7424c";
+import { STEP, startPose } from "./game/drive.js?v=9d7424c";
 import {
   createRecorder,
   ghostLabel,
@@ -12,44 +12,48 @@ import {
   nextGhost,
   poseAt,
   shiftSamples,
-} from "./game/ghost.js?v=06c0ce3";
-import { createMarks } from "./game/marks.js?v=06c0ce3";
-import { randomName, readName } from "./game/names.js?v=06c0ce3";
-import { createRace, formatTime, hud, nextTile } from "./game/race.js?v=06c0ce3";
-import { checkTrack } from "./game/track.js?v=06c0ce3";
-import { menuStops } from "./game/stops.js?v=06c0ce3";
-import { TRACKS } from "./game/tracks.js?v=06c0ce3";
-import { BREAKFAST } from "./game/worlds.js?v=06c0ce3";
-import { readControls } from "./input/controls.js?v=06c0ce3";
-import { onTap, press } from "./input/tap.js?v=06c0ce3";
-import { createScene } from "./render/scene.js?v=06c0ce3";
-import { css, useWorldColours } from "./render/tiles.js?v=06c0ce3";
+} from "./game/ghost.js?v=9d7424c";
+import { createMarks } from "./game/marks.js?v=9d7424c";
+import { randomName, readName } from "./game/names.js?v=9d7424c";
+import { createRace, formatTime, hud, nextTile } from "./game/race.js?v=9d7424c";
+import { checkTrack } from "./game/track.js?v=9d7424c";
+import { readLink } from "./game/link.js?v=9d7424c";
+import { menuStops } from "./game/stops.js?v=9d7424c";
+import { TRACKS } from "./game/tracks.js?v=9d7424c";
+import { BREAKFAST } from "./game/worlds.js?v=9d7424c";
+import { readControls } from "./input/controls.js?v=9d7424c";
+import { onTap, press } from "./input/tap.js?v=9d7424c";
+import { createScene } from "./render/scene.js?v=9d7424c";
+import { css, useWorldColours } from "./render/tiles.js?v=9d7424c";
 import {
   bestKey,
   createAccount,
   createBests,
   createGhosts,
+  createPublished,
   createSettings,
   createTracks,
   ghostKey,
   isGuest,
+  MAX_TRACKS,
   isSyncing,
-} from "./storage.js?v=06c0ce3";
-import { createBuilder } from "./ui/builder.js?v=06c0ce3";
-import { ask, tell } from "./ui/dialog.js?v=06c0ce3";
-import { createUpdateNotice } from "./ui/update-notice.js?v=06c0ce3";
-import { createWhatsNew } from "./ui/whatsnew.js?v=06c0ce3";
-import { createAccountScreen, labelAccountIcon } from "./ui/account.js?v=06c0ce3";
-import { createBoardScreen, fillRows } from "./ui/board.js?v=06c0ce3";
-import { createSettingsScreen } from "./ui/settings.js?v=06c0ce3";
-import { API, createSync, newPlayerId } from "./sync.js?v=06c0ce3";
-import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js?v=06c0ce3";
+} from "./storage.js?v=9d7424c";
+import { createBuilder } from "./ui/builder.js?v=9d7424c";
+import { ask, tell } from "./ui/dialog.js?v=9d7424c";
+import { shareTrack } from "./ui/share.js?v=9d7424c";
+import { createUpdateNotice } from "./ui/update-notice.js?v=9d7424c";
+import { createWhatsNew } from "./ui/whatsnew.js?v=9d7424c";
+import { createAccountScreen, labelAccountIcon } from "./ui/account.js?v=9d7424c";
+import { createBoardScreen, fillRows } from "./ui/board.js?v=9d7424c";
+import { createSettingsScreen } from "./ui/settings.js?v=9d7424c";
+import { API, createSync, newPlayerId } from "./sync.js?v=9d7424c";
+import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js?v=9d7424c";
 
 /**
- * @typedef {import("./game/track.js?v=06c0ce3").Track} Track
- * @typedef {import("./game/track.js?v=06c0ce3").Mode} Mode
- * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null }} Choice
- * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, fromBuilder: boolean }} RaceSetup
+ * @typedef {import("./game/track.js?v=9d7424c").Track} Track
+ * @typedef {import("./game/track.js?v=9d7424c").Mode} Mode
+ * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null, from?: "link" }} Choice
+ * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean }} RaceSetup
  */
 
 const params = new URLSearchParams(location.search);
@@ -76,6 +80,7 @@ const showTrack = (track, props) =>
 const bests = createBests(() => localStorage);
 const ghosts = createGhosts(() => localStorage);
 const tracks = createTracks(() => localStorage);
+const published = createPublished(() => localStorage);
 // What older versions saved moves to keys under each track's code, at every load (spec 10-03).
 const merged = tracks.move();
 /** The built-in tracks' codes: their best times and ghosts are kept under them. */
@@ -206,6 +211,21 @@ const goLaps = $("#go-laps");
 const slideName = /** @type {HTMLInputElement} */ ($("#slide-name"));
 const slideLaps = /** @type {HTMLInputElement} */ ($("#slide-laps"));
 const nameTicks = $("#row-name .ticks");
+const publishButton = $("#publish");
+const shareButton = $("#share");
+
+/** Whether Publish is offered for a track by its code: a saved one among the choices, with Sync on. @param {string} code */
+const publishableCode = (code) =>
+  isSyncing(account.get()) && choices.some((c) => c.saved && c.code === code && canPublish(c));
+
+// Publish (spec 09-06): a track the player saved, with a best time, that is not published yet.
+/** @param {Choice} c */
+const canPublish = (c) => {
+  const code = c.code;
+  if (!c.saved || c.from === "link" || !c.valid || code === null) return false;
+  if (published.published(code)) return false;
+  return [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, c.mode, c.mode === "laps" ? n : 1)));
+};
 
 makeTicks($("#laps .ticks"), 5);
 /** The mark under the handle shows in bold. @param {string} where @param {number} index */
@@ -261,6 +281,8 @@ const showChoice = () => {
   slideLaps.parentElement?.style.setProperty("--f", String((laps - 1) / 4));
   write($("#laps-value"), lapWords);
   go.disabled = !c.valid;
+  publishButton.hidden = !canPublish(c);
+  shareButton.hidden = !c.valid || c.code === null;
   // The name is data, so it goes in as text; the laps are never cut.
   write(goName, c.valid ? c.name : "Unfinished track");
   write(goLaps, c.valid ? ` · ${lapWords}` : "");
@@ -291,6 +313,35 @@ for (const input of [slideName, slideLaps]) tapAnywhere(input);
 const say = (text) => {
   menuMessage.textContent = text;
 };
+let publishing = false;
+/**
+ * Publish a track and say how it went. With Sync off the Account screen opens instead.
+ * @param {string} code
+ * @returns {Promise<string | null>} what to tell the player, or null when nothing happened here
+ */
+const publishTrack = async (code) => {
+  if (publishing) return null;
+  if (!isSyncing(account.get())) {
+    openAccount("menu", "Turn Sync on to publish");
+    return null;
+  }
+  publishing = true;
+  const result = await sync.publish(code);
+  publishing = false;
+  if (!result.ok) return "Not published: try again later";
+  published.markPublished(code);
+  if (!result.already) return "Published: anyone can now race it";
+  const by = result.builtIn ? "Tabletop Racers" : (result.author ?? "a former racer");
+  return `Already published by ${by}`;
+};
+onTap(publishButton, async () => {
+  const code = choice().code;
+  if (code === null || document.body.dataset.screen !== "menu") return;
+  const text = await publishTrack(code);
+  if (text === null) return;
+  say(text);
+  showChoice();
+});
 const toMenu = () => {
   race = null;
   setPaused(false);
@@ -299,6 +350,7 @@ const toMenu = () => {
   screen("menu");
   fadeIn("menu");
   updateNotice.show("menu");
+  void openLink();
 };
 
 // Saved tracks that cannot be read, or that a newer version wrote: told once per load.
@@ -321,7 +373,10 @@ const showNotice = (/** @type {boolean} */ on) => {
   $("#menu-card").inert = on;
 };
 showNotice(lines.length > 0 || merged.length > 0);
-onTap($("#saves-ok"), () => showNotice(false));
+onTap($("#saves-ok"), () => {
+  showNotice(false);
+  void openLink();
+});
 onTap(deleteBroken, async () => {
   const what =
     broken.length > 1 ? "the tracks that could not be read" : "the track that could not be read";
@@ -329,6 +384,100 @@ onTap(deleteBroken, async () => {
   if (tracks.removeBroken()) showNotice(false);
   else say("Could not delete on this phone");
 });
+
+// The best time for the laps last chosen on the menu (3 at first), as a save and a link say it.
+/** @param {string} code @param {Mode} mode */
+const bestText = (code, mode) => {
+  const raceLaps = mode === "laps" ? laps : 1;
+  const best = bests.get(bestKey(code, mode, raceLaps));
+  if (best === null) return null;
+  const count = mode === "laps" ? ` · ${raceLaps} ${raceLaps === 1 ? "lap" : "laps"}` : "";
+  return `best ${formatTime(best)}${count}`;
+};
+
+// Share (spec 09-05): the link to a track's code through the share sheet, or copied.
+/** @param {string} code */
+const shareAndSay = async (code) => {
+  const text = await shareTrack(code);
+  if (text !== null) say(text);
+};
+onTap(shareButton, () => {
+  const code = choice().code;
+  if (code !== null && document.body.dataset.screen === "menu") void shareAndSay(code);
+});
+
+// Opening a link (spec 09-05): `#t=<code>` in the address. Handled on the menu only; a link that
+// arrives in a race or the builder waits there, in the address, until the menu shows.
+let linking = false;
+const clearLink = () => history.replaceState(null, "", location.pathname + location.search);
+const openLink = async () => {
+  const read = readLink(location.hash);
+  if (!read || linking) return;
+  if (
+    document.body.dataset.screen !== "menu" ||
+    document.body.dataset.dialog ||
+    !savesNotice.hidden
+  )
+    return;
+  linking = true;
+  try {
+    if (!read.ok) {
+      clearLink();
+      await tell(
+        read.reason === "newer"
+          ? "This link needs a newer version of the game: reload"
+          : "This link does not work",
+      );
+      return;
+    }
+    if (read.mode === "aToB") {
+      clearLink();
+      await tell("This track type is not available yet");
+      return;
+    }
+    // A track the phone has, built-in or saved: chosen, nothing saved.
+    const have = tracks.existing(undefined, read.mode, read.track);
+    if (have) {
+      clearLink();
+      fillMenu();
+      const known = choices.find((c) => c.code === have.code);
+      if (known) chosen = known.key;
+      showChoice();
+      say(
+        `You already have ${have.name} · ${bestText(have.code, read.mode) ?? "no best time yet"}`,
+      );
+      return;
+    }
+    if (tracks.list().tracks.length >= MAX_TRACKS) {
+      clearLink();
+      await tell("Your phone is full of tracks: delete one first");
+      return;
+    }
+    if (!(await ask("Add this track?", "Add", "Cancel"))) {
+      clearLink();
+      return;
+    }
+    const result = tracks.save({
+      name: tracks.sharedName(),
+      mode: read.mode,
+      track: read.track,
+      from: "link",
+    });
+    clearLink();
+    fillMenu();
+    if (result.ok) {
+      chosen = `saved:${result.id}`;
+      showChoice();
+      say(`New track from a link: ${choices.find((c) => c.key === chosen)?.name ?? ""}`);
+    } else if (result.reason === "exists") say(`You already have ${result.name}`);
+    else if (result.reason === "full") {
+      await tell("Your phone is full of tracks: delete one first");
+    } else await tell("Could not save on this phone");
+  } finally {
+    linking = false;
+  }
+};
+addEventListener("hashchange", () => void openLink());
 
 // The builder.
 const builder = createBuilder({
@@ -344,6 +493,7 @@ const builder = createBuilder({
       ghost: null,
       at: boxOf(track),
       board: null,
+      code: null,
       fromBuilder: true,
     }),
   // The menu selects the track just saved when it is shown again.
@@ -357,14 +507,8 @@ const builder = createBuilder({
     if (tracks.remove(id)) toMenu();
     else void tell("Could not delete on this phone");
   },
-  // A save says the best time for the laps last chosen on the menu (3 at first).
-  bestText: (code, mode) => {
-    const raceLaps = mode === "laps" ? laps : 1;
-    const best = bests.get(bestKey(code, mode, raceLaps));
-    if (best === null) return null;
-    const count = mode === "laps" ? ` · ${raceLaps} ${raceLaps === 1 ? "lap" : "laps"}` : "";
-    return `best ${formatTime(best)}${count}`;
-  },
+  onShare: (code) => shareTrack(code),
+  bestText,
 });
 /** @param {{ id?: string, name: string, mode: Mode, track: Track } | null} entry */
 const build = (entry) => {
@@ -414,7 +558,7 @@ const setPaused = (on) => {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 };
 /** The ghost to race against, and the recording of this run, while a race that keeps ghosts runs. */
-/** @type {import("./game/ghost.js?v=06c0ce3").Ghost | null} */
+/** @type {import("./game/ghost.js?v=9d7424c").Ghost | null} */
 let ghost = null;
 /** @type {ReturnType<typeof createRecorder> | null} */
 let recorder = null;
@@ -422,14 +566,14 @@ let recorder = null;
 /** @type {{ code: string, laps: number, at: [number, number] | null, time: number, samples: Int16Array, name: string } | null} */
 let boardGhost = null;
 /** The board ghost of this race, moved onto this race's layout. */
-/** @type {import("./game/ghost.js?v=06c0ce3").Ghost | null} */
+/** @type {import("./game/ghost.js?v=9d7424c").Ghost | null} */
 let rival = null;
 /** The racer whose board ghost this race has, or null when it has none. @type {string | null} */
 let rivalName = null;
 /**
  * The ghost drawn: a leaderboard ghost picked for the race, the player's own best run, or none.
  * Kept in memory; only on or off is saved, and a reload starts on the player's own best run.
- * @type {import("./game/ghost.js?v=06c0ce3").GhostChoice}
+ * @type {import("./game/ghost.js?v=9d7424c").GhostChoice}
  */
 let ghostChoice = settings.ghost ? "own" : "off";
 /** The pause panel's Leaderboard and Ghost buttons: only where the race has a board and a ghost. */
@@ -441,7 +585,7 @@ const showPauseButtons = () => {
 };
 /** The tyre marks of this race. */
 let marks = createMarks();
-/** One step of the race, recorded when this run may become the ghost. @param {import("./game/drive.js?v=06c0ce3").Controls} input */
+/** One step of the race, recorded when this run may become the ghost. @param {import("./game/drive.js?v=9d7424c").Controls} input */
 const advance = (input) => {
   if (!race) return;
   race.step(input);
@@ -533,8 +677,32 @@ const finish = (done) => {
       // A race on other rules shows the message in place of the board.
       if (await showRulesMessage(done, noticeShown)) return;
       await showFinishBoard(done);
+      if (isNew && done) await askToPublish(done);
     });
   }
+};
+/**
+ * After the first best time on a track the player saved, asked once per track (spec 09-06).
+ * @param {RaceSetup} done
+ */
+const askToPublish = async (done) => {
+  const code = done.code;
+  if (code === null || done.fromBuilder || BUILT_IN_CODES.has(code)) return;
+  if (!isSyncing(account.get()) || published.published(code) || published.asked(code)) return;
+  if (!tracks.list().tracks.some((t) => t.code === code && t.from !== "link")) return;
+  if (setup !== done || document.body.dataset.screen !== "finish") return;
+  published.markAsked(code);
+  if (
+    !(await ask(
+      "Publish this track? Anyone can then race it on its leaderboard",
+      "Publish",
+      "Not now",
+    ))
+  ) {
+    return;
+  }
+  const text = await publishTrack(code);
+  if (text !== null) void tell(text);
 };
 const finishBoard = $("#finish-board");
 const finishRules = $("#finish-rules");
@@ -552,10 +720,14 @@ const showRulesMessage = async (done, noticeShown) => {
   if (setup === done && document.body.dataset.screen === "finish") finishRules.hidden = false;
   return true;
 };
-/** A race on a built-in track that reached Go is a try, when Sync is on: a finish, quit or restart. */
+/**
+ * A race on any track with a code that reached Go is a try, when Sync is on: a finish, quit or
+ * restart (spec 09-06: a player's track counts like a built-in one). The builder's test drive has
+ * no code and counts nothing.
+ */
 const countTry = () => {
-  if (setup?.board && race && race.state.phase !== "countdown") {
-    sync.countTry(setup.board.code, setup.mode, setup.laps);
+  if (setup?.code && race && race.state.phase !== "countdown") {
+    sync.countTry(setup.code, setup.mode, setup.laps);
   }
 };
 /** With Sync on, the board of the track just raced, after the new best has been sent. @param {RaceSetup | null} done */
@@ -570,7 +742,7 @@ const showFinishBoard = async (done) => {
   finishBoard.hidden = false;
 };
 
-/** The codes that have a board: the built-in tracks. */
+/** The built-in tracks' codes: published from the first start, with no author. */
 const BUILT_IN_CODES = new Set(CODES.values());
 
 const raceChosen = () => {
@@ -589,7 +761,8 @@ const raceChosen = () => {
     best,
     ghost,
     at: boxOf(c.track),
-    board: shipped && code && BUILT_IN_CODES.has(code) ? { code, laps: raceLaps } : null,
+    board: shipped && code ? { code, laps: raceLaps } : null,
+    code: shipped ? code : null,
     fromBuilder: false,
   });
 };
@@ -616,7 +789,7 @@ for (const el of document.querySelectorAll("[data-to-menu]")) {
 }
 // The Ghost button steps through leaderboard (when one is picked), personal best and off; on or off
 // is kept (spec 09-04, issue #150).
-/** @param {import("./game/ghost.js?v=06c0ce3").GhostChoice} choice */
+/** @param {import("./game/ghost.js?v=9d7424c").GhostChoice} choice */
 const chooseGhost = (choice) => {
   ghostChoice = choice;
   const on = choice !== "off";
@@ -650,6 +823,7 @@ document.addEventListener("visibilitychange", () => {
 layoutMenu();
 fillMenu();
 check();
+void openLink();
 
 // Settings: from the menu's gear or the pause menu. Back returns to whichever it came from, which
 // is still there underneath; a race opened from the pause menu stays paused.
@@ -730,14 +904,14 @@ onTap($("#open-version"), openVersion);
 
 // Account (spec 07-07): from the menu or Settings, Back returns to the menu; as the guest screen
 // after the 8th race, Back returns to the finish panel.
-/** @param {"menu" | "panel"} from */
-const openAccount = (from) => {
+/** @param {"menu" | "panel"} from @param {string} [note] the first line the screen shows */
+const openAccount = (from, note) => {
   keys.releaseAll();
   for (const el of document.querySelectorAll("#settings, #finish, #menu, #paused")) {
     /** @type {HTMLElement} */ (el).inert = true;
   }
   document.body.dataset.dialog = "account";
-  accountScreen.show({ panel: from === "panel" });
+  accountScreen.show({ panel: from === "panel", note });
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
 };
@@ -799,12 +973,7 @@ const openBoard = (from = "menu", now = false) => {
   if (from === "menu" ? document.body.dataset.screen !== "menu" : !paused || !setup?.board) return;
   boardFrom = from;
   const c = choice();
-  const code =
-    from === "pause"
-      ? (setup?.board?.code ?? null)
-      : c.valid && c.code && BUILT_IN_CODES.has(c.code)
-        ? c.code
-        : null;
+  const code = from === "pause" ? (setup?.board?.code ?? null) : c.valid ? c.code : null;
   keys.releaseAll();
   $(from === "pause" ? "#paused" : "#menu").inert = true;
   document.body.dataset.dialog = "board";
@@ -817,6 +986,7 @@ const openBoard = (from = "menu", now = false) => {
           laps: setup.board?.laps ?? 1,
           aToB: setup.mode === "aToB",
           raced: boardGhost !== null && boardGhost.code === code,
+          publishable: code !== null && publishableCode(code),
         }
       : {
           title: c.name,
@@ -824,6 +994,7 @@ const openBoard = (from = "menu", now = false) => {
           laps: c.mode === "laps" ? laps : 1,
           aToB: c.mode === "aToB",
           raced: boardGhost !== null && boardGhost.code === code,
+          publishable: code !== null && publishableCode(code),
         },
   );
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -841,6 +1012,12 @@ const boardScreen = createBoardScreen({
   account,
   sync,
   onBack: closeBoard,
+  onPublish: async (code) => {
+    const text = await publishTrack(code);
+    // Publishing changes the menu's Publish button, which is behind the board.
+    if (text !== null) showChoice();
+    return text;
+  },
   onClear: () => {
     boardGhost = null;
     // Also out of the race that is running, which goes back to the player's own best run.
@@ -855,7 +1032,7 @@ const boardScreen = createBoardScreen({
     const board =
       from === "pause"
         ? setup?.board
-        : !c.code || !BUILT_IN_CODES.has(c.code)
+        : !c.code
           ? null
           : { code: c.code, laps: c.mode === "laps" ? laps : 1 };
     if (!board) return;
@@ -999,7 +1176,7 @@ addEventListener("keyup", (event) => {
 // A window that loses focus lets go of every key; it does not pause the race.
 addEventListener("blur", keys.releaseKeys);
 
-/** @type {import("./game/ghost.js?v=06c0ce3").GhostPose | null} */
+/** @type {import("./game/ghost.js?v=9d7424c").GhostPose | null} */
 let ghostPose = null;
 /** @type {ReturnType<typeof poseAt>} */
 let rivalPose = null;
@@ -1082,16 +1259,16 @@ if (params.has("test")) {
       nextTile: () => (tinted ? { x: tinted.x, y: tinted.y } : null),
       /** Generate with a fixed seed, as a tap does with a new one. @param {number} seed */
       generate: (seed) => builder.generate(seed >>> 0),
-      /** One recorded step, as the game takes it. @param {import("./game/drive.js?v=06c0ce3").Controls | null} input */
+      /** One recorded step, as the game takes it. @param {import("./game/drive.js?v=9d7424c").Controls | null} input */
       step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),
       scene: () => scene.info(),
-      /** @param {import("./game/worlds.js?v=06c0ce3").World} test */
+      /** @param {import("./game/worlds.js?v=9d7424c").World} test */
       useWorld: (test) => {
         world = test;
         shipped = false;
         useWorldColours(world);
       },
-      /** @param {import("./game/cars.js?v=06c0ce3").Car} test */
+      /** @param {import("./game/cars.js?v=9d7424c").Car} test */
       useCar: (test) => {
         car = test;
         shipped = false;

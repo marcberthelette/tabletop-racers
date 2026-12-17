@@ -5,9 +5,9 @@
 // the code. Nothing is sent while Sync is off. Each call waits at most 5 seconds, and a failure is
 // retried at the next finished race or when the screen opens, never in a loop.
 
-import { MAX_STEPS, readSamples } from "./game/ghost.js?v=06c0ce3";
-import { randomName } from "./game/names.js?v=06c0ce3";
-import { RULES_VERSION } from "./game/rules.js?v=06c0ce3";
+import { MAX_STEPS, readSamples } from "./game/ghost.js?v=9d7424c";
+import { randomName } from "./game/names.js?v=9d7424c";
+import { RULES_VERSION } from "./game/rules.js?v=9d7424c";
 
 /** The server's address, fixed at build. */
 export const API = "https://api-tabletop-racers.marcberthelette.com/api/v1";
@@ -46,14 +46,14 @@ export function newPlayerId() {
 }
 
 /**
- * @typedef {ReturnType<typeof import("./storage.js?v=06c0ce3").createAccount>} AccountStore
- * @typedef {(typeof import("./storage.js?v=06c0ce3").SYNC_CHOICES)[number]} Choice
+ * @typedef {ReturnType<typeof import("./storage.js?v=9d7424c").createAccount>} AccountStore
+ * @typedef {(typeof import("./storage.js?v=9d7424c").SYNC_CHOICES)[number]} Choice
  * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean, needsPin: boolean, full: boolean, rules: Rules }} Status
  * @typedef {"ok" | "old-game" | "old-server" | null} Rules
  * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed
  * @typedef {{ ok: true } | { ok: false, reason: "wrong" | "locked" | "unavailable" }} LoggedIn
  * @typedef {{ rank: number, name: string, time: number, tries: number | null, ghost: string }} BoardRow
- * @typedef {{ ok: true, top: BoardRow[], you: BoardRow | null } | { ok: false, reason: "none" | "unavailable" }} Board
+ * @typedef {{ ok: true, top: BoardRow[], you: BoardRow | null, author: string | null, builtIn: boolean } | { ok: false, reason: "none" | "unavailable" }} Board
  */
 
 /**
@@ -241,6 +241,8 @@ export function createSync({
         ghost: run.ghost,
         // Where the layout sat on the grid, so a board ghost can be moved onto another layout.
         ...(run.at ? { at: run.at } : {}),
+        // The size of the table it was raced on, which the server checks a fall against.
+        ...(run.at && run.table ? { table: run.table } : {}),
       };
       const length = JSON.stringify(sent).length + 1;
       if (batches.length === 0 || size + length > BATCH) {
@@ -316,7 +318,7 @@ export function createSync({
     /**
      * A race that counts as a try: a finish, a quit or a restart. Kept on the phone, and sent with
      * the next race end. Nothing is counted with Sync off.
-     * @param {string} code the built-in track's code @param {string} mode @param {number} laps
+     * @param {string} code the track's code @param {string} mode @param {number} laps
      */
     countTry(code, mode, laps) {
       const { choice, token, owed } = account.get();
@@ -441,7 +443,41 @@ export function createSync({
       if (!answer) return { ok: false, reason: "unavailable" };
       if (answer.status === 404) return { ok: false, reason: "none" };
       if (answer.status !== 200) return { ok: false, reason: "unavailable" };
-      return { ok: true, top: answer.body.top, you: answer.body.you };
+      return {
+        ok: true,
+        top: answer.body.top,
+        you: answer.body.you,
+        author: typeof answer.body.author === "string" ? answer.body.author : null,
+        builtIn: answer.body.builtIn === true,
+      };
+    },
+
+    /**
+     * Publish a track (spec 09-06): the bests owed go first, so the author's own time is on the new
+     * board, then the track's code goes up, never before. The first to publish is its author.
+     * @param {string} code the track's code
+     * @returns {Promise<{ ok: true, already: boolean, builtIn: boolean, author: string | null } | { ok: false, reason: "sync" | "unavailable" | "loggedOut" | "refused" }>}
+     */
+    async publish(code) {
+      const { id, token, choice } = account.get();
+      if (choice !== "sync" || !token) return { ok: false, reason: "sync" };
+      let track;
+      try {
+        track = await fingerprint(code);
+      } catch {
+        report({ available: false });
+        return { ok: false, reason: "unavailable" };
+      }
+      await sendUnsent();
+      const answer = await call("PUT", `/tracks/${track}`, { id, code }, token);
+      if (!answer) return { ok: false, reason: "unavailable" };
+      if (answer.status === 401 || answer.status === 404) {
+        loggedOut();
+        return { ok: false, reason: "loggedOut" };
+      }
+      if (answer.status !== 200 && answer.status !== 201) return { ok: false, reason: "refused" };
+      const { already, builtIn, author } = answer.body;
+      return { ok: true, already: !!already, builtIn: !!builtIn, author: author ?? null };
     },
 
     /**
