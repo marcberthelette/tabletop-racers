@@ -53,7 +53,7 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 - **Who can publish:** a player with Sync on, on a valid track they saved themselves (not one opened from a link, [[spec-09-05-share-link]]), with a best time on it. A built-in track is already published.
 - **Asked once:** after a race on such a track sets its first best time, the finish panel asks "Publish this track? Anyone can then race it on its leaderboard", with Publish and Not now. Not now does not ask again for that track; the Publish button stays.
 - **The Publish button** is on the menu beside Share, for a track that can be published and is not yet. With Sync off it reads "Publish" and opens the Account screen with "Turn Sync on to publish".
-- **Publishing** sends the code and no track name (owner answer #10) (`PUT /api/v1/tracks/<fingerprint>` with the token). The server reads it with the pure reader of `src/game/` ([[spec-10-03-track-code]]), never trusting the phone; a code that does not read, or whose fingerprint is not the address's, gets 400. It stores the code, checks the stored runs, marks the track published and, if it has no author, makes this player its author. **The author is the first player to publish** (owner answer #11), whoever raced it first or fastest; the server does not check who built it or ask for a time on the server. The phone's Publish rules above are the only guard. The board appears already filled with every stored result on that track.
+- **Publishing** sends the code and no track name (owner answer #10) (`PUT /api/v1/tracks/<fingerprint>` with the token). The server reads it with the pure reader of `src/game/` ([[spec-10-03-track-code]]), never trusting the phone; a code that does not read, or whose fingerprint is not the address's, gets 400. It stores the code, checks the stored runs, marks the track published and, on its first publish only, makes this player its author. An author emptied later (Opt out, cleanups) stays "former racer": publishing again never sets a new one (owner answer #11). **The author is the first player to publish** (owner answer #11), whoever raced it first or fastest; the server does not check who built it or ask for a time on the server. The phone's Publish rules above are the only guard. The board appears already filled with every stored result on that track.
 - **Already published:** a player who built the same layout after it was published gets "Already published by <author>", and their result is on its board.
 - **Share and publish:** Share stays a link ([[spec-09-05-share-link]]). Sharing a track that can be published and is not yet, with Sync on, asks first (owner answer #14) "Publish it so your friend can race you on its board?", with Publish and Just the link.
 - **Not available:** a publish the server did not take keeps the track unpublished and says "Not published: try again later". The game plays on.
@@ -109,6 +109,12 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 - A publish counts as player activity for the 12-month cleanup.
 - At the format 6 move, a format 5 run keyed by fingerprint, mode and laps becomes one result keyed by fingerprint and laps (the mode is in the code), and its tries join it; nothing merges.
 - Editing a published track makes a new code: the player's own new track.
+- A run that arrives between the publish's check and its write is checked in that write, so none is left unchecked.
+- The pause menu's Leaderboard button shows for any published track, as for a built-in one (owner answer #17).
+- A published code counts toward its publisher's per-player cap, in bytes, as ghosts do.
+- Tries on players' own tracks use the existing limits (50 a send, one per 3 seconds); no new limit.
+- Publishing a layout that is a built-in track answers "Already published by Tabletop Racers".
+- [[spec-09-05-share-link]] says a track saved from a link "has no owner mark"; it gets the `from: "link"` mark of this spec, and 09-05's line is brought in line at its own review.
 - Built in three parts, each its own pull request: (a) the database and runs with codes, (b) publish, (c) the board.
 
 ## Acceptance scenarios
