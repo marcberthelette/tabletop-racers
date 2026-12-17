@@ -13,7 +13,9 @@ updated: 2026-12-17
 ## Outcome
 The breakfast table has a visible edge: a rim along the edge of the grid, so a player sees where the table ends before the car falls. Below it, the kitchen floor has richer art than today's plain dark tiles, so the drop reads as falling to the floor.
 
-The look is not yet approved. Before the build, a picture of the table edge and the floor is added to this spec and the owner approves it.
+The proposed look, awaiting the owner's approval (the picture is the look once approved, so the build is not `guarded`), against today's:
+
+![[spec-07-10-table-edge.png]]
 
 ## Out of scope
 - Any change to where the car falls, how long the fall takes or what a fall costs ([[spec-03-04-fall-off]]).
@@ -41,7 +43,7 @@ The look is not yet approved. Before the build, a picture of the table edge and 
 - **No effect on driving.** Given the same track and car, when raced before and after this spec, then the times are the same.
 
 ## Definition of done
-- [ ] the owner approves the look as a picture in this spec
+- [ ] the owner approves the look in the picture in this spec
 - [ ] each scenario passes as a test, written first (existing fall tests unchanged; a Playwright screenshot check on Android and iPhone)
 - [ ] `docs/current/look.md` describes the rim and the floor
 - [ ] `make check` passes

@@ -13,7 +13,9 @@ updated: 2026-12-17
 ## Outcome
 Before a race, a light board at the top centre of the screen shows five red lights that come on one after another, half a second apart. Then the whole board disappears at once, the timer starts and the car may go. There are no numbers and no "Go". A player sees the start coming by the lights alone.
 
-The look is not yet approved. The lights sit in a drawn light board, like the gantry over an F1 grid, in the world's toy style. Before the build, a picture of the board in the race screen is added to this spec and the owner approves it (as spec 07-04 did), so the build is not `guarded`.
+The proposed look, awaiting the owner's approval (the picture is the look once approved, as spec 07-04's was; the build is then not `guarded`). The light board is a dark bar with five lamps in sockets, hung over the track at the top centre:
+
+![[spec-07-08-lights.png]]
 
 ## Out of scope
 - The start sound (`docs/ideas.md`).
@@ -50,7 +52,7 @@ The look is not yet approved. The lights sit in a drawn light board, like the ga
 - **Restart.** Given a restart or Race again during the countdown, when it begins, then no light is lit and the count starts from the first.
 
 ## Definition of done
-- [ ] the owner approves the look as a picture in this spec
+- [ ] the owner approves the look in the picture in this spec
 - [ ] each scenario passes as a test, written first (unit test for the countdown steps; Playwright on Android and iPhone for the lights)
 - [ ] `docs/current/racing.md` describes the lights in place of 3, 2, 1, Go
 - [ ] `make check` passes
