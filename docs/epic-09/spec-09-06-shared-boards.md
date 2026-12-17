@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built — parts (b) and (c) owed
+status: Built — part (c) owed
 epic: "09"
 updated: 2026-12-17
 ---
 # Spec 09-06: publish a track, and its board
 
-**Status:** Built — parts (b) and (c) owed — 2026-12-17
+**Status:** Built — part (c) owed — 2026-12-17
 **Epic:** [[epic-09]]
 **Pass:** later. It changes the shipped leaderboard, which shows only the built-in tracks ([[spec-09-02-leaderboard]]), and how the server stores runs. It builds on [[spec-09-05-share-link]].
 
@@ -79,7 +79,10 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 - Publish is idempotent: publishing again changes nothing and answers the author.
 - "by a former racer" is set by the game for an empty author on a track that is not built-in.
 - The finish panel's top 3 shows for a published track with Sync on.
-- The publish question shows once per track, kept on the phone (`asked` in the saved track's entry).
+- The publish question shows once per track, kept on the phone by the track's code (`tabletop-racers:asked:<code>`, and `published:<code>` for a published one), not in the saved entry: the entry is written by the builder, and a second writer would race it.
+- A run on a published track carries `table: [cols, rows]`, the size of the table it was raced on (owner's choice at part (b)): a fall is judged against the table's edge, which a code alone puts on the full 12 by 8 table. The server stores it in `results.place`.
+- A track whose grid is resized without a change of its code could be judged on the table the run was sent with, not the table now: the run's own table is always used, so an honest run is never flagged by it.
+- The Publish button counts a best time on any laps of that track.
 - `api/openapi.json` changes (the publish call and the board's `author`; runs keep sending the fingerprint only): the pull request is `guarded`, as the move of the database is.
 - Publishing twice, or retrying after a lost reply, changes nothing and answers the author; the hourly limit is not counted again.
 - Two players publishing the same layout at once: one transaction, the first wins, the second gets "Already published by <author>".

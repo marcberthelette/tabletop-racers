@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Tabletop Racers server",
-    "version": "1.5.1",
-    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in. Limits (spec 09-01): 60 calls a minute per address (an IPv6 /64), 5 new players a day per address (an IPv6 /48) and 200 a day server-wide, 5 renames a day per player, about 2 MB and so many runs per player (413), and a 500 MB database past which every write is refused (507). Address limits are counted in memory only; the server's log, kept by Docker, names the address and the player ID of each call. Boards (spec 09-02): the top 10 of a built-in track and laps is public and cached for 10 seconds; with the player ID in `X-Player-ID` the answer also holds that player's own rank, never cached. A run on a built-in track is checked against the game's rules when it is sent (spec 09-02, part b): one that fails is kept off the boards and answered like any other. Tries and rules (spec 09-02, part c): every send carries the game's rules version; a different one from the server's is refused with 409 and nothing of it is counted. Each send may carry the tries counted since the last one, under a random send ID kept 30 days, so a resend is not counted twice.",
+    "version": "1.6.0",
+    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in. Limits (spec 09-01): 60 calls a minute per address (an IPv6 /64), 5 new players a day per address (an IPv6 /48) and 200 a day server-wide, 5 renames a day per player, about 2 MB and so many runs per player (413), and a 500 MB database past which every write is refused (507). Address limits are counted in memory only; the server's log, kept by Docker, names the address and the player ID of each call. Boards (spec 09-02): the top 10 of a built-in track and laps is public and cached for 10 seconds; with the player ID in `X-Player-ID` the answer also holds that player's own rank, never cached. A run on a built-in track is checked against the game's rules when it is sent (spec 09-02, part b): one that fails is kept off the boards and answered like any other. Tries and rules (spec 09-02, part c): every send carries the game's rules version; a different one from the server's is refused with 409 and nothing of it is counted. Each send may carry the tries counted since the last one, under a random send ID kept 30 days, so a resend is not counted twice. Publishing (spec 09-06, part b): `PUT /tracks/{track}` with the player's token sends a saved track's code once, the only call that ever carries one; the server reads it, checks it against the fingerprint, stores it, checks the runs it already holds and makes the first publisher the track's author. 10 publishes an hour per player (429), refused codes counted.",
     "license": {
       "name": "Proprietary",
       "identifier": "LicenseRef-Proprietary"
@@ -34,6 +34,10 @@
     {
       "name": "boards",
       "description": "Public leaderboards and their ghosts"
+    },
+    {
+      "name": "tracks",
+      "description": "Publishing a saved track"
     }
   ],
   "paths": {
@@ -493,6 +497,85 @@
           }
         }
       }
+    },
+    "/tracks/{track}": {
+      "parameters": [
+        {
+          "name": "track",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "description": "The fingerprint of the code in the body."
+        }
+      ],
+      "put": {
+        "operationId": "publishTrack",
+        "tags": ["tracks"],
+        "summary": "Publish a track: its code goes up once, and the first publisher becomes its author",
+        "description": "The server reads the code with the game's own reader and refuses (400) one that does not read or whose fingerprint is not the address's. The first publish stores the code and makes the caller the author, then checks the runs stored on that fingerprint; publishing again changes nothing and answers the author. Times of every synced player on that layout then show on its board. A refused code counts toward the hourly limit.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Published now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Published"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already published: nothing changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Published"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "description": "Over 10 publishes an hour for this player, or the usual call limits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "507": {
+            "$ref": "#/components/responses/Full"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -654,6 +737,17 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 99
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "table": {
+            "type": ["array", "null"],
+            "description": "The size of the table the run was raced on, columns then rows (1 to 12 and 1 to 8). Sent with `at`; the server checks a fall against the table's edge on a published track. Optional.",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
             },
             "minItems": 2,
             "maxItems": 2
@@ -835,6 +929,40 @@
             "type": "integer",
             "minimum": 0,
             "description": "The server's rules version."
+          }
+        }
+      },
+      "Published": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["already", "builtIn", "author"],
+        "properties": {
+          "already": {
+            "type": "boolean",
+            "description": "True when the track was published before this call: nothing changed."
+          },
+          "builtIn": {
+            "type": "boolean",
+            "description": "True for one of the game's own tracks, which has no author."
+          },
+          "author": {
+            "type": ["string", "null"],
+            "description": "The author's current racer name, or null for a built-in track or an author who has left (shown \"a former racer\"). Never the author's ID."
+          }
+        }
+      },
+      "PublishBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "code"],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PlayerId"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 39,
+            "description": "The track's code (spec 10-03). No track name is sent."
           }
         }
       }

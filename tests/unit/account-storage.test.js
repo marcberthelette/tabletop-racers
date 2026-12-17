@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { boxOf, writeCode } from "../../src/game/code.js";
 import { writeGhost } from "../../src/game/ghost.js";
+import { SHORT_LOOP } from "../../src/game/tracks.js";
 import { readName } from "../../src/game/names.js";
 import {
   bestKey,
@@ -115,7 +117,16 @@ test("unsent bests: only those keyed by a track code whose time is not marked se
   assert.deepEqual(
     runs.map(({ ghost, ...r }) => ({ ...r, ghost: ghost === null ? null : "text" })),
     [
-      { key: `${CODE}:aToB:1`, code: CODE, mode: "aToB", laps: 1, time: 9, ghost: null, at: null },
+      {
+        key: `${CODE}:aToB:1`,
+        code: CODE,
+        mode: "aToB",
+        laps: 1,
+        time: 9,
+        ghost: null,
+        at: null,
+        table: null,
+      },
       {
         key: `${CODE}:laps:3`,
         code: CODE,
@@ -124,6 +135,7 @@ test("unsent bests: only those keyed by a track code whose time is not marked se
         time: 5,
         ghost: "text",
         at: null,
+        table: null,
       },
     ],
     "a ghost of another time is not sent with the best",
@@ -156,6 +168,33 @@ test("unsent bests carry the layout's place from the ghost of the same time", ()
   assert.deepEqual(at, [
     [`${CODE}:aToB:1`, null],
     [`${CODE}:laps:3`, [3, 4]],
+  ]);
+});
+
+test("unsent bests carry the table of the saved track they were raced on (spec 09-06)", () => {
+  const samples = new Int16Array(12);
+  const code = String(writeCode(SHORT_LOOP, "laps"));
+  const store = memory({
+    [bestKey(code, "laps", 3)]: "5",
+    [ghostKey(code, "laps", 3)]: writeGhost({ time: 5, samples }, 1, { x: 1, y: 1 }),
+    [bestKey(CODE, "laps", 3)]: "6",
+    "tabletop-racers:track:mine": JSON.stringify({
+      version: 2,
+      name: "Mine",
+      mode: "laps",
+      code,
+      cols: SHORT_LOOP.cols,
+      rows: SHORT_LOOP.rows,
+      x: boxOf(SHORT_LOOP).x,
+      y: boxOf(SHORT_LOOP).y,
+    }),
+  });
+  const tables = make(store)
+    .unsent()
+    .map((r) => [r.code === code, r.table]);
+  assert.deepEqual(tables, [
+    [true, [SHORT_LOOP.cols, SHORT_LOOP.rows]],
+    [false, null],
   ]);
 });
 

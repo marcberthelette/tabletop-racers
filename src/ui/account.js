@@ -255,9 +255,9 @@ export function createAccountScreen({ account, sync, guarded, arm }) {
 
   return {
     render,
-    /** @param {{ panel: boolean }} options the 8th-race panel says why it is asking */
-    show({ panel }) {
-      said = "";
+    /** @param {{ panel: boolean, note?: string }} options the 8th-race panel says why it is asking; a note is the first line shown */
+    show({ panel, note }) {
+      said = note ?? "";
       askLine.hidden = !panel;
       root.dataset.from = panel ? "panel" : "menu";
       render();

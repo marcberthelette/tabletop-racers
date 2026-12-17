@@ -50,11 +50,12 @@ export function createResults(db) {
     /**
      * Keep a time unless the player already has a faster one. Answers whether it was kept.
      * @param {string} player @param {number} track
-     * @param {{ laps: number, time: number, ghost: string | null, at: [number, number] | null }} run
+     * @param {{ laps: number, time: number, ghost: string | null, at: [number, number] | null, table?: [number, number] | null }} run
      * @param {number} saved @param {number | null} checked
      */
     store(player, track, run, saved, checked) {
-      const place = run.at && JSON.stringify(run.at);
+      // Where the layout sat, and, with it, the table raced on: `[x, y]` or `[x, y, cols, rows]`.
+      const place = run.at && JSON.stringify(run.table ? [...run.at, ...run.table] : run.at);
       const { changes } = sql.store.run(player, track, run.laps, run.time, saved, place, checked);
       if (Number(changes) === 0) return false;
       if (run.ghost === null) sql.noGhost.run(player, track, run.laps);

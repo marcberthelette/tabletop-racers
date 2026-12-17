@@ -4,6 +4,17 @@ import test from "node:test";
 import { writeGhost } from "../../src/game/ghost.js";
 import { writeCode } from "../../src/game/code.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
+
+/** Short loop raced the other way round: a track no built-in track has. */
+const OWN_CODE = String(
+  writeCode(
+    {
+      ...SHORT_LOOP,
+      tiles: SHORT_LOOP.tiles.map((t) => (t.type === "startFinish" ? { ...t, rotation: 90 } : t)),
+    },
+    "laps",
+  ),
+);
 import { readName } from "../../src/game/names.js";
 import { bestKey, createAccount, ghostKey } from "../../src/storage.js";
 import { createSync, fingerprint, newPlayerId } from "../../src/sync.js";
@@ -660,4 +671,54 @@ test("Opt out makes the player a guest with a new ID and a new name; the phone's
   const next = await me.sync.create("Sunny Robot", "552018");
   assert.equal(next.ok, true);
   assert.equal(entries(server, me.account.get().id).length, 1);
+});
+
+test("Publish (spec 09-06): sends the code only when the player publishes, and says who is the author", async (t) => {
+  const server = await start(t);
+  const a = phone(server, "Crunchy Toaster");
+  const b = phone(server, "Sticky Waffle");
+  // Sync off: nothing is sent, and the answer says why.
+  assert.deepEqual(await a.sync.publish(OWN_CODE), { ok: false, reason: "sync" });
+  assert.deepEqual(a.calls, []);
+  a.best(OWN_CODE, 5, 3);
+  await a.sync.choose("sync", PIN);
+  assert.ok(!JSON.stringify(a.calls).includes(OWN_CODE), "the code is not sent with the bests");
+  assert.deepEqual(await a.sync.publish(OWN_CODE), {
+    ok: true,
+    already: false,
+    builtIn: false,
+    author: "Crunchy Toaster",
+  });
+  const put = a.calls.find((c) => c.method === "PUT" && c.path.startsWith("/tracks/"));
+  assert.deepEqual(Object.keys(put?.body).sort(), ["code", "id"]);
+  assert.equal(put?.body.code, OWN_CODE);
+  assert.equal(put?.path, `/tracks/${await fingerprint(OWN_CODE)}`);
+  await b.sync.choose("sync", PIN);
+  assert.deepEqual(await b.sync.publish(OWN_CODE), {
+    ok: true,
+    already: true,
+    builtIn: false,
+    author: "Crunchy Toaster",
+  });
+  // The server cannot be reached: not published, and the phone can try again.
+  b.online(false);
+  assert.deepEqual(await b.sync.publish(OWN_CODE), { ok: false, reason: "unavailable" });
+  // A token the server does not know: logged out, as for any call.
+  server.db.prepare("DELETE FROM tokens").run();
+  b.online(true);
+  assert.deepEqual(await b.sync.publish(OWN_CODE), { ok: false, reason: "loggedOut" });
+  assert.equal(b.account.get().token, null);
+});
+
+test("Publish sends the bests owed first, so the author's own time is on the new board", async (t) => {
+  const server = await start(t);
+  const a = phone(server);
+  await a.sync.choose("sync", PIN);
+  a.best(OWN_CODE, 5, 3);
+  const before = a.calls.length;
+  await a.sync.publish(OWN_CODE);
+  const paths = a.calls
+    .slice(before)
+    .map((c) => `${c.method} ${c.path.split("/").slice(0, 2).join("/")}`);
+  assert.deepEqual(paths, ["GET /version", "POST /runs", "PUT /tracks"]);
 });

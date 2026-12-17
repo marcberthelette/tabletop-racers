@@ -4,7 +4,8 @@
 // This file knows the built-in tracks, finds a ghost that copies another player's, and keeps the
 // flags; the rules are the game's.
 import { CHECK_VERSION, checkRun } from "../src/game/check.js";
-import { boxOf } from "../src/game/code.js";
+import { boxOf, readCode } from "../src/game/code.js";
+import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
 import { readSamples, shiftSamples } from "../src/game/ghost.js";
 import { BUILT_IN } from "./boards.js";
 import { createResults } from "./results.js";
@@ -15,7 +16,7 @@ const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, { ...b, at: b
 
 /**
  * @typedef {{ track: string, mode: string, laps: number, time: number, ghost: string | null,
- *   at: [number, number] | null }} Sent
+ *   at: [number, number] | null, table?: [number, number] | null }} Sent
  * @typedef {{ ok: true } | { ok: false, reason: string }} Verdict
  * @typedef {(run: Sent, player: string) => Verdict | null} Judge
  */
@@ -42,8 +43,9 @@ function alike(a, b) {
 }
 
 /**
- * The judge of a run: null for a track that is not built in (nothing to check it against), or the
- * verdict of the game's rules and of a search for a copy among the other players' entries.
+ * The judge of a run: null for a track that is neither built in nor published (nothing to check it
+ * against), or the verdict of the game's rules and of a search for a copy among the other players'
+ * entries. A published track is read from its code, as a built-in one is from the game's list.
  * @param {import("node:sqlite").DatabaseSync} db
  * @returns {Judge}
  */
@@ -56,13 +58,59 @@ export function createJudge(db) {
       WHERE t.fingerprint = ? AND r.layer = 0 AND r.laps = ? AND r.player <> ?
         AND r.checked IS NOT NULL AND r.time BETWEEN ? AND ?`,
   );
-  return (run, player) => {
+  const code = db.prepare(
+    "SELECT code FROM tracks WHERE fingerprint = ? AND code IS NOT NULL AND published IS NOT NULL",
+  );
+  /** @type {Map<string, string>} the code of each published track found; it never changes */
+  const published = new Map();
+  /**
+   * The track a run was raced on. A built-in track is the game's own. A published one is made from
+   * its code on the table the run says (its size and where the layout sat), in the middle of the
+   * full table when it says nothing; `home` is where its layout sits by default, the common place
+   * ghosts are compared in.
+   * @param {Sent} run
+   */
+  const known = (run) => {
     const built = BY_FINGERPRINT.get(run.track);
+    if (built)
+      return { mode: built.mode, track: built.track, home: built.at, here: built.at, own: false };
+    let text = published.get(run.track);
+    if (text === undefined) {
+      const row = code.get(run.track);
+      if (!row) return null;
+      text = String(row.code);
+      published.set(run.track, text);
+    }
+    const at = run.at
+      ? {
+          cols: run.table?.[0] ?? MAX_COLS,
+          rows: run.table?.[1] ?? MAX_ROWS,
+          x: run.at[0],
+          y: run.at[1],
+        }
+      : undefined;
+    const read = readCode(text, at);
+    const middle = readCode(text);
+    if (!middle.ok) return null;
+    return {
+      mode: middle.mode,
+      track: read.ok ? read.track : null,
+      home: boxOf(middle.track),
+      here: read.ok ? boxOf(read.track) : boxOf(middle.track),
+      own: true,
+    };
+  };
+  return (run, player) => {
+    const built = known(run);
     if (!built || run.ghost === null) return null;
     if (run.mode !== built.mode) return { ok: false, reason: "mode" };
+    // The layout does not fit the table the run says it was raced on.
+    if (!built.track) return { ok: false, reason: "table" };
     const raw = readSamples(run.ghost, run.time);
     if (!raw) return { ok: false, reason: "ghost" };
-    const samples = inPlace(raw, run.at, built.at);
+    // A built-in track is checked in its own coordinates; a published one where it was raced.
+    const common = inPlace(raw, run.at, built.home);
+    const samples = built.own ? raw : common;
     const verdict = checkRun({
       track: built.track,
       mode: built.mode,
@@ -74,9 +122,9 @@ export function createJudge(db) {
     for (const other of others.all(run.track, run.laps, player, run.time - 1, run.time + 1)) {
       const theirs = readSamples(String(other.ghost), run.time);
       const at = other.place
-        ? /** @type {[number, number]} */ (JSON.parse(String(other.place)))
+        ? /** @type {[number, number]} */ (JSON.parse(String(other.place)).slice(0, 2))
         : null;
-      if (theirs && alike(samples, inPlace(theirs, at, built.at))) {
+      if (theirs && alike(common, inPlace(theirs, at, built.home))) {
         return { ok: false, reason: "copied" };
       }
     }
@@ -113,7 +161,7 @@ export function flag(db, flagLog, player, run, reason, now) {
       run.laps,
       run.time,
       run.ghost,
-      run.at && JSON.stringify(run.at),
+      run.at && JSON.stringify(run.table ? [...run.at, ...run.table] : run.at),
       reason,
       CHECK_VERSION,
       now,
@@ -125,11 +173,13 @@ export function flag(db, flagLog, player, run, reason, now) {
 /**
  * At start: check each entry stored before the check, or by an older one, once; and check flags
  * of an older check again, so a wrong flag clears itself and the run is back on the board.
+ * With a fingerprint, only that track's entries: what a publish does for the runs stored before.
  * @param {import("node:sqlite").DatabaseSync} db @param {Judge} judge
  * @param {import("./flags.js").FlagLog} flagLog @param {number} now
+ * @param {string | null} [only]
  * @returns {{ checked: number, flagged: number, cleared: number }}
  */
-export function recheck(db, judge, flagLog, now) {
+export function recheck(db, judge, flagLog, now, only = null) {
   const done = { checked: 0, flagged: 0, cleared: 0 };
   const results = createResults(db);
   const stale = db
@@ -139,9 +189,10 @@ export function recheck(db, judge, flagLog, now) {
         JOIN tracks t ON t.id = r.track
         JOIN ghosts g ON g.player = r.player AND g.track = r.track AND g.layer = r.layer
           AND g.laps = r.laps
-        WHERE r.layer = 0 AND r.time IS NOT NULL AND (r.checked IS NULL OR r.checked < ?)`,
+        WHERE r.layer = 0 AND r.time IS NOT NULL AND (r.checked IS NULL OR r.checked < ?)
+          AND (? IS NULL OR t.fingerprint = ?)`,
     )
-    .all(CHECK_VERSION);
+    .all(CHECK_VERSION, only, only);
   for (const row of stale) {
     const run = asSent(row);
     const verdict = judge(run, String(row.player));
@@ -154,9 +205,13 @@ export function recheck(db, judge, flagLog, now) {
       done.flagged++;
     }
   }
-  const old = db
-    .prepare(`SELECT player, track, mode, laps, time, ghost, place FROM flags WHERE version < ?`)
-    .all(CHECK_VERSION);
+  const old = only
+    ? []
+    : db
+        .prepare(
+          `SELECT player, track, mode, laps, time, ghost, place FROM flags WHERE version < ?`,
+        )
+        .all(CHECK_VERSION);
   for (const row of old) {
     const run = asSent(row);
     const verdict = judge(run, String(row.player));
@@ -177,6 +232,17 @@ export function recheck(db, judge, flagLog, now) {
   return done;
 }
 
+/** Where the layout sat and the table raced on, from a stored place. @param {unknown} place */
+function placeOf(place) {
+  const held = place ? JSON.parse(String(place)) : null;
+  return {
+    at: /** @type {[number, number] | null} */ (held ? [held[0], held[1]] : null),
+    table: /** @type {[number, number] | null} */ (
+      held && held.length === 4 ? [held[2], held[3]] : null
+    ),
+  };
+}
+
 /** @param {Record<string, import("node:sqlite").SQLOutputValue>} row @returns {Sent} */
 function asSent(row) {
   return {
@@ -185,6 +251,6 @@ function asSent(row) {
     laps: Number(row.laps),
     time: Number(row.time),
     ghost: row.ghost === null ? null : String(row.ghost),
-    at: row.place ? /** @type {[number, number]} */ (JSON.parse(String(row.place))) : null,
+    ...placeOf(row.place),
   };
 }
