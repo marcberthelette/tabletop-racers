@@ -311,3 +311,38 @@ test("CORS: a board and a ghost can be read from the game with the player's ID i
   assert.match(pre.headers.get("access-control-allow-headers") ?? "", /X-Player-ID/i);
   void PIN;
 });
+
+test("a renamed player's time and ghost show the new name on the board (issue 163)", async (t) => {
+  const server = await start(t, OPEN);
+  const me = await racer(server, 0, 100);
+  await racer(server, 1, 120);
+  const before = (await board(server, SHORT, 3, me.id)).body;
+  assert.equal(before.you.name, name(0));
+  const rename = await server.call("PUT", `/players/${me.id}`, {
+    body: { name: "Fizzy Teapot" },
+    token: me.token,
+  });
+  assert.equal(rename.status, 200);
+  // The player's own row is never cached: the new name shows at once, with the same time and entry.
+  const mine = (await board(server, SHORT, 3, me.id)).body.you;
+  assert.deepEqual(mine, { ...before.you, name: "Fizzy Teapot" });
+  // The top 10 is cached for 10 seconds, so once they are up it shows the new name too.
+  server.wait(11_000);
+  const { top } = (await board(server)).body;
+  assert.deepEqual(
+    top.map((r) => [r.rank, r.name, r.time, r.ghost]),
+    [
+      [1, "Fizzy Teapot", 100, before.you.ghost],
+      [2, name(1), 120, top[1].ghost],
+    ],
+    "the same time and entry, under the new name",
+  );
+  // The ghost carries no name: it is the same samples under the same entry.
+  const ghost = await server.call("GET", `/ghosts/${top[0].ghost}`);
+  assert.deepEqual(ghost.body, { time: 100, ghost: ghostFor(100), at: null });
+  assert.equal(
+    top.some((r) => r.name === name(0)),
+    false,
+    "the old name is gone",
+  );
+});
