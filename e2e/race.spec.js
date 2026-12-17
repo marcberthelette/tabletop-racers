@@ -6,6 +6,7 @@ import {
   press,
   race,
   skipCountdown,
+  sure,
   state,
   tap,
   timer,
@@ -139,6 +140,7 @@ test("quit: pause then Menu goes back to the menu and saves nothing", async ({ p
   await skipCountdown(page);
   await tap(page, "Pause");
   await tap(page, "Menu");
+  await sure(page);
   await expect(page.getByRole("button", { name: /^Race\b/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pause" })).toBeHidden();
   expect(await saved(page)).toEqual([]);
@@ -153,6 +155,7 @@ test("restart: pause then Restart starts the countdown again with the timer at z
   await expect.poll(() => timer(page)).not.toBe("0:00.00");
   await tap(page, "Pause");
   await tap(page, "Restart");
+  await sure(page);
   await expect(page.getByRole("button", { name: "Resume" })).toBeHidden();
   await expect(page.locator("#timer")).toHaveText("0:00.00");
   await expect(page.locator("#banner")).toHaveText(/^[321]$/);

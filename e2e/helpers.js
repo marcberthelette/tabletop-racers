@@ -73,6 +73,14 @@ export async function tap(page, name) {
     .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
 }
 
+/** Answer yes to the question Restart or Menu asks on the pause menu (spec 09-04). */
+export async function sure(page) {
+  await page.waitForFunction(() => !window.__game || !window.__game.guarded());
+  await page
+    .locator("#confirm-ok")
+    .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
+}
+
 /** Set a menu slider by its value, as a finger or a key would: the input event carries it. */
 export const slide = (page, id, value) =>
   page.evaluate(
