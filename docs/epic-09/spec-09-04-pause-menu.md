@@ -52,6 +52,14 @@ A confirmation anywhere else (the finish panel, the menu, the builder, Settings)
 - Opening the board while paused makes the same calls as the menu's board; a slow or failed call shows "Not available right now" and leaves the pause panel usable.
 - Hiding the ghost cannot be used to cheat: the run is still recorded, saved and sent, and the server checks it.
 
+- On or off only hides or draws a ghost loaded at race start, so it shows on Resume; a pick or a clear needs a new race.
+- With no own best yet and no picked ghost, the button still reads "Ghost: Best time": the label is the switch's state.
+- "Race its ghost" from the pause board loads the ghost, then asks, then restarts; a failed load shows "Not available right now" and neither restarts nor counts a try. Cancel returns to the board with the pick kept.
+- "Clear ghost" while the switch is Off leaves it Off.
+- The on/off field is optional in the stored settings entry, so an older entry reads as On with no migration.
+- Escape on a question acts as Cancel and focus returns to the button that opened it; Android back goes up one layer (question, board, pause panel).
+- `docs/current/server.md` and `docs/current/racing.md` lose their "board ghost beside the own ghost" text when this is built.
+
 ## Acceptance scenarios
 - **Restart asks.** Given a paused race, when the player taps Restart, then "Restart this race?" shows; Cancel returns to the pause panel with the race unchanged and no try counted; Restart starts a new race and counts one try.
 - **Menu asks.** Given a paused race, when the player taps Menu and confirms, then the menu shows and one try is counted; on Cancel the pause panel remains.
