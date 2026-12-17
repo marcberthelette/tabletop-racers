@@ -11,9 +11,9 @@ updated: 2026-12-17
 **Pass:** later: it changes how the shipped table looks ([[look]]).
 
 ## Outcome
-The breakfast table has a visible edge: a rim along the edge of the grid, so a player sees where the table ends before the car falls. Below it, the kitchen floor has richer art than today's plain dark tiles, with a few spilled things lying on it, so the drop reads as falling to a real kitchen floor.
+The breakfast table has a visible edge: a rim along the edge of the grid, so a player sees where the table ends before the car falls. Below it, the floor has richer art than today's plain dark tiles: red and cream diner tiles on the diagonal (the owner's pick), or, if the owner prefers it, empty space with stars, so the drop reads as a real fall.
 
-The rim and shadow look is proposed. The owner found the first floor (two-tone dark tiles) too basic (2026-12-17), so two richer floors are drawn, A and B, against today's; the owner picks one, or asks for changes. The picture is the look once approved, so the build is not `guarded`:
+The owner picked floor A, the diner tiles, with nothing spilled on them: the plain pattern everywhere (2026-12-17). The owner also asked to see a void instead, with the table floating in space, so the picture shows A and two void options (a plain starfield, and a nebula with a distant planet) against today's. The owner makes the final pick; the picture is then the look, so the build is not `guarded`:
 
 ![[spec-07-10-table-edge.png]]
 
@@ -32,19 +32,18 @@ The rim and shadow look is proposed. The owner found the first floor (two-tone d
 
 ## Decided by the agent
 - The rim is a light oak band about a twentieth of a tile wide, with a soft shadow on the floor under it.
-- The floor is one of the two pictured: A, red and cream diner tiles on the diagonal with a spilled breakfast (a spoon, a milk puddle, cereal rings, crumbs); or B, patterned blue and cream tiles with a woven rug and a fallen cereal bowl. The owner chooses; until then neither is built.
-- The things lying on the floor are fixed drawings: nothing can touch them and they do not change from race to race.
+- The floor is red and cream diner tiles on the diagonal, the plain pattern everywhere, with nothing spilled on it (owner, 2026-12-17). The void (space below the rim) is pictured as an alternative; if the owner picks it, the floor rules below become a starfield drawn the same way.
 - The rim and floor are drawn in `src/render/tiles.js` (or a new file beside it) and read the world's colours, kept in the world's data in `src/game/worlds.js`.
 - Both are drawn once into a cached layer, not every frame, and the frame rate stays what it is today (a number a test holds, set at build).
 
 ## Acceptance scenarios
 - **Edge.** Given a race on the breakfast table, when the car is near the edge, then a rim shows along the grid's border.
 - **Fall unchanged.** Given the car goes past the edge, when it falls, then the fall and its timing are the same as before this spec (existing fall tests still pass).
-- **Floor.** Given the car has fallen past the edge, when the floor shows below, then the floor is the chosen art, with its things on it, not the plain pattern.
+- **Floor.** Given the car has fallen past the edge, when the floor shows below, then the floor is the chosen art, a plain repeating pattern with nothing on it, not today's pattern.
 - **No effect on driving.** Given the same track and car, when raced before and after this spec, then the times are the same.
 
 ## Definition of done
-- [ ] the owner picks floor A or B in the picture in this spec
+- [ ] the owner makes the final pick between floor A and the void in the picture in this spec
 - [ ] each scenario passes as a test, written first (existing fall tests unchanged; a Playwright screenshot check on Android and iPhone)
 - [ ] `docs/current/look.md` describes the rim and the floor
 - [ ] `make check` passes
