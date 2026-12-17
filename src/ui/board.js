@@ -1,8 +1,8 @@
 // The leaderboard of a built-in track (spec 09-02): the top 10 and the player's own row, one row
 // to tap to race its ghost. Opened from the menu's trophy button; the finish panel shows a short
 // version of the same rows with Sync on.
-import { formatTime } from "../game/race.js?v=bcf1789";
-import { onTap } from "../input/tap.js?v=bcf1789";
+import { formatTime } from "../game/race.js?v=b14f514";
+import { onTap } from "../input/tap.js?v=b14f514";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -43,9 +43,9 @@ export const boardTitle = (name, laps, aToB) =>
  * Rows for a list: the top, then the player's own row below a gap when it is not among them.
  * The player's row is the one with their racer name, so it shows without Sync too.
  * @param {HTMLElement} list
- * @param {Extract<import("../sync.js?v=bcf1789").Board, { ok: true }>} board
+ * @param {Extract<import("../sync.js?v=b14f514").Board, { ok: true }>} board
  * @param {string} name the player's racer name
- * @param {{ limit?: number, tap?: (row: import("../sync.js?v=bcf1789").BoardRow) => void }} [options]
+ * @param {{ limit?: number, tap?: (row: import("../sync.js?v=b14f514").BoardRow) => void }} [options]
  *   `tap` makes each row a button
  */
 export function fillRows(list, board, name, { limit = 10, tap } = {}) {
@@ -80,11 +80,13 @@ export function fillRows(list, board, name, { limit = 10, tap } = {}) {
 }
 
 /**
+ * `onRace` answers false when the race was not started after all (the player said Cancel to a
+ * question), so the board is usable again.
  * @param {{
- *   account: import("../sync.js?v=bcf1789").AccountStore,
- *   sync: ReturnType<typeof import("../sync.js?v=bcf1789").createSync>,
+ *   account: import("../sync.js?v=b14f514").AccountStore,
+ *   sync: ReturnType<typeof import("../sync.js?v=b14f514").createSync>,
  *   onBack: () => void,
- *   onRace: (ghost: { time: number, samples: Int16Array, at: [number, number] | null, name: string }) => void,
+ *   onRace: (ghost: { time: number, samples: Int16Array, at: [number, number] | null, name: string }) => void | boolean | Promise<void | boolean>,
  *   onClear: () => void,
  * }} options
  */
@@ -95,7 +97,7 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
   const race = /** @type {HTMLButtonElement} */ (byId("board-race"));
   const clear = /** @type {HTMLButtonElement} */ (byId("board-clear"));
   /** The row tapped, and the track the screen is for; a later show() makes an older answer stale. */
-  let chosen = /** @type {import("../sync.js?v=bcf1789").BoardRow | null} */ (null);
+  let chosen = /** @type {import("../sync.js?v=b14f514").BoardRow | null} */ (null);
   let shown = 0;
 
   /** @param {string} text @param {boolean} [busy] */
@@ -104,7 +106,7 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
     byId("board-card").toggleAttribute("aria-busy", busy);
   };
 
-  /** @param {import("../sync.js?v=bcf1789").BoardRow | null} row */
+  /** @param {import("../sync.js?v=b14f514").BoardRow | null} row */
   const choose = (row) => {
     chosen = row;
     for (const b of list.querySelectorAll("button")) {
@@ -132,7 +134,11 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
       say("Not available right now");
       return;
     }
-    onRace({ ...ghost, name: row.name });
+    // Cancel on a question about restarting leaves the board as it was, the pick kept.
+    if ((await onRace({ ...ghost, name: row.name })) === false && mine === shown) {
+      race.disabled = false;
+      say("Tap a time to race its ghost.");
+    }
   });
 
   return {

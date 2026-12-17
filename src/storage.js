@@ -1,20 +1,20 @@
 // Best times and saved tracks, kept only in this browser and never sent anywhere. The one place
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
-import { cleanName, copyName, nameKey } from "./game/builder.js?v=bcf1789";
-import { boxOf, readCode, writeCode } from "./game/code.js?v=bcf1789";
-import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js?v=bcf1789";
-import { VERSION, readTrack, writeTrack } from "./game/track.js?v=bcf1789";
-import { TRACKS } from "./game/tracks.js?v=bcf1789";
+import { cleanName, copyName, nameKey } from "./game/builder.js?v=b14f514";
+import { boxOf, readCode, writeCode } from "./game/code.js?v=b14f514";
+import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js?v=b14f514";
+import { VERSION, readTrack, writeTrack } from "./game/track.js?v=b14f514";
+import { TRACKS } from "./game/tracks.js?v=b14f514";
 
-/** @typedef {import("./game/track.js?v=bcf1789").Track} Track */
-/** @typedef {import("./game/track.js?v=bcf1789").Mode} Mode */
+/** @typedef {import("./game/track.js?v=b14f514").Track} Track */
+/** @typedef {import("./game/track.js?v=b14f514").Mode} Mode */
 
 const PREFIX = "tabletop-racers:";
 
 /**
  * @param {string} track the track's code (spec 10-03)
- * @param {import("./game/track.js?v=bcf1789").Mode} mode
+ * @param {import("./game/track.js?v=b14f514").Mode} mode
  * @param {number} laps
  */
 export const bestKey = (track, mode, laps) => `${PREFIX}best:${track}:${mode}:${laps}`;
@@ -447,7 +447,7 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
      * where the track's layout sits now, if it was raced with the layout elsewhere.
      * @param {string} key
      * @param {{ x: number, y: number }} at the top-left cell of the track's box now
-     * @returns {import("./game/ghost.js?v=bcf1789").Ghost | null}
+     * @returns {import("./game/ghost.js?v=b14f514").Ghost | null}
      */
     start(key, at) {
       try {
@@ -532,13 +532,13 @@ export const CONTROL_MODES = /** @type {const} */ (["auto", "always", "never"]);
 export const NEXT_TILE_STEPS = /** @type {const} */ ([
   -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60,
 ]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number] }} Settings */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean }} Settings */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
-const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0 };
+const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0, ghost: true };
 
 /**
- * The player's settings: one entry, `{ v: 1, size, controls, nextTile }`. A value that is not one of the
+ * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost }`. A value that is not one of the
  * known choices falls back to its default on its own; storage that fails gives the defaults.
  * @param {() => Store} open gives the storage; it may throw
  * @returns {{ get: () => Settings, set: (patch: Partial<Settings>) => void }}
@@ -559,6 +559,8 @@ export function createSettings(open) {
       size: size ?? DEFAULTS.size,
       controls: controls ?? DEFAULTS.controls,
       nextTile: nextTile ?? DEFAULTS.nextTile,
+      // Only an explicit false turns ghosts off; an older entry has no field and reads On.
+      ghost: data?.ghost !== false,
     };
   };
   return {
@@ -578,7 +580,8 @@ export function createSettings(open) {
         const same =
           next.size === now.size &&
           next.controls === now.controls &&
-          next.nextTile === now.nextTile;
+          next.nextTile === now.nextTile &&
+          next.ghost === now.ghost;
         if (same && store.getItem(SETTINGS)) return;
         store.setItem(SETTINGS, JSON.stringify({ v: 1, ...next }));
       } catch {
