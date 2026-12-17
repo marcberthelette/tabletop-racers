@@ -11,9 +11,9 @@ updated: 2026-12-17
 **Pass:** later: it changes how the shipped table looks ([[look]]).
 
 ## Outcome
-The breakfast table has a visible edge: a rim along the edge of the grid, so a player sees where the table ends before the car falls. Below it, the floor has richer art than today's plain dark tiles: red and cream diner tiles on the diagonal (the owner's pick), or, if the owner prefers it, empty space with stars, so the drop reads as a real fall.
+The breakfast table has a visible edge: a rim along the edge of the grid, so a player sees where the table ends before the car falls. Below it, the floor has richer art than today's plain dark tiles: red and cream diner tiles on the diagonal, so the drop reads as a fall to a real kitchen floor.
 
-The owner picked floor A, the diner tiles, with nothing spilled on them: the plain pattern everywhere (2026-12-17). The owner also asked to see a void instead, with the table floating in space, so the picture shows A and two void options (a plain starfield, and a nebula with a distant planet) against today's. The owner makes the final pick; the picture is then the look, so the build is not `guarded`:
+The approved look (owner, 2026-12-17): the diner floor, red and cream tiles on the diagonal, the plain pattern everywhere with nothing spilled on it, under a light oak rim. A void (empty space below the table) was drawn as eight options and not chosen. The picture is the look, so the build is not `guarded`:
 
 ![[spec-07-10-table-edge.png]]
 
@@ -32,7 +32,7 @@ The owner picked floor A, the diner tiles, with nothing spilled on them: the pla
 
 ## Decided by the agent
 - The rim is a light oak band about a twentieth of a tile wide, with a soft shadow on the floor under it.
-- The floor is red and cream diner tiles on the diagonal, the plain pattern everywhere, with nothing spilled on it (owner, 2026-12-17). The void (space below the rim) is pictured as an alternative; if the owner picks it, the floor rules below become a starfield drawn the same way.
+- The floor is red and cream diner tiles on the diagonal, the plain pattern everywhere, with nothing spilled on it (owner, 2026-12-17). The floor tiles are about the size of the grid's tiles, cream and red alternating, with a soft sheen and the table's shadow near the rim.
 - The rim and floor are drawn in `src/render/tiles.js` (or a new file beside it) and read the world's colours, kept in the world's data in `src/game/worlds.js`.
 - Both are drawn once into a cached layer, not every frame, and the frame rate stays what it is today (a number a test holds, set at build).
 
@@ -43,7 +43,7 @@ The owner picked floor A, the diner tiles, with nothing spilled on them: the pla
 - **No effect on driving.** Given the same track and car, when raced before and after this spec, then the times are the same.
 
 ## Definition of done
-- [ ] the owner makes the final pick between floor A and the void in the picture in this spec
+- [x] the owner approved the look in the picture in this spec (2026-12-17)
 - [ ] each scenario passes as a test, written first (existing fall tests unchanged; a Playwright screenshot check on Android and iPhone)
 - [ ] `docs/current/look.md` describes the rim and the floor
 - [ ] `make check` passes
