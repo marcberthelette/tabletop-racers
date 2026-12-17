@@ -79,13 +79,11 @@ function drawFloor(track, world) {
   const g = new Graphics();
   const [left, top] = [-FLOOR_BEYOND, -FLOOR_BEYOND];
   const [width, height] = [track.cols + 2 * FLOOR_BEYOND, track.rows + 2 * FLOOR_BEYOND];
-  g.rect(left, top, width, height).fill(floor);
   if (world.floorTiles) {
-    // The world's floor art: cream with red diamonds, a tile across, in a checker laid on the
-    // diagonal. Drawn once with the rest of the scene, not every frame.
-    const { red, cream } = world.floorTiles;
+    // The world's floor art: red diamonds, a tile across, on the cream the screen is cleared to
+    // (see `show`), in a checker laid on the diagonal. Drawn once with the scene, not every frame.
+    const { red } = world.floorTiles;
     const h = 0.5;
-    g.rect(left, top, width, height).fill(cream);
     for (let j = 0; j * h <= height; j += 2) {
       for (let i = 0; i * h <= width; i += 2) {
         const [x, y] = [left + i * h, top + j * h];
@@ -99,6 +97,7 @@ function drawFloor(track, world) {
     }
     root.addChild(g);
   } else {
+    g.rect(left, top, width, height).fill(floor);
     for (let x = left; x <= left + width; x += FLOOR_TILE) g.rect(x, top, 0.02, height).fill(joint);
     for (let y = top; y <= top + height; y += FLOOR_TILE) g.rect(left, y, width, 0.02).fill(joint);
     root.addChild(g);
@@ -271,7 +270,8 @@ export async function createScene(host) {
      */
     show({ track, world, car: model, props: placed }) {
       for (const child of stage.removeChildren()) child.destroy({ children: true });
-      app.renderer.background.color = world.colours.floor;
+      // The floor art is red diamonds on a cream clear, which costs less than painting both.
+      app.renderer.background.color = world.floorTiles?.cream ?? world.colours.floor;
       tableColour = world.colours.table;
       floorColour = world.colours.floor;
 
