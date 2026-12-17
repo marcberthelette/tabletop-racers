@@ -13,7 +13,7 @@ updated: 2026-12-17
 ## Outcome
 When a race ends, a short burst of confetti falls behind the finish panel. When the player beats their best time, the burst is bigger and lasts a little longer, so a new best feels like a win.
 
-The proposed look, awaiting the owner's approval (the picture is the look once approved, so the build is not `guarded`). The confetti falls behind the finish panel:
+The approved look (owner, 2026-12-17; the picture is the look, so the build is not `guarded`). The confetti falls behind the finish panel:
 
 ![[spec-07-09-confetti.png]]
 
@@ -49,7 +49,7 @@ The proposed look, awaiting the owner's approval (the picture is the look once a
 - **Taps.** Given the burst is falling, when the finish panel is tapped, then taps are ignored for 300 ms as today.
 
 ## Definition of done
-- [ ] the owner approves the look in the picture in this spec
+- [x] the owner approved the look in the picture in this spec (2026-12-17)
 - [ ] each scenario passes as a test, written first (Playwright on Android and iPhone for the burst and reduce motion)
 - [ ] `docs/current/racing.md` describes the finish celebration
 - [ ] `make check` passes
