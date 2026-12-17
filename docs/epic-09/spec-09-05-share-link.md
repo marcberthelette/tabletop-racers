@@ -26,6 +26,7 @@ A player can send a friend one link to a track they built or picked. The friend 
 | 2 | One spec or two? | Two: this link, then [[spec-09-06-shared-boards]] |
 | 3 | The link | `https://tabletop-racers.marcberthelette.com/#t=<code>`: the code is in the address, nothing kept on a server |
 | 4 | Does Share publish? | No: publishing is its own button ([[spec-09-06-shared-boards]]) |
+| 5 | Review round 1: with Sync on, times on a track from a link go up under its fingerprint, so the server can see who raced the same private track. Acceptable? | Yes: 09-06's boards need it; the privacy page says a shared track's fingerprint is the same for everyone who races it |
 
 ## Business rules
 - **The link is the game's address plus `#t=` and the track's code** ([[spec-10-03-track-code]]). The code never changes, so a link stays valid for as long as the game reads that code version. It holds no name, time, ghost, player or ID. The address part is the live site's: from another address (a test page, localhost) the link is made with that page's own address.
@@ -36,6 +37,7 @@ A player can send a friend one link to a track they built or picked. The friend 
 - **A track the phone already has** (a built-in track, or a saved one with the same code) is not saved again: the game chooses it on the menu and says "You already have <name>" with its best time or "no best time yet". Nothing is changed.
 - **The 50-track limit** applies: with 50 saved tracks the link is not saved and the player sees "Your phone is full of tracks: delete one first" with OK; the player opens the link again once there is room.
 - **Best times and ghosts** belong to the code, so a friend who already raced that layout sees their own best times. Nothing is sent to anyone by opening a link.
+- **Times on a linked track** (owner answer #5): with Sync on they are sent like any saved track's, under its fingerprint, which is the same for everyone who races it. `public/privacy.html` says so in one line.
 - **Nothing from the link is trusted:** the code is read, never run; the track name is made by the game; the link is never put into the page as HTML.
 - **The game always plays without the link or the share sheet:** a browser with neither still races, builds and saves.
 
@@ -49,20 +51,34 @@ A player can send a friend one link to a track they built or picked. The friend 
 - The link is read at load and when the address changes (a link tapped while the game is open in another tab), once each.
 - A track saved from a link is marked `from: "link"` in its saved entry, kept even if it is edited back to the same code, so it never offers Publish ([[spec-09-06-shared-boards]]). Editing it to a new code makes it the friend's own track, as for any saved track.
 - Under `?test` the page address is the test page's own, so browser tests can open a link directly.
-- No server call, no new storage key, no change to what crosses the network: this spec is not `guarded`.
+- No server call and no new storage key; the privacy page gains a line (owner answer #5), so the pull request is `guarded` (personal data).
+- Opening a link asks "Add this track?" with Add and Cancel before anything is saved, so a stranger's links cannot fill the 50 slots; a track the phone already has skips the question.
+- An A to B link is refused with "This track type is not available yet" while A to B is switched off, rather than saved hidden.
+- A fragment longer than 2 KB is refused before the code reader runs.
+- The track is saved first, then `#t=` is removed with `history.replaceState` (no new history entry); a crash in between gives "You already have" on reload.
+- Two tabs opening the same link need nothing new: the duplicate check at save and the merge at load handle it.
+- A code with an unknown version says "This link needs a newer version of the game: reload".
+- A link opened mid-race or in the builder waits for the menu; a newer link replaces a waiting one; "Discard changes?" still protects the builder's edits.
+- `from: "link"` is an optional field of the version 2 entry, with no format bump; older tabs ignore it.
+- The link's address is `location.origin` plus `/#t=`.
+- When the share sheet is missing or cancelled the link is copied; when copying is blocked it shows in a read-only field to select.
+- A unit test feeds hostile fragments (HTML, script text, a huge string, `%`-encoded text) and checks nothing is saved or put into the page.
 
 ## Acceptance scenarios
 - **Share.** Given a saved valid track, when the player taps Share, then the share sheet (or the copy) gets `<address>#t=<its code>`.
 - **No share for unfinished.** Given an unfinished track in the builder, then there is no Share button.
-- **Import.** Given a phone that does not have a track, when its link is opened, then the track is saved as "Shared track", chosen on the menu, the note shows, no race starts, and `#t=` is gone from the address.
+- **Import.** Given a phone that does not have a track, when its link is opened and Add is tapped, then the track is saved as "Shared track", chosen on the menu, the note shows, no race starts, and `#t=` is gone from the address.
 - **Same track, once.** Given the link is opened twice, then one track is saved, and the second time says "You already have Shared track".
 - **Built-in.** Given a link to Short loop, when it is opened, then Short loop is chosen and nothing is saved.
 - **Bad link.** Given `#t=not-a-code`, a code with one character changed so it does not close, or two codes, when opened, then "This link does not work" shows, nothing is saved and the menu works.
 - **Full.** Given 50 saved tracks, when a new track's link is opened, then nothing is saved and the full message shows.
+- **Cancel.** Given a new track's link, when Cancel is tapped, then nothing is saved and the menu shows.
+- **A to B.** Given a link to an A to B track, when opened, then "This track type is not available yet" shows and nothing is saved.
 - **Round trip.** Given a track built, saved and shared, when the link is opened on a phone with empty storage, then the same tiles are raced, with the same code.
 - **Reload.** Given an imported link, when the page reloads, then nothing is saved twice.
 
 ## Definition of done
 - [ ] each scenario passes as a test, written first (unit tests for making and reading the link; Playwright on Android and iPhone for share, open and bad link)
-- [ ] `docs/current/tracks.md` describes the link
+- [ ] `docs/current/tracks.md` describes the link, and `public/privacy.html` the shared fingerprint
+- [ ] the pull request is labelled `guarded`
 - [ ] `make check` passes
