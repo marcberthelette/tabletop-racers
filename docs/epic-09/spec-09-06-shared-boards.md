@@ -14,7 +14,7 @@ updated: 2026-12-17
 A player who built a track and set a time on it can publish it. From then on everyone who races that track with Sync on meets on one board, which names the track's author: a friend who got the link can see whether they beat the author, and race their ghost. This is the challenge. The server now stores tracks as tracks, ready for the layers to come.
 
 ## Out of scope
-Track names; contributors (players who built the same layout after it was published: spec 10-03, owner answer #7; an idea); unpublishing or deleting a published track by its author (a later pass); friends, rivals, invitations or messages; weekly boards; blocking or warning cheaters (still log only); A to B tracks; the layers themselves (the schema leaves room only).
+Track names (owner answer #10; with the name lists of `docs/ideas.md`); contributors (players who built the same layout after it was published: spec 10-03, owner answer #7; an idea); unpublishing or deleting a published track by its author (a later pass); friends, rivals, invitations or messages; weekly boards; blocking or warning cheaters (still log only); A to B tracks; the layers themselves (the schema leaves room only).
 
 ## Answered by the owner (2026-12-17)
 | # | Question | Answer |
@@ -26,7 +26,9 @@ Track names; contributors (players who built the same layout after it was publis
 | 5 | Publishing | Its own Publish button. A player makes a track, saves it, tries it, and once they have a best time they are asked whether to publish it |
 | 6 | Author | A track keeps its original author |
 | 7 | Review round 1: runs would send the track's code, against spec 09-01 answer #4 and the privacy page | Keep the rule: runs send the fingerprint only; the code goes up only on Publish, and the stored runs are checked then |
-| 8 | Review round 1: anyone could publish first and become the author | Not as the reviewer proposed (open, see below). The author is the player's inner ID, so it survives a rename (a later feature); publishing also sends a name |
+| 8 | Review round 1: anyone could publish first and become the author | The author is the player's inner ID, so it survives a rename (a later feature) |
+| 10 | Does publishing send the track's name? | No: no track name is sent; names come once they are picked from lists (`docs/ideas.md`) |
+| 11 | Who is the author? | Keep it simple: the first player to publish the track, whoever raced it first or fastest; no check that they built it. If that player opts out, the author becomes "former racer" |
 | 9 | Review round 1: Opt out and an authored track | The track stays public with no link to the player, and the privacy page and the Opt out question say so |
 
 ## Business rules
@@ -45,7 +47,7 @@ Track names; contributors (players who built the same layout after it was publis
 - **Who can publish:** a player with Sync on, on a valid track they saved themselves (not one opened from a link, [[spec-09-05-share-link]]), with a best time on it. A built-in track is already published.
 - **Asked once:** after a race on such a track sets its first best time, the finish panel asks "Publish this track? Anyone can then race it on its leaderboard", with Publish and Not now. Not now does not ask again for that track; the Publish button stays.
 - **The Publish button** is on the menu beside Share, for a track that can be published and is not yet. With Sync off it reads "Publish" and opens the Account screen with "Turn Sync on to publish".
-- **Publishing** sends the code (`PUT /api/v1/tracks/<fingerprint>` with the token). The server reads it with the pure reader of `src/game/` ([[spec-10-03-track-code]]), never trusting the phone; a code that does not read, or whose fingerprint is not the address's, gets 400. It stores the code, checks the stored runs, marks the track published and, if it has no author, makes this player its author. The board appears already filled with every stored result on that track.
+- **Publishing** sends the code and no track name (owner answer #10) (`PUT /api/v1/tracks/<fingerprint>` with the token). The server reads it with the pure reader of `src/game/` ([[spec-10-03-track-code]]), never trusting the phone; a code that does not read, or whose fingerprint is not the address's, gets 400. It stores the code, checks the stored runs, marks the track published and, if it has no author, makes this player its author. **The author is the first player to publish** (owner answer #11), whoever raced it first or fastest; the server does not check who built it or ask for a time on the server. The phone's Publish rules above are the only guard. The board appears already filled with every stored result on that track.
 - **Already published:** a player who built the same layout after it was published gets "Already published by <author>", and their result is on its board.
 - **Share and publish:** Share stays a link ([[spec-09-05-share-link]]). Sharing a track that can be published and is not yet asks first "Publish it so your friend can race you on its board?", with Publish and Just the link.
 - **Not available:** a publish the server did not take keeps the track unpublished and says "Not published: try again later". The game plays on.
