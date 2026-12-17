@@ -33,6 +33,7 @@ A player never types a track name. A name is picked from drop-down boxes: one to
 | 6 | Tell the player about the random names given to existing tracks | Yes, once, with OK and one line per track |
 | 7 | Tracks added from a link | A random list name, shown in the card ("Add Sticky Toast Run?"); the player can rename it in the builder |
 | 8 | Reviewing the word lists | The agent drafts them; the build pull request is labelled `guarded`, so the owner reads every word before it merges |
+| 9 | A word removed from a list (review round 1) | Yes: tracks whose name holds it are renamed on every phone at the next load, with the notice, even when the player picked the name |
 
 ## Business rules
 - **A name is made of list words only.** In order: one or two *prefix* words, one *noun*, then no or one *postfix* word. So a name has 1 to 3 words besides its noun and 2 to 4 words in all: "Sticky Toast", "Sticky Toast Run", "Soggy Sticky Toast Run". A name is written with one space between words. No word is in two lists, and every word is a single word of letters only, at most 7 letters, so a name has at most 31 characters (a test holds this). The typed-name limit of 30 characters goes. A name that reads as no list name (typed, or with a word since removed from a list) is not a valid name.
@@ -52,7 +53,7 @@ A player never types a track name. A name is picked from drop-down boxes: one to
 - **The notice:** once, when names were changed at a load, a card says "Your tracks have new names" with one line per track, "<old name> → <new name>", and OK. The old name is set as plain text, never HTML. A track renamed in an earlier load is not listed again. When more than 10 were renamed, it lists the first 10 and says "and N more".
 - **A track added from a link** ([[spec-09-05-share-link]]) is named by a random free name at the moment the card is shown, so the card reads "Add <name>?" with Add and Cancel and Add saves that name. The old "Shared track", "Shared track 2" rule goes. Cancel keeps nothing; the next link draws a new name.
 - **Track Editor on a built-in track** opens an unsaved copy; its Save is case 2, so the copy's name is a random list name and not "Short loop copy".
-- **A removed word** from a list makes names that hold it invalid, so those tracks get a new name at the next load, with the notice. This is a feature: a word the owner later finds wrong disappears from every phone.
+- **A removed word** from a list makes names that hold it invalid, so those tracks get a new name at the next load, with the notice, even when the player picked the name (owner answer #9). A word the owner later finds wrong disappears from every phone; a harmless fix, such as a typo, renames tracks too, so a typo is fixed by adding the right word and then removing the wrong one only when that is wanted.
 - **Names are plain text**, never HTML, wherever shown (menu slider, builder line, boards, notices, the cards above).
 - **Nothing about the server changes:** no name is sent and the server's code, tests and storage are not touched.
 
@@ -79,6 +80,15 @@ A player never types a track name. A name is picked from drop-down boxes: one to
 - **An unfinished track "changed"** means its tiles or mode differ from when it was opened or last saved, the same test as today's "Discard changes?".
 - **Under `?test`:** `window.__game` can report a track's name and a seeded random, so browser tests give fixed names.
 - **Tests first:** the pure rules in `tests/` (the lists, reading and making names, random free names, the rename of old entries, the Save case chosen from tiles and codes), then the cards in `e2e/` on both phones.
+- **Two tabs:** the rename at load re-checks that the new name is still free at the moment of writing; Save, Replace and Save as new check "taken" against the freshly read storage, not the list in memory.
+- **A double tap:** the card's buttons are off after the first tap until the write finishes, so one tap saves once.
+- **A link opened twice or in two tabs** still ends at "This track already exists" at Add; the random name drawn for the card is dropped.
+- **The notice counts as shown** only after the rename is written; a failed write shows none and retries at the next load.
+- **Names compare as stored**, with outer spaces trimmed; a name with extra inner spaces or other casing is not valid and is renamed.
+- **Old layouts' times** left after Replace are not pruned, as in 10-03.
+- **The link mark:** Replace clears `from: "link"` (10-03); Save as new gives the copy none.
+- **"That name is taken"** shows on the card, which stays open with the edits kept.
+- **Name soundness** (list checks, 31 characters, no built-in name) is a unit test, not a runtime check.
 - **Docs:** `docs/current/builder.md` (Save, names) and `docs/current/tracks.md` (names, links) are updated when this is built.
 
 ## Acceptance scenarios
