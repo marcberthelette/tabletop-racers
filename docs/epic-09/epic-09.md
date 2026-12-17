@@ -15,7 +15,8 @@ The game gets its own server, on the owner's machine behind a Cloudflare Tunnel,
 ## Specs, in build order
 1. [[spec-09-01-server]]: the server, a racer name, and sync that players turn on and off.
 2. [[spec-09-02-leaderboard]]: top times and their ghosts for every built-in track, checked by the server; players' own tracks get boards once published.
-3. Sharing tracks and ghosts through the server: not designed yet (see `docs/ideas.md`).
+3. [[spec-09-03-docker]]: the server runs in Docker Compose on the owner's box, in place of `make server`.
+4. Sharing tracks and ghosts through the server: not designed yet (see `docs/ideas.md`).
 
 A first pass: nothing like it is shipped. Every pull request in this epic is `guarded`: a new service, player data, and a new owner command.
 

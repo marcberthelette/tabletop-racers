@@ -1,0 +1,70 @@
+---
+type: spec
+status: Specified
+epic: "09"
+updated: 2026-12-17
+---
+# Spec 09-03: the server in Docker
+
+**Status:** Specified — 2026-12-17
+**Epic:** [[epic-09]]
+**Pass:** later
+
+## Outcome
+The owner runs the game's server with `docker compose up -d` on the box, and updates it with `git pull` and `docker compose up -d --build`, instead of installing Node and running `make server` by hand. The server restarts by itself after a crash or a reboot, and its data stays in the same folder as today. Players see nothing different.
+
+## Out of scope
+A published image or a registry; the Cloudflare Tunnel in a container (it stays as set up in [[spec-09-01-server]]); the logging stack of `docs/ideas.md` (Prometheus, Loki, Grafana: it needs a new endpoint and a decision on the no-IP rule); more than one server; running the server in CI; anything players see.
+
+## Business rules
+- **Docker replaces `make server`** (owner answer #51). The `server` target is removed from the `Makefile`. Docker Compose is the one way to run the server on the box; the browser tests start the server from code, as they do today.
+- **The image is built on the box** (owner answer #52): `docker compose up -d --build` builds it from the cloned repository. No registry, no token, no workflow and no publishing step; the agent never builds or pushes an image.
+- **The tunnel stays on the host** (owner answer #53). `cloudflared`, its credential and the rate-limit rule are unchanged, and the tunnel still points at `http://127.0.0.1:8787`.
+- **Only the port on 127.0.0.1 is published.** The compose file publishes `127.0.0.1:8787:8787` and nothing else. Inside the container the server listens on all interfaces (`HOST=0.0.0.0`); outside it, as today, only the machine itself can reach it. A second copy stops because the port is in use.
+- **The data is the same folder, outside the image** (owner answer #54). A bind mount of the data folder (`TABLETOP_RACERS_DATA`, default `~/tabletop-racers-data`) at `/data`: `db/`, `logs/`, `flags.log` and the `pepper` file, as in [[spec-09-01-server]]. The image never holds data, the pepper or any secret, and no secret goes in `compose.yaml` or `.env`. If the folder does not exist the container does not start: Docker must never make it, because it would make it owned by root.
+- **Never root.** The container runs as the server user's own user and group IDs (`SERVER_UID`, `SERVER_GID`, which the guide has the owner write into `.env`; compose stops with a message if either is missing), so the data folder keeps its owner and mode 700.
+- **A small locked-down container.** Node 24 (the version the checks run on), a read-only root filesystem with the data folder the only place it can write, no added privileges, all Linux capabilities dropped, and the image holds only `server/`, `src/game/` and `package.json`.
+- **It restarts and stops cleanly.** `restart: unless-stopped`; a stop signal closes the database (as `server/main.js` does on SIGTERM) within 10 seconds, so the SQLite file is never cut off mid-write. A health check asks `GET /api/v1/version` on the local port; Docker shows the container as unhealthy when it fails.
+- **Docker's own log cannot grow without limit.** The server prints nothing per request (spec 09-01's log rules stand: the day's files in `logs/`); Docker's log for the container is kept to 3 files of 10 MB.
+- **Rules unchanged.** Backups copy only `db/`, made with SQLite's backup or `VACUUM INTO` from the host, never the pepper or the logs; a copy of the pepper is kept apart; update the server before `make publish` when `RULES_VERSION` changed. The guide states each again for Docker.
+- **`make check` never needs Docker.** A test in `tests/gates/` reads `compose.yaml`, `Dockerfile` and `.dockerignore` and fails if: a port is published on anything but `127.0.0.1`, the container can run as root or has no read-only filesystem, the data folder is not a bind mount, the image copies anything outside `server/`, `src/game/` and `package.json`, or `.env` or the data folder can enter the image.
+
+## Decided by the agent
+- Base image `node:24-slim`, pinned to the major version only, to match the Node 24 the checks use; a patch change needs no pull request.
+- `HOST` is a new setting of `server/main.js`, default `127.0.0.1`, so `node server/main.js` and the tests behave as today; compose sets it to `0.0.0.0`.
+- `compose.yaml` and `Dockerfile` at the repository root, a `.dockerignore` that lists nothing in and everything else out.
+- The bind mount is declared with the long syntax and `create_host_path: false`, so a missing folder is an error rather than a root-owned folder.
+- The health check runs every 30 seconds, times out at 5 and marks unhealthy after 3 failures; it uses Node's own `fetch`, so the image needs no `curl`.
+- The container's `/tmp` is a small memory-backed folder, since nothing else may be written.
+- Container name `tabletop-racers-server`; the `.env` already ignored by `.gitignore` holds only the two IDs and, if wanted, the data folder.
+- The guide goes in the "Running it (the owner)" section of `docs/current/server.md`, replacing its Node steps: install Docker with the Compose plugin; the server user makes the data folder (`mkdir -m 700`) and writes `.env`; `docker compose up -d --build`; check `docker compose ps` shows "healthy"; update, stop, view and remove with their commands. The agent never runs `sudo`.
+- Not verified by the agent: the container is built and started by the owner on the first run, as with [[spec-11-04-box-runner]]; the agent checks the files with the gate test and `docker compose config`.
+
+## Acceptance scenarios
+- **First start.** Given Docker, a data folder owned by the server user and `.env` with its IDs, when the owner runs `docker compose up -d --build`, then `docker compose ps` shows the server healthy, `http://127.0.0.1:8787/api/v1/version` answers, and the folder holds `db/`, `logs/` and `pepper`, owned by the server user, not root.
+- **Restart keeps everything.** Given players with PINs, when the container is stopped and started, or the box rebooted, then every player, time and PIN is still there, and nothing was written outside the data folder.
+- **Update.** Given a running server, when the owner pulls and runs `docker compose up -d --build`, then the new code runs on the same data, and an older database is moved forward as in spec 09-01.
+- **Not reachable from outside.** Given the box on a network, when another machine connects to port 8787 of the box, then it is refused; only the tunnel (on the box) reaches the server.
+- **No data folder.** Given the folder does not exist, when `docker compose up` runs, then it stops with an error and makes no folder.
+- **No IDs.** Given no `.env`, when `docker compose up` runs, then it stops saying `SERVER_UID` and `SERVER_GID` are needed, and never starts as root.
+- **Twice.** Given the server running, when `docker compose up` is run from a second clone, then it stops because the port is in use or the name is taken.
+- **Crash.** Given the server process dies, then Docker restarts it and the health check turns healthy again.
+- **The files cannot slip.** Given a change to `compose.yaml` that publishes the port on all interfaces, or runs as root, or lets the pepper into the image, when `make check` runs, then the gate test fails.
+- **Old way gone.** Given the repository, when `make server` runs, then make says there is no such target; no document still tells the owner to use it.
+
+## Definition of done
+- [ ] the gate test is written first and fails, then each scenario that can be tested without Docker passes as a test
+- [ ] `server/main.js` reads `HOST`, with a unit test that the default is `127.0.0.1`
+- [ ] the `server` target is gone from the `Makefile`, and no current doc or comment names it (`docs/current/server.md`, the header of `server/main.js`); finished specs keep their history
+- [ ] `docs/current/server.md` holds the Docker guide
+- [ ] the owner has built and started it once and seen "healthy"
+- [ ] `make check` passes
+
+## Answered by the owner (2026-12-17)
+| # | Question | Answer |
+| --- | --- | --- |
+| 50 | Which epic | Epic 09, spec 09-03 (it rewrites the owner's steps of 09-01) |
+| 51 | Docker beside `make server`, or in its place | In its place: remove the target and use Docker Compose |
+| 52 | Where the image comes from | Built on the box from the clone; no registry, no token, no workflow |
+| 53 | Cloudflare Tunnel in a container | No: it stays on the host, as set up |
+| 54 | How the data is kept | A bind mount of the existing data folder, container run as the server user, never root, folder stays mode 700 |
