@@ -31,7 +31,7 @@ const memory = (/** @type {Record<string, string>} */ start = {}) => {
  * that records each call and can be switched off.
  * @param {Awaited<ReturnType<typeof start>>} server
  */
-function phone(server, name = "Crunchy Toaster", store = memory(), rules = null) {
+function phone(server, name = "Crunchy Toaster", store = memory(), rules = null, extra = {}) {
   const base = server.base;
   /** @type {{ method: string, path: string, body: any, headers: any }[]} */
   const calls = [];
@@ -54,7 +54,7 @@ function phone(server, name = "Crunchy Toaster", store = memory(), rules = null)
     newName: () => name,
     isName: (n) => readName(n) !== null,
   });
-  const sync = createSync({ account, fetch: net, base });
+  const sync = createSync({ account, fetch: net, base, ...extra });
   return {
     store,
     account,
@@ -546,4 +546,110 @@ test("out of step: a server on other rules gets nothing, counts nothing, and the
   me.best(SHORT, 20, 3);
   await me.sync.pump();
   assert.equal(me.sync.status().rules, "ok");
+});
+
+// Spec 07-07: guests, New account, and whose the times set before an account are.
+
+test("a guest sends nothing and counts no tries, even with Sync saved as the choice", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  me.account.set({ choice: "sync" });
+  me.best(CODE, 5, 3);
+  me.sync.countTry(CODE, "laps", 3);
+  await me.sync.pump();
+  assert.deepEqual(me.account.get().owed, {});
+  assert.deepEqual(me.calls, []);
+});
+
+test("New account: claims the name with the PIN, turns Sync on and sends every unsent best", async (t) => {
+  const server = await start(t);
+  const me = phone(server, "Crunchy Toaster");
+  for (const [i, laps] of [1, 2, 3, 4].entries()) me.best(`T1lAbcdEF-_${i}`, 5 + i, laps);
+  assert.deepEqual(await me.sync.create("Fizzy Teapot", PIN), { ok: true, taken: null });
+  const after = me.account.get();
+  assert.ok(after.token);
+  assert.equal(after.name, "Fizzy Teapot");
+  assert.equal(after.choice, "sync");
+  assert.equal(entries(server, after.id).length, 4, "the times set as a guest went up under it");
+  assert.ok(![...me.store.items.values()].join(" ").includes(PIN), "the PIN is not kept");
+});
+
+test("New account with a taken name: the free name the server offers is taken and said", async (t) => {
+  const server = await start(t);
+  await server.claim("Crunchy Toaster");
+  const me = phone(server, "Fizzy Teapot");
+  const result = await me.sync.create("Crunchy Toaster", PIN);
+  assert.equal(result.ok, true);
+  assert.equal(result.ok && result.taken, "Crunchy Toaster");
+  assert.notEqual(me.account.get().name, "Crunchy Toaster");
+  assert.ok(me.account.get().token);
+});
+
+test("New account that cannot be made: the player stays a guest and nothing is retried", async (t) => {
+  const server = await start(t);
+  const me = phone(server);
+  me.online(false);
+  assert.deepEqual(await me.sync.create("Fizzy Teapot", PIN), { ok: false, reason: "unavailable" });
+  const after = me.account.get();
+  assert.deepEqual([after.token, after.choice], [null, "pause"]);
+  me.online(true);
+  const before = me.calls.length;
+  await me.sync.pump();
+  assert.equal(me.calls.length, before, "the PIN is not kept to try again");
+});
+
+test("New account on a full server says it is full, and stays a guest", async (t) => {
+  const server = await start(t, { limits: { dbBytes: 1_000_000 }, size: () => 10_000_000 });
+  const me = phone(server);
+  assert.deepEqual(await me.sync.create("Fizzy Teapot", PIN), { ok: false, reason: "full" });
+  assert.equal(me.account.get().token, null);
+});
+
+test("times belong to whoever logs in next: sent once, never again under another name", async (t) => {
+  const server = await start(t);
+  const first = phone(server, "Crunchy Toaster");
+  await first.sync.choose("sync", PIN);
+  const second = phone(server, "Fizzy Teapot");
+  await second.sync.choose("sync", "552018");
+  // A shared phone: a guest sets bests on 4 tracks, then the first player logs in.
+  const shared = phone(server, "Sunny Robot");
+  for (const i of [0, 1, 2, 3]) shared.best(`T1lAbcdEF-_${i}`, 10 + i, 3);
+  await shared.sync.login("Crunchy Toaster", PIN);
+  const one = shared.account.get().id;
+  assert.equal(entries(server, one).length, 4);
+  // Two more races while logged in.
+  shared.best("T1lAbcdEF-_4", 9, 3);
+  shared.best("T1lAbcdEF-_5", 9, 3);
+  await shared.sync.pump();
+  assert.equal(entries(server, one).length, 6);
+  // Log out, three more races of which one is a new best, and the second player logs in.
+  await shared.sync.logout();
+  shared.best("T1lAbcdEF-_4", 9, 3);
+  shared.best("T1lAbcdEF-_6", 12, 3);
+  await shared.sync.login("Fizzy Teapot", "552018");
+  const two = shared.account.get().id;
+  assert.notEqual(two, one);
+  assert.equal(
+    entries(server, two).length,
+    1,
+    "only the one new best goes up under the second name",
+  );
+  assert.equal(entries(server, one).length, 6, "the first player's six stay theirs");
+});
+
+test("Opt out makes the player a guest with a new ID and a new name; the phone's times go up for the next account", async (t) => {
+  const server = await start(t);
+  const me = phone(server, "Crunchy Toaster", memory(), null, { newName: () => "Bouncy Kettle" });
+  me.best();
+  await me.sync.choose("sync", PIN);
+  const old = me.account.get();
+  await me.sync.choose("optout");
+  const after = me.account.get();
+  assert.equal(after.token, null);
+  assert.equal(after.name, "Bouncy Kettle");
+  assert.notEqual(after.id, old.id);
+  assert.equal(me.account.unsent().length, 1, "every sent mark is cleared");
+  const next = await me.sync.create("Sunny Robot", "552018");
+  assert.equal(next.ok, true);
+  assert.equal(entries(server, me.account.get().id).length, 1);
 });

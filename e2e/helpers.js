@@ -73,12 +73,43 @@ export async function tap(page, name) {
     .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
 }
 
+/** Tap a button by its selector: for two buttons with the same words, such as the two Log in. */
+export async function tapId(page, selector) {
+  await page.waitForFunction(() => !window.__game || !window.__game.guarded());
+  await page
+    .locator(selector)
+    .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
+}
+
+/**
+ * From the menu, make an account with Sync on: Account, New, the PIN twice, Create; then Back to the
+ * menu. Waits for the name to be claimed.
+ */
+export async function syncOn(page, pin = "402913") {
+  await tap(page, "Account");
+  await tapId(page, "#open-create");
+  await page.locator("#create-pin").fill(pin);
+  await page.locator("#create-again").fill(pin);
+  await tapId(page, "#create-go");
+  await expect.poll(() => page.evaluate(() => window.__game.account().token)).toBeTruthy();
+  await tap(page, "Back");
+}
+
 /** Answer yes to the question Restart or Menu asks on the pause menu (spec 09-04). */
 export async function sure(page) {
   await page.waitForFunction(() => !window.__game || !window.__game.guarded());
   await page
     .locator("#confirm-ok")
     .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
+}
+
+/**
+ * From the menu, open the builder on an empty grid: Track Editor, then New track. The track the menu
+ * shows opens first; its unchanged copy is left without a question.
+ */
+export async function newTrack(page) {
+  await tap(page, "Track Editor");
+  await tap(page, "New track");
 }
 
 /** Set a menu slider by its value, as a finger or a key would: the input event carries it. */
@@ -96,8 +127,10 @@ export const slide = (page, id, value) =>
 export const SIZE_NAMES = ["Small", "Normal", "Large", "Extra large"];
 
 /** Set a Settings slider and let go, as a finger or a key would: the input event, then change. */
-export const release = (page, id, value) =>
-  page.evaluate(
+export const release = async (page, id, value) => {
+  // A player moves a handle once a screen has settled; the game ignores touches for a moment after.
+  await page.waitForFunction(() => !window.__game || !window.__game.guarded());
+  await page.evaluate(
     ([id, value]) => {
       const el = /** @type {HTMLInputElement} */ (document.getElementById(id));
       el.value = String(value);
@@ -106,6 +139,7 @@ export const release = (page, id, value) =>
     },
     [id, value],
   );
+};
 
 /** In Settings, set Button size by its name. */
 export const sizeTo = (page, name) => release(page, "slide-size", SIZE_NAMES.indexOf(name));
@@ -116,25 +150,17 @@ export const TINT_OFF = 6;
 /** In Settings, set Next tile by its percent (-60 dims, 60 tints; its slider counts the steps). */
 export const tintTo = (page, percent) => release(page, "slide-tint", TINT_OFF + percent / 10);
 
-/** On the menu, choose a track by its name: Track type first, then Track name through its stops. */
+/** On the menu, choose a track by its name: Track name goes through the loop tracks (spec 07-07). */
 export async function pick(page, name) {
   await page.waitForFunction(() => !window.__game || !window.__game.guarded());
   const found = await page.evaluate((wanted) => {
-    const set = (id, value) => {
-      const el = /** @type {HTMLInputElement} */ (document.getElementById(id));
-      el.value = String(value);
+    const el = /** @type {HTMLInputElement} */ (document.getElementById("slide-name"));
+    const last = Number(el.max);
+    for (let i = 0; i <= last; i++) {
+      el.value = String(i);
       el.dispatchEvent(new Event("input", { bubbles: true }));
-    };
-    for (const type of [0, 1]) {
-      set("slide-type", type);
-      const last = Number(
-        /** @type {HTMLInputElement} */ (document.getElementById("slide-name")).max,
-      );
-      for (let i = 0; i <= last; i++) {
-        set("slide-name", i);
-        const text = document.getElementById("name-value")?.textContent;
-        if (text === wanted || text === `${wanted} · unfinished`) return true;
-      }
+      const text = document.getElementById("name-value")?.textContent;
+      if (text === wanted || text === `${wanted} · unfinished`) return true;
     }
     return false;
   }, name);

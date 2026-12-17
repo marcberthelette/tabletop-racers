@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { drag, open, tap } from "./helpers.js";
+import { drag, open, tap, newTrack } from "./helpers.js";
 
 // Spec 07-03: the builder's palette, actions and dialogs are the world's panels.
 
@@ -24,7 +24,7 @@ test("builder panels: palette and actions are on the world's panel, the grid kee
   page,
 }) => {
   await open(page);
-  await tap(page, "New track");
+  await newTrack(page);
   const bg = await panelColour(page);
   for (const selector of ["#palette", ".build-side"]) {
     const style = await page
@@ -58,7 +58,7 @@ test("small phone: each panel is inside the screen, off the grid, with 44 pixel 
 }) => {
   await open(page);
   await page.setViewportSize({ width: 568, height: 320 });
-  await tap(page, "New track");
+  await newTrack(page);
   const grid = await box(page, "#grid");
   for (const selector of ["#palette", ".build-side"]) {
     const b = await box(page, selector);
@@ -71,20 +71,19 @@ test("small phone: each panel is inside the screen, off the grid, with 44 pixel 
   const cellSize = (await cell(page, 0, 0).boundingBox()).width;
   expect(cellSize).toBeGreaterThanOrEqual(29);
   expect(cellSize).toBeLessThanOrEqual(32);
-  for (const name of ["Laps", "A to B"]) {
+  // The Laps / A to B row is hidden: every track is a loop for now (spec 07-07, owner answer #66).
+  await expect(page.getByRole("button", { name: "Laps", exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "A to B", exact: true })).toBeHidden();
+  for (const name of ["New track", "Generate", "Save", "Race"]) {
     const b = await page.getByRole("button", { name, exact: true }).boundingBox();
     expect(b.width, name).toBeGreaterThanOrEqual(44);
     expect(b.height, name).toBeGreaterThanOrEqual(44);
   }
-  // Laps and A to B are one joined row.
-  const laps = await page.getByRole("button", { name: "Laps", exact: true }).boundingBox();
-  const aToB = await page.getByRole("button", { name: "A to B", exact: true }).boundingBox();
-  expect(Math.abs(laps.y - aToB.y)).toBeLessThan(1);
 });
 
 test("problem messages are readable under the grid", async ({ page }) => {
   await open(page);
-  await tap(page, "New track");
+  await newTrack(page);
   const colour = await page.locator("#problems").evaluate((el) => getComputedStyle(el).color);
   expect(colour).toBe("rgb(255, 209, 102)");
 });
@@ -93,7 +92,7 @@ test("the save dialog is a panel over a dim, and the builder behind cannot be re
   page,
 }) => {
   await open(page);
-  await tap(page, "New track");
+  await newTrack(page);
   await tap(page, "Save");
   const bg = await panelColour(page);
   await expect(page.locator("#save-card")).toBeVisible();
@@ -112,7 +111,7 @@ test("the save dialog is a panel over a dim, and the builder behind cannot be re
 
 test("a double tap on Save track saves once and turns no tile", async ({ page }) => {
   await open(page);
-  await tap(page, "New track");
+  await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 3, 2));
   await tap(page, "Save");
   await page.locator("#track-name").fill("Kitchen");
@@ -133,7 +132,7 @@ test("a double tap on Save track saves once and turns no tile", async ({ page })
 
 test("Discard changes? is a panel and shuts the builder behind it", async ({ page }) => {
   await open(page);
-  await tap(page, "New track");
+  await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 3, 2));
   await tap(page, "Menu");
   await expect(page.locator("#confirm-card")).toBeVisible();

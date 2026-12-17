@@ -609,6 +609,12 @@ const ACCOUNT = `${PREFIX}account`;
 const SYNCED = `${PREFIX}synced:`;
 const BEST = `${PREFIX}best:`;
 
+/** A guest has no claimed name: no token. Guests play fully, send nothing and show as "Guest" (spec 07-07). @param {Pick<Account, "token">} account */
+export const isGuest = (account) => account.token === null;
+
+/** Best times are sent only for a player who is logged in and has Sync on. @param {Pick<Account, "token" | "choice">} account */
+export const isSyncing = (account) => account.token !== null && account.choice === "sync";
+
 /** A track code (spec 10-03): `T`, a format digit, then URL-safe base64. @param {string} id */
 export const isTrackCode = (id) => /^T\d[A-Za-z0-9_-]+$/.test(id);
 

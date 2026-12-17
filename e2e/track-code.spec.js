@@ -1,8 +1,9 @@
-// Spec 10-03: one code per track. Saving, copying, editing and deleting in the builder.
+// Spec 10-03: one code per track. Saving, copying, editing and deleting in the builder (the Track
+// Editor opens a saved track to edit and a built-in one as an unsaved copy: spec 07-07).
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { LONG_LOOP, SHORT_LOOP } from "../src/game/tracks.js";
-import { drag, open, pick, tap, touch } from "./helpers.js";
+import { drag, open, pick, tap, touch, newTrack } from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
 const keys = (page, prefix) =>
@@ -52,7 +53,7 @@ async function seed(page, items) {
 }
 async function edit(page, name) {
   await pick(page, name);
-  await tap(page, "Edit");
+  await tap(page, "Track Editor");
   await expect(page.locator("#grid")).toBeVisible();
 }
 const told = (page) => page.locator("#confirm-text");
@@ -63,7 +64,7 @@ test("moved is the same: Short loop built two cells in says it already exists", 
   page,
 }) => {
   await open(page);
-  await tap(page, "New track");
+  await newTrack(page);
   // Short loop's tiles, two cells right and two down on the full grid.
   for (const t of SHORT_LOOP.tiles) {
     const name = { straight: "Straight", curve: "Curve", startFinish: "Start/finish" }[t.type];
@@ -87,9 +88,12 @@ test("same track refused: a saved track's tiles name it with its best time, and 
     "tabletop-racers:track:lq0aaaaa1": saved("Mine", BACKWARD),
     [`tabletop-racers:best:${BACK}:laps:3`]: "2292",
   });
-  // A copy of Mine, unsaved, then Save: it exists already.
-  await pick(page, "Mine");
-  await tap(page, "Copy");
+  // Short loop opened in the Track Editor and turned round is Mine's tiles: Save says it exists.
+  await pick(page, "Short loop");
+  await tap(page, "Track Editor");
+  await settled(page);
+  await touch(page, cell(page, 3, 4));
+  await touch(page, cell(page, 3, 4));
   await tap(page, "Save");
   await expect(told(page)).toHaveText("This track already exists: Mine · best 0:38.20 · 3 laps");
   await tap(page, "OK");
@@ -102,7 +106,7 @@ test("copy opens unsaved: nothing is saved, saving it unchanged says it exists, 
 }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Copy");
+  await tap(page, "Track Editor");
   await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
   await expect(page.locator("#problems")).toHaveText("Short loop copy: ready to race");
   expect(await keys(page, "tabletop-racers:track:")).toEqual([]);
@@ -122,10 +126,10 @@ test("copy opens unsaved: nothing is saved, saving it unchanged says it exists, 
   // An untouched copy is left without a question.
   await tap(page, "Menu");
   await pick(page, "Long loop");
-  await tap(page, "Copy");
+  await tap(page, "Track Editor");
   await tap(page, "Menu");
   await expect(page.getByText("Discard changes?")).toBeHidden();
-  await expect(page.getByRole("button", { name: "New track" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Track Editor" })).toBeVisible();
 });
 
 /** Move the start/finish one cell along the bottom row, a straight taking its place. */
@@ -177,7 +181,7 @@ test("deleting keeps other times: the times of the current tiles go, the earlier
     [`tabletop-racers:best:${NOW}:laps:3`]: "2000",
     [`tabletop-racers:best:${SHORT}:laps:3`]: "1900",
   });
-  await pick(page, "Mine");
+  await edit(page, "Mine");
   await tap(page, "Delete track");
   await tap(page, "Delete");
   expect((await keys(page, "tabletop-racers:best:")).sort()).toEqual(

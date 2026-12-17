@@ -138,50 +138,43 @@ test("short phone: 20 saved tracks, nothing scrolls, buttons stay 44 pixels, Rac
   expect(c.y).toBeGreaterThanOrEqual(0);
   expect(c.bottom).toBeLessThanOrEqual(320);
   const go = await box(page, "#go");
-  for (const id of ["edit", "copy", "delete", "new"]) {
-    const b = await box(page, `#${id}`);
-    expect(Math.abs(b.y + b.height / 2 - (go.y + go.height / 2)), id).toBeLessThan(8);
-    expect(b.right, id).toBeLessThanOrEqual(go.x);
-  }
+  const editor = await box(page, "#track-editor");
+  expect(Math.abs(editor.y + editor.height / 2 - (go.y + go.height / 2))).toBeLessThan(8);
+  expect(editor.right).toBeLessThanOrEqual(go.x);
 });
 
-test("a phone on its side, 568 by 320: one bottom row of four actions and Race fits", async ({
+test("a phone on its side, 568 by 320: Track Editor and Race share the bottom row and fit", async ({
   page,
 }) => {
   await open(page);
   await size(page, 568, 320);
   const c = await box(page, "#menu-card");
   const go = await box(page, "#go");
+  const editor = await box(page, "#track-editor");
   expect(go.right).toBeLessThanOrEqual(c.right);
   expect(go.height).toBeGreaterThanOrEqual(44);
-  let last = 0;
-  for (const id of ["edit", "copy", "delete", "new"]) {
-    const b = await box(page, `#${id}`);
-    expect(b.height, id).toBeGreaterThanOrEqual(44);
-    expect(b.x, id).toBeGreaterThanOrEqual(c.x);
-    expect(b.x, id).toBeGreaterThanOrEqual(last);
-    last = b.right;
-  }
-  expect(last).toBeLessThanOrEqual(go.x);
+  expect(editor.height).toBeGreaterThanOrEqual(44);
+  expect(editor.x).toBeGreaterThanOrEqual(c.x);
+  expect(editor.right).toBeLessThanOrEqual(go.x);
+  expect(c.bottom).toBeLessThanOrEqual(320);
 });
 
-test("steady height: the card keeps its height from a lap track to an A to B track", async ({
+test("steady height: the card keeps its height from one track to another, and Laps always shows", async ({
   page,
 }) => {
   await open(page);
-  const lap = (await box(page, "#menu-card")).height;
-  await pick(page, "A to B");
-  await expect(page.locator("#laps")).toBeHidden();
-  expect((await box(page, "#menu-card")).height).toBe(lap);
+  const first = (await box(page, "#menu-card")).height;
+  await pick(page, "Teapot");
+  await expect(page.locator("#laps")).toBeVisible();
+  expect((await box(page, "#menu-card")).height).toBe(first);
 });
 
-test("a dialog is a small card in the panel colours, with the table still showing", async ({
-  page,
-}) => {
+test("a dialog is a small card in the panel colours, with its own 30% dim", async ({ page }) => {
   await open(page);
   await seed(page, { "tabletop-racers:track:k": entry("Kitchen") });
   await pick(page, "Kitchen");
   await settle(page);
+  await tap(page, "Track Editor");
   await tap(page, "Delete track");
   const dialog = page.locator("#confirm-card");
   await expect(dialog).toBeVisible();
@@ -192,20 +185,15 @@ test("a dialog is a small card in the panel colours, with the table still showin
   expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
     "rgb(251, 243, 228)",
   );
-  // The dim replaces the menu's own: one 30% layer, not two.
-  expect(await page.locator("#menu").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-    "rgba(0, 0, 0, 0)",
-  );
   expect(
     await page.locator("#confirm").evaluate((el) => getComputedStyle(el).backgroundColor),
   ).toBe("rgba(0, 0, 0, 0.3)");
-  await expect(card(page)).toBeVisible();
 });
 
 test("Discard changes? in the builder is the same card", async ({ page }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Copy");
+  await tap(page, "Track Editor");
   await expect(page.locator("#grid")).toBeVisible();
   // Turn a straight twice: changed.
   const cell = page.locator('#grid [data-x="1"][data-y="4"]');

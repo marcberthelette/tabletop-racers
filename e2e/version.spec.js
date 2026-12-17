@@ -153,7 +153,11 @@ test("the ? is at least 44 by 44 pixels and reachable with Tab", async ({ page }
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.height).toBeGreaterThanOrEqual(44);
   await page.waitForFunction(() => !window.__game.guarded());
-  await page.keyboard.press("Tab");
+  // The three icons come first, then the rows; the ? is last.
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    if (await page.locator("#open-version").evaluate((el) => el === document.activeElement)) break;
+  }
   await expect(page.locator("#open-version")).toBeFocused();
   await expect(page.locator("#open-version")).toHaveAccessibleName("What's new");
 });

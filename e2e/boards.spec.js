@@ -3,10 +3,9 @@
 // is cached for 10 seconds, and a board another test filled would hide this test's time.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { hold, pick, race, sure, tap } from "./helpers.js";
+import { hold, pick, race, release, slide, sure, tap, syncOn } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
-const PIN = "402913";
 
 /** Open the game talking to the test server. @param {import("@playwright/test").Page} page */
 async function open(page) {
@@ -35,19 +34,6 @@ async function drive(page) {
   await expect(page.locator("#finish")).toBeVisible();
 }
 
-/** Turn Sync on from the menu: Settings, Racer name, Sync, a PIN. @param {import("@playwright/test").Page} page */
-async function syncOn(page) {
-  await tap(page, "Settings");
-  const { name } = await page.evaluate(() => window.__game.account());
-  await tap(page, name);
-  await tap(page, "Sync");
-  await page.locator("#pin-new").fill(PIN);
-  await tap(page, "Start Sync");
-  await expect.poll(() => page.evaluate(() => window.__game.account().token)).toBeTruthy();
-  await tap(page, "Back");
-  await tap(page, "Back");
-}
-
 test("with Sync on the finish panel shows the board with the new time, and the board screen the same", async ({
   page,
 }) => {
@@ -69,19 +55,6 @@ test("with Sync on the finish panel shows the board with the new time, and the b
   await expect(page.locator("#board")).toBeHidden();
 });
 
-test("Random counts: a Random race on a built-in loop shows that loop's board", async ({
-  page,
-}) => {
-  await open(page);
-  await syncOn(page);
-  await page.evaluate(() => window.__game.fixPick(0));
-  await pick(page, "Random");
-  await tap(page, "Race");
-  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
-  await drive(page);
-  await expect(page.locator("#finish-board")).toBeVisible();
-});
-
 test("without Sync the board opens with no ID sent, and the player's row is found by name", async ({
   page,
 }) => {
@@ -93,11 +66,9 @@ test("without Sync the board opens with no ID sent, and the player's row is foun
   await expect(page.locator("#finish-board")).toBeVisible();
   await tap(page, "Menu");
   // Pause keeps the entry on the board.
-  await tap(page, "Settings");
   const { name } = await page.evaluate(() => window.__game.account());
-  await tap(page, name);
-  await tap(page, "Pause");
-  await tap(page, "Back");
+  await tap(page, "Account");
+  await release(page, "slide-sync", 1);
   await tap(page, "Back");
 
   /** @type {Record<string, string>[]} */
@@ -146,9 +117,20 @@ test("server off: the board says Not available right now and the menu still work
   await expect(page.locator("#menu")).toBeVisible();
 });
 
-test("a custom track and Random have no board", async ({ page }) => {
+test("a custom track has no board", async ({ page }) => {
   await open(page);
-  await pick(page, "Random");
+  await page.evaluate(() => {
+    const tiles = JSON.parse(
+      '[{"x":1,"y":1,"type":"startFinish","rotation":0},{"x":2,"y":1,"type":"straight","rotation":90}]',
+    );
+    localStorage.setItem(
+      "tabletop-racers:track:cu",
+      JSON.stringify({ version: 1, name: "Custom", mode: "laps", cols: 12, rows: 8, tiles }),
+    );
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await pick(page, "Custom");
   await tap(page, "Leaderboard");
   await expect(page.locator("#board-line")).toContainText("built-in");
 });
@@ -241,7 +223,7 @@ test("Out of step: a server on newer rules gets nothing, and the card says New v
   expect(await page.evaluate(() => window.__game.account().owed)).toEqual({});
 });
 
-test("the board's title names the track and its laps, or A to B", async ({ page }) => {
+test("the board's title names the track and its laps", async ({ page }) => {
   await open(page);
   await page.route(`${API}/api/v1/boards/**`, (route) =>
     route.fulfill({ json: { top: [], you: null } }),
@@ -249,9 +231,10 @@ test("the board's title names the track and its laps, or A to B", async ({ page 
   await tap(page, "Leaderboard");
   await expect(page.locator("#board-title")).toHaveText("Leaderboard - Short loop - 3 laps");
   await tap(page, "Back");
-  await pick(page, "A to B");
+  await pick(page, "Egg cup");
+  await slide(page, "slide-laps", 1);
   await tap(page, "Leaderboard");
-  await expect(page.locator("#board-title")).toHaveText("Leaderboard - A to B");
+  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Egg cup - 1 lap");
 });
 
 test("a time with an unknown count shows a dash, a known one its tries", async ({ page }) => {

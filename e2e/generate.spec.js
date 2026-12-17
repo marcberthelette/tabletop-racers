@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { checkTrack } from "../src/game/track.js";
 import { autopilot } from "../tests/autopilot.js";
-import { drag, open, pick, skipCountdown, tap, touch } from "./helpers.js";
+import { drag, open, pick, skipCountdown, tap, touch, newTrack } from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
 const generate = (page, seed) => page.evaluate((s) => window.__game.generate(s), seed);
@@ -19,9 +19,9 @@ const tiles = (page) =>
   );
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-async function newTrack(page) {
+async function emptyBuilder(page) {
   const problems = await open(page);
-  await tap(page, "New track");
+  await newTrack(page);
   await expect(page.locator("#grid")).toBeVisible();
   return problems;
 }
@@ -29,7 +29,7 @@ async function newTrack(page) {
 test("empty grid: Generate fills it with a loop, Race is enabled and nothing is marked", async ({
   page,
 }) => {
-  const problems = await newTrack(page);
+  const problems = await emptyBuilder(page);
   await expect(page.getByRole("button", { name: "Race" })).toBeDisabled();
   const box = await page.getByRole("button", { name: "Generate", exact: true }).boundingBox();
   expect(box.height).toBeGreaterThanOrEqual(44);
@@ -43,7 +43,7 @@ test("empty grid: Generate fills it with a loop, Race is enabled and nothing is 
 });
 
 test("again: a different track replaces a generated one without a question", async ({ page }) => {
-  await newTrack(page);
+  await emptyBuilder(page);
   await generate(page, 1);
   const first = await tiles(page);
   await tap(page, "Generate");
@@ -55,7 +55,7 @@ test("again: a different track replaces a generated one without a question", asy
 test("edited: a turned tile asks first; Keep editing leaves the grid, Replace puts a new track", async ({
   page,
 }) => {
-  await newTrack(page);
+  await emptyBuilder(page);
   await generate(page, 5);
   const generated = await tiles(page);
   const straight = generated.find((t) => t.type === "straight");
@@ -79,14 +79,17 @@ test("edited: a turned tile asks first; Keep editing leaves the grid, Replace pu
 });
 
 test("tiles the player placed on an empty grid are asked about too", async ({ page }) => {
-  await newTrack(page);
+  await emptyBuilder(page);
   await drag(page, page.getByRole("button", { name: "Curve" }), cell(page, 3, 3));
   await tap(page, "Generate");
   await replace(page);
 });
 
-test("from A to B: Generate switches the builder to Laps and fills the grid", async ({ page }) => {
-  await newTrack(page);
+// Switched off with spec 07-07 (owner answer #66): A to B is not offered, and the builder is loops only.
+test.skip("from A to B: Generate switches the builder to Laps and fills the grid", async ({
+  page,
+}) => {
+  await emptyBuilder(page);
   await tap(page, "A to B");
   await expect(page.getByRole("button", { name: "A to B" })).toHaveAttribute(
     "aria-pressed",
@@ -104,7 +107,7 @@ test("from A to B: Generate switches the builder to Laps and fills the grid", as
 test("race it: a 1-lap test drive of the generated track comes back with the same tiles", async ({
   page,
 }) => {
-  await newTrack(page);
+  await emptyBuilder(page);
   await generate(page, 11);
   const before = await tiles(page);
   await tap(page, "Race");
@@ -121,7 +124,7 @@ test("race it: a 1-lap test drive of the generated track comes back with the sam
 });
 
 test("save it: a generated track saved under a new name is listed and races", async ({ page }) => {
-  await newTrack(page);
+  await emptyBuilder(page);
   await generate(page, 21);
   await tap(page, "Save");
   await page.getByLabel("Name", { exact: true }).fill("Lucky loop");
@@ -136,7 +139,7 @@ test("save it: a generated track saved under a new name is listed and races", as
 });
 
 test("leave: an unsaved generated track asks Discard changes?", async ({ page }) => {
-  await newTrack(page);
+  await emptyBuilder(page);
   await generate(page, 2);
   await tap(page, "Menu");
   await expect(page.getByText("Discard changes?")).toBeVisible();
@@ -145,14 +148,14 @@ test("leave: an unsaved generated track asks Discard changes?", async ({ page })
 test("a saved track opened in the builder is asked about before Generate replaces it", async ({
   page,
 }) => {
-  await newTrack(page);
+  await emptyBuilder(page);
   await generate(page, 3);
   await tap(page, "Save");
   await page.getByLabel("Name", { exact: true }).fill("Mine");
   await tap(page, "Save track");
   await tap(page, "Menu");
   await pick(page, "Mine");
-  await tap(page, "Edit");
+  await tap(page, "Track Editor");
   await expect(page.locator("#grid")).toBeVisible();
   await tap(page, "Generate");
   await replace(page);

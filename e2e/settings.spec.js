@@ -146,9 +146,7 @@ test("no double tap through: two quick taps on Back leave the pause menu showing
   await settingsFromPause(page);
   const before = await state(page);
   await page.evaluate(() => {
-    const back = [...document.querySelectorAll("#settings button")].find(
-      (b) => b.textContent.trim() === "Back",
-    );
+    const back = document.getElementById("settings-back");
     for (let i = 0; i < 2; i++) {
       back.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
       // The second tap lands where the pause menu's buttons are.

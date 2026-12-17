@@ -11,7 +11,7 @@ const text = html.replace(/\s+/g, " ");
 
 test("the page says what is sent, where, for how long and how to delete it", () => {
   const says = [
-    /nothing is sent until you turn Sync on/i,
+    /nothing is sent until you log in or create an account/i,
     /random ID/i,
     /racer name/i,
     /6-digit PIN/i,
@@ -70,4 +70,17 @@ test("the contact is the game's own address, or says plainly that it is not set 
     /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(address) || /not set up yet/.test(address),
     address,
   );
+});
+
+test("consent is logging in or creating an account, and the page says whose the times set before it are (spec 07-07, owner answers #68 and #71)", () => {
+  assert.match(text, /Logging in or creating an account is your consent/);
+  assert.match(
+    text,
+    /Times set on this phone before an account are sent under the account that logs in or is created here next/,
+  );
+  assert.match(text, /Opt out deletes the server's copy but not the phone's/);
+  assert.match(text, /sent again under the next account that logs in here/);
+  // Nothing says Sync is turned on to give consent any more, and Settings no longer holds the account.
+  assert.ok(!/turn(ing)? Sync on/i.test(text));
+  assert.ok(!/Settings, Racer name/.test(text));
 });

@@ -3,7 +3,18 @@ import { checkTrack } from "../src/game/track.js";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
 import { writeCode } from "../src/game/code.js";
-import { KITCHEN, RUN, drag, open, skipCountdown, tap, touch, pick, pickLaps } from "./helpers.js";
+import {
+  KITCHEN,
+  RUN,
+  drag,
+  open,
+  skipCountdown,
+  tap,
+  touch,
+  pick,
+  pickLaps,
+  newTrack,
+} from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
 const marked = (page) => page.locator("#grid [data-problem]");
@@ -25,7 +36,7 @@ async function seed(page, items) {
 /** Open a saved track from the menu in the builder. */
 async function edit(page, name) {
   await pick(page, name);
-  await tap(page, "Edit");
+  await tap(page, "Track Editor");
   await expect(page.locator("#grid")).toBeVisible();
 }
 
@@ -46,7 +57,7 @@ test("place and turn: a curve dragged onto a cell and tapped twice is turned 180
   page,
 }) => {
   const problems = await open(page);
-  await tap(page, "New track");
+  await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Curve" }), cell(page, 3, 2));
   await expect(cell(page, 3, 2)).toHaveAttribute("data-type", "curve");
   await expect(cell(page, 3, 2)).toHaveAttribute("data-rotation", "0");
@@ -79,7 +90,8 @@ test("live problems, then fix it: the cells beside a gap are marked until it is 
   await expect(page.getByRole("button", { name: "Race" })).toBeEnabled();
 });
 
-test("mode matters: a valid A to B track shows problems as laps", async ({ page }) => {
+// Switched off with spec 07-07 (owner answer #66): A to B is not offered, and the builder is loops only.
+test.skip("mode matters: a valid A to B track shows problems as laps", async ({ page }) => {
   await open(page);
   await seed(page, { "tabletop-racers:track:ab": entry("Run", "aToB", RUN) });
   await edit(page, "Run");
@@ -111,7 +123,7 @@ test("test drive: a race of unsaved tiles records no best and comes back to them
 
 test("save and reopen: Kitchen comes back with the same tiles after a reload", async ({ page }) => {
   await open(page);
-  await tap(page, "New track");
+  await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Curve" }), cell(page, 2, 3));
   await touch(page, cell(page, 2, 3));
   await tap(page, "Save");
@@ -132,7 +144,7 @@ test("unsaved: leaving asks Discard changes? and nothing is saved without Save",
   page,
 }) => {
   await open(page);
-  await tap(page, "New track");
+  await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 1, 1));
   await tap(page, "Menu");
   await expect(page.getByText("Discard changes?")).toBeVisible();
@@ -140,14 +152,14 @@ test("unsaved: leaving asks Discard changes? and nothing is saved without Save",
   await expect(cell(page, 1, 1)).toHaveAttribute("data-type", "straight");
   await tap(page, "Menu");
   await tap(page, "Discard");
-  await expect(page.getByRole("button", { name: "New track" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Track Editor" })).toBeVisible();
   expect(await keys(page, "tabletop-racers:track:")).toEqual([]);
 });
 
 test("name taken: saving as ' kitchen ' says so and saves nothing", async ({ page }) => {
   await open(page);
   await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN) });
-  await tap(page, "New track");
+  await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 1, 1));
   await tap(page, "Save");
   await page.getByLabel("Name", { exact: true }).fill(" kitchen ");
@@ -160,7 +172,7 @@ test("save fails: with storage refusing writes, the builder says so and keeps th
   page,
 }) => {
   await open(page);
-  await tap(page, "New track");
+  await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Curve" }), cell(page, 4, 4));
   await page.evaluate(() => {
     Storage.prototype.setItem = () => {
@@ -180,7 +192,7 @@ test("copy built-in, change it, then race it: its best time is kept under its ow
 }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Copy");
+  await tap(page, "Track Editor");
   await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
   // Turned round, it is another track: Short loop raced the other way.
   await touch(page, cell(page, 3, 4));
@@ -200,7 +212,7 @@ test("copy built-in, change it, then race it: its best time is kept under its ow
   // The built-in track is still there, unchanged.
   await tap(page, "Menu");
   await pick(page, "Short loop");
-  await tap(page, "Copy");
+  await tap(page, "Track Editor");
   await expect(cell(page, 3, 4)).toHaveAttribute("data-rotation", "270");
   expect(checkTrack(SHORT_LOOP, "laps").ok).toBe(true);
 });
@@ -246,7 +258,7 @@ test("small phone: the whole grid shows, with palette and buttons of at least 44
 }) => {
   await open(page);
   await page.setViewportSize({ width: 568, height: 320 });
-  await tap(page, "New track");
+  await newTrack(page);
   const { width, height } = page.viewportSize();
   for (const [x, y] of [
     [0, 0],
@@ -267,8 +279,7 @@ test("small phone: the whole grid shows, with palette and buttons of at least 44
     "Start",
     "Finish",
     "Menu",
-    "Laps",
-    "A to B",
+    "New track",
     "Save",
     "Race",
   ]) {

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built — owner's look, privacy wording and phone try
 epic: "07"
 updated: 2026-12-17
 ---
 # Spec 07-07: menu rework and the account screen
 
-**Status:** Specified — 2026-12-17
+**Status:** Built — owner's look, privacy wording and phone try — 2026-12-17
 **Epic:** [[epic-07]]
 **Pass:** later
 
@@ -53,7 +53,7 @@ Playing or building A to B tracks (switched off, owner answer #66; the code stay
 - Two tabs or a lost reply are safe: a best is marked sent only after the server confirms it, the server keeps the faster entry, and the other tab re-reads the stored account before Create or Log in.
 - The builder's New track and Delete track ask before dropping unsaved changes, with the existing wording.
 - The 8th-race panel is marked shown when it opens, not when it closes; a guest's backlog is not capped apart from the server's own limits.
-- A phone that was a guest with Sync on or Opt out saved keeps that stored choice for when it logs in, but is a guest (Sync off) until then; the 'claimed' state is kept on the phone, and phones logged in before the update are marked claimed.
+- A phone that was a guest with Sync on or Opt out saved keeps that stored choice for when it logs in, but is a guest (Sync off) until then; a guest is a phone with no token, so there is no separate stored 'claimed' state and phones logged in before the update need no marking.
 - The 8th-race Account screen shows once: a phone already past 8 races, or one that has shown it, is marked and never shows it again.
 - A double tap on Create or Log in is ignored while the call runs (the 300 ms guard and a busy state), so a second call cannot claim a second name; both clear the PIN fields after every attempt, success or not.
 - Saved A to B tracks stay in storage, are skipped by the slider and take no slot in it.
@@ -65,6 +65,12 @@ Playing or building A to B tracks (switched off, owner answer #66; the code stay
 - The browser tests that choose or build A to B through the menu or the builder are switched off with this spec, each with a line naming it; the rules' unit tests stay. Without this the tests would fail on a choice that is gone on purpose.
 - Removing Random removes its stop, its `Race` line and its tests; `pickTrack` in `src/game/pick.js` is kept for when it returns, with its unit test.
 - Track Editor's Delete track reuses the existing delete question; a saved track's Save name rules are unchanged.
+- Settings opened from the pause menu, and the Account screen of the 8th race, show only the back arrow; Settings and Account replace each other directly, and Leaderboard from either closes it and opens the board over the menu.
+- Opt out gives the phone a new ID and a new random name, and Tries are counted only while logged in with Sync.
+- New starts its name lists at the name the phone holds; Log in starts its lists at their first words.
+- New track asks "Discard changes?" only when there are unsaved changes; Delete track asks only "Delete <name>?" (no second question) and returns to the menu.
+- Copying a saved track is not possible for now: Save keeps a saved track as itself (renaming it), so only built-in tracks are copied. Parked for the owner (see the pull request).
+- The builder has no keyboard operation, as before; the keyboard delete test became a mouse-driven one in the builder.
 - Docs updated when built: `docs/current/racing.md`, `settings.md`, `server.md`, `builder.md`.
 - The tests are written first: the unit tests for the slider's stops and the PIN match rule, then `e2e/` on both phones for each scenario below.
 - The picture is a layout, not a pixel match: the card's colours and radius come from the world's panel as today.
@@ -92,10 +98,10 @@ Playing or building A to B tracks (switched off, owner answer #66; the code stay
 - **Nothing was lost.** Given a phone with Sync on and saved tracks, when the update loads, then the player is still logged in, their tracks and best times are there, and Settings values are kept (unit test of storage).
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first and seen to fail
+- [x] each scenario passes as a test, written first and seen to fail (Android project run here; the iPhone project is left to CI)
 - [ ] the build matches `spec-07-07-menu-rework.png`
 - [ ] the owner reviewed the privacy page's new wording
-- [ ] `docs/current/` is updated (racing, settings, server, builder)
+- [x] `docs/current/` is updated (racing, settings, server, builder)
 - [ ] `make check` passes
 - [ ] the owner looked on a phone
 

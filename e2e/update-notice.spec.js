@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { open, pick, race, tap } from "./helpers.js";
+import { open, pick, race, tap, newTrack } from "./helpers.js";
 
 // Spec 08-02: a notice with an Update button when a newer version is live, and versioned files.
 
@@ -106,7 +106,7 @@ test("not after a test drive: the builder's finish card has no notice and sends 
   const seen = await live(page, NEWER);
   await open(page);
   await expect.poll(() => seen.length).toBe(1);
-  await tap(page, "New track");
+  await newTrack(page);
   await expect(page.locator(".update-line:visible")).toHaveCount(0);
   await page.evaluate(() => window.__game.generate(11));
   await tap(page, "Race");
