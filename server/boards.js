@@ -27,7 +27,8 @@ export const BUILT_IN = TRACKS.map((t) => {
 const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
 
 /**
- * @typedef {{ rank: number, name: string, time: number, tries: number, ghost: string }} Row
+ * `tries` is null for a time with no count on record, such as an imported best.
+ * @typedef {{ rank: number, name: string, time: number, tries: number | null, ghost: string }} Row
  * @typedef {{ top: Row[], you: Row | null }} Board
  */
 
@@ -35,7 +36,7 @@ const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
 export function createBoards(db, now) {
   const sql = {
     top: db.prepare(
-      `SELECT r.entry AS ghost, p.name, r.time, coalesce(t.count, 0) AS tries FROM runs r
+      `SELECT r.entry AS ghost, p.name, r.time, t.count AS tries FROM runs r
         JOIN players p ON p.id = r.player
         LEFT JOIN tries t ON t.player = r.player AND t.track = r.track AND t.mode = r.mode
           AND t.laps = r.laps
@@ -44,7 +45,7 @@ export function createBoards(db, now) {
         ORDER BY r.time ASC, r.saved ASC, r.entry ASC LIMIT ${SHOWN}`,
     ),
     mine: db.prepare(
-      `SELECT r.entry AS ghost, p.name, r.time, r.saved, coalesce(t.count, 0) AS tries FROM runs r
+      `SELECT r.entry AS ghost, p.name, r.time, r.saved, t.count AS tries FROM runs r
         JOIN players p ON p.id = r.player
         LEFT JOIN tries t ON t.player = r.player AND t.track = r.track AND t.mode = r.mode
           AND t.laps = r.laps
@@ -83,7 +84,7 @@ export function createBoards(db, now) {
             rank: i + 1,
             name: String(r.name),
             time: Number(r.time),
-            tries: Number(r.tries),
+            tries: r.tries === null ? null : Number(r.tries),
             ghost: String(r.ghost),
           })),
         };
@@ -105,7 +106,7 @@ export function createBoards(db, now) {
           rank: Number(ahead?.n) + 1,
           name: String(mine.name),
           time: Number(mine.time),
-          tries: Number(mine.tries),
+          tries: mine.tries === null ? null : Number(mine.tries),
           ghost: String(mine.ghost),
         };
       }

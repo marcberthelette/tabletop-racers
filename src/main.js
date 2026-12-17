@@ -794,6 +794,7 @@ const openBoard = () => {
     title: c.random ? "Random" : c.name,
     code,
     laps: c.mode === "laps" ? laps : 1,
+    aToB: !c.random && c.mode === "aToB",
     raced: boardGhost !== null && boardGhost.code === code,
   });
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
