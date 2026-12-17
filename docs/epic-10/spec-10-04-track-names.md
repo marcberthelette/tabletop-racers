@@ -90,6 +90,11 @@ A player never types a track name. A name is picked from drop-down boxes: one to
 - **Odd word pairs** from random combinations are not tested: the owner reads the words, and the combinations are too many to review.
 - **Removed with their use:** `copyName`, the "1 to 30 characters" message and `tracks.sharedName()` (the "Shared track" code).
 - **Rename and Save as new keep the link mark rules:** a rename keeps `from: "link"`; a Save as new copy gets none.
+- **Replace on a published track:** the old code keeps its board on the server and the replaced track is unpublished (it has a new code); the card adds "Its board stays with the old layout" when the old code was published, like the best-times line. The `asked:<code>` and `published:<code>` marks stay with the old code, and the new code asks again.
+- **Long old names in the notice** wrap or are cut with an ellipsis, as plain text, so 5 lines still fit a page on the narrowest phone.
+- **The pager:** Previous and Next are at least 44 px, Previous is off on page 1 and Next on the last page, and the page starts at 1 whenever the card opens.
+- **A rename card on a stored name:** the optional boxes show "—" when the stored name has no such word, and each box shows the stored name's own words.
+- **Unfinished tracks** keep their " · unfinished" suffix in the menu after a rename.
 - **Two tabs:** the rename at load re-checks that the new name is still free at the moment of writing; Save, Replace and Save as new check "taken" against the freshly read storage, not the list in memory.
 - **A double tap:** the card's buttons are off after the first tap until the write finishes, so one tap saves once.
 - **A link opened twice or in two tabs** still ends at "This track already exists" at Add; the random name drawn for the card is dropped.
