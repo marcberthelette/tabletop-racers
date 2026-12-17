@@ -99,7 +99,7 @@ export const FORMAT = 2;
 
 /**
  * @typedef {Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">} TrackStore
- * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null }} SavedTrack
+ * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null, from?: "link" }} SavedTrack
  * @typedef {"name" | "taken" | "full" | "newer" | "failed"} Refusal
  * @typedef {{ ok: true, id: string, code: string | null, same: boolean } | { ok: false, reason: Refusal } | { ok: false, reason: "exists", name: string }} SaveResult
  */
@@ -127,7 +127,7 @@ const modeOf = (track, saved) => {
  * One saved entry: a track (format 1 or 2), one written by a newer version of the game, or one
  * that cannot be read.
  * @param {string} text
- * @returns {{ kind: "track", version: number, name: string, mode: Mode, track: Track, code: string | null } | { kind: "newer" | "broken" }}
+ * @returns {{ kind: "track", version: number, name: string, mode: Mode, track: Track, code: string | null, from?: "link" } | { kind: "newer" | "broken" }}
  */
 function readEntry(text) {
   const broken = { kind: /** @type {const} */ ("broken") };
@@ -154,6 +154,7 @@ function readEntry(text) {
       mode: read.mode,
       track: read.track,
       code: data.code,
+      ...(data.from === "link" ? { from: /** @type {const} */ ("link") } : {}),
     };
   }
   // Tiles: an unfinished track (format 2), or any track of format 1.
@@ -192,16 +193,24 @@ function scan(store) {
   for (const key of keysStarting(store, TRACK)) {
     const entry = readEntry(store.getItem(key) ?? "");
     if (entry.kind === "track") {
-      const { version, name, mode, track, code } = entry;
-      tracks.push({ id: key.slice(TRACK.length), version, name, mode, track, code });
+      const { version, name, mode, track, code, from } = entry;
+      tracks.push({
+        id: key.slice(TRACK.length),
+        version,
+        name,
+        mode,
+        track,
+        code,
+        ...(from ? { from } : {}),
+      });
     } else (entry.kind === "newer" ? newer : broken).push(key);
   }
   tracks.sort((a, b) => a.name.localeCompare(b.name));
   return { tracks, broken, newer };
 }
 
-/** A track's entry as saved now. @param {string} name @param {Mode} mode @param {Track} track @param {string | null} code */
-function entryText(name, mode, track, code) {
+/** A track's entry as saved now. @param {string} name @param {Mode} mode @param {Track} track @param {string | null} code @param {"link"} [from] opened from a link, so never published */
+function entryText(name, mode, track, code, from) {
   if (code === null) {
     const { cols, rows, tiles } = JSON.parse(writeTrack(track));
     return JSON.stringify({ version: FORMAT, name, mode, tiles, cols, rows });
@@ -216,6 +225,7 @@ function entryText(name, mode, track, code) {
     rows: track.rows,
     x,
     y,
+    ...(from ? { from } : {}),
   });
 }
 
@@ -294,10 +304,11 @@ export function createTracks(open, newId = randomId) {
   /**
    * Save a track, new when it has no id. Unfinished tracks are saved too, by their tiles; a
    * track that already exists is not saved again.
-   * @param {{ id?: string, name: string, mode: Mode, track: Track }} entry
+   * @param {{ id?: string, name: string, mode: Mode, track: Track, from?: "link" }} entry `from`
+   *   marks a new track opened from a link; an edit keeps the mark while the code stays the same
    * @returns {SaveResult}
    */
-  function save({ id, name, mode, track }) {
+  function save({ id, name, mode, track, from }) {
     try {
       const store = open();
       const { tracks, newer } = scan(store);
@@ -313,7 +324,11 @@ export function createTracks(open, newId = randomId) {
       const before = tracks.find((t) => t.id === id);
       if (!before && others.length >= MAX_TRACKS) return refuse("full");
       const saved = id ?? newId();
-      store.setItem(TRACK + saved, entryText(clean, mode, track, code));
+      const linked = before ? before.from === "link" && before.code === code : from === "link";
+      store.setItem(
+        TRACK + saved,
+        entryText(clean, mode, track, code, linked ? "link" : undefined),
+      );
       return { ok: true, id: saved, code, same: before !== undefined && before.code === code };
     } catch {
       return refuse("failed");
@@ -328,12 +343,13 @@ export function createTracks(open, newId = randomId) {
       try {
         const { tracks, broken, newer } = scan(open());
         return {
-          tracks: tracks.map(({ id, name, mode, track, code }) => ({
+          tracks: tracks.map(({ id, name, mode, track, code, from }) => ({
             id,
             name,
             mode,
             track,
             code,
+            ...(from ? { from } : {}),
           })),
           broken,
           newer: newer.length,
@@ -355,6 +371,15 @@ export function createTracks(open, newId = randomId) {
         return same && same.code ? { name: same.name, code: same.code } : null;
       } catch {
         return null;
+      }
+    },
+
+    /** The next free name for a track opened from a link: "Shared track", then "Shared track 2". */
+    sharedName() {
+      const taken = [...builtInNames, ...this.list().tracks.map((t) => nameKey(t.name))];
+      for (let n = 1; ; n++) {
+        const name = n === 1 ? "Shared track" : `Shared track ${n}`;
+        if (!taken.includes(nameKey(name))) return name;
       }
     },
 

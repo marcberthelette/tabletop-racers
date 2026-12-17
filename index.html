@@ -107,6 +107,7 @@
           </p>
         </div>
         <div id="menu-actions">
+          <button type="button" id="share" hidden>Share</button>
           <button type="button" id="publish" hidden>Publish</button>
           <button type="button" id="track-editor">Track Editor</button>
           <button type="button" id="go" class="main">
@@ -150,6 +151,7 @@
         </div>
         <button type="button" id="build-generate">Generate</button>
         <button type="button" id="build-save">Save</button>
+        <button type="button" id="build-share" hidden>Share</button>
         <button type="button" id="build-race" class="main">
           <span aria-hidden="true">▶ </span>Race
         </button>
@@ -219,6 +221,7 @@
     <section id="confirm" class="screen">
       <div id="confirm-card" class="card">
         <p id="confirm-text"></p>
+        <input id="confirm-field" type="text" readonly hidden aria-label="Link" />
         <div class="row">
           <button type="button" id="confirm-ok" class="main"></button>
           <button type="button" id="confirm-cancel"></button>

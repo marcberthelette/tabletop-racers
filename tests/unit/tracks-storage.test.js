@@ -220,3 +220,47 @@ test("newer save: skipped and kept, reported apart from broken ones, and not cou
   tracks.removeBroken();
   assert.ok(store.items.has("tabletop-racers:track:future"), "never deleted");
 });
+
+test("a track opened from a link is saved with its mark, and the mark comes back in the list", () => {
+  const store = memory();
+  const tracks = tab(store);
+  const saved = id(tracks.save({ ...kitchen, name: "Shared track", from: "link" }));
+  const listed = tracks.list().tracks.find((t) => t.id === saved);
+  assert.equal(listed?.from, "link");
+  assert.equal(tab(store).list().tracks[0].from, "link", "kept in storage");
+  const own = id(tracks.save({ name: "Mine", mode: "laps", track: half }));
+  assert.equal(tracks.list().tracks.find((t) => t.id === own)?.from, undefined);
+  assert.equal(JSON.parse(String(store.getItem(`tabletop-racers:track:${saved}`))).version, FORMAT);
+});
+
+test("the mark stays while the track's code is the same, and goes with an edit to a new one", () => {
+  const store = memory();
+  const tracks = tab(store);
+  const saved = id(tracks.save({ ...kitchen, name: "Shared track", from: "link" }));
+  // Saved again unchanged, or renamed: still the linked track.
+  id(tracks.save({ ...kitchen, id: saved, name: "Kitchen" }));
+  assert.equal(tracks.list().tracks[0].from, "link");
+  // Edited to another layout: the friend's own track.
+  const other = generateLap(2, emptyTrack());
+  id(tracks.save({ id: saved, name: "Kitchen", mode: "laps", track: other }));
+  assert.equal(tracks.list().tracks[0].from, undefined);
+});
+
+test("the next name for a shared track is Shared track, then Shared track 2, and so on", () => {
+  const store = memory();
+  const tracks = tab(store);
+  assert.equal(tracks.sharedName(), "Shared track");
+  id(tracks.save({ ...kitchen, name: "Shared track", from: "link" }));
+  assert.equal(tracks.sharedName(), "Shared track 2");
+  id(tracks.save({ name: "Shared track 2", mode: "laps", track: generateLap(2, emptyTrack()) }));
+  assert.equal(tracks.sharedName(), "Shared track 3");
+});
+
+test("Add tapped twice saves one track: the second save says it exists", () => {
+  const store = memory();
+  const tracks = tab(store);
+  id(tracks.save({ ...kitchen, name: "Shared track", from: "link" }));
+  const again = tracks.save({ ...kitchen, name: "Shared track 2", from: "link" });
+  assert.deepEqual(again, { ok: false, reason: "exists", name: "Shared track" });
+  assert.equal(tracks.list().tracks.length, 1);
+});
