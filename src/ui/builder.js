@@ -9,17 +9,17 @@ import {
   sameTiles,
   tileAt,
   turn,
-} from "../game/builder.js?v=6ca1e82";
-import { generateLap } from "../game/generate.js?v=6ca1e82";
-import { checkTrack } from "../game/track.js?v=6ca1e82";
-import { tileSvg } from "../render/tiles.js?v=6ca1e82";
-import { ask, tell } from "./dialog.js?v=6ca1e82";
+} from "../game/builder.js?v=06c0ce3";
+import { generateLap } from "../game/generate.js?v=06c0ce3";
+import { checkTrack } from "../game/track.js?v=06c0ce3";
+import { tileSvg } from "../render/tiles.js?v=06c0ce3";
+import { ask, tell } from "./dialog.js?v=06c0ce3";
 
 /**
- * @typedef {import("../game/track.js?v=6ca1e82").Track} Track
- * @typedef {import("../game/track.js?v=6ca1e82").Mode} Mode
- * @typedef {import("../game/track.js?v=6ca1e82").TileType} TileType
- * @typedef {import("../storage.js?v=6ca1e82").SavedTrack} SavedTrack
+ * @typedef {import("../game/track.js?v=06c0ce3").Track} Track
+ * @typedef {import("../game/track.js?v=06c0ce3").Mode} Mode
+ * @typedef {import("../game/track.js?v=06c0ce3").TileType} TileType
+ * @typedef {import("../storage.js?v=06c0ce3").SavedTrack} SavedTrack
  */
 
 /** How far a finger may move, in CSS pixels, and still be a tap that turns a tile. */
@@ -39,15 +39,26 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 /**
  * @param {{
- *   tracks: ReturnType<typeof import("../storage.js?v=6ca1e82").createTracks>,
- *   world: import("../game/worlds.js?v=6ca1e82").World,
+ *   tracks: ReturnType<typeof import("../storage.js?v=06c0ce3").createTracks>,
+ *   world: import("../game/worlds.js?v=06c0ce3").World,
  *   onRace: (track: Track, mode: Mode) => void,
  *   onSaved: (id: string) => void,
  *   onLeave: () => void,
+ *   onNew: () => void,
+ *   onDelete: (id: string) => void,
  *   bestText: (code: string, mode: Mode) => string | null,
  * }} options `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none
  */
-export function createBuilder({ tracks, world, onRace, onSaved, onLeave, bestText }) {
+export function createBuilder({
+  tracks,
+  world,
+  onRace,
+  onSaved,
+  onLeave,
+  onNew,
+  onDelete,
+  bestText,
+}) {
   const grid = byId("grid");
   const problems = byId("problems");
   const builderEl = byId("builder");
@@ -56,6 +67,7 @@ export function createBuilder({ tracks, world, onRace, onSaved, onLeave, bestTex
   const nameInput = /** @type {HTMLInputElement} */ (byId("track-name"));
   const saveMessage = byId("save-message");
   const modeButtons = [...document.querySelectorAll("#builder [data-mode]")];
+  const deleteButton = byId("build-delete");
 
   /** @type {HTMLElement[][]} */
   const cells = [];
@@ -133,6 +145,8 @@ export function createBuilder({ tracks, world, onRace, onSaved, onLeave, bestTex
     const messages = [...new Set(found.map((p) => p.message))];
     problems.textContent = `${name || "New track"}: ${messages.join(" · ") || "ready to race"}`;
     raceButton.disabled = !check.ok;
+    // Delete track is for a saved track only, never an unsaved copy or a new grid.
+    deleteButton.hidden = id === undefined;
     for (const b of modeButtons) {
       b.setAttribute("aria-pressed", String(/** @type {HTMLElement} */ (b).dataset.mode === mode));
     }
@@ -246,6 +260,18 @@ export function createBuilder({ tracks, world, onRace, onSaved, onLeave, bestTex
   });
   onTap("build-menu", async () => {
     if (!dirty() || (await ask("Discard changes?", "Discard", "Keep editing"))) onLeave();
+  });
+
+  // New track: an empty grid, after asking when there are changes not saved.
+  onTap("build-new", async () => {
+    if (document.body.dataset.dialog) return;
+    if (!dirty() || (await ask("Discard changes?", "Discard", "Keep editing"))) onNew();
+  });
+  // Delete track: a saved track only, with the same question as ever.
+  onTap("build-delete", async () => {
+    if (document.body.dataset.dialog || id === undefined) return;
+    const gone = id;
+    if (await ask(`Delete ${name}?`, "Delete", "Cancel")) onDelete(gone);
   });
 
   // Saving. A track that already exists is said at once, before any name is asked.

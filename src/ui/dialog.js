@@ -1,6 +1,6 @@
 // A question over the screen with two answers, such as "Discard changes?". Buttons react on
 // pointerdown, as the game does, and the keyboard can press them too (see `src/input/tap.js`).
-import { onTap } from "../input/tap.js?v=6ca1e82";
+import { onTap } from "../input/tap.js?v=06c0ce3";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));

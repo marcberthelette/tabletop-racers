@@ -1,8 +1,8 @@
 // The leaderboard of a built-in track (spec 09-02): the top 10 and the player's own row, one row
 // to tap to race its ghost. Opened from the menu's trophy button; the finish panel shows a short
 // version of the same rows with Sync on.
-import { formatTime } from "../game/race.js?v=6ca1e82";
-import { onTap } from "../input/tap.js?v=6ca1e82";
+import { formatTime } from "../game/race.js?v=06c0ce3";
+import { onTap } from "../input/tap.js?v=06c0ce3";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -43,9 +43,9 @@ export const boardTitle = (name, laps, aToB) =>
  * Rows for a list: the top, then the player's own row below a gap when it is not among them.
  * The player's row is the one with their racer name, so it shows without Sync too.
  * @param {HTMLElement} list
- * @param {Extract<import("../sync.js?v=6ca1e82").Board, { ok: true }>} board
+ * @param {Extract<import("../sync.js?v=06c0ce3").Board, { ok: true }>} board
  * @param {string} name the player's racer name
- * @param {{ limit?: number, tap?: (row: import("../sync.js?v=6ca1e82").BoardRow) => void }} [options]
+ * @param {{ limit?: number, tap?: (row: import("../sync.js?v=06c0ce3").BoardRow) => void }} [options]
  *   `tap` makes each row a button
  */
 export function fillRows(list, board, name, { limit = 10, tap } = {}) {
@@ -81,8 +81,8 @@ export function fillRows(list, board, name, { limit = 10, tap } = {}) {
 
 /**
  * @param {{
- *   account: import("../sync.js?v=6ca1e82").AccountStore,
- *   sync: ReturnType<typeof import("../sync.js?v=6ca1e82").createSync>,
+ *   account: import("../sync.js?v=06c0ce3").AccountStore,
+ *   sync: ReturnType<typeof import("../sync.js?v=06c0ce3").createSync>,
  *   onBack: () => void,
  *   onRace: (ghost: { time: number, samples: Int16Array, at: [number, number] | null, name: string }) => void,
  *   onClear: () => void,
@@ -95,7 +95,7 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
   const race = /** @type {HTMLButtonElement} */ (byId("board-race"));
   const clear = /** @type {HTMLButtonElement} */ (byId("board-clear"));
   /** The row tapped, and the track the screen is for; a later show() makes an older answer stale. */
-  let chosen = /** @type {import("../sync.js?v=6ca1e82").BoardRow | null} */ (null);
+  let chosen = /** @type {import("../sync.js?v=06c0ce3").BoardRow | null} */ (null);
   let shown = 0;
 
   /** @param {string} text @param {boolean} [busy] */
@@ -104,7 +104,7 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear }) {
     byId("board-card").toggleAttribute("aria-busy", busy);
   };
 
-  /** @param {import("../sync.js?v=6ca1e82").BoardRow | null} row */
+  /** @param {import("../sync.js?v=06c0ce3").BoardRow | null} row */
   const choose = (row) => {
     chosen = row;
     for (const b of list.querySelectorAll("button")) {

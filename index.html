@@ -21,9 +21,9 @@
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css?v=6ca1e82" />
+    <link rel="stylesheet" href="./src/style.css?v=06c0ce3" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=6ca1e82" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=06c0ce3" } }
     </script>
   </head>
   <body data-screen="menu">
@@ -61,22 +61,25 @@
       </button>
     </div>
     <section id="menu" class="screen">
-      <button type="button" id="open-board" aria-label="Leaderboard">🏆</button>
-      <button type="button" id="open-settings" aria-label="Settings">⚙</button>
       <div id="menu-card" class="card">
-        <h1>Tabletop Racers</h1>
-        <div id="sliders">
-          <div class="slide-row" id="row-type">
-            <label for="slide-type">Track type</label>
-            <div class="slide has-marks">
-              <span class="ticks" aria-hidden="true"></span>
-              <input type="range" id="slide-type" min="0" max="1" step="1" value="0" />
-              <span class="marks" aria-hidden="true">
-                <span style="--p: 0">Loop</span><span style="--p: 1">A to B</span>
-              </span>
-            </div>
-            <output id="type-value" for="slide-type">Loop</output>
+        <div class="card-head">
+          <h1>Tabletop Racers</h1>
+          <div class="icons">
+            <button type="button" id="open-board" class="icon" aria-label="Leaderboard">🏆</button>
+            <button
+              type="button"
+              id="open-account"
+              class="icon"
+              aria-label="Account"
+              aria-describedby="account-tip"
+            >
+              👤
+            </button>
+            <button type="button" id="open-settings" class="icon" aria-label="Settings">⚙</button>
           </div>
+          <span id="account-tip" class="tip" role="tooltip" hidden></span>
+        </div>
+        <div id="sliders">
           <div class="slide-row" id="row-name">
             <label for="slide-name">Track name</label>
             <div class="slide">
@@ -104,12 +107,7 @@
           </p>
         </div>
         <div id="menu-actions">
-          <div class="row">
-            <button type="button" id="edit">Edit</button>
-            <button type="button" id="copy">Copy</button>
-            <button type="button" id="delete">Delete track</button>
-            <button type="button" id="new">New track</button>
-          </div>
+          <button type="button" id="track-editor">Track Editor</button>
           <button type="button" id="go" class="main">
             <span><span aria-hidden="true">▶ </span>Race</span
             ><span id="go-sub"
@@ -143,7 +141,9 @@
       </div>
       <div class="build-side card">
         <button type="button" id="build-menu">Menu</button>
-        <div class="modes" role="group" aria-label="Mode">
+        <button type="button" id="build-new">New track</button>
+        <button type="button" id="build-delete" hidden>Delete track</button>
+        <div class="modes" role="group" aria-label="Mode" hidden>
           <button type="button" data-mode="laps">Laps</button>
           <button type="button" data-mode="aToB">A to B</button>
         </div>
@@ -228,8 +228,22 @@
       <div id="settings-card" class="card">
         <div class="card-head">
           <h2>Settings</h2>
-          <button type="button" id="open-version" aria-label="What's new">?</button>
-          <span id="version-tip" role="tooltip" hidden></span>
+          <div class="icons">
+            <button type="button" id="settings-board" class="icon" aria-label="Leaderboard">
+              🏆
+            </button>
+            <button
+              type="button"
+              id="settings-account"
+              class="icon"
+              aria-label="Account"
+              aria-describedby="settings-tip"
+            >
+              👤
+            </button>
+            <button type="button" id="settings-back" class="icon back" aria-label="Back">←</button>
+          </div>
+          <span id="settings-tip" class="tip" role="tooltip" hidden></span>
         </div>
         <div id="settings-rows">
           <div class="slide-row" id="row-size">
@@ -259,14 +273,12 @@
             </div>
             <output id="tint-value" for="slide-tint">Off</output>
           </div>
-          <div class="setting" id="racer-row">
-            <span class="setting-name" id="racer-label">Racer name</span>
-            <button type="button" id="open-online" aria-describedby="racer-sync"></button>
-            <span id="racer-sync"></span>
-          </div>
+        </div>
+        <div class="card-foot">
+          <button type="button" id="open-version" aria-label="What's new">?</button>
+          <span id="version-tip" role="tooltip" hidden></span>
         </div>
       </div>
-      <button type="button" id="settings-back" class="main">Back</button>
       <div class="pad pad-left" aria-hidden="true">
         <button type="button" data-look="left" tabindex="-1">
           <span class="face"
@@ -317,77 +329,121 @@
         </div>
       </div>
     </section>
-    <section id="online" class="screen">
-      <div id="online-card" class="card">
-        <h2>Racer name</h2>
-        <p id="online-intro" hidden>
-          Send your best times to the game's server? They go on its public leaderboards with your
-          racer name. Change your name or this choice in Settings at any time.
-        </p>
-        <p id="online-name"></p>
-        <div id="name-row">
-          <select id="name-adjective" aria-label="Adjective"></select>
-          <select id="name-noun" aria-label="Noun"></select>
-          <button type="button" id="name-swap">Swap</button>
-        </div>
-        <div class="setting" id="sync-row" role="group" aria-label="Best times">
-          <span class="setting-name" aria-hidden="true">Best times</span>
-          <div class="row">
-            <button type="button" data-sync="sync">Sync</button>
-            <button type="button" data-sync="pause">Pause</button>
-            <button type="button" data-sync="optout">Opt out</button>
+    <section id="account" class="screen">
+      <div id="account-card" class="card">
+        <div class="card-head">
+          <h2>Account</h2>
+          <div class="icons">
+            <button type="button" id="account-board" class="icon" aria-label="Leaderboard">
+              🏆
+            </button>
+            <button type="button" id="account-back" class="icon back" aria-label="Back">←</button>
+            <button type="button" id="account-settings" class="icon" aria-label="Settings">
+              ⚙
+            </button>
           </div>
         </div>
-        <div id="pin-row" class="form-row" hidden>
-          <label for="pin-new"
-            >Pick a 6-digit PIN: with your name, it logs you in on another phone</label
-          >
-          <input
-            id="pin-new"
-            type="password"
-            inputmode="numeric"
-            pattern="[0-9]*"
-            maxlength="6"
-            autocomplete="new-password"
-          />
-          <button type="button" id="pin-start">Start Sync</button>
+        <div class="field">
+          <span class="setting-name">Racer name</span>
+          <strong id="account-name">Guest</strong>
         </div>
-        <div id="login-row" class="form-row" hidden>
+        <div id="account-guest">
+          <p id="account-ask" hidden>Send your best times to the game's leaderboards?</p>
+          <div class="row">
+            <button type="button" id="open-login" class="main">Log in</button>
+            <button type="button" id="open-create">New</button>
+          </div>
+          <p class="note">
+            Guests play fully; best times stay on this phone. An account puts them on the
+            leaderboards.
+            <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener">Privacy</a>
+          </p>
+        </div>
+        <div id="account-member" hidden>
+          <div class="slide-row" id="row-sync">
+            <label for="slide-sync">Sync</label>
+            <div class="slide has-marks">
+              <span class="ticks" aria-hidden="true"></span>
+              <input type="range" id="slide-sync" min="0" max="2" step="1" value="1" />
+              <span class="marks" aria-hidden="true">
+                <span style="--p: 0">Sync</span><span style="--p: 0.5">Pause</span
+                ><span style="--p: 1">Opt out</span>
+              </span>
+            </div>
+            <output id="sync-value" for="slide-sync">Pause</output>
+          </div>
+          <div class="account-actions">
+            <button type="button" id="delete-times">Delete my times</button>
+            <button type="button" id="log-out">Log out</button>
+            <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener">Privacy</a>
+          </div>
+        </div>
+        <p id="account-line" role="status"></p>
+      </div>
+    </section>
+    <section id="login" class="screen">
+      <div id="login-card" class="card" role="dialog" aria-labelledby="login-title">
+        <h2 id="login-title">Log in</h2>
+        <div class="names">
           <select id="login-adjective" aria-label="Adjective"></select>
           <select id="login-noun" aria-label="Noun"></select>
+        </div>
+        <input
+          id="login-pin"
+          type="password"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          maxlength="6"
+          autocomplete="off"
+          aria-label="PIN"
+          placeholder="PIN"
+        />
+        <p class="note">Times set on this phone will be sent to this account.</p>
+        <p id="login-line" class="line" role="status"></p>
+        <div class="row">
+          <button type="button" id="login-back">Back</button>
+          <button type="button" id="login-go" class="main">Log in</button>
+        </div>
+      </div>
+    </section>
+    <section id="create" class="screen">
+      <div id="create-card" class="card" role="dialog" aria-labelledby="create-title">
+        <h2 id="create-title">New account</h2>
+        <div class="names">
+          <select id="create-adjective" aria-label="Adjective"></select>
+          <select id="create-noun" aria-label="Noun"></select>
+        </div>
+        <div class="pins">
           <input
-            id="login-pin"
+            id="create-pin"
             type="password"
             inputmode="numeric"
             pattern="[0-9]*"
             maxlength="6"
-            autocomplete="current-password"
+            autocomplete="off"
             aria-label="PIN"
             placeholder="PIN"
           />
-          <button type="button" id="login-go">Log in</button>
-          <button type="button" id="login-cancel">Cancel</button>
+          <input
+            id="create-again"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            autocomplete="off"
+            aria-label="PIN again"
+            placeholder="PIN again"
+          />
         </div>
-        <p id="online-line" role="status"></p>
-        <div class="row" id="account-row">
-          <button type="button" id="open-login">Log in</button>
-          <button type="button" id="log-out" hidden>Log out</button>
-          <button type="button" id="delete-times">Delete my times</button>
+        <p class="note">Times set on this phone will be sent to this account.</p>
+        <p id="create-line" class="line" role="status"></p>
+        <div class="row">
+          <button type="button" id="create-back">Back</button>
+          <button type="button" id="create-go" class="main" disabled>Create</button>
         </div>
-        <p id="online-note">
-          Sync sends your racer name, a random ID, your best times with their ghosts and how many
-          races you started, never your tracks or settings. Your racer name, times, tries and ghosts
-          are shown on public leaderboards, and Pause keeps them there until Delete my times, Opt
-          out or 12 months with no activity. The server keeps the ID, the name, hashes of your PIN
-          and of each device's key, and your times and ghosts; its log keeps your IP address and ID
-          until it rolls over. A forgotten PIN cannot be recovered. Delete my times removes your
-          times and ghosts; Opt out removes everything and frees the name.
-        </p>
-        <a id="privacy-link" href="./privacy.html" target="_blank" rel="noopener">Privacy</a>
-        <button type="button" id="online-back" class="main">Back</button>
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js?v=6ca1e82"></script>
+    <script type="module" src="./src/main.js?v=06c0ce3"></script>
   </body>
 </html>

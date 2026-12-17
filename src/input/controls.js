@@ -1,6 +1,6 @@
 // The four driving controls: on-screen buttons, each held by its own finger, and the keyboard.
 
-/** @typedef {import("../game/drive.js?v=6ca1e82").Controls} Controls */
+/** @typedef {import("../game/drive.js?v=06c0ce3").Controls} Controls */
 /** @typedef {keyof Controls} Control */
 
 /** The driving keys, by where they sit on the keyboard, so ZQSD works on a French layout. @type {Record<string, Control>} */

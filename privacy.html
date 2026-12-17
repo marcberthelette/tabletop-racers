@@ -38,7 +38,8 @@
     <h1>Privacy</h1>
     <p>
       This page says what Tabletop Racers sends, where it goes, how long it is kept and how to
-      delete it. The game works fully without any of it: nothing is sent until you turn Sync on.
+      delete it. The game works fully without any of it: nothing is sent until you log in or create
+      an account.
     </p>
 
     <h2>Who is responsible</h2>
@@ -53,19 +54,19 @@
     <h2>Children</h2>
     <p>
       The game is not aimed at children under 13, and it has no age check. A parent can delete a
-      child's data with Opt out in the game (Settings, Racer name) or by email to the address above.
+      child's data with Opt out in the game (Account) or by email to the address above.
     </p>
 
-    <h2>What is sent, and only when you turn Sync on</h2>
+    <h2>What is sent, and only once you log in or create an account</h2>
     <ul>
       <li>
         A random ID made on your phone, and your racer name (an adjective and a noun from a fixed
         list).
       </li>
       <li>
-        The 6-digit PIN you pick, when you turn Sync on and when you log in on another phone. The
-        server keeps only a slow hash of it, never the PIN itself, and the game never saves it on
-        your phone.
+        The 6-digit PIN you pick, when you create an account and when you log in on another phone.
+        The server keeps only a slow hash of it, never the PIN itself, and the game never saves it
+        on your phone.
       </li>
       <li>
         Your best times: a fingerprint of the track (a hash of its code, not the track), the mode,
@@ -83,12 +84,20 @@
     </ul>
     <p>
       Never your saved tracks, your settings, an email, a name, a location or anything else. There
-      is no analytics and there are no ads. If you never turn Sync on, nothing is sent and the
-      server never hears of you.
+      is no analytics and there are no ads. If you never log in or create an account, nothing is
+      sent and the server never hears of you.
     </p>
     <p>
       A track's fingerprint is a one-way hash, but a very simple track's code could be guessed and
       checked against it, so it is not a promise that nobody could tell which track it is.
+    </p>
+
+    <h2>Times set before an account</h2>
+    <p>
+      The best times are the phone's, one for each track and number of laps, whoever raced. Times
+      set on this phone before an account are sent under the account that logs in or is created here
+      next, whoever it belongs to, and each is sent once. Opt out deletes the server's copy but not
+      the phone's: those times are sent again under the next account that logs in here.
     </p>
 
     <h2>Public leaderboards</h2>
@@ -137,8 +146,8 @@
     <h2>How long it is kept, and how to delete it</h2>
     <ul>
       <li>
-        <strong>Delete my times</strong> (Settings, Racer name) deletes your times and ghosts from
-        the server and keeps your name.
+        <strong>Delete my times</strong> (Account) deletes your times and ghosts from the server and
+        keeps your name.
       </li>
       <li>
         <strong>Opt out</strong> (the same screen) deletes everything the server holds about you
@@ -152,14 +161,14 @@
     </ul>
     <p>
       A forgotten PIN cannot be recovered: you can still play, and pick a new name and PIN by opting
-      out and turning Sync on again.
+      out and creating a new account.
     </p>
 
     <h2>Your choice and your rights</h2>
     <p>
-      Turning Sync on is your consent. Pause stops sending, and Opt out stops it and deletes your
-      data. Anyone can use these rights, wherever they live, including players in the European Union
-      (GDPR) and in Quebec (Law 25), whether or not those laws apply to the game.
+      Logging in or creating an account is your consent. Pause stops sending, and Opt out stops it
+      and deletes your data. Anyone can use these rights, wherever they live, including players in
+      the European Union (GDPR) and in Quebec (Law 25), whether or not those laws apply to the game.
     </p>
   </body>
 </html>

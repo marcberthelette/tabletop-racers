@@ -5,9 +5,9 @@
 // the code. Nothing is sent while Sync is off. Each call waits at most 5 seconds, and a failure is
 // retried at the next finished race or when the screen opens, never in a loop.
 
-import { MAX_STEPS, readSamples } from "./game/ghost.js?v=6ca1e82";
-import { randomName } from "./game/names.js?v=6ca1e82";
-import { RULES_VERSION } from "./game/rules.js?v=6ca1e82";
+import { MAX_STEPS, readSamples } from "./game/ghost.js?v=06c0ce3";
+import { randomName } from "./game/names.js?v=06c0ce3";
+import { RULES_VERSION } from "./game/rules.js?v=06c0ce3";
 
 /** The server's address, fixed at build. */
 export const API = "https://api-tabletop-racers.marcberthelette.com/api/v1";
@@ -46,8 +46,8 @@ export function newPlayerId() {
 }
 
 /**
- * @typedef {ReturnType<typeof import("./storage.js?v=6ca1e82").createAccount>} AccountStore
- * @typedef {(typeof import("./storage.js?v=6ca1e82").SYNC_CHOICES)[number]} Choice
+ * @typedef {ReturnType<typeof import("./storage.js?v=06c0ce3").createAccount>} AccountStore
+ * @typedef {(typeof import("./storage.js?v=06c0ce3").SYNC_CHOICES)[number]} Choice
  * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean, needsPin: boolean, full: boolean, rules: Rules }} Status
  * @typedef {"ok" | "old-game" | "old-server" | null} Rules
  * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed
@@ -304,6 +304,7 @@ export function createSync({
   const pump = () =>
     serial(async () => {
       await retryPending();
+      // A guest has no token: nothing is sent, whatever choice is kept for when they log in.
       if (account.get().choice !== "sync") return;
       if (!account.get().token && pin) await claim(pin);
       if (account.get().token) pin = null;
@@ -318,8 +319,9 @@ export function createSync({
      * @param {string} code the built-in track's code @param {string} mode @param {number} laps
      */
     countTry(code, mode, laps) {
-      const { choice, owed } = account.get();
-      if (choice !== "sync") return;
+      const { choice, token, owed } = account.get();
+      // A guest (no claimed name) counts nothing: nothing is sent for them (spec 07-07).
+      if (choice !== "sync" || !token) return;
       const key = `${code}:${mode}:${laps}`;
       account.set({ owed: { ...owed, [key]: (owed[key] ?? 0) + 1 } });
     },
@@ -341,13 +343,46 @@ export function createSync({
           const owed = token
             ? [...pending, { what: /** @type {const} */ ("player"), id, token }]
             : pending;
-          account.set({ choice, token: null, id: newId(), pending: owed, owed: {}, batch: null });
+          // The player is a guest again: a new ID and a new random name (spec 07-07).
+          account.set({
+            choice,
+            token: null,
+            id: newId(),
+            name: newName(),
+            pending: owed,
+            owed: {},
+            batch: null,
+          });
           pin = null;
           account.clearMarks();
         });
       } else account.set({ choice });
       report({ taken: null, loggedOut: false });
       await pump();
+    },
+
+    /**
+     * New account: claim `name` for this phone's ID with the PIN, with Sync on. A taken name is
+     * replaced by the free one the server gives, and `taken` says which was asked for. Every best
+     * not yet sent then goes up under the new name, whoever set it. A call that fails leaves the
+     * player a guest, and the PIN is not kept to try again.
+     * @param {string} name a valid racer name @param {string} newPin
+     * @returns {Promise<{ ok: true, taken: string | null } | { ok: false, reason: "unavailable" | "full" }>}
+     */
+    async create(name, newPin) {
+      const before = account.get().choice;
+      await serial(async () => {
+        report({ taken: null, loggedOut: false, full: false });
+        account.set({ name, choice: "sync" });
+        await claim(newPin);
+      });
+      if (account.get().token) {
+        pin = null;
+        await pump();
+        return { ok: true, taken: status.taken };
+      }
+      account.set({ choice: before });
+      return { ok: false, reason: status.full ? "full" : "unavailable" };
     },
 
     /** The server deletes this player's entries and ghosts; the marks stay. */
