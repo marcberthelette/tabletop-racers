@@ -1,0 +1,90 @@
+---
+type: spec
+status: Specified
+epic: "07"
+updated: 2026-12-17
+---
+# Spec 07-07: menu rework and the account screen
+
+**Status:** Specified — 2026-12-17
+**Epic:** [[epic-07]]
+**Pass:** later
+
+## Outcome
+The menu is simpler: one Track name slider for every track, Laps, one Track Editor button and Race, with Leaderboard, Account and Settings as three icons in the card's top-right corner. Settings keeps only the look and feel of the game. A new Account screen holds everything about the racer name and Sync: a guest sees Log in and New; a logged-in player sees their name, one Sync slider, Delete my times, Privacy and Log out.
+
+The look, drawn from the owner's description and waiting for the owner's approval (owner answer #58); once approved the build matches it:
+
+![[spec-07-07-menu-rework.png]]
+
+## Out of scope
+Renaming a logged-in player (an idea), a Random track on the menu (an idea), changing a PIN or a forgotten PIN ([[spec-09-01-server]] answers #23 and #30), the server, its calls and limits, the leaderboard screen itself, the builder's palette, the pause menu, and what any slider or switch in Settings does.
+
+## Business rules
+- **The picture is the look once the owner approves it** (owner answer #58): the build matches `spec-07-07-menu-rework.png`. The look needs no `guarded` label; the account screens (log in and PIN) are authentication, so the pull request is labelled `guarded` anyway (agent rules: when in doubt, label it).
+- **Track type is gone** (owner answers #59 and replaces [[spec-07-05-sliders]] answers #6 and #7). One Track name slider goes through every track: Short loop first (still what the menu opens on), the other built-in loops, then A to B, then the player's saved tracks in list order (loops and A to B mixed), then unfinished saved tracks last, with " · unfinished". Laps (1 to 5, 3 at first) shows only while a loop track is chosen; for A to B it hides and keeps its room. The chosen track is remembered for the visit as today.
+- **Random is gone for now** (replaces [[spec-10-02-more-tracks]] answer #2 on the menu): no Random stop. The generator and the built-in loops are untouched. Back on the menu it is a line in `docs/ideas.md`.
+- **Track Editor** (owner answer #60) replaces Edit, Copy, Delete track and New track. It opens the builder on the chosen track: a saved track to edit, a built-in one as an unsaved copy (as Copy does today, nothing saved until Save, which offers the next free name). An unfinished saved track opens to edit. The builder gains New track (an empty grid) and Delete track (saved tracks only; the same "Delete" question and saves notice as today), so nothing the player could do is lost. Copying a saved track is Save with a new name.
+- **Three icons** (owner answer #61): Leaderboard, Account and Settings, in that order left to right, in the card's top-right corner on the title's line, each at least 44 by 44 pixels. They replace the trophy and gear that sat at the screen's corner. On the Settings screen the gear becomes a back arrow; on the Account screen the account icon does. Leaderboard and the other icon stay. The bottom Back button is gone from both, Esc is still Back, and the panel's "What's new" (?) moves to the bottom left of Settings. The button preview pads stay below, as today.
+- **A label on the Account icon:** the pointer resting on it, or keyboard focus, shows the racer name, or "Guest". A touch screen has no hover: tapping opens the Account screen, which shows it.
+- **Settings** keeps Button size, On-screen controls and Next tile, and the "?"; it loses the Racer name row and every Sync control. The 300 ms tap guards, the saved entry and every effect are as today.
+- **A guest** (owner answer #62) is a phone whose name is not claimed: Sync off, nothing sent, the racer name shown as "Guest". Every phone that has not claimed its name is a guest, whatever random name it holds; a phone logged in stays logged in. Guests play fully; leaderboards show for guests without their own row, as today.
+- **Account, as a guest:** the title "Account", Racer name "Guest", Log in and New, a line saying guests play fully and times stay on the phone, and the Privacy link.
+- **Log in** opens a pop-up over the Account screen with the two name lists and the PIN, Back and Log in. Messages and rules are as today: "Wrong name or PIN" (the same for an unknown name), "Too many wrong PINs: try again later", a PIN never kept on the phone. Logged in, the Account screen shows the player's name and the phone sends its unsent bests.
+- **New** opens a pop-up with the same two lists, the PIN and the PIN again. Create stays off until both PIN fields match and pass the PIN rules (6 digits, not one digit repeated, not a straight run). If they differ the pop-up says "The two PINs do not match". The lists start at the name this phone already holds. Create claims the name for the phone's ID with that PIN, as Sync does today: a taken name is replaced by a free one the server gives, with the same line, and the phone then sends its unsent bests, with Sync on. A call that fails says "Not available right now" and the player stays a guest; a refusal (server full, too many new players) says what the game says today.
+- **Account, logged in:** the title "Account", Racer name (the name, not editable: owner answer #64), the Sync slider, Delete my times, Log out and Privacy. The Sync slider has three stops, Sync, Pause and Opt out, with the chosen one's name on the right (owner answer #63). It replaces the joined switch; every stop does what it does today. Pause is the default for a phone that has no choice saved, and a new account starts on Sync. Opt out asks first ("are you sure", as today); on Cancel the handle goes back where it was; once done the player is a guest again, with a new ID and name, and the times on the server are deleted as today.
+- **Delete my times, Log out, Privacy** work as today (Delete my times asks first; Log out asks first, revokes this phone's token, takes a new ID and a new random name kept in the background, and the player is a guest). Privacy opens `privacy.html`. They sit on the Account screen only; Settings no longer links to Privacy (replaces [[spec-09-01-server]] answers #8 and #19 for where).
+- **The 8th-race panel** (replaces [[spec-09-01-server]] answer #10): after the 8th finished race the guest Account screen shows once over the finish panel, with its line asking whether to send best times; Back returns to the finish panel. It never shows to a logged-in player. The choices are the same as the Account screen's: Log in or New.
+- **Nothing else changes:** what any button does in a race, the pause menu, Leaderboard, the table, the car beside the card (the card still moves left when there is no room), the fade-in and the 300 ms guard after a screen shows.
+- **Touch rules:** every control is at least 44 by 44 pixels, nothing scrolls on the menu, Settings or Account on 568 by 320, the PIN fields use a numeric keypad and never keep the PIN, and Tab and Enter work every button and slider.
+
+## Decided by the agent
+- Icons: a 🏆 trophy, a 👤 person and a ⚙ gear in outlined round buttons; the back arrow is a red ← in the same outline. The Account icon looks the same for a guest and a logged-in player; the label tells them apart.
+- The label is a small dark tag under the Account icon, shown after the pointer rests 0.4 s, hidden on leaving; it has no effect on touch.
+- Log in and New open as pop-ups of the same card style over the Account screen, with the screen behind shut; Esc is Back.
+- The New and Log in lists are the two lists of today's Racer name panel (an adjective and a noun, from `src/game/names.js`); no rude name can be built.
+- Create checks both PIN fields as the player types; the mismatch line shows once the second field has 6 digits.
+- Removing Random removes its stop, its `Race` line and its tests; `pickTrack` in `src/game/pick.js` is kept for when it returns, with its unit test.
+- Track Editor's Delete track reuses the existing delete question; a saved track's Save name rules are unchanged.
+- Docs updated when built: `docs/current/racing.md`, `settings.md`, `server.md`, `builder.md`.
+- The tests are written first: the unit tests for the slider's stops and the PIN match rule, then `e2e/` on both phones for each scenario below.
+- The picture is a layout, not a pixel match: the card's colours and radius come from the world's panel as today.
+
+## Acceptance scenarios
+- **One slider for every track.** Given the menu, when it opens, then there is no Track type row; Track name starts on Short loop and its stops run built-in loops, A to B, saved tracks, unfinished ones last; Laps shows for a loop and hides, keeping its room, for A to B (browser test, both phones).
+- **No Random.** Given the menu, when every stop is visited, then none is "Random" (unit test).
+- **Track Editor on a saved track.** Given a saved track chosen, when Track Editor is tapped, then the builder opens on that track to edit (browser test).
+- **Track Editor on a built-in track.** Given Short loop chosen, when Track Editor is tapped, then the builder opens on an unsaved copy and Save offers "Short loop copy" (browser test).
+- **New and Delete in the builder.** Given the builder, when New track is tapped, then an empty grid opens; when Delete track is tapped on a saved track and confirmed, then it is deleted and the menu shows another track; it is absent for an unsaved copy (browser test).
+- **Three icons.** Given the menu on both phones, when it shows, then Leaderboard, Account and Settings sit in the card's top-right corner, each at least 44 pixels, and none is outside the card (browser test).
+- **The back arrow.** Given the Settings screen, when it shows, then the settings icon is a back arrow and tapping it, or Esc, returns to the menu; the same for Account with its own icon; no bottom Back button shows on either (browser test).
+- **Settings is smaller.** Given Settings, when it shows, then it has no Racer name row and no Sync control, and "?" is at the bottom left (browser test).
+- **The label.** Given a guest, when the pointer rests on the Account icon, then it says "Guest"; given a logged-in player it says their racer name (browser test).
+- **A guest's Account screen.** Given a phone that has not claimed its name, when Account opens, then it shows Racer name "Guest", Log in and New, and no Sync slider (browser test).
+- **New needs matching PINs.** Given the New pop-up, when the two PINs differ, then Create is off and it says "The two PINs do not match"; a 6-digit PIN that is a repeat or a run is refused; when both match, Create claims the name and the Account screen shows the name and Sync (unit test of the rule, browser test of the flow against the test server).
+- **A taken name.** Given the New pop-up with a name another player holds, when Create is tapped, then the server's free name is taken with the same line as today (browser test).
+- **Log in.** Given a claimed name on the test server, when the player logs in from a guest phone, then the Account screen shows that name; a wrong PIN says "Wrong name or PIN" (browser test).
+- **Sync is one slider.** Given a logged-in player, when Account opens, then the Sync slider has three stops (Sync, Pause, Opt out); Opt out asks first, Cancel returns the handle, and confirming makes the player a guest (browser test).
+- **Log out and Delete my times.** Given a logged-in player, when Log out is confirmed, then the Account screen shows Guest; Delete my times asks first and deletes the times on the server (browser test).
+- **The 8th-race panel.** Given a guest who finishes an 8th race, when the finish panel shows, then the guest Account screen shows once over it, with Back; a logged-in player never sees it (browser test).
+- **Nothing was lost.** Given a phone with Sync on and saved tracks, when the update loads, then the player is still logged in, their tracks and best times are there, and Settings values are kept (unit test of storage).
+
+## Definition of done
+- [ ] each scenario passes as a test, written first and seen to fail
+- [ ] the owner approved the picture (answer #58)
+- [ ] the build matches `spec-07-07-menu-rework.png`
+- [ ] `docs/current/` is updated (racing, settings, server, builder)
+- [ ] `make check` passes
+- [ ] the owner looked on a phone
+
+## Answered by the owner (2026-12-17)
+| # | Question | Answer |
+| --- | --- | --- |
+| 58 | The look | The owner's description, drawn as seven screens in `spec-07-07-menu-rework.png`; **not yet approved**: the owner looks and says what to change |
+| 59 | Track type gone: stops of the one slider | Short loop first, other built-in loops, A to B, saved tracks, unfinished last; Laps only for loops |
+| 60 | Track Editor | Opens the chosen track (a built-in one as an unsaved copy); the builder gains New track and Delete track |
+| 61 | Where the three icons sit | In the card's top-right corner: Leaderboard, Account, Settings; the screen's own icon becomes Back, the bottom Back button goes, "?" moves bottom left |
+| 62 | Guest and existing phones | A guest has no claimed name; existing unclaimed phones become guests; New starts at the phone's random name; bests go up after New; logged-in phones stay logged in |
+| 63 | Sync slider | Three stops Sync, Pause, Opt out; Opt out asks first; Pause is the default, a new account starts on Sync |
+| 64 | Rename after logging in | Not for now (an idea) |
+| 65 | The 8th-race panel | Shows the guest Account screen once, with its line about sending times; never to a logged-in player |
