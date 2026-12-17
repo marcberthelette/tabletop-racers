@@ -1,0 +1,46 @@
+---
+type: spec
+status: Specified
+epic: "07"
+updated: 2026-12-17
+---
+# Spec 07-10: table edge and floor art
+
+**Status:** Specified — 2026-12-17
+**Epic:** [[epic-07]]
+**Pass:** later: it changes how the shipped table looks ([[look]]).
+
+## Outcome
+The breakfast table has a visible edge: a rim along the edge of the grid, so a player sees where the table ends before the car falls. Below it, the kitchen floor has richer art than today's plain dark tiles, so the drop reads as falling to the floor.
+
+The look is not yet approved. Before the build, a picture of the table edge and the floor is added to this spec and the owner approves it.
+
+## Out of scope
+- Any change to where the car falls, how long the fall takes or what a fall costs ([[spec-03-04-fall-off]]).
+- Walls or barriers: the table still has no wall.
+- The menu panel, the buttons and the race look (specs 07-01 to 07-04).
+- Other worlds' floors: a later world brings its own floor as data.
+
+## Business rules
+- **The edge is drawn, not a wall:** the rim is a line at the grid's border, drawn only. The car still falls when its middle goes past the edge, as today.
+- **The rim sits on the table:** the rim is drawn inside the table's edge, so the table's top still reads as the table.
+- **The floor is art only:** the floor is drawn below the table and has no effect on driving, grip, fall or time.
+- **Colours from the world:** the rim and the floor colours come from the world's data, so a later world brings its own with no code change.
+- **Drawn only in render:** nothing in `src/game/` changes; the rule for where the table ends stays as it is.
+
+## Decided by the agent
+- The rim is a light oak band about a twentieth of a tile wide, with a soft shadow on the floor under it.
+- The floor is square kitchen tiles in two dark tones with a thin grout line, replacing the plain dark pattern.
+- The rim and floor are drawn in `src/render/tiles.js` (or a new file beside it) and read the world's colours.
+
+## Acceptance scenarios
+- **Edge.** Given a race on the breakfast table, when the car is near the edge, then a rim shows along the grid's border.
+- **Fall unchanged.** Given the car goes past the edge, when it falls, then the fall and its timing are the same as before this spec (existing fall tests still pass).
+- **Floor.** Given the car has fallen past the edge, when the floor shows below, then the floor is the new tile art, not the plain pattern.
+- **No effect on driving.** Given the same track and car, when raced before and after this spec, then the times are the same.
+
+## Definition of done
+- [ ] the owner approves the look as a picture in this spec
+- [ ] each scenario passes as a test, written first (existing fall tests unchanged; a Playwright screenshot check on Android and iPhone)
+- [ ] `docs/current/look.md` describes the rim and the floor
+- [ ] `make check` passes
