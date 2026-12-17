@@ -17,6 +17,7 @@ import { createMarks } from "./game/marks.js";
 import { randomName, readName } from "./game/names.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
+import { readLink } from "./game/link.js";
 import { menuStops } from "./game/stops.js";
 import { TRACKS } from "./game/tracks.js";
 import { BREAKFAST } from "./game/worlds.js";
@@ -34,10 +35,12 @@ import {
   createTracks,
   ghostKey,
   isGuest,
+  MAX_TRACKS,
   isSyncing,
 } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
 import { ask, tell } from "./ui/dialog.js";
+import { shareTrack } from "./ui/share.js";
 import { createUpdateNotice } from "./ui/update-notice.js";
 import { createWhatsNew } from "./ui/whatsnew.js";
 import { createAccountScreen, labelAccountIcon } from "./ui/account.js";
@@ -49,7 +52,7 @@ import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js";
 /**
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
- * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null }} Choice
+ * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null, from?: "link" }} Choice
  * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean }} RaceSetup
  */
 
@@ -209,6 +212,7 @@ const slideName = /** @type {HTMLInputElement} */ ($("#slide-name"));
 const slideLaps = /** @type {HTMLInputElement} */ ($("#slide-laps"));
 const nameTicks = $("#row-name .ticks");
 const publishButton = $("#publish");
+const shareButton = $("#share");
 
 /** Whether Publish is offered for a track by its code: a saved one among the choices, with Sync on. @param {string} code */
 const publishableCode = (code) =>
@@ -218,7 +222,8 @@ const publishableCode = (code) =>
 /** @param {Choice} c */
 const canPublish = (c) => {
   const code = c.code;
-  if (!c.saved || !c.valid || code === null || published.published(code)) return false;
+  if (!c.saved || c.from === "link" || !c.valid || code === null) return false;
+  if (published.published(code)) return false;
   return [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, c.mode, c.mode === "laps" ? n : 1)));
 };
 
@@ -277,6 +282,7 @@ const showChoice = () => {
   write($("#laps-value"), lapWords);
   go.disabled = !c.valid;
   publishButton.hidden = !canPublish(c);
+  shareButton.hidden = !c.valid || c.code === null;
   // The name is data, so it goes in as text; the laps are never cut.
   write(goName, c.valid ? c.name : "Unfinished track");
   write(goLaps, c.valid ? ` · ${lapWords}` : "");
@@ -344,6 +350,7 @@ const toMenu = () => {
   screen("menu");
   fadeIn("menu");
   updateNotice.show("menu");
+  void openLink();
 };
 
 // Saved tracks that cannot be read, or that a newer version wrote: told once per load.
@@ -366,7 +373,10 @@ const showNotice = (/** @type {boolean} */ on) => {
   $("#menu-card").inert = on;
 };
 showNotice(lines.length > 0 || merged.length > 0);
-onTap($("#saves-ok"), () => showNotice(false));
+onTap($("#saves-ok"), () => {
+  showNotice(false);
+  void openLink();
+});
 onTap(deleteBroken, async () => {
   const what =
     broken.length > 1 ? "the tracks that could not be read" : "the track that could not be read";
@@ -374,6 +384,100 @@ onTap(deleteBroken, async () => {
   if (tracks.removeBroken()) showNotice(false);
   else say("Could not delete on this phone");
 });
+
+// The best time for the laps last chosen on the menu (3 at first), as a save and a link say it.
+/** @param {string} code @param {Mode} mode */
+const bestText = (code, mode) => {
+  const raceLaps = mode === "laps" ? laps : 1;
+  const best = bests.get(bestKey(code, mode, raceLaps));
+  if (best === null) return null;
+  const count = mode === "laps" ? ` · ${raceLaps} ${raceLaps === 1 ? "lap" : "laps"}` : "";
+  return `best ${formatTime(best)}${count}`;
+};
+
+// Share (spec 09-05): the link to a track's code through the share sheet, or copied.
+/** @param {string} code */
+const shareAndSay = async (code) => {
+  const text = await shareTrack(code);
+  if (text !== null) say(text);
+};
+onTap(shareButton, () => {
+  const code = choice().code;
+  if (code !== null && document.body.dataset.screen === "menu") void shareAndSay(code);
+});
+
+// Opening a link (spec 09-05): `#t=<code>` in the address. Handled on the menu only; a link that
+// arrives in a race or the builder waits there, in the address, until the menu shows.
+let linking = false;
+const clearLink = () => history.replaceState(null, "", location.pathname + location.search);
+const openLink = async () => {
+  const read = readLink(location.hash);
+  if (!read || linking) return;
+  if (
+    document.body.dataset.screen !== "menu" ||
+    document.body.dataset.dialog ||
+    !savesNotice.hidden
+  )
+    return;
+  linking = true;
+  try {
+    if (!read.ok) {
+      clearLink();
+      await tell(
+        read.reason === "newer"
+          ? "This link needs a newer version of the game: reload"
+          : "This link does not work",
+      );
+      return;
+    }
+    if (read.mode === "aToB") {
+      clearLink();
+      await tell("This track type is not available yet");
+      return;
+    }
+    // A track the phone has, built-in or saved: chosen, nothing saved.
+    const have = tracks.existing(undefined, read.mode, read.track);
+    if (have) {
+      clearLink();
+      fillMenu();
+      const known = choices.find((c) => c.code === have.code);
+      if (known) chosen = known.key;
+      showChoice();
+      say(
+        `You already have ${have.name} · ${bestText(have.code, read.mode) ?? "no best time yet"}`,
+      );
+      return;
+    }
+    if (tracks.list().tracks.length >= MAX_TRACKS) {
+      clearLink();
+      await tell("Your phone is full of tracks: delete one first");
+      return;
+    }
+    if (!(await ask("Add this track?", "Add", "Cancel"))) {
+      clearLink();
+      return;
+    }
+    const result = tracks.save({
+      name: tracks.sharedName(),
+      mode: read.mode,
+      track: read.track,
+      from: "link",
+    });
+    clearLink();
+    fillMenu();
+    if (result.ok) {
+      chosen = `saved:${result.id}`;
+      showChoice();
+      say(`New track from a link: ${choices.find((c) => c.key === chosen)?.name ?? ""}`);
+    } else if (result.reason === "exists") say(`You already have ${result.name}`);
+    else if (result.reason === "full") {
+      await tell("Your phone is full of tracks: delete one first");
+    } else await tell("Could not save on this phone");
+  } finally {
+    linking = false;
+  }
+};
+addEventListener("hashchange", () => void openLink());
 
 // The builder.
 const builder = createBuilder({
@@ -403,14 +507,8 @@ const builder = createBuilder({
     if (tracks.remove(id)) toMenu();
     else void tell("Could not delete on this phone");
   },
-  // A save says the best time for the laps last chosen on the menu (3 at first).
-  bestText: (code, mode) => {
-    const raceLaps = mode === "laps" ? laps : 1;
-    const best = bests.get(bestKey(code, mode, raceLaps));
-    if (best === null) return null;
-    const count = mode === "laps" ? ` · ${raceLaps} ${raceLaps === 1 ? "lap" : "laps"}` : "";
-    return `best ${formatTime(best)}${count}`;
-  },
+  onShare: (code) => shareTrack(code),
+  bestText,
 });
 /** @param {{ id?: string, name: string, mode: Mode, track: Track } | null} entry */
 const build = (entry) => {
@@ -591,7 +689,7 @@ const askToPublish = async (done) => {
   const code = done.code;
   if (code === null || done.fromBuilder || BUILT_IN_CODES.has(code)) return;
   if (!isSyncing(account.get()) || published.published(code) || published.asked(code)) return;
-  if (!tracks.list().tracks.some((t) => t.code === code)) return;
+  if (!tracks.list().tracks.some((t) => t.code === code && t.from !== "link")) return;
   if (setup !== done || document.body.dataset.screen !== "finish") return;
   published.markAsked(code);
   if (
@@ -725,6 +823,7 @@ document.addEventListener("visibilitychange", () => {
 layoutMenu();
 fillMenu();
 check();
+void openLink();
 
 // Settings: from the menu's gear or the pause menu. Back returns to whichever it came from, which
 // is still there underneath; a race opened from the pause menu stays paused.

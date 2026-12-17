@@ -2,11 +2,12 @@
 // memory: the question after the first best time, the menu's Publish button, and Sync off.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
+import { writeCode } from "../src/game/code.js";
 import { hold, loops, pick, pickLaps, race, syncOn, tap, tapId } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 // The server keeps what is published for the whole run: each test that publishes has a layout of its own.
-const [OWN, SECOND, THIRD, FOURTH, FIFTH] = loops(5);
+const [OWN, SECOND, THIRD, FOURTH, FIFTH, LINKED] = loops(6);
 
 /** Open the game on the test server with the saved track Kitchen. @param {import("@playwright/test").Page} page @param {typeof OWN} track */
 async function open(page, track) {
@@ -186,4 +187,25 @@ test("a built-in track's board is by Tabletop Racers", async ({ page }) => {
   await open(page, OWN);
   await tap(page, "Leaderboard");
   await expect(page.locator("#board-by")).toHaveText("by Tabletop Racers");
+});
+
+test("a track opened from a link is never offered for publishing", async ({ page }) => {
+  test.setTimeout(60_000);
+  await hold(page, "landscape");
+  await page.goto(`/?test&api=${API}#t=${writeCode(LINKED, "laps")}`);
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await tapId(page, "#confirm-ok");
+  await syncOn(page);
+  await expect(page.locator("#name-value")).toHaveText("Shared track");
+  await race(page, "Shared track", 1);
+  await drive(page);
+  // A best time on a track of the player's own would ask; this one came from a link.
+  await page.waitForTimeout(500);
+  await expect(question(page)).toBeHidden();
+  await tap(page, "Menu");
+  await expect(page.locator("#publish")).toBeHidden();
+  await pickLaps(page, 1);
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board-line")).toHaveText("Not published yet");
+  await expect(page.locator("#board-publish")).toBeHidden();
 });

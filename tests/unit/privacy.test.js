@@ -38,6 +38,8 @@ test("the page says what is sent, where, for how long and how to delete it", () 
     /kept off the board/i,
     /for 30 days to see whether the check was fair/i,
     /Pause stops sending but keeps your entries on the boards until you use Delete my times or Opt out/,
+    /share one yourself: the link goes through the app you pick, never through the server/,
+    /same fingerprint for everyone who races it/,
   ];
   for (const re of says) assert.match(text, re);
 });
