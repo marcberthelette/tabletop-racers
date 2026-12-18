@@ -985,8 +985,8 @@ const closeVersion = () => {
 };
 onTap($("#open-version"), openVersion);
 
-// The Car screen (spec 13-03): from the "Car" row in Settings; each tap keeps the look, Back and Esc
-// return to Settings. A look chosen applies from the next scene shown.
+// The Car screen (spec 13-03): from the "Car" row on the Account screen, since the look is kept with
+// the account; each tap keeps the look, Back and Esc return to Account. A look chosen applies from the next scene shown.
 /** How long after the last tap on the Car screen the look is sent. */
 const LOOK_WAIT = 700;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -1004,7 +1004,7 @@ const carScreen = createCarScreen({
   onBack: () => closeCar(),
 });
 const openCar = () => {
-  if (document.body.dataset.dialog !== "settings") return;
+  if (document.body.dataset.dialog !== "account") return;
   document.body.dataset.dialog = "car";
   carScreen.show(settings.look);
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -1012,7 +1012,7 @@ const openCar = () => {
 };
 const closeCar = () => {
   if (document.body.dataset.dialog !== "car") return;
-  document.body.dataset.dialog = "settings";
+  document.body.dataset.dialog = "account";
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
 };

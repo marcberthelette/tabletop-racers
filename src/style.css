@@ -1772,6 +1772,10 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
   width: auto;
 }
 
+#account-car {
+  align-items: center;
+}
+
 /* The Car screen (spec 13-03): the large car on the table colour at the left, three rows at the right
    that scroll on a short phone. */
 #car-card {

@@ -1,4 +1,4 @@
-// The Car screen (spec 13-03): from Settings, pick the look; it is kept and drawn in the next race.
+// The Car screen (spec 13-03): from the Account screen (the look is kept with the account), pick the look; it is kept and drawn in the next race.
 import { expect, test } from "@playwright/test";
 import { makeCar } from "../src/game/cars.js";
 import { open, race, skipCountdown, tap } from "./helpers.js";
@@ -16,7 +16,7 @@ const fills = (page) =>
 
 async function openCar(page) {
   await open(page);
-  await tap(page, "Settings");
+  await tap(page, "Account");
   await settle(page);
   await tap(page, "Car");
   await expect(carScreen(page)).toBeVisible();
@@ -27,24 +27,24 @@ test("open and back: the car large with the three rows and today's look marked; 
   page,
 }) => {
   const problems = await open(page);
-  await tap(page, "Settings");
+  await tap(page, "Account");
   await settle(page);
   await tap(page, "Car");
   await expect(carScreen(page)).toBeVisible();
-  await expect(page.locator("#settings")).toBeHidden();
+  await expect(page.locator("#account")).toBeHidden();
   for (const name of ["Red", "White", "Single"]) expect(await pressed(page, name)).toBe("true");
   for (const name of ["Green", "Blue", "Violet", "Black", "Yellow", "None", "Double", "Cross"])
     expect(await pressed(page, name)).toBe("false");
   await expect(page.locator("#car-preview svg")).toBeVisible();
   await settle(page);
   await tap(page, "Back");
-  await expect(page.locator("#settings")).toBeVisible();
+  await expect(page.locator("#account")).toBeVisible();
   await expect(carScreen(page)).toBeHidden();
   await settle(page);
   await tap(page, "Car");
   await settle(page);
   await page.keyboard.press("Escape");
-  await expect(page.locator("#settings")).toBeVisible();
+  await expect(page.locator("#account")).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -108,7 +108,7 @@ test("in the race: violet, yellow and cross chosen are the car in the race, and 
   await page.reload();
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
   expect((await scene(page)).carParts).toEqual(violet);
-  await tap(page, "Settings");
+  await tap(page, "Account");
   await settle(page);
   await tap(page, "Car");
   for (const name of ["Violet", "Yellow", "Cross"]) expect(await pressed(page, name)).toBe("true");
@@ -136,4 +136,11 @@ test("a small phone: the rows scroll and every button is at least 44 by 44", asy
   await expect(
     page.locator("#car-rows").getByRole("button", { name: "Cross", exact: true }),
   ).toBeInViewport();
+});
+
+test("Settings has no Car row: the car is under Account", async ({ page }) => {
+  await open(page);
+  await tap(page, "Settings");
+  await expect(page.locator("#settings")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Car", exact: true })).toHaveCount(0);
 });
