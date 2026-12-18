@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "10"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 10-01: generate a lap track
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-10]]
+**Deliverable:** the Generate button in the builder and the generator behind it: `generateLap(seed, current)` in `src/game/generate.js`, seeded through `src/game/rng.js`.
 **Pass:** first
 
 ## Outcome
@@ -19,6 +20,11 @@ In the builder, the player taps Generate and the grid fills with a random lap tr
 - Choosing the size, length or difficulty of the generated track, or a seed the player can type or share.
 - Undo, beyond the question asked before tiles are replaced.
 - New tile kinds, crossings or junctions.
+
+## Contract
+**Provides:** `generateLap(seed, current)`, a valid lap track of 16 to 40 tiles spanning at least 6 columns and 4 rows, the same for the same seed. [[spec-10-02-more-tracks]] uses it to make the built-in loops.
+
+**Needs:** [[spec-02-01-tile-track]] to check the result and [[spec-02-04-builder]] for the screen and its panel style. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Always valid:** a generated track always passes `checkTrack` for laps ([[tracks]]). The builder never shows a generated track with a problem.

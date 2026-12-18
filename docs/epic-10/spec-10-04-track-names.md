@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-10]]
+**Deliverable:** track names picked from lists: `src/game/track-names.js`, the picker in the save dialog (`src/game/builder.js`) and the renaming of tracks already saved on a phone.
 **Pass:** later. It changes how shipped tracks are named and how Save works. The word lists are new.
 
 ## Outcome
@@ -36,6 +37,11 @@ A player never types a track name. A name is picked from drop-down boxes: one to
 | 9 | A word removed from a list (review round 1) | Yes: tracks whose name holds it are renamed on every phone at the next load, with the notice, even when the player picked the name |
 | 10 | The notice with many renamed tracks (review round 2) | Every one is listed, no limit; the lines are paged so the card fits the screen |
 | 11 | Saved tracks' order (review round 3) | Keep sorting by name, as today; a rename can move a track, and the notice says the order may have changed |
+
+## Contract
+**Provides:** `readTrackName(name, lists)`, `randomTrackName(random, lists)`, `freeName(random, taken, lists)` and `joinName`, with the lists per world (`BREAKFAST_NAMES`); no name is typed and none is sent to the server.
+
+**Needs:** [[spec-02-04-builder]] for the save dialog and saved tracks. Written after the build, from the code as shipped.
 
 ## Business rules
 - **A name is made of list words only.** In order: one or two *prefix* words, one *noun*, then no or one *postfix* word. So a name has 1 to 3 words besides its noun and 2 to 4 words in all: "Sticky Toast", "Sticky Toast Run", "Soggy Sticky Toast Run". A name is written with one space between words. No word is in two lists, and every word is a single word of letters only, at most 7 letters, so a name has at most 31 characters (a test holds this). The typed-name limit of 30 characters goes. A name that reads as no list name (typed, or with a word since removed from a list) is not a valid name.

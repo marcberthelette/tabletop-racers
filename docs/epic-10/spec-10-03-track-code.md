@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "10"
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 # Spec 10-03: one code per track
 
 **Status:** Complete — 2026-12-15
 **Epic:** [[epic-10]]
+**Deliverable:** the track code in `src/game/code.js`: one short string, the track's id, from which the whole track is recreated exactly.
 **Pass:** later. It changes how shipped tracks, best times and ghosts are saved. The code itself is new.
 
 ## Outcome
@@ -20,6 +21,11 @@ Every track that can be raced, whether built-in, generated or built by hand, has
 - Generator seeds as codes (owner answer #2).
 - Ghosts and best times inside the code.
 - Racing a saved track's mirrored or backward versions from the menu: the "Mirrored and reversed tracks" idea. Each would be its own track with its own code.
+
+## Contract
+**Provides:** `writeCode(track, mode)` and `readCode(text, at)`, `boxOf(track)` and `MAX_CODE`; the code starts with `T` and a format version digit. Best times and ghosts are kept under it, and [[spec-09-06-shared-boards]] and [[spec-14-01-lobby-rules]] use it as the track's address.
+
+**Needs:** [[spec-02-01-tile-track]] for the tile model. Written after the build, from the code as shipped.
 
 ## Business rules
 - **One code per track, one track per code** (owner answer #2): every valid track, whether laps or A to B, at any grid size up to 12 by 8, has exactly one code. Two tracks have the same code only when they are the same track: the same mode, pieces and turns in the same layout. Where the layout sits on the grid, and the grid's size, are not part of the track (owner answer #10): the same loop moved over, or on a smaller table, has the same code. A track turned, mirrored or raced the other way round is a different track, with its own code and best times (owner answer #12): one layout can give up to four tracks: forward, backward, mirrored forward and mirrored backward (fewer when the layout is symmetric). A string that is not exactly the code of a valid track is refused, never read as a track. Every valid track that can be built can be written as a code (no layout is left out).

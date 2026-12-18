@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "10"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 10-02: six more loops and a Random choice
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-10]]
+**Deliverable:** six more built-in lap tracks and a Random choice: the tracks in `src/game/tracks.js` (Egg cup, Butter dish, Jam jar, Toast rack, Cereal bowl, Teapot) and the Random pick in `src/main.js`.
 **Pass:** first
 
 ## Outcome
@@ -19,6 +20,11 @@ The menu offers eight built-in lap tracks instead of two: Short loop, Long loop 
 - Saved tracks in Random.
 - Track pictures in the menu, best times shown in the list, a daily track.
 - The menu sliders of [[spec-07-05-sliders]]: this spec works with whichever menu is shipped when it is built.
+
+## Contract
+**Provides:** `TRACKS` with eight lap tracks and one A to B, and a Random choice that picks one of the eight when Race is pressed.
+
+**Needs:** [[spec-10-01-generate-laps]] for the generator and [[spec-02-03-race]] for the built-in tracks. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Six new built-in loops** (owner answer #2): made with the generator of [[spec-10-01-generate-laps]], then kept in the game as fixed tiles, so a later change to the generator never changes them or their best times (A-032). Each passes the Laps check, and no two of the eight lap tracks have the same tiles.
