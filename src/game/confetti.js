@@ -1,7 +1,7 @@
 // The finish celebration's rules (spec 07-09): how many pieces fall and for how long, and where
 // each piece is at any moment. Pure: the seed and the world's colours come in as arguments, so a
 // burst can be made again exactly and nothing here touches the screen or the clock.
-import { mulberry32 } from "./rng.js?v=be22d88";
+import { mulberry32 } from "./rng.js?v=b156876";
 
 /** An ordinary finish: a small burst. */
 export const SMALL = { pieces: 40, seconds: 1.5 };

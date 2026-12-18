@@ -21,9 +21,9 @@
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css?v=be22d88" />
+    <link rel="stylesheet" href="./src/style.css?v=b156876" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=be22d88" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=b156876" } }
     </script>
   </head>
   <body data-screen="menu">
@@ -237,9 +237,7 @@
         <div class="card-head">
           <h2>Settings</h2>
           <div class="icons">
-            <button type="button" id="settings-board" class="icon" aria-label="Leaderboard">
-              🏆
-            </button>
+            <button type="button" id="open-version" class="icon" aria-label="What's new">?</button>
             <button
               type="button"
               id="settings-account"
@@ -252,6 +250,7 @@
             <button type="button" id="settings-back" class="icon back" aria-label="Back">←</button>
           </div>
           <span id="settings-tip" class="tip" role="tooltip" hidden></span>
+          <span id="version-tip" role="tooltip" hidden></span>
         </div>
         <div id="settings-rows">
           <div class="slide-row" id="row-size">
@@ -281,10 +280,6 @@
             </div>
             <output id="tint-value" for="slide-tint">Off</output>
           </div>
-        </div>
-        <div class="card-foot">
-          <button type="button" id="open-version" aria-label="What's new">?</button>
-          <span id="version-tip" role="tooltip" hidden></span>
         </div>
       </div>
       <div class="pad pad-left" aria-hidden="true">
@@ -454,6 +449,6 @@
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js?v=be22d88"></script>
+    <script type="module" src="./src/main.js?v=b156876"></script>
   </body>
 </html>

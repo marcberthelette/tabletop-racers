@@ -1,9 +1,9 @@
 // The settings screen: sliders for Button size and Next tile, a switch for On-screen controls, and a
 // preview of the four driving buttons so a size can be judged. Buttons react on pointerdown, as the
 // game does, and the keyboard can press them too.
-import { NEXT_TILE_STEPS, SIZES } from "../storage.js?v=be22d88";
-import { onTap } from "../input/tap.js?v=be22d88";
-import { makeTicks, setSlider, tapAnywhere } from "./slider.js?v=be22d88";
+import { NEXT_TILE_STEPS, SIZES } from "../storage.js?v=b156876";
+import { onTap } from "../input/tap.js?v=b156876";
+import { makeTicks, setSlider, tapAnywhere } from "./slider.js?v=b156876";
 
 /** What each size is called beside its slider. @type {Record<(typeof SIZES)[number], string>} */
 const SIZE_WORDS = { small: "Small", normal: "Normal", large: "Large", xlarge: "Extra large" };
@@ -17,7 +17,7 @@ const tintSpoken = (percent) =>
 /**
  * A change applies while a slider is dragged (`onChange`); it is saved when the handle is let go
  * (`onCommit`), so what another tab saved in between is read first and not undone.
- * @typedef {import("../storage.js?v=be22d88").Settings} Settings
+ * @typedef {import("../storage.js?v=b156876").Settings} Settings
  * @param {{
  *   settings: Settings,
  *   guarded: () => boolean,
@@ -103,18 +103,6 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
   slider(sizeLine, "size", SIZES);
   slider(tintLine, "nextTile", NEXT_TILE_STEPS);
 
-  // While Button size is dragged the room kept for the preview stays as it was, so the sliders do
-  // not move under the finger as the preview grows; it follows once the handle is let go.
-  const hold = () => {
-    root.style.paddingBottom = getComputedStyle(root).paddingBottom;
-  };
-  const free = () => root.style.removeProperty("padding-bottom");
-  // Before the tap-anywhere handler, which can move the handle on the same touch.
-  sizeLine.addEventListener("pointerdown", hold, true);
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    sizeLine.addEventListener(type, free);
-  }
-
   onTap(/** @type {HTMLElement} */ (document.getElementById("settings-back")), onBack);
 
   // The preview buttons light up under a finger and do nothing else.
@@ -131,7 +119,6 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
     show(now) {
       current = now;
       kept = now;
-      free();
       mark();
     },
   };
