@@ -76,7 +76,7 @@ test("the back arrow: Settings and Account turn their icon into Back; tapping it
   const b = await back.boundingBox();
   expect(b.y).toBeLessThan(card.y + 80);
   expect(b.x + b.width).toBeLessThanOrEqual(card.right);
-  await expect(page.getByRole("button", { name: "Leaderboard", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "What's new", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Account", exact: true })).toBeVisible();
   await tap(page, "Back");
   await expect(page.locator("#menu")).toBeVisible();
@@ -100,7 +100,7 @@ test("the back arrow: Settings and Account turn their icon into Back; tapping it
   await expect(page.locator("#menu")).toBeVisible();
 });
 
-test("the icons move between screens: Settings to Account and back, and Leaderboard opens its board over the menu", async ({
+test("the icons move between screens: Settings to Account and back, and the Account screen's Leaderboard opens its board over the menu", async ({
   page,
 }) => {
   await open(page);
@@ -112,13 +112,14 @@ test("the icons move between screens: Settings to Account and back, and Leaderbo
   await expect(page.locator("#account")).toBeVisible();
   await tap(page, "Settings");
   await expect(page.locator("#settings")).toBeVisible();
+  await tap(page, "Account");
   await tap(page, "Leaderboard");
   await expect(page.locator("#board")).toBeVisible();
   await tap(page, "Back");
   await expect(page.locator("#menu")).toBeVisible();
 });
 
-test("Settings is smaller: no Racer name row and no Sync control, and the ? sits at the bottom left", async ({
+test("Settings is smaller: no Racer name row and no Sync control; the ? is in the title row, in place of Leaderboard", async ({
   page,
 }) => {
   await open(page);
@@ -129,13 +130,44 @@ test("Settings is smaller: no Racer name row and no Sync control, and the ? sits
   for (const name of ["Button size", "On-screen controls", "Next tile"]) {
     await expect(page.locator("#settings-card").getByText(name).first()).toBeVisible();
   }
-  const card = await box(page, "#settings-card");
+  // The title row holds ?, Account and Back, in that order, and no Leaderboard.
+  const names = await page
+    .locator("#settings-card .card-head .icons button")
+    .evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label")));
+  expect(names).toEqual(["What's new", "Account", "Back"]);
+  await expect(page.locator("#settings").getByRole("button", { name: "Leaderboard" })).toHaveCount(
+    0,
+  );
+  const head = await box(page, "#settings-card .card-head");
   const q = await box(page, "#open-version");
-  expect(q.x - card.x).toBeLessThan(60);
-  expect(card.bottom - q.bottom).toBeLessThan(40);
-  // The preview pads stay below the card.
-  const pad = await box(page, "#settings .pad-left");
-  expect(pad.y).toBeGreaterThanOrEqual(card.bottom - 1);
+  expect(q.y).toBeGreaterThanOrEqual(head.y - 1);
+  expect(q.bottom).toBeLessThanOrEqual(head.bottom + 1);
+  expect(q.width).toBeGreaterThanOrEqual(44);
+  expect(q.height).toBeGreaterThanOrEqual(44);
+});
+
+test("the Settings window is drawn over the gas and brake buttons", async ({ page }) => {
+  await open(page);
+  await tap(page, "Settings");
+  // Where the card and the gas button overlap, the card is what a touch would hit.
+  const card = await box(page, "#settings-card");
+  const gas = await box(page, '#settings [data-look="gas"]');
+  const x = Math.round(Math.max(card.x, gas.x) + 4);
+  const y = Math.round(Math.max(card.y, gas.y) + 4);
+  const overlap = card.x + card.width > gas.x && card.y + card.height > gas.y;
+  if (overlap) {
+    const top = await page.evaluate(
+      ([px, py]) => document.elementFromPoint(px, py)?.closest("#settings-card") !== null,
+      [x, y],
+    );
+    expect(top).toBe(true);
+  }
+  // The card keeps no room for the pads: it may reach down to the bottom of the screen.
+  const zs = await page.evaluate(() => {
+    const z = (sel) => Number(getComputedStyle(document.querySelector(sel)).zIndex);
+    return [z("#settings-card"), z("#settings .pad-right")];
+  });
+  expect(zs[0]).toBeGreaterThan(zs[1]);
 });
 
 test("the label: the pointer resting on the Account icon says Guest, or the racer name once logged in", async ({

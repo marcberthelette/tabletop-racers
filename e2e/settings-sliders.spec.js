@@ -218,7 +218,7 @@ test("the 300 ms tap guard also covers the sliders: a touch right after Settings
   await expect(page.locator("#tint-value")).toHaveText("50%");
 });
 
-test("while Button size is dragged the panel's layout is held, and moves on when it is let go", async ({
+test("the panel's layout does not move with the button size, while dragged or after", async ({
   page,
 }) => {
   await open(page);
@@ -227,8 +227,7 @@ test("while Button size is dragged the panel's layout is held, and moves on when
     page.evaluate(() => {
       const card = document.getElementById("settings-card").getBoundingClientRect();
       const line = document.getElementById("slide-size").getBoundingClientRect();
-      const room = getComputedStyle(document.getElementById("settings")).paddingBottom;
-      return { card: [card.top, card.height], line: [line.top, line.height], room };
+      return { card: [card.top, card.height], line: [line.top, line.height] };
     });
   const before = await layout();
   await page.evaluate(() => {
@@ -249,10 +248,8 @@ test("while Button size is dragged the panel's layout is held, and moves on when
   expect(await layout()).toEqual(before);
   await page.locator("#slide-size").dispatchEvent("pointerup", { pointerType: "touch" });
   await release(page, "slide-size", 3);
-  // The room kept for the preview follows the bigger buttons again.
-  await expect
-    .poll(async () => parseFloat((await layout()).room))
-    .toBeGreaterThan(parseFloat(before.room));
+  // Nothing is kept free for the preview: the bigger buttons change nothing in the panel.
+  expect(await layout()).toEqual(before);
 });
 
 test.describe("on a PC", () => {
