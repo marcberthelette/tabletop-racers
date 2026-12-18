@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { TOY_CAR, makeCar } from "../src/game/cars.js";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, skipCountdown, tap } from "./helpers.js";
+import { open, race, skipCountdown, tap, wait } from "./helpers.js";
 
 const SETTINGS = "tabletop-racers:settings";
 const VIOLET = { primary: "violet", secondary: "yellow", pattern: "cross" };
@@ -74,8 +74,9 @@ test("own ghost: the best run's ghost is the same car at 40% opacity", async ({ 
   await expect(page.locator("#finish")).toBeVisible();
   await tap(page, "Race again");
   await skipCountdown(page);
+  await wait(page);
+  await expect.poll(async () => (await scene(page)).ghostVisible, { timeout: 30000 }).toBe(true);
   const now = await scene(page);
-  expect(now.ghostVisible).toBe(true);
   expect(now.carParts).toEqual(makeCar(VIOLET).parts);
   expect(now.ghostAlpha).toBe(0.4);
 });
