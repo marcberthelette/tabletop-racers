@@ -39,7 +39,12 @@ While the car has a boost ([[spec-06-02-drift-boost]]), flames come out of its b
 - 60 frames a second on the emulated phones with the flames showing, held by the "no new objects" browser test, as for the tyre marks (spec 06-01).
 - No pull request label: only `src/render/` and tests change, and it is merged by the runner when its checks are green. Gandalf looks on a phone (his word on the pull request), as for spec 07-01.
 - It is built after [[spec-06-02-drift-boost]] is merged: it reads `boost` from the drive state and from `window.__game`.
-- `docs/current/look.md` says what the flames look like.
+- The flicker never flashes more than 3 times a second, the usual limit for photosensitive players, and keys off the step count.
+- The flames follow `boost` only: a fall, a restart, a finish and a return to the menu clear the boost, so they vanish in the same frame; a refreshed boost keeps them going with no restart or pop.
+- "Reduce motion" is read when the scene is built and again when the system changes it.
+- The colours are plain orange and yellow.
+- The browser tests set the boost through the `boost` test hook of [[spec-06-02-drift-boost]], so they do not depend on driving a slide.
+- `docs/current/look.md` says what the flames look like, and `docs/decisions/agent.md` gets a line (A-097).
 
 ## Acceptance scenarios
 - **Flames show.** Given a boost, when the race is drawn, then flames show behind the car (browser test, both phones).
