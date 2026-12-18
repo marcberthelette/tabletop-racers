@@ -11,13 +11,13 @@ updated: 2026-12-18
 **Pass:** later
 
 ## Outcome
-A long, clean drift pays off. When a slide of about 0.6 seconds or more ends and the car straightens at speed, it gets a burst: for one second its top speed is 25% higher, and flames come out of its back. A drift lap can now be faster than a clean lap, if the drifts are long and well timed. Nothing to press: the boost comes by itself.
+A long, clean drift pays off. When a slide of about 0.6 seconds or more ends and the car straightens at speed, it gets a burst: for one second its top speed is 25% higher. A drift lap can now be faster than a clean lap, if the drifts are long and well timed. Nothing to press: the boost comes by itself. The flames that show it are [[spec-06-03-boost-flames]], built after this one; until then the boost is felt, not seen.
 
 Today drifting only feels good, and the tyres scrub speed so a drift lap is never faster than a clean one ([[spec-06-01-drift]]). This spec adds the reward that epic 06 left for later.
 
 ## Out of scope
 - A boost button, a boost meter, a score or a drift counter.
-- Sound, smoke, and any change to the tyre marks.
+- The flames that show the boost ([[spec-06-03-boost-flames]]), sound, smoke, and any change to the tyre marks.
 - Boosts from anything else (pads on the track, pickups).
 - Changing the drift itself: when it starts, its grip, its turn rate and its drag stay as they are.
 - A second car with other boost numbers: the numbers are car data, so a later car can have its own.
@@ -31,6 +31,7 @@ Today drifting only feels good, and the tyres scrub speed so a drift lap is neve
 | 3 | A button or automatic? | Automatic after a long slide; no button |
 | 4 | A looser check of leaderboard runs? | Yes, and then more: the speed tests go in [[spec-09-07-light-check]] |
 | 5 | Which first? | Spec 09-07, then this one |
+| 6 | Split the spec in two? | Yes: the rules, car data and rules version here; the flames in [[spec-06-03-boost-flames]] |
 
 ## Business rules
 - **Earning it.** The car counts the steps it has been sliding in a row (past the slide angle of [[spec-06-01-drift]]). When the slide ends with the count at 36 steps (0.6 s) or more, and the car is above half its top speed, the boost starts. A shorter slide earns nothing, and the count starts again from zero after every slide.
@@ -49,16 +50,15 @@ Today drifting only feels good, and the tyres scrub speed so a drift lap is neve
 - It needs the car above half its top speed when the slide ends, so a slow slide after a stop or a fall earns nothing.
 - Chained drifts refresh the boost rather than add to it.
 - The boost raises the top speed on and off the road alike; the off-road limit stays 40% of whatever the top speed is.
-- The sign is flames out of the car's rear while the boost lasts: two small orange and yellow puffs that flicker, drawn in `src/render/` over the tyre marks and under the car; with "reduce motion" they are a steady glow and do not flicker. `window.__game` (with `?test`) gives the car's `boost` steps left.
+- `window.__game` (with `?test`) gives the car's `boost` steps left, so the flames of [[spec-06-03-boost-flames]] and the browser tests can read it.
 - Names: `boostAfter` (36), `boostSteps` (60) and `boostSpeed` (1.25) in car data; `slideSteps` and `boost` in the drive state.
 - "The slide ends" means `sliding` goes from true to false; a slide that never ends before a fall or a stop earns nothing. Reversing, and the `moving < 0.05` case, reset `slideSteps` as `state.slide = 0` does now.
 - "Above half top speed" uses the normal top speed, not the boosted one.
 - A new race, a restart and leaving the pause menu start with `boost` and `slideSteps` at 0, as a fall does.
 - When a boost ends while the car still holds a long slide, that slide earns a new boost only after it ends.
 - The "a drift lap can win" test uses a fixed control list on a built-in loop, kept in `tests/`.
-- Flames are drawn from `boost > 0` only, so the ghost car, which holds positions only, gets none.
-- `docs/current/driving.md`, `docs/current/server.md` and, where it names the check, `docs/current/racing.md` are brought up to date, and `docs/decisions/agent.md` gets a line (A-093).
-- The pull request waits for Gandalf's drive on a real phone, as spec 06-01's did (epic 06, answer #5).
+- `docs/current/driving.md` and `docs/current/server.md` are brought up to date, and `docs/decisions/agent.md` gets a line (A-093; the split is A-096).
+- The pull request waits for Gandalf's drive on a real phone, as spec 06-01's did (epic 06, answer #5): the boost is felt, not yet seen, until [[spec-06-03-boost-flames]].
 - The pull request is `guarded`: `src/game/` runs on the server (owner answer #14), and `RULES_VERSION` changes with it.
 - It is built after [[spec-09-07-light-check]], which takes the speed tests out of the server's check (Gandalf's answer, 2026-12-18).
 
@@ -74,10 +74,10 @@ Today drifting only feels good, and the tyres scrub speed so a drift lap is neve
 - **A boosted run is kept.** Given a boosted run that passes every tile in order, when it is sent, then it is stored and on the board.
 - **Versions.** Given a phone on rules 1 and a server on rules 2, when a race ends, then nothing is sent and the finish card offers the update.
 - **Old times are kept.** Given a best time and a ghost from before, when the new game starts, then they are still the best and the ghost still plays.
-- **Flames show.** Given a boost, when the race is drawn, then flames show behind the car, and a second later (60 steps) they are gone; `boost` in `window.__game` counts down from 60.
+- **The test hook reads it.** Given a boost, when the race runs, then `boost` in `window.__game` counts down from 60 to 0 (browser test).
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first: the rules in `tests/`, the flames and the version on the phones in `e2e/`
+- [ ] each scenario passes as a test, written first: the rules in `tests/`, the version and the test hook on the phones in `e2e/`
 - [ ] `docs/current/driving.md` (the boost, and the drift line "Nothing is counted or boosted" and "a drift lap is never faster than a clean lap" changed) and `docs/current/server.md` (the rules version) say what is now true
 - [ ] `make check` passes
 - [ ] the pull request is labelled `guarded` and waits for Gandalf's drive on a real phone
