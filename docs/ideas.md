@@ -1,13 +1,13 @@
 ---
 type: ideas
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Ideas
 
 Future features, not yet designed. One line each: the idea, and why it might matter. `/design-spec` with nothing left to design offers these as topics, and at the end of a design asks whether the ideas it touched are fully covered (the line goes) or partially (the line keeps what is left).
 
 - Sound: engine, countdown beeps and the finish, for feel; phones need a tap before sound can play.
-- More worlds and cars: boats in a bath, a pool table, a sandpit; worlds are already data, but saved tracks would need to remember their world; each world brings its own menu panel (a bar of soap, a sandcastle mould: epic 07).
+- More worlds and cars (car colours and patterns are epic 13): boats in a bath, a pool table, a sandpit; worlds are already data, but saved tracks would need to remember their world; each world brings its own menu panel (a bar of soap, a sandcastle mould: epic 07).
 - Computer opponents: cars that drive themselves and race you; the biggest of these, since they must steer, pass and stay fair. First version: basic AI only (one level), no collisions at first, and the player chooses how many opponents to race against.
 - Sharing ghosts and multiple ghosts: a player sets a good time and shares it with a friend; opening the link imports the ghost beside the friend's own. Today a race draws one ghost at most (the leaderboard ghost picked on the pause menu, else your own best); this lets several ghosts run at once, so each needs its own colour and visibility, and no two ghosts share one. A ghost section in Settings sets each ghost's colour and visibility and deletes imported ghosts; your own ghost can be hidden but never deleted. Picking one leaderboard ghost already ships (spec 09-04). Through the server (epic 09, owner answer #1).
 - New tile kinds: crossings, junctions, wide or chicane pieces, for more varied tracks; the track check must learn paths that cross.
@@ -24,8 +24,6 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Daily race challenge: a race to beat each day, which could have a limit of tries.
 - Multiplayer: players compete on the same track; peer to peer, updating each other's location, or centralized with the servers is to be researched and determined; comes after collision is in the game.
 - Collision between racers: an option the player can turn on and off; if collision is on with no other car, no impact will be seen.
-- Which name a merged track keeps: spec 10-03 keeps the one saved first; revisit (the one with the best time, or asking the player).
-- Track names from lists (spec 10-04, after 10-03; owner answers 2026-12-15): like racer names (spec 09-01), a name is picked with drop-down boxes, never typed: a noun from the world's list (the "ruleset" is the world: kitchen things on the breakfast table) plus 1 to 3 words from prefix and postfix lists, such as "Sticky Toast Run"; no rude name can reach the server. Saved tracks with a typed name become drafts: they cannot be raced until the player edits them and picks a name.
 - Weapons on cars: the owner plans guns; when designed, revisit the privacy page's line that the game is not aimed at children under 13 (spec 09-01, owner answer #39).
 - Waypoint layer: right now every track tile is a waypoint, so players must pass every tile; make waypoints their own layer, on by default for every tile, so the builder can remove some, e.g. the 4 corner waypoints of the 2 loops track, letting players cut a corner to save time; needed anyway for Y tiles and similar.
 - Centralized logging, light weight: Prometheus, Loki and Grafana, added beside the Dockerized server (spec 09-03) to see player count, peak players and server errors; unique IPs and client errors still to decide (the no-IP rule in epic 09; a new endpoint).
@@ -39,3 +37,4 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Stats per version: each version keeps its own tries, unique players and best time; search sorts by the newest version's numbers; decide whether a track's totals across versions are shown too (needs the server, epic 09).
 - Old-version popup: opening a shared link to an older version of a track asks "a newer version of this track is available, race that one instead?"; the race of the old version still records its stats to that version (needs the server and the version in the link, epic 09).
 - Renamed tracks stay separate: a track saved under a new name (Big Nasty Donut, from Nasty Donut) is a separate track with no link to the old one; only the name and author tie versions together (epic 12 rule).
+- Browsing published tracks: sort by popularity (how many players raced them) by default, and filter by the track's author; needs the server (epic 09); the phone's own saved list stays sorted by name (spec 10-04, owner answer #11).
