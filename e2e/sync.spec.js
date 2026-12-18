@@ -223,7 +223,7 @@ test("a taken name: the server's free name is taken, with the same line as befor
   page,
   request,
 }) => {
-  const taken = "Fizzy Teapot";
+  const taken = "Funky Pickle";
   const other = await request.put(`${API}/api/v1/players/${crypto.randomUUID()}`, {
     data: { name: taken, pin: "552018" },
   });
@@ -429,7 +429,7 @@ test("times belong to the next login: 4 guest bests go up under the first name, 
 }) => {
   const calls = await openSynced(page);
   // A second player already on the server.
-  const second = { name: "Bouncy Kettle", pin: "552018" };
+  const second = { name: "Dizzy Narwhal", pin: "552018" };
   const made = await request.put(`${API}/api/v1/players/${crypto.randomUUID()}`, { data: second });
   expect([201, 409]).toContain(made.status());
   const sentRuns = () =>

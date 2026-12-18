@@ -63,7 +63,7 @@ const send = (s, who, seed, tries = 0) => {
 
 test("an unpublished track has no board, whatever times are stored on it", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   await send(s, me, 1);
   assert.equal((await board(s)).status, 404);
   assert.equal((await board(s, me.id)).status, 404);
@@ -71,26 +71,26 @@ test("an unpublished track has no board, whatever times are stored on it", async
 
 test("a published track's board lists the times stored before, with its author", async (t) => {
   const s = await real(t);
-  const a = await s.claim("Crunchy Toaster");
-  const b = await s.claim("Sticky Waffle");
+  const a = await s.claim("Goofy Taco");
+  const b = await s.claim("Silly Walrus");
   // B's time was sent while the track was unpublished; A publishes: it shows (owner answer #15).
   await send(s, b, 2);
   await publish(s, a);
   const answer = await board(s);
   assert.equal(answer.status, 200);
-  assert.equal(answer.body?.author, "Crunchy Toaster");
+  assert.equal(answer.body?.author, "Goofy Taco");
   assert.equal(answer.body?.builtIn, false);
   assert.deepEqual(
     answer.body?.top.map((r) => r.name),
-    ["Sticky Waffle"],
+    ["Silly Walrus"],
   );
   // A time sent after the publish is on it at once.
   await send(s, a, 3);
   assert.equal((await board(s)).body?.top.length, 1, "cached for 10 seconds");
   s.wait(11_000);
   assert.deepEqual((await board(s)).body?.top.map((r) => r.name).sort(), [
-    "Crunchy Toaster",
-    "Sticky Waffle",
+    "Goofy Taco",
+    "Silly Walrus",
   ]);
 });
 
@@ -104,11 +104,11 @@ test("a built-in track's board has no author and says it is the game's", async (
 
 test("the player's own row, rank and tries are on a published track's board", async (t) => {
   const s = await real(t);
-  const a = await s.claim("Crunchy Toaster");
+  const a = await s.claim("Goofy Taco");
   await publish(s, a);
   await send(s, a, 4, 3);
   const answer = await board(s, a.id);
-  assert.equal(answer.body?.you?.name, "Crunchy Toaster");
+  assert.equal(answer.body?.you?.name, "Goofy Taco");
   assert.equal(answer.body?.you?.rank, 1);
   assert.equal(answer.body?.you?.tries, 3);
   assert.equal(answer.headers.get("cache-control"), "private, no-store");
@@ -116,7 +116,7 @@ test("the player's own row, rank and tries are on a published track's board", as
 
 test("its ghosts can be raced once published, and only then", async (t) => {
   const s = await real(t);
-  const a = await s.claim("Crunchy Toaster");
+  const a = await s.claim("Goofy Taco");
   await send(s, a, 5);
   const entry = String(
     s.db.prepare("SELECT entry FROM results WHERE time IS NOT NULL").get()?.entry,
@@ -130,8 +130,8 @@ test("its ghosts can be raced once published, and only then", async (t) => {
 
 test("Delete my times takes the author's times off the board and keeps the by-line; Opt out empties it", async (t) => {
   const s = await real(t);
-  const a = await s.claim("Crunchy Toaster");
-  const b = await s.claim("Sticky Waffle");
+  const a = await s.claim("Goofy Taco");
+  const b = await s.claim("Silly Walrus");
   await send(s, a, 6);
   await send(s, b, 7);
   await publish(s, a);
@@ -140,9 +140,9 @@ test("Delete my times takes the author's times off the board and keeps the by-li
   const kept = await board(s);
   assert.deepEqual(
     kept.body?.top.map((r) => r.name),
-    ["Sticky Waffle"],
+    ["Silly Walrus"],
   );
-  assert.equal(kept.body?.author, "Crunchy Toaster");
+  assert.equal(kept.body?.author, "Goofy Taco");
   await s.call("DELETE", `/players/${a.id}`, { token: a.token });
   const gone = await board(s);
   assert.equal(gone.status, 200, "the track stays published");
@@ -152,8 +152,8 @@ test("Delete my times takes the author's times off the board and keeps the by-li
 
 test("a run that breaks the rules is flagged and not on the board", async (t) => {
   const s = await real(t);
-  const a = await s.claim("Crunchy Toaster");
-  const b = await s.claim("Sticky Waffle");
+  const a = await s.claim("Goofy Taco");
+  const b = await s.claim("Silly Walrus");
   await publish(s, a);
   const fake = run(8);
   const raw = Buffer.from(fake.ghost, "base64");
@@ -164,13 +164,13 @@ test("a run that breaks the rules is flagged and not on the board", async (t) =>
   await send(s, a, 9);
   assert.deepEqual(
     (await board(s)).body?.top.map((r) => r.name),
-    ["Crunchy Toaster"],
+    ["Goofy Taco"],
   );
 });
 
 test("laps outside 1 to the most are a bad request, as for the built-in tracks", async (t) => {
   const s = await real(t);
-  const a = await s.claim("Crunchy Toaster");
+  const a = await s.claim("Goofy Taco");
   await publish(s, a);
   assert.equal((await board(s, undefined, FP, 3)).status, 200);
   assert.equal((await board(s, undefined, FP, 0)).status, 400);

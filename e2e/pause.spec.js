@@ -85,6 +85,10 @@ test("Restart asks: Cancel changes nothing and counts no try, Restart starts the
   await race(page, "Egg cup", 1);
   await reachGo(page);
   await tap(page, "Pause");
+  // The timer shows the paused time only after a frame or two: read it then, not at the tap.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
   const time = await page.locator("#timer").textContent();
   await tap(page, "Restart");
   await expect(page.locator("#confirm-text")).toHaveText("Restart this race?");

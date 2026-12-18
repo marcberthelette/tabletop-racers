@@ -31,7 +31,7 @@ test("GET /version answers the rules version and needs no player", async (t) => 
 
 test("a send for other rules is refused whole: no time, no try", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   const answer = await s.call("POST", "/runs", {
     body: { id: me.id, rules: RULES_VERSION + 1, send: SEND, runs: [best()], tries: tries(2) },
     token: me.token,
@@ -46,7 +46,7 @@ test("a send for other rules is refused whole: no time, no try", async (t) => {
 
 test("tries add up, and a resent send ID is not counted twice", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   s.wait(60_000);
   const body = { id: me.id, rules: RULES_VERSION, send: SEND, runs: [best()], tries: tries(3) };
   assert.equal((await s.call("POST", "/runs", { body, token: me.token })).status, 200);
@@ -60,7 +60,7 @@ test("tries add up, and a resent send ID is not counted twice", async (t) => {
 
 test("a tries-only send is allowed; an old game with no rules still sends runs", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   s.wait(60_000);
   const only = await s.call("POST", "/runs", {
     body: { id: me.id, rules: RULES_VERSION, send: SEND, runs: [], tries: tries(1) },
@@ -79,7 +79,7 @@ test("more than 50 tries, or more than the time allows, are flagged and not coun
   const s = await start(t, {
     flagLog: { add: (l) => void lines.push(l), forget() {}, prune() {} },
   });
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   s.wait(10 * 60_000);
   const many = await s.call("POST", "/runs", {
     body: { id: me.id, rules: RULES_VERSION, send: SEND, runs: [], tries: tries(51) },
@@ -99,7 +99,7 @@ test("more than 50 tries, or more than the time allows, are flagged and not coun
 
 test("a malformed tries list is refused", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   const send = (/** @type {object} */ extra) =>
     s.call("POST", "/runs", {
       body: { id: me.id, rules: RULES_VERSION, runs: [], ...extra },
@@ -114,8 +114,8 @@ test("a malformed tries list is refused", async (t) => {
 
 test("the board shows tries beside each time, and the player's own", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
-  const other = await s.claim("Fizzy Teapot");
+  const me = await s.claim("Goofy Taco");
+  const other = await s.claim("Funky Pickle");
   s.wait(60_000);
   await s.call("POST", "/runs", {
     body: { id: me.id, rules: RULES_VERSION, send: SEND, runs: [best()], tries: tries(4) },
@@ -136,7 +136,7 @@ test("the board shows tries beside each time, and the player's own", async (t) =
 
 test("Delete my times and Opt out delete tries; send IDs are forgotten after 30 days", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   s.wait(60_000);
   await s.call("POST", "/runs", {
     body: { id: me.id, rules: RULES_VERSION, send: SEND, runs: [], tries: tries(2) },
@@ -152,7 +152,7 @@ test("Delete my times and Opt out delete tries; send IDs are forgotten after 30 
 
 test("send IDs are kept 30 days", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   s.wait(60_000);
   await s.call("POST", "/runs", {
     body: { id: me.id, rules: RULES_VERSION, send: SEND, runs: [best()], tries: tries(1) },
@@ -169,7 +169,7 @@ test("send IDs are kept 30 days", async (t) => {
 
 test("a player's own row in the cached top is fresh", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   s.wait(60_000);
   const send = (/** @type {string} */ id, /** @type {number} */ n) =>
     s.call("POST", "/runs", {
@@ -186,7 +186,7 @@ test("a player's own row in the cached top is fresh", async (t) => {
 
 test("a time with no tries on record has no count (null), not 0", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   // Sent with no tries, as an imported best is: the phone never counted its races.
   await s.call("POST", "/runs", {
     body: { id: me.id, rules: RULES_VERSION, runs: [best()] },

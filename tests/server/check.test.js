@@ -101,14 +101,14 @@ async function real(t) {
 
 test("an honest run is checked, counted and on the board", async (t) => {
   const s = await real(t);
-  const a = await s.claim("Zesty Kettle");
+  const a = await s.claim("Wacky Narwhal");
   const run = honest(built, 1, 1);
   const answer = await s.send(a, [sent(run)]);
   assert.deepEqual([answer.status, answer.body], [200, { saved: 1 }]);
   const board = await s.board();
   assert.deepEqual(
     board.top.map((/** @type {{ name: string, time: number }} */ r) => [r.name, r.time]),
-    [["Zesty Kettle", run.time]],
+    [["Wacky Narwhal", run.time]],
   );
   const row = s.db.prepare("SELECT checked FROM results WHERE time IS NOT NULL").get();
   assert.equal(row?.checked, CHECK_VERSION);
@@ -117,7 +117,7 @@ test("an honest run is checked, counted and on the board", async (t) => {
 
 test("a fake is flagged and kept off the board, and the answer is the same", async (t) => {
   const s = await real(t);
-  const a = await s.claim("Zesty Kettle");
+  const a = await s.claim("Wacky Narwhal");
   const run = honest(built, 1, 2);
   // Every sample after the start moved a long way on: a jump.
   const fake = run.samples.slice();
