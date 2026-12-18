@@ -15,7 +15,8 @@ Friends race the same track at the same time on their own phones. One player cre
 ## Specs, in build order
 1. [[spec-13-01-lobby-rules]]: the pure lobby rules (who is in, who is host, who is ready, when the host may start, how a race ends, the clock offset), with unit tests. No socket, no screen.
 2. [[spec-13-02-lobby-server]]: the server's live channel on those rules: `ws`, the limits, the timers and the relay of positions.
-3. [[spec-13-03-lobby-screens]]: the Create, Join and lobby screens, the live race with other players' cars, the menu during a live race and the results.
+3. [[spec-13-03-lobby-screens]]: the socket client and the Multiplayer, Create, Join and lobby screens; the button shows only under `?test` until 13-04.
+4. [[spec-13-04-live-race]]: the start lights, other players' cars, the menu during a live race, the results, and the button turned on for everyone.
 
 A first pass: nothing like it is shipped. Every pull request in this epic is `guarded`: a new runtime dependency (`ws`), a new live contract on the server, and player names shown to other players.
 

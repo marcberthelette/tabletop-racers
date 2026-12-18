@@ -11,7 +11,7 @@ updated: 2026-12-18
 **Pass:** first: nothing like it is shipped.
 
 ## Outcome
-The rules of a live lobby exist as pure code with tests: who is in, who is host, who is ready, when the host may start, how a race ends and what the results are, and how a phone turns the server's start time into its own clock. Nothing runs yet: no socket and no screen. The server ([[spec-13-02-lobby-server]]) and the screens ([[spec-13-03-lobby-screens]]) are built on them.
+The rules of a live lobby exist as pure code with tests: who is in, who is host, who is ready, when the host may start, how a race ends and what the results are, and how a phone turns the server's start time into its own clock. Nothing runs yet: no socket and no screen. The server ([[spec-13-02-lobby-server]]) and the screens ([[spec-13-03-lobby-screens]], [[spec-13-04-live-race]]) are built on them.
 
 ## Out of scope
 - Sockets, timers, the `ws` package, origin and address checks and the server's limits: [[spec-13-02-lobby-server]].
@@ -37,7 +37,7 @@ The rules of a live lobby exist as pure code with tests: who is in, who is host,
 
 ## Decided by the agent
 - 8 members at most; 4 seconds from start to lights, so a slow phone is ready; the next host is the member who joined first, no vote; a failed or silent member is dropped after 20 seconds, with no rejoin in a first pass.
-- 10 position messages a second per member (a ghost sample is 30 a second and the eye needs no more); the other phones draw cars 150 ms behind and smooth them ([[spec-13-03-lobby-screens]]).
+- 10 position messages a second per member (a ghost sample is 30 a second and the eye needs no more); the other phones draw cars 150 ms behind and smooth them ([[spec-13-04-live-race]]).
 - A start is checked against the state at that moment, one message at a time; a lobby closed twice sends nothing twice; the 60-second finish timer is cleared when the race ends early or the lobby closes (it is a time passed in, so the test needs no real wait).
 - The numbers (8, 10, 15, 128, 60, 20, 30, 2 hours, 1 hour of finish steps) are guesses to raise with a measurement. From review round 3 (nothing open): the reviewer's own choices above (ranges on positions and finish, ties by arrival, `tick`, `seen`, the cancelled start, idempotent messages) are decided.
 

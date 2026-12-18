@@ -11,7 +11,7 @@ updated: 2026-12-18
 **Pass:** first: nothing like it is shipped.
 
 ## Outcome
-A client can open a socket to the server, create a lobby and get a code, others join with it, and the host starts a race; the server relays each member's car position to the others until the race ends. It is built on the pure rules of [[spec-13-01-lobby-rules]]: this spec is the sockets, the timers and the limits. Nothing is saved: a lobby lives only in the server's memory. No screen yet: [[spec-13-03-lobby-screens]].
+A client can open a socket to the server, create a lobby and get a code, others join with it, and the host starts a race; the server relays each member's car position to the others until the race ends. It is built on the pure rules of [[spec-13-01-lobby-rules]]: this spec is the sockets, the timers and the limits. Nothing is saved: a lobby lives only in the server's memory. No screen yet: [[spec-13-03-lobby-screens]] and [[spec-13-04-live-race]].
 
 ## Out of scope
 - The lobby rules themselves ([[spec-13-01-lobby-rules]]) and any screen.
