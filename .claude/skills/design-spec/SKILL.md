@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Design spec
 
-The rules in `docs/shared/agent-rules.md` apply, the decision rule first. `$ARGUMENTS` is an idea, an epic number, a spec path, or empty. One session per epic; split at a spec boundary if it grows.
+The rules in `docs/shared/agent-rules.md` apply, the decision rule first. `$ARGUMENTS` is an idea, an epic number, a spec path, or empty. One session per epic. Split by deliverable up front, never because a spec grew.
 
 ## 0. Pick
 A design is unfinished while its epic is `Planned` or its build order names a spec with no file yet. Sessions do not remember each other: resume from the files (the epic, spec drafts, `Answered by the owner`, `Decided by the agent`, `docs/decisions/`) and say where it left off.
@@ -26,16 +26,19 @@ Choose the pass: first if the spec builds something not shipped yet, later if it
 
 **Which epic.** When designing an idea, the table's first row is always "Which epic?", whether or not it meets the rule. Read the heading and Goal of every epic whose status is not `Complete`, `Superseded` or `Dropped`, `epic-00` included. Recommend the one whose goal or specs already touch the same area (the same screens, systems or data), naming the overlapping spec; recommend a new epic only when none does.
 
-## 3. Write
-- One spec per `docs/spec-template.md`, with its pass, the owner's answers inside it, and your choices about the feature itself under `Decided by the agent`.
+## 3. Split
+Before writing, list what the idea needs to deliver: backend, frontend, database schema, art assets, anything else that can be built and tested alone. Each is its own spec, whatever its size, and the epic's build order puts a spec after what it needs (schema, backend, frontend; assets before the screen that shows them). Pieces that cannot be tested apart stay one spec; say which and why in one line. Write each spec's `## Contract` first: what it gives to and takes from the others, exact enough to build against with the other side mocked (endpoint request, response and errors; table columns; asset names, sizes, format). The same names appear on both sides. Show the list in the count line ("4 specs: schema, backend, frontend, art") and never leave a spec to be split by `/design-review`.
+
+## 4. Write
+- One spec per deliverable, each per `docs/spec-template.md`, with its pass, the owner's answers inside it, and your choices about the feature itself under `Decided by the agent`.
 - The spec goes in the epic the owner chose. A new epic: `docs/epic-NN/epic-NN.md` at the next free number, following `docs/shared/docs-convention.md`.
 - Your other choices go in `docs/decisions/agent.md`. Never edit `docs/decisions/owner.md`.
 - Run `python3 docs/shared/docs_check.py docs`.
 
-## 4. End
+## 5. End
 If the design touches lines of `docs/ideas.md`, ask last, in one table: each line, fully or partially covered, your recommendation. Fully: remove the line. Partially: rewrite it to what is left.
 
-End only when everything that matters is in files. Do not summarise the questions or the decisions again: they are in the spec and `docs/decisions/agent.md`. Give the count of decisions taken and which are guarded (as in step 2, updated if it changed), the spec path, and tell the owner to run `/design-review <path>`.
+End only when everything that matters is in files. Do not summarise the questions or the decisions again: they are in the spec and `docs/decisions/agent.md`. Give the count of decisions taken and which are guarded (as in step 2, updated if it changed), the spec paths, and tell the owner to run `/design-review <path>` on each, in build order.
 
 ## Never
 Write code, file an issue, add a label or open a pull request.

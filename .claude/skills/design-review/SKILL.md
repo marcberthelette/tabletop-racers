@@ -16,6 +16,8 @@ The rules in `docs/shared/agent-rules.md` apply, "Who merges" included. `$ARGUME
 
 Say which spec you picked and why.
 
+The reviewer challenges the spec's `## Contract` first (is it exact enough to build against alone, does it match the spec on the other side, is more than one deliverable hiding in it), then the rest. A contract question is one that meets the decision rule when it changes an API contract.
+
 This session runs the rounds and writes down the answers. It never reviews the spec itself: every review is a new fresh agent, so each one reads the spec as it now stands, with no memory of earlier rounds.
 
 ## 1. Start
@@ -40,7 +42,7 @@ When nothing is open, tell the owner how to build the spec. Judge it in this ses
   - Sonnet, medium: the default.
   - Sonnet, high: many interacting rules or tricky state, where a first attempt that is wrong is likely.
   - Opus, medium: judgment the spec cannot pin down (a new structure across several systems, a subtle algorithm, a security design). Never higher than medium; prefer Sonnet, high when either would do.
-- **Size** (how much has to be built): small (one area, up to 3 scenarios), medium (one or two areas, 4 to 8 scenarios), big (several systems or more than 8 scenarios). For big, propose how to split it into specs; split only if the owner says so, as a new round.
+- **Size** (how much has to be built): small (one area, up to 3 scenarios), medium (one or two areas, 4 to 8 scenarios), big (several systems or more than 8 scenarios). A big spec means `/design-spec` did not split by deliverable: say which deliverables it holds and propose the split; split only if the owner says so, as a new round.
 
 Give it in four lines, each judged on its own (a big feature can be mechanical, a small one hard):
 
@@ -48,7 +50,7 @@ Give it in four lines, each judged on its own (a big feature can be mechanical, 
 Model: Sonnet · Effort: medium · Size: medium
 Why model and effort: <one line>
 Why size: <one line>
-Split: <only for big>
+Split: <only for big, by deliverable>
 ```
 
 It goes into the pull request body and, under `## Suggested run`, into the issue body.
