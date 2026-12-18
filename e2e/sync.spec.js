@@ -210,7 +210,11 @@ test("New claims the name, turns Sync on, sends the guest's bests, and shows the
   await expect
     .poll(() => calls.map((c) => `${c.method} ${c.path.split("/")[3]}`))
     .toEqual(["PUT players", "GET version", "POST runs"]);
-  expect(calls[0].body).toEqual({ name, pin: PIN });
+  expect(calls[0].body).toEqual({
+    name,
+    pin: PIN,
+    look: { primary: "red", secondary: "white", pattern: "single" },
+  });
   expect(calls.find((c) => c.path === "/api/v1/runs").body.runs).toHaveLength(2);
   const after = await accountOf(page);
   expect([after.choice, !!after.token]).toEqual(["sync", true]);
@@ -223,7 +227,7 @@ test("a taken name: the server's free name is taken, with the same line as befor
   page,
   request,
 }) => {
-  const taken = "Fizzy Teapot";
+  const taken = "Funky Pickle";
   const other = await request.put(`${API}/api/v1/players/${crypto.randomUUID()}`, {
     data: { name: taken, pin: "552018" },
   });
@@ -429,7 +433,7 @@ test("times belong to the next login: 4 guest bests go up under the first name, 
 }) => {
   const calls = await openSynced(page);
   // A second player already on the server.
-  const second = { name: "Bouncy Kettle", pin: "552018" };
+  const second = { name: "Dizzy Narwhal", pin: "552018" };
   const made = await request.put(`${API}/api/v1/players/${crypto.randomUUID()}`, { data: second });
   expect([201, 409]).toContain(made.status());
   const sentRuns = () =>
@@ -500,4 +504,132 @@ test("the Account screen links the privacy page, which loads, names no one and s
     page.getByText("nothing is sent until you log in or create an account"),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to the game" })).toHaveAttribute("href", "./");
+});
+
+// The look on the account (spec 13-02): kept with the account, so every phone shows the same car.
+const LOOK_KEY = "tabletop-racers:settings";
+const looks = (calls) => calls.filter((c) => c.path.endsWith("/look"));
+/** From the menu: Account, Car, then each button named; leaves the Car screen showing. */
+async function pickLook(page, ...names) {
+  await page.waitForTimeout(350);
+  await tap(page, "Account");
+  await page.waitForTimeout(350);
+  await tap(page, "Car");
+  await page.waitForTimeout(350);
+  for (const name of names) await tap(page, name);
+}
+/** What the phone keeps as its look. @param {import("@playwright/test").Page} page */
+const keptLook = (page) =>
+  page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").look, LOOK_KEY);
+/** What the server holds for a player, asked by logging in as them. @param {import("@playwright/test").Page} page */
+async function heldLook(page, name) {
+  const answer = await page.request.post(`${API}/api/v1/login`, { data: { name, pin: PIN } });
+  return (await answer.json()).look ?? null;
+}
+
+test("look: a guest's look never leaves the phone", async ({ page }) => {
+  const calls = await openSynced(page);
+  await pickLook(page, "Green", "Double");
+  await page.waitForTimeout(1500);
+  expect(await keptLook(page)).toMatchObject({ primary: "green", pattern: "double" });
+  expect(calls).toEqual([]);
+});
+
+test("look: a new account carries the phone's look, and later changes go up once after a short wait", async ({
+  page,
+}) => {
+  const calls = await openSynced(page);
+  await pickLook(page, "Violet");
+  await tap(page, "Back");
+  await page.waitForTimeout(350);
+  await tap(page, "Back");
+  await openAccount(page);
+  await createAccount(page);
+  await expect.poll(() => accountOf(page).then((a) => a.token)).toBeTruthy();
+  const { name } = await accountOf(page);
+  expect(calls.find((c) => c.method === "PUT" && c.path.includes("/players/")).body.look).toEqual({
+    primary: "violet",
+    secondary: "white",
+    pattern: "single",
+  });
+  await tap(page, "Back");
+  // Three quick taps make one call.
+  await pickLook(page, "Blue", "Yellow", "Cross");
+  await expect.poll(() => looks(calls).length).toBe(1);
+  await page.waitForTimeout(1500);
+  expect(looks(calls)).toHaveLength(1);
+  expect(looks(calls)[0].body).toEqual({ primary: "blue", secondary: "yellow", pattern: "cross" });
+  expect(await heldLook(page, name)).toEqual({
+    primary: "blue",
+    secondary: "yellow",
+    pattern: "cross",
+  });
+});
+
+test("look: another phone that logs in to the account shows the same car", async ({
+  page,
+  browser,
+}, testInfo) => {
+  await openSynced(page);
+  await openAccount(page);
+  await createAccount(page);
+  await expect.poll(() => accountOf(page).then((a) => a.token)).toBeTruthy();
+  const first = await accountOf(page);
+  await tap(page, "Back");
+  await pickLook(page, "Green", "Black", "Double");
+  await expect.poll(async () => (await heldLook(page, first.name))?.primary).toBe("green");
+
+  const context = await browser.newContext(testInfo.project.use);
+  const second = await context.newPage();
+  const calls = await openSynced(second);
+  expect(await keptLook(second)).toBeUndefined();
+  await openAccount(second);
+  await tapId(second, "#open-login");
+  const [adjective, noun] = first.name.split(" ");
+  await second.locator("#login-adjective").selectOption(adjective);
+  await second.locator("#login-noun").selectOption(noun);
+  await second.locator("#login-pin").fill(PIN);
+  await tapId(second, "#login-go");
+  await expect(second.locator("#login")).toBeHidden();
+  await expect
+    .poll(() => keptLook(second))
+    .toEqual({
+      primary: "green",
+      secondary: "black",
+      pattern: "double",
+    });
+  expect(looks(calls)).toEqual([]);
+  await context.close();
+});
+
+test("look: an offline change stays owed and goes up with the next call that works", async ({
+  page,
+}) => {
+  const calls = await openSynced(page);
+  await openAccount(page);
+  await createAccount(page);
+  await expect.poll(() => accountOf(page).then((a) => a.token)).toBeTruthy();
+  const { name } = await accountOf(page);
+  await tap(page, "Back");
+  await page.route(`${API}/**`, (route) => route.abort());
+  await pickLook(page, "Red", "Yellow");
+  await expect.poll(() => accountOf(page).then((a) => a.lookOwed)).toBe(true);
+  // The account still holds the look it was made with.
+  expect(await heldLook(page, name)).toEqual({
+    primary: "red",
+    secondary: "white",
+    pattern: "single",
+  });
+  await page.unroute(`${API}/**`);
+  await tap(page, "Back");
+  await page.waitForTimeout(350);
+  await tap(page, "Back");
+  await openAccount(page);
+  await expect.poll(() => accountOf(page).then((a) => a.lookOwed)).toBe(false);
+  expect(looks(calls).length).toBeGreaterThanOrEqual(1);
+  expect(await heldLook(page, name)).toEqual({
+    primary: "red",
+    secondary: "yellow",
+    pattern: "single",
+  });
 });

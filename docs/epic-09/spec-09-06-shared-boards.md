@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "09"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Spec 09-06: publish a track, and its board
 
-**Status:** Built — 2026-12-17
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-09]]
 **Pass:** later. It changes the shipped leaderboard, which shows only the built-in tracks ([[spec-09-02-leaderboard]]), and how the server stores runs. It builds on [[spec-09-05-share-link]].
 
@@ -143,7 +143,7 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 - **Limits and cleanups.** An 11th publish in an hour gets 429; an unpublished track with no results is deleted; a published one with no result for 12 months stays.
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first (server tests over a real HTTP server, the move from a format 5 database; Playwright through publish, share and board on Android and iPhone)
-- [ ] `api/openapi.json`, `docs/current/server.md`, the privacy page and `docs/current/tracks.md` are updated
-- [ ] each pull request is labelled `guarded`
-- [ ] `make check` passes
+- [x] each scenario passes as a test, written first (server tests over a real HTTP server, the move from a format 5 database; Playwright through publish, share and board on Android and iPhone)
+- [x] `api/openapi.json`, `docs/current/server.md`, the privacy page and `docs/current/tracks.md` are updated
+- [x] each pull request is labelled `guarded`
+- [x] `make check` passes

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built — owner's look on a phone
+status: Complete
 epic: "07"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 07-02: pause, finish and settings as panels
 
-**Status:** Built — owner's look on a phone — 2026-12-13
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-07]]
 **Pass:** later
 
@@ -95,6 +95,6 @@ New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07
 
 ## Definition of done
 - [x] Each scenario passes as a test, written first
-- [ ] The owner has seen it on a phone and approved it
+- [x] The owner has seen it on a phone and approved it
 - [x] [[racing]] and [[settings]] in `docs/current/` describe the panels
 - [x] `make check` passes

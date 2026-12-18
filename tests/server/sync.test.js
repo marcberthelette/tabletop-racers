@@ -42,7 +42,7 @@ const memory = (/** @type {Record<string, string>} */ start = {}) => {
  * that records each call and can be switched off.
  * @param {Awaited<ReturnType<typeof start>>} server
  */
-function phone(server, name = "Crunchy Toaster", store = memory(), rules = null, extra = {}) {
+function phone(server, name = "Goofy Taco", store = memory(), rules = null, extra = {}) {
   const base = server.base;
   /** @type {{ method: string, path: string, body: any, headers: any }[]} */
   const calls = [];
@@ -107,7 +107,7 @@ test("turning Sync on claims the name, then sends the unsent bests in one call",
   await me.sync.choose("sync", PIN);
   const { id, token, name } = me.account.get();
   assert.ok(token);
-  assert.equal(name, "Crunchy Toaster");
+  assert.equal(name, "Goofy Taco");
   assert.deepEqual(
     me.calls.map((c) => `${c.method} ${c.path}`),
     [`PUT /players/${id}`, "GET /version", "POST /runs"],
@@ -136,8 +136,8 @@ test("only what is listed crosses: ID, fingerprint, mode, laps, time and ghost, 
 
 test("same track, same fingerprint: two phones' runs land under one track", async (t) => {
   const server = await start(t);
-  const a = phone(server, "Crunchy Toaster");
-  const b = phone(server, "Fizzy Teapot");
+  const a = phone(server, "Goofy Taco");
+  const b = phone(server, "Funky Pickle");
   a.best(CODE, 5);
   b.best(CODE, 9);
   await a.sync.choose("sync", PIN);
@@ -157,14 +157,14 @@ test("same track, same fingerprint: two phones' runs land under one track", asyn
 
 test("a taken name: the phone takes the free one the server offers", async (t) => {
   const server = await start(t);
-  await server.claim("Crunchy Toaster");
-  const me = phone(server, "Crunchy Toaster");
+  await server.claim("Goofy Taco");
+  const me = phone(server, "Goofy Taco");
   await me.sync.choose("sync", PIN);
   const { name, token } = me.account.get();
   assert.ok(token);
-  assert.notEqual(name, "Crunchy Toaster");
+  assert.notEqual(name, "Goofy Taco");
   assert.ok(readName(name));
-  assert.equal(me.sync.status().taken, "Crunchy Toaster", "the screen can say it was taken");
+  assert.equal(me.sync.status().taken, "Goofy Taco", "the screen can say it was taken");
 });
 
 test("Pause keeps runs: turning Sync on later sends every unsent best", async (t) => {
@@ -208,21 +208,21 @@ test("a big backlog is split into calls under 256 KB, each marked sent on its ow
 
 test("rename: claimed names change on the server; a taken one keeps the old and offers a free one", async (t) => {
   const server = await start(t);
-  await server.claim("Fizzy Teapot");
+  await server.claim("Funky Pickle");
   const me = phone(server);
-  assert.deepEqual(await me.sync.rename("Bouncy Kettle"), { ok: true });
-  assert.equal(me.account.get().name, "Bouncy Kettle", "before Sync, only on the phone");
+  assert.deepEqual(await me.sync.rename("Dizzy Narwhal"), { ok: true });
+  assert.equal(me.account.get().name, "Dizzy Narwhal", "before Sync, only on the phone");
   assert.deepEqual(me.calls, []);
   await me.sync.choose("sync", PIN);
-  assert.deepEqual(await me.sync.rename("Kettle Bouncy"), { ok: true });
+  assert.deepEqual(await me.sync.rename("Narwhal Dizzy"), { ok: true });
   const row = server.db.prepare("SELECT name FROM players WHERE id = ?").get(me.account.get().id);
-  assert.equal(row?.name, "Kettle Bouncy");
-  const taken = await me.sync.rename("Teapot Fizzy");
+  assert.equal(row?.name, "Narwhal Dizzy");
+  const taken = await me.sync.rename("Pickle Funky");
   assert.equal(taken.ok, false);
   assert.ok(!taken.ok && taken.reason === "taken" && readName(taken.suggestion ?? ""));
-  assert.equal(me.account.get().name, "Kettle Bouncy");
+  assert.equal(me.account.get().name, "Narwhal Dizzy");
   me.online(false);
-  assert.deepEqual(await me.sync.rename("Sunny Robot"), { ok: false, reason: "unavailable" });
+  assert.deepEqual(await me.sync.rename("Silly Raccoon"), { ok: false, reason: "unavailable" });
 });
 
 test("Opt out: the player is deleted on the server, nothing more is sent, a later Sync is a new ID", async (t) => {
@@ -290,9 +290,9 @@ test("a token revoked elsewhere: the phone drops it and shows Sync off", async (
 test("a claim for an ID the phone has no token for starts again with a new ID", async (t) => {
   const server = await start(t);
   const store = memory();
-  const me = phone(server, "Crunchy Toaster", store);
+  const me = phone(server, "Goofy Taco", store);
   const { id } = me.account.get();
-  await server.claim("Fizzy Teapot", id);
+  await server.claim("Funky Pickle", id);
   await me.sync.choose("sync", "552018");
   const after = me.account.get();
   assert.notEqual(after.id, id);
@@ -335,7 +335,7 @@ test("a claim retried after a lost reply, same ID and PIN, gets a token for the 
   const server = await start(t);
   const me = phone(server);
   const { id } = me.account.get();
-  await server.claim("Crunchy Toaster", id);
+  await server.claim("Goofy Taco", id);
   await me.sync.choose("sync", PIN);
   assert.equal(me.account.get().id, id);
   assert.ok(me.account.get().token);
@@ -343,14 +343,14 @@ test("a claim retried after a lost reply, same ID and PIN, gets a token for the 
 
 test("log in on another phone: the name and PIN make it the same player, and its bests go up", async (t) => {
   const server = await start(t);
-  const a = phone(server, "Crunchy Toaster");
+  const a = phone(server, "Goofy Taco");
   await a.sync.choose("sync", PIN);
-  const b = phone(server, "Fizzy Teapot");
+  const b = phone(server, "Funky Pickle");
   b.best(CODE, 9);
-  assert.deepEqual(await b.sync.login("Toaster Crunchy", PIN), { ok: true });
+  assert.deepEqual(await b.sync.login("Taco Goofy", PIN), { ok: true });
   const after = b.account.get();
   assert.equal(after.id, a.account.get().id);
-  assert.equal(after.name, "Crunchy Toaster");
+  assert.equal(after.name, "Goofy Taco");
   assert.equal(after.choice, "sync");
   assert.notEqual(after.token, a.account.get().token);
   assert.equal(entries(server, after.id).length, 1, "the phone's unsent best went up");
@@ -359,18 +359,18 @@ test("log in on another phone: the name and PIN make it the same player, and its
 
 test("a failed login says why: wrong name or PIN, locked, or not available", async (t) => {
   const server = await start(t);
-  await server.claim("Crunchy Toaster");
-  const me = phone(server, "Fizzy Teapot");
+  await server.claim("Goofy Taco");
+  const me = phone(server, "Funky Pickle");
   const before = me.account.get();
-  assert.deepEqual(await me.sync.login("Crunchy Toaster", "402914"), {
+  assert.deepEqual(await me.sync.login("Goofy Taco", "402914"), {
     ok: false,
     reason: "wrong",
   });
-  assert.deepEqual(await me.sync.login("Bouncy Kettle", PIN), { ok: false, reason: "wrong" });
-  for (let i = 0; i < 4; i++) await me.sync.login("Crunchy Toaster", "402914");
-  assert.deepEqual(await me.sync.login("Crunchy Toaster", PIN), { ok: false, reason: "locked" });
+  assert.deepEqual(await me.sync.login("Dizzy Narwhal", PIN), { ok: false, reason: "wrong" });
+  for (let i = 0; i < 4; i++) await me.sync.login("Goofy Taco", "402914");
+  assert.deepEqual(await me.sync.login("Goofy Taco", PIN), { ok: false, reason: "locked" });
   me.online(false);
-  assert.deepEqual(await me.sync.login("Crunchy Toaster", PIN), {
+  assert.deepEqual(await me.sync.login("Goofy Taco", PIN), {
     ok: false,
     reason: "unavailable",
   });
@@ -379,17 +379,17 @@ test("a failed login says why: wrong name or PIN, locked, or not available", asy
 
 test("log out: this phone's token is revoked, it gets a new ID and name, other devices keep theirs", async (t) => {
   const server = await start(t);
-  const a = phone(server, "Crunchy Toaster");
+  const a = phone(server, "Goofy Taco");
   await a.sync.choose("sync", PIN);
-  const b = phone(server, "Fizzy Teapot");
-  await b.sync.login("Crunchy Toaster", PIN);
+  const b = phone(server, "Funky Pickle");
+  await b.sync.login("Goofy Taco", PIN);
   const was = b.account.get();
   await b.sync.logout();
   const after = b.account.get();
   assert.equal(after.token, null);
   assert.equal(after.choice, "pause");
   assert.notEqual(after.id, was.id);
-  assert.notEqual(after.name, "Crunchy Toaster");
+  assert.notEqual(after.name, "Goofy Taco");
   assert.deepEqual(after.pending, []);
   assert.equal(server.db.prepare("SELECT count(*) AS n FROM tokens").get()?.n, 1);
   a.best();
@@ -453,19 +453,19 @@ test("a run sends where its layout sat, when the phone knows", async (t) => {
 
 test("a board: the top 10 and, with Sync on, the player's own rank; no ID without it", async (t) => {
   const server = await start(t, { limits: { ipNew: 100, ipCalls: 100_000 } });
-  const me = phone(server, "Crunchy Toaster");
+  const me = phone(server, "Goofy Taco");
   me.best(SHORT, 20, 3);
   await me.sync.choose("sync", PIN);
-  const other = phone(server, "Fizzy Teapot");
+  const other = phone(server, "Funky Pickle");
   other.best(SHORT, 10, 3);
   await other.sync.choose("sync", "552018");
-  const watcher = phone(server, "Bouncy Kettle");
+  const watcher = phone(server, "Dizzy Narwhal");
 
   const synced = await me.sync.board(SHORT, 3);
   assert.equal(synced.ok, true);
   assert.deepEqual(synced.ok && synced.top.map((r) => [r.rank, r.name, r.time]), [
-    [1, "Fizzy Teapot", 10],
-    [2, "Crunchy Toaster", 20],
+    [1, "Funky Pickle", 10],
+    [2, "Goofy Taco", 20],
   ]);
   assert.equal(synced.ok && synced.you?.rank, 2);
   assert.deepEqual(synced.ok && [synced.author, synced.builtIn], [null, true], "the game's own");
@@ -494,7 +494,7 @@ test("a board for a track that is not built in answers none, a server that is of
 
 test("a board ghost: its time, samples and the layout position, read from the board's ID", async (t) => {
   const server = await start(t);
-  const racer = phone(server, "Fizzy Teapot");
+  const racer = phone(server, "Funky Pickle");
   racer.best(SHORT, 10, 3, { x: 2, y: 1 });
   await racer.sync.choose("sync", PIN);
   const me = phone(server);
@@ -546,7 +546,7 @@ test("out of step: a server on other rules gets nothing, counts nothing, and the
     [0, "old-server"],
   ]) {
     const server = await start(t);
-    const me = phone(server, "Crunchy Toaster", memory(), rules);
+    const me = phone(server, "Goofy Taco", memory(), rules);
     await me.sync.choose("sync", PIN);
     me.sync.countTry(SHORT, "laps", 3);
     me.best(SHORT, 20, 3);
@@ -583,12 +583,12 @@ test("a guest sends nothing and counts no tries, even with Sync saved as the cho
 
 test("New account: claims the name with the PIN, turns Sync on and sends every unsent best", async (t) => {
   const server = await start(t);
-  const me = phone(server, "Crunchy Toaster");
+  const me = phone(server, "Goofy Taco");
   for (const [i, laps] of [1, 2, 3, 4].entries()) me.best(`T1lAbcdEF-_${i}`, 5 + i, laps);
-  assert.deepEqual(await me.sync.create("Fizzy Teapot", PIN), { ok: true, taken: null });
+  assert.deepEqual(await me.sync.create("Funky Pickle", PIN), { ok: true, taken: null });
   const after = me.account.get();
   assert.ok(after.token);
-  assert.equal(after.name, "Fizzy Teapot");
+  assert.equal(after.name, "Funky Pickle");
   assert.equal(after.choice, "sync");
   assert.equal(entries(server, after.id).length, 4, "the times set as a guest went up under it");
   assert.ok(![...me.store.items.values()].join(" ").includes(PIN), "the PIN is not kept");
@@ -596,12 +596,12 @@ test("New account: claims the name with the PIN, turns Sync on and sends every u
 
 test("New account with a taken name: the free name the server offers is taken and said", async (t) => {
   const server = await start(t);
-  await server.claim("Crunchy Toaster");
-  const me = phone(server, "Fizzy Teapot");
-  const result = await me.sync.create("Crunchy Toaster", PIN);
+  await server.claim("Goofy Taco");
+  const me = phone(server, "Funky Pickle");
+  const result = await me.sync.create("Goofy Taco", PIN);
   assert.equal(result.ok, true);
-  assert.equal(result.ok && result.taken, "Crunchy Toaster");
-  assert.notEqual(me.account.get().name, "Crunchy Toaster");
+  assert.equal(result.ok && result.taken, "Goofy Taco");
+  assert.notEqual(me.account.get().name, "Goofy Taco");
   assert.ok(me.account.get().token);
 });
 
@@ -609,7 +609,7 @@ test("New account that cannot be made: the player stays a guest and nothing is r
   const server = await start(t);
   const me = phone(server);
   me.online(false);
-  assert.deepEqual(await me.sync.create("Fizzy Teapot", PIN), { ok: false, reason: "unavailable" });
+  assert.deepEqual(await me.sync.create("Funky Pickle", PIN), { ok: false, reason: "unavailable" });
   const after = me.account.get();
   assert.deepEqual([after.token, after.choice], [null, "pause"]);
   me.online(true);
@@ -621,20 +621,20 @@ test("New account that cannot be made: the player stays a guest and nothing is r
 test("New account on a full server says it is full, and stays a guest", async (t) => {
   const server = await start(t, { limits: { dbBytes: 1_000_000 }, size: () => 10_000_000 });
   const me = phone(server);
-  assert.deepEqual(await me.sync.create("Fizzy Teapot", PIN), { ok: false, reason: "full" });
+  assert.deepEqual(await me.sync.create("Funky Pickle", PIN), { ok: false, reason: "full" });
   assert.equal(me.account.get().token, null);
 });
 
 test("times belong to whoever logs in next: sent once, never again under another name", async (t) => {
   const server = await start(t);
-  const first = phone(server, "Crunchy Toaster");
+  const first = phone(server, "Goofy Taco");
   await first.sync.choose("sync", PIN);
-  const second = phone(server, "Fizzy Teapot");
+  const second = phone(server, "Funky Pickle");
   await second.sync.choose("sync", "552018");
   // A shared phone: a guest sets bests on 4 tracks, then the first player logs in.
-  const shared = phone(server, "Sunny Robot");
+  const shared = phone(server, "Silly Raccoon");
   for (const i of [0, 1, 2, 3]) shared.best(`T1lAbcdEF-_${i}`, 10 + i, 3);
-  await shared.sync.login("Crunchy Toaster", PIN);
+  await shared.sync.login("Goofy Taco", PIN);
   const one = shared.account.get().id;
   assert.equal(entries(server, one).length, 4);
   // Two more races while logged in.
@@ -646,7 +646,7 @@ test("times belong to whoever logs in next: sent once, never again under another
   await shared.sync.logout();
   shared.best("T1lAbcdEF-_4", 9, 3);
   shared.best("T1lAbcdEF-_6", 12, 3);
-  await shared.sync.login("Fizzy Teapot", "552018");
+  await shared.sync.login("Funky Pickle", "552018");
   const two = shared.account.get().id;
   assert.notEqual(two, one);
   assert.equal(
@@ -659,25 +659,25 @@ test("times belong to whoever logs in next: sent once, never again under another
 
 test("Opt out makes the player a guest with a new ID and a new name; the phone's times go up for the next account", async (t) => {
   const server = await start(t);
-  const me = phone(server, "Crunchy Toaster", memory(), null, { newName: () => "Bouncy Kettle" });
+  const me = phone(server, "Goofy Taco", memory(), null, { newName: () => "Dizzy Narwhal" });
   me.best();
   await me.sync.choose("sync", PIN);
   const old = me.account.get();
   await me.sync.choose("optout");
   const after = me.account.get();
   assert.equal(after.token, null);
-  assert.equal(after.name, "Bouncy Kettle");
+  assert.equal(after.name, "Dizzy Narwhal");
   assert.notEqual(after.id, old.id);
   assert.equal(me.account.unsent().length, 1, "every sent mark is cleared");
-  const next = await me.sync.create("Sunny Robot", "552018");
+  const next = await me.sync.create("Silly Raccoon", "552018");
   assert.equal(next.ok, true);
   assert.equal(entries(server, me.account.get().id).length, 1);
 });
 
 test("Publish (spec 09-06): sends the code only when the player publishes, and says who is the author", async (t) => {
   const server = await start(t);
-  const a = phone(server, "Crunchy Toaster");
-  const b = phone(server, "Sticky Waffle");
+  const a = phone(server, "Goofy Taco");
+  const b = phone(server, "Silly Walrus");
   // Sync off: nothing is sent, and the answer says why.
   assert.deepEqual(await a.sync.publish(OWN_CODE), { ok: false, reason: "sync" });
   assert.deepEqual(a.calls, []);
@@ -688,7 +688,7 @@ test("Publish (spec 09-06): sends the code only when the player publishes, and s
     ok: true,
     already: false,
     builtIn: false,
-    author: "Crunchy Toaster",
+    author: "Goofy Taco",
   });
   const put = a.calls.find((c) => c.method === "PUT" && c.path.startsWith("/tracks/"));
   assert.deepEqual(Object.keys(put?.body).sort(), ["code", "id"]);
@@ -699,7 +699,7 @@ test("Publish (spec 09-06): sends the code only when the player publishes, and s
     ok: true,
     already: true,
     builtIn: false,
-    author: "Crunchy Toaster",
+    author: "Goofy Taco",
   });
   // The server cannot be reached: not published, and the phone can try again.
   b.online(false);
@@ -726,14 +726,174 @@ test("Publish sends the bests owed first, so the author's own time is on the new
 
 test("the board of a published track names its author, and an unpublished one answers none", async (t) => {
   const server = await start(t);
-  const a = phone(server, "Crunchy Toaster");
-  const watcher = phone(server, "Bouncy Kettle");
+  const a = phone(server, "Goofy Taco");
+  const watcher = phone(server, "Dizzy Narwhal");
   a.best(OWN_CODE, 5, 3);
   await a.sync.choose("sync", PIN);
   assert.deepEqual(await watcher.sync.board(OWN_CODE, 3), { ok: false, reason: "none" });
   await a.sync.publish(OWN_CODE);
   const board = await watcher.sync.board(OWN_CODE, 3);
-  assert.equal(board.ok && board.author, "Crunchy Toaster");
+  assert.equal(board.ok && board.author, "Goofy Taco");
   assert.equal(board.ok && board.builtIn, false);
   assert.equal(board.ok && board.top.length, 1, "the time sent before is on it");
+});
+
+// The look on the account (spec 13-02).
+const VIOLET = { primary: "violet", secondary: "yellow", pattern: "cross" };
+const GREEN = { primary: "green", secondary: "black", pattern: "double" };
+const RED = { primary: "red", secondary: "white", pattern: "single" };
+/** A phone whose look is `current.look`, and the looks the account gave it. */
+function lookPhone(
+  /** @type {Awaited<ReturnType<typeof start>>} */ server,
+  /** @type {any} */ look,
+  name = "Goofy Taco",
+  store = memory(),
+) {
+  const held = { look, taken: /** @type {any[]} */ ([]) };
+  const me = phone(server, name, store, null, {
+    look: () => held.look,
+    onLook: (/** @type {any} */ next) => {
+      held.look = next;
+      held.taken.push(next);
+    },
+  });
+  return { ...me, held };
+}
+const lookCalls = (/** @type {{ path: string }[]} */ calls) =>
+  calls.filter((c) => c.path.endsWith("/look"));
+const accountLook = (
+  /** @type {Awaited<ReturnType<typeof start>>} */ server,
+  /** @type {string} */ id,
+) => {
+  const text = server.db.prepare("SELECT look FROM players WHERE id = ?").get(id)?.look;
+  return text ? JSON.parse(String(text)) : null;
+};
+
+test("look: a guest's look never leaves the phone", async (t) => {
+  const server = await start(t);
+  const me = lookPhone(server, VIOLET);
+  me.sync.lookChanged();
+  await me.sync.pump();
+  assert.deepEqual(me.calls, []);
+  assert.equal(me.account.get().lookOwed, false);
+});
+
+test("look: a new account sends the phone's look as its first, in the same call", async (t) => {
+  const server = await start(t);
+  const me = lookPhone(server, VIOLET);
+  await me.sync.choose("sync", PIN);
+  const { id, token } = me.account.get();
+  assert.ok(token);
+  assert.deepEqual(me.calls[0].body.look, VIOLET);
+  assert.deepEqual(accountLook(server, id), VIOLET);
+  assert.deepEqual(lookCalls(me.calls), [], "no second call for it");
+  assert.equal(me.account.get().lookOwed, false);
+});
+
+test("look: a change by a logged-in player goes up once, however many taps came first", async (t) => {
+  const server = await start(t);
+  const me = lookPhone(server, VIOLET);
+  await me.sync.choose("sync", PIN);
+  me.held.look = RED;
+  me.sync.lookChanged();
+  me.held.look = GREEN;
+  me.sync.lookChanged();
+  await me.sync.pump();
+  const sent = lookCalls(me.calls);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].method, "PUT");
+  assert.deepEqual(sent[0].body, GREEN);
+  assert.match(String(sent[0].headers.Authorization), /^Bearer /);
+  assert.deepEqual(accountLook(server, me.account.get().id), GREEN);
+  await me.sync.pump();
+  assert.equal(lookCalls(me.calls).length, 1, "nothing more is owed");
+});
+
+test("look: it is sent whatever Sync is set to, but not once logged out", async (t) => {
+  const server = await start(t);
+  const me = lookPhone(server, VIOLET);
+  await me.sync.choose("sync", PIN);
+  await me.sync.choose("pause");
+  me.held.look = GREEN;
+  me.sync.lookChanged();
+  await me.sync.pump();
+  assert.deepEqual(accountLook(server, me.account.get().id), GREEN);
+  await me.sync.logout();
+  me.calls.length = 0;
+  me.held.look = RED;
+  me.sync.lookChanged();
+  await me.sync.pump();
+  assert.deepEqual(lookCalls(me.calls), []);
+});
+
+test("look: another phone that logs in takes the account's look", async (t) => {
+  const server = await start(t);
+  const first = lookPhone(server, VIOLET);
+  await first.sync.choose("sync", PIN);
+  const second = lookPhone(server, GREEN, "Funky Pickle");
+  assert.deepEqual(await second.sync.login(first.account.get().name, PIN), { ok: true });
+  assert.deepEqual(second.held.taken, [VIOLET]);
+  assert.deepEqual(second.held.look, VIOLET);
+  assert.deepEqual(lookCalls(second.calls), [], "nothing is sent back");
+  assert.equal(second.account.get().lookOwed, false);
+});
+
+test("look: an account with none takes the phone's look, once", async (t) => {
+  const server = await start(t);
+  const first = lookPhone(server, VIOLET);
+  await first.sync.choose("sync", PIN);
+  server.db.prepare("UPDATE players SET look = NULL WHERE id = ?").run(first.account.get().id);
+  const second = lookPhone(server, GREEN, "Funky Pickle");
+  await second.sync.login(first.account.get().name, PIN);
+  assert.deepEqual(second.held.taken, []);
+  assert.equal(lookCalls(second.calls).length, 1);
+  assert.deepEqual(accountLook(server, first.account.get().id), GREEN);
+  await second.sync.pump();
+  assert.equal(lookCalls(second.calls).length, 1);
+});
+
+test("look: a change made offline stays owed, survives a reload, and goes up with the next call", async (t) => {
+  const server = await start(t);
+  const store = memory();
+  const me = lookPhone(server, VIOLET, "Goofy Taco", store);
+  await me.sync.choose("sync", PIN);
+  me.online(false);
+  me.held.look = GREEN;
+  me.sync.lookChanged();
+  await me.sync.pump();
+  assert.equal(me.account.get().lookOwed, true);
+  assert.deepEqual(accountLook(server, me.account.get().id), VIOLET);
+  // A new page load: the same storage, the owed look still there.
+  const again = lookPhone(server, GREEN, "Goofy Taco", store);
+  assert.equal(again.account.get().lookOwed, true);
+  await again.sync.pump();
+  assert.deepEqual(accountLook(server, again.account.get().id), GREEN);
+  assert.equal(again.account.get().lookOwed, false);
+});
+
+test("look: a refused look is dropped, a lost token logs the phone out", async (t) => {
+  const server = await start(t);
+  const me = lookPhone(server, VIOLET);
+  await me.sync.choose("sync", PIN);
+  me.held.look = { primary: "pink" };
+  me.sync.lookChanged();
+  await me.sync.pump();
+  assert.equal(me.account.get().lookOwed, false, "a 400 is never retried");
+  me.held.look = GREEN;
+  me.sync.lookChanged();
+  server.db.prepare("DELETE FROM tokens").run();
+  await me.sync.pump();
+  assert.equal(me.account.get().token, null);
+  assert.equal(me.account.get().choice, "pause");
+});
+
+test("look: Opt out leaves the phone its look and the server none", async (t) => {
+  const server = await start(t);
+  const me = lookPhone(server, VIOLET);
+  await me.sync.choose("sync", PIN);
+  const { id } = me.account.get();
+  await me.sync.choose("optout");
+  assert.equal(server.db.prepare("SELECT 1 FROM players WHERE id = ?").get(id), undefined);
+  assert.deepEqual(me.held.look, VIOLET);
+  assert.equal(me.account.get().lookOwed, false);
 });

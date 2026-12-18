@@ -3,7 +3,8 @@ import test from "node:test";
 import { CONTROL_MODES, NEXT_TILE_STEPS, SIZES, createSettings } from "../../src/storage.js";
 
 const KEY = "tabletop-racers:settings";
-const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0, ghost: true };
+const LOOK = { primary: "red", secondary: "white", pattern: "single" };
+const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0, ghost: true, look: LOOK };
 
 /** A stand-in for the browser's localStorage. */
 const memory = (/** @type {Record<string, string>} */ start = {}) => {
@@ -39,7 +40,13 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
   const settings = createSettings(() => store);
   settings.set({ size: "large" });
   settings.set({ controls: "never" });
-  assert.deepEqual(settings.get(), { size: "large", controls: "never", nextTile: 0, ghost: true });
+  assert.deepEqual(settings.get(), {
+    size: "large",
+    controls: "never",
+    nextTile: 0,
+    ghost: true,
+    look: LOOK,
+  });
   assert.deepEqual([...store.items.keys()], [KEY]);
   assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
     v: 1,
@@ -47,6 +54,7 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     controls: "never",
     nextTile: 0,
     ghost: true,
+    look: LOOK,
   });
 });
 
@@ -57,6 +65,7 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     controls: "always",
     nextTile: 0,
     ghost: true,
+    look: LOOK,
   });
   const edited = memory({ [KEY]: JSON.stringify({ v: 1, size: "small", controls: 7 }) });
   assert.deepEqual(createSettings(() => edited).get(), {
@@ -64,6 +73,7 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     controls: "auto",
     nextTile: 0,
     ghost: true,
+    look: LOOK,
   });
 });
 
@@ -96,6 +106,7 @@ test("a change reads what is saved first, so another tab's other setting is not 
     controls: "always",
     nextTile: 0,
     ghost: true,
+    look: LOOK,
   });
 });
 
@@ -126,6 +137,7 @@ test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), a
     controls: "auto",
     nextTile: 60,
     ghost: true,
+    look: LOOK,
   });
   // 35, -35 and -70 are not steps; "-40" (and one with a true minus) is text, never converted.
   for (const bad of [35, -35, -70, 100, "40", "-40", "\u221240", null, 20.5, -20.5, undefined]) {
@@ -134,7 +146,7 @@ test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), a
     });
     assert.deepEqual(
       createSettings(() => edited).get(),
-      { size: "large", controls: "never", nextTile: 0, ghost: true },
+      { size: "large", controls: "never", nextTile: 0, ghost: true, look: LOOK },
       String(bad),
     );
   }
@@ -144,6 +156,7 @@ test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), a
     controls: "always",
     nextTile: 0,
     ghost: true,
+    look: LOOK,
   });
 });
 
@@ -181,4 +194,70 @@ test("Ghost: on by default; off is kept with a format version, and any other val
   const counting = { ...store, getItem: store.getItem, setItem: () => void (writes += 1) };
   createSettings(() => counting).set({ ghost: true });
   assert.equal(writes, 0, "the value already saved writes nothing");
+});
+
+test("the look: red, white, single until chosen", () => {
+  assert.deepEqual(createSettings(() => memory()).get().look, LOOK);
+  assert.deepEqual(createSettings(() => memory()).get(), DEFAULTS);
+});
+
+test("a look is kept as words in the settings entry, with no format change", () => {
+  const store = memory();
+  const settings = createSettings(() => store);
+  settings.set({ look: { primary: "violet", secondary: "yellow", pattern: "cross" } });
+  const saved = JSON.parse(store.items.get(KEY) ?? "null");
+  assert.equal(saved.v, 1);
+  assert.deepEqual(saved.look, { primary: "violet", secondary: "yellow", pattern: "cross" });
+  assert.deepEqual(createSettings(() => store).get().look, {
+    primary: "violet",
+    secondary: "yellow",
+    pattern: "cross",
+  });
+});
+
+test("a look-only change is written, and another setting is kept with it", () => {
+  const store = memory();
+  const settings = createSettings(() => store);
+  settings.set({ size: "large" });
+  settings.set({ look: { primary: "blue", secondary: "white", pattern: "single" } });
+  const again = createSettings(() => store).get();
+  assert.equal(again.size, "large");
+  assert.equal(again.look.primary, "blue");
+  // Setting the same look again writes nothing new.
+  const text = store.items.get(KEY);
+  settings.set({ look: { ...again.look } });
+  assert.equal(store.items.get(KEY), text);
+});
+
+test("an entry saved before looks existed reads the default look", () => {
+  const store = memory({ [KEY]: JSON.stringify({ v: 1, size: "large", controls: "never" }) });
+  const now = createSettings(() => store).get();
+  assert.deepEqual(now.look, LOOK);
+  assert.equal(now.size, "large");
+});
+
+test("a bad part of a stored look falls back alone; only known words match", () => {
+  const read = (/** @type {unknown} */ look) =>
+    createSettings(() => memory({ [KEY]: JSON.stringify({ v: 1, look }) })).get().look;
+  assert.deepEqual(read({ primary: "green", secondary: "pink", pattern: "double" }), {
+    primary: "green",
+    secondary: "white",
+    pattern: "double",
+  });
+  assert.deepEqual(read({ primary: "blue" }), { ...LOOK, primary: "blue" });
+  assert.deepEqual(read("red"), LOOK);
+  assert.deepEqual(read(null), LOOK);
+  assert.deepEqual(read(["violet"]), LOOK);
+  assert.deepEqual(
+    read({ primary: "__proto__", secondary: "constructor", pattern: "toString" }),
+    LOOK,
+  );
+  const raw = memory({ [KEY]: '{"v":1,"look":{"__proto__":{"primary":"green"}}}' });
+  assert.deepEqual(createSettings(() => raw).get().look, LOOK);
+});
+
+test("storage that fails still gives a look, and a choice made then is not an error", () => {
+  const settings = createSettings(() => broken);
+  assert.deepEqual(settings.get().look, LOOK);
+  assert.doesNotThrow(() => settings.set({ look: { ...LOOK, primary: "green" } }));
 });

@@ -13,7 +13,7 @@ const entries = (server, id) =>
 
 test("runs are saved for the player whose token comes with them", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
+  const me = await server.claim("Goofy Taco");
   const sent = await server.call("POST", "/runs", {
     body: { id: me.id, runs: [run(), run({ laps: 1 })] },
     token: me.token,
@@ -24,8 +24,8 @@ test("runs are saved for the player whose token comes with them", async (t) => {
 
 test("a run needs the player's own token", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
-  const other = await server.claim("Fizzy Teapot");
+  const me = await server.claim("Goofy Taco");
+  const other = await server.claim("Funky Pickle");
   const body = { id: me.id, runs: [run()] };
   assert.equal((await server.call("POST", "/runs", { body })).status, 401);
   assert.equal((await server.call("POST", "/runs", { body, token: other.token })).status, 401);
@@ -35,7 +35,7 @@ test("a run needs the player's own token", async (t) => {
 
 test("sending twice changes nothing: one entry per track, mode and laps, the faster kept", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
+  const me = await server.claim("Goofy Taco");
   const send = (/** @type {object[]} */ runs) =>
     server.call("POST", "/runs", { body: { id: me.id, runs }, token: me.token });
   const ghost9 = Buffer.from(new Int16Array(20).buffer).toString("base64");
@@ -49,7 +49,7 @@ test("sending twice changes nothing: one entry per track, mode and laps, the fas
 
 test("malformed runs are refused whole: mode, laps, time, ghost, fingerprint or extra fields", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
+  const me = await server.claim("Goofy Taco");
   const bad = [
     run({ mode: "drift" }),
     run({ laps: 0 }),
@@ -80,7 +80,7 @@ test("malformed runs are refused whole: mode, laps, time, ghost, fingerprint or 
 
 test("a run without a ghost is kept: a run over 10 minutes has none", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
+  const me = await server.claim("Goofy Taco");
   const sent = await server.call("POST", "/runs", {
     body: { id: me.id, runs: [run({ ghost: null })] },
     token: me.token,
@@ -90,14 +90,14 @@ test("a run without a ghost is kept: a run over 10 minutes has none", async (t) 
 
 test("Delete my times: the server holds no entry for that ID, the player stays", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
+  const me = await server.claim("Goofy Taco");
   await server.call("POST", "/runs", { body: { id: me.id, runs: [run()] }, token: me.token });
   assert.equal((await server.call("DELETE", `/players/${me.id}/runs`)).status, 401);
   const gone = await server.call("DELETE", `/players/${me.id}/runs`, { token: me.token });
   assert.equal(gone.status, 204);
   assert.deepEqual(entries(server, me.id), []);
   const rename = await server.call("PUT", `/players/${me.id}`, {
-    body: { name: "Fizzy Teapot" },
+    body: { name: "Funky Pickle" },
     token: me.token,
   });
   assert.equal(rename.status, 200, "the player and token remain");

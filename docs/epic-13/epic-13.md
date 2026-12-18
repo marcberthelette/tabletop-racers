@@ -4,31 +4,26 @@ status: Specified
 epic: "13"
 updated: 2026-12-18
 ---
-# Epic 13: live multiplayer
+# Epic 13: car looks
 
 **Status:** Specified — 2026-12-18
 **Kind:** Feature
 
 ## Goal
-Friends race the same track at the same time on their own phones. One player creates a lobby and gets a code, the others join with it, everyone taps Ready, and the host starts the race. Each player sees the others as live cars (no collision) and a finishing order at the end. The solo game, its boards and best times are untouched.
+A player makes the toy car their own: a primary colour, a secondary colour and a pattern, seen in every race, in the menu and on their own ghost. The look is saved with the account, so it follows the player to another phone; a guest keeps it on the phone.
 
 ## Specs, in build order
-1. [[spec-13-01-lobby-rules]]: the pure lobby rules (who is in, who is host, who is ready, when the host may start, how a race ends, the clock offset), with unit tests. No socket, no screen.
-2. [[spec-13-02-lobby-server]]: the server's live channel on those rules: `ws`, the limits, the timers and the relay of positions.
-3. [[spec-13-03-lobby-screens]]: the socket client and the Multiplayer, Create, Join and lobby screens; the button shows only under `?test` until 13-04.
-4. [[spec-13-04-live-race]]: the start lights, other players' cars, the menu during a live race, the results, and the button turned on for everyone.
+1. [[spec-13-01-car-look]]: the 48 looks, drawing them and keeping the look on the phone.
+2. [[spec-13-03-car-screen]]: the Car screen where a player picks the look.
+3. [[spec-13-02-look-on-account]]: the look is kept on the server with the account (`guarded`: an API contract). Numbered before the split of 13-01, so it is built third.
 
-A first pass: nothing like it is shipped. Every pull request in this epic is `guarded`: a new runtime dependency (`ws`), a new live contract on the server, and player names shown to other players.
+A later pass for the look (13-01): the car is shipped, red with a white stripe, and that stays the default.
 
-## Answered by the owner (2026-12-17)
-| # | Question | Answer |
-| --- | --- | --- |
-| 1 | Which epic? | A new epic: live multiplayer (not epic 09: that one is plain HTTP calls) |
-| 2 | A new runtime dependency, `ws`, for the server? | Yes, pinned, in the existing server image |
-| 3 | Who can play, and what do others see? | Guests too. Each player shows under their racer name. Lobbies and positions live only in the server's memory. The privacy page says names and live positions go to the players in the lobby |
-| 4 | What does the menu do in a live race? | The race keeps running behind the panel; the panel says the race is live. The car gets no input while it is open. Resume closes it. Settings works. Restart is gone. Menu asks "Leave the race?" and leaves the lobby |
-| 5 | How does a lobby work? | Someone creates a lobby; people join; each member shows they are ready; the host decides when to start, once everyone is ready |
+## Answered by the owner (2026-12-18)
+1. A new epic, "car looks".
+2. The look is saved at the account level on the server; someone not logged in can still change it, and it stays on the phone.
+3. All 48 looks are free from the start, nothing is unlocked.
+4. Only the player sees their look, in their race and on their own ghost (the best-time ghost, dimmed as today); other players' board ghosts are unchanged.
 
 ## Out of scope
-- Collision between cars: its own epic later (`docs/ideas.md`). The messages carry what collision would need (player, time, position, heading, speed), but nothing is built for it.
-- Computer opponents, shared ghosts, boards or best times from lobby races, a public list of lobbies, chat, voice, a join link or QR code, rejoining after a drop.
+Unlocking looks, other players seeing a look, more cars or shapes (`docs/ideas.md`).

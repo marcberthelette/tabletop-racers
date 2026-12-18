@@ -76,7 +76,7 @@ test("the back arrow: Settings and Account turn their icon into Back; tapping it
   const b = await back.boundingBox();
   expect(b.y).toBeLessThan(card.y + 80);
   expect(b.x + b.width).toBeLessThanOrEqual(card.right);
-  await expect(page.getByRole("button", { name: "Leaderboard", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "What's new", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Account", exact: true })).toBeVisible();
   await tap(page, "Back");
   await expect(page.locator("#menu")).toBeVisible();
@@ -100,7 +100,7 @@ test("the back arrow: Settings and Account turn their icon into Back; tapping it
   await expect(page.locator("#menu")).toBeVisible();
 });
 
-test("the icons move between screens: Settings to Account and back, and Leaderboard opens its board over the menu", async ({
+test("the icons move between screens: Settings to Account and back, and the Account screen's Leaderboard opens its board over the menu", async ({
   page,
 }) => {
   await open(page);
@@ -112,13 +112,14 @@ test("the icons move between screens: Settings to Account and back, and Leaderbo
   await expect(page.locator("#account")).toBeVisible();
   await tap(page, "Settings");
   await expect(page.locator("#settings")).toBeVisible();
+  await tap(page, "Account");
   await tap(page, "Leaderboard");
   await expect(page.locator("#board")).toBeVisible();
   await tap(page, "Back");
   await expect(page.locator("#menu")).toBeVisible();
 });
 
-test("Settings is smaller: no Racer name row and no Sync control, and the ? sits at the bottom left", async ({
+test("Settings is smaller: no Racer name row and no Sync control; the ? is in the title row, in place of Leaderboard", async ({
   page,
 }) => {
   await open(page);
@@ -129,13 +130,44 @@ test("Settings is smaller: no Racer name row and no Sync control, and the ? sits
   for (const name of ["Button size", "On-screen controls", "Next tile"]) {
     await expect(page.locator("#settings-card").getByText(name).first()).toBeVisible();
   }
-  const card = await box(page, "#settings-card");
+  // The title row holds ?, Account and Back, in that order, and no Leaderboard.
+  const names = await page
+    .locator("#settings-card .card-head .icons button")
+    .evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label")));
+  expect(names).toEqual(["What's new", "Account", "Back"]);
+  await expect(page.locator("#settings").getByRole("button", { name: "Leaderboard" })).toHaveCount(
+    0,
+  );
+  const head = await box(page, "#settings-card .card-head");
   const q = await box(page, "#open-version");
-  expect(q.x - card.x).toBeLessThan(60);
-  expect(card.bottom - q.bottom).toBeLessThan(40);
-  // The preview pads stay below the card.
-  const pad = await box(page, "#settings .pad-left");
-  expect(pad.y).toBeGreaterThanOrEqual(card.bottom - 1);
+  expect(q.y).toBeGreaterThanOrEqual(head.y - 1);
+  expect(q.bottom).toBeLessThanOrEqual(head.bottom + 1);
+  expect(q.width).toBeGreaterThanOrEqual(44);
+  expect(q.height).toBeGreaterThanOrEqual(44);
+});
+
+test("the Settings window is drawn over the gas and brake buttons", async ({ page }) => {
+  await open(page);
+  await tap(page, "Settings");
+  // Where the card and the gas button overlap, the card is what a touch would hit.
+  const card = await box(page, "#settings-card");
+  const gas = await box(page, '#settings [data-look="gas"]');
+  const x = Math.round(Math.max(card.x, gas.x) + 4);
+  const y = Math.round(Math.max(card.y, gas.y) + 4);
+  const overlap = card.x + card.width > gas.x && card.y + card.height > gas.y;
+  if (overlap) {
+    const top = await page.evaluate(
+      ([px, py]) => document.elementFromPoint(px, py)?.closest("#settings-card") !== null,
+      [x, y],
+    );
+    expect(top).toBe(true);
+  }
+  // The card keeps no room for the pads: it may reach down to the bottom of the screen.
+  const zs = await page.evaluate(() => {
+    const z = (sel) => Number(getComputedStyle(document.querySelector(sel)).zIndex);
+    return [z("#settings-card"), z("#settings .pad-right")];
+  });
+  expect(zs[0]).toBeGreaterThan(zs[1]);
 });
 
 test("the label: the pointer resting on the Account icon says Guest, or the racer name once logged in", async ({
@@ -154,27 +186,29 @@ test("the label: the pointer resting on the Account icon says Guest, or the race
   await page.evaluate(() => {
     const key = "tabletop-racers:account";
     const now = JSON.parse(localStorage.getItem(key));
-    localStorage.setItem(key, JSON.stringify({ ...now, name: "Sticky Toast", token: "t" }));
+    localStorage.setItem(key, JSON.stringify({ ...now, name: "Silly Walrus", token: "t" }));
   });
   await icon.hover();
-  await expect(tip).toHaveText("Sticky Toast");
+  await expect(tip).toHaveText("Silly Walrus");
 });
 
-test("Track Editor on a saved track opens it to edit; on Short loop it opens an unsaved copy, saved as 'Short loop copy'", async ({
+test("Track Editor on a saved track opens it to edit; on Short loop it opens an unsaved copy under a random name", async ({
   page,
 }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", loops(1)[0]) });
-  await pick(page, "Kitchen");
+  await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", loops(1)[0]) });
+  await pick(page, "Sticky Toast");
   await tap(page, "Track Editor");
-  await expect(page.locator("#problems")).toHaveText("Kitchen: ready to race");
+  await expect(page.locator("#problems")).toHaveText("Sticky Toast: ready to race");
   await expect(page.getByRole("button", { name: "Delete track" })).toBeVisible();
   await tap(page, "Menu");
   await expect(page.locator("#menu")).toBeVisible();
 
   await pick(page, "Short loop");
   await tap(page, "Track Editor");
-  await expect(page.locator("#problems")).toHaveText("Short loop copy: ready to race");
+  // The copy has a random name from the lists, never "Short loop copy".
+  const copy = (await page.locator("#problems").textContent()).split(":")[0];
+  expect(copy).not.toBe("Short loop copy");
   await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
   expect(
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(":track:"))),
@@ -182,14 +216,14 @@ test("Track Editor on a saved track opens it to edit; on Short loop it opens an 
   await touch(page, cell(page, 3, 4));
   await touch(page, cell(page, 3, 4));
   await tap(page, "Save");
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Short loop copy");
+  await expect(page.locator("#name-line")).toHaveText(copy);
 });
 
 test("New track opens an empty grid; Delete track deletes a saved track once confirmed, and is absent for a copy", async ({
   page,
 }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN) });
+  await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN) });
   await pick(page, "Short loop");
   await tap(page, "Track Editor");
   // An unsaved copy cannot be deleted.
@@ -200,10 +234,10 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
   await expect(page.getByRole("button", { name: "Delete track" })).toBeHidden();
   await tap(page, "Menu");
 
-  await pick(page, "Kitchen");
+  await pick(page, "Sticky Toast");
   await tap(page, "Track Editor");
   await tap(page, "Delete track");
-  await expect(page.getByText("Delete Kitchen?")).toBeVisible();
+  await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
   await tap(page, "Cancel");
   expect(await page.evaluate(() => localStorage.getItem("tabletop-racers:track:k") !== null)).toBe(
     true,
@@ -235,7 +269,7 @@ test("the builder is loops only: no Laps or A to B row, and a saved A to B track
   page,
 }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:r": entry("Route", "aToB", RUN) });
+  await seed(page, { "tabletop-racers:track:r": entry("Wobbly Jar", "aToB", RUN) });
   await tap(page, "Track Editor");
   await expect(page.locator("#grid")).toBeVisible();
   await expect(page.getByRole("button", { name: "A to B", exact: true })).toBeHidden();
@@ -243,7 +277,7 @@ test("the builder is loops only: no Laps or A to B row, and a saved A to B track
   await expect(page.locator("#problems")).not.toContainText("Route");
   // Nothing was deleted, and nothing was changed.
   const kept = await page.evaluate(() => localStorage.getItem("tabletop-racers:track:r"));
-  expect(JSON.parse(kept)).toMatchObject({ name: "Route", mode: "aToB" });
+  expect(JSON.parse(kept)).toMatchObject({ name: "Wobbly Jar", mode: "aToB" });
 });
 
 for (const [width, height] of [

@@ -1,12 +1,9 @@
-// Editing a tile track, and the rules for track names. Pure: every edit returns a new track.
+// Editing a tile track. Pure: every edit returns a new track.
 import { MAX_COLS, MAX_ROWS } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
 /** @typedef {import("./track.js").Tile} Tile */
 /** @typedef {import("./track.js").TileType} TileType */
-
-/** The longest name a track can have. */
-export const NAME_LENGTH = 30;
 
 /** @returns {Track} the whole grid, with no tiles */
 export const emptyTrack = () => ({ cols: MAX_COLS, rows: MAX_ROWS, tiles: [] });
@@ -69,26 +66,16 @@ const key = (track) =>
 export const sameTiles = (a, b) => key(a) === key(b);
 
 /**
- * A name without its outer spaces, or null when it is not 1 to 30 characters.
- * @param {string} name
+ * Which Save this is (spec 10-04): "new" for a track with no id yet, "rename" for a saved track
+ * whose tiles and mode are as they were when it was opened or last saved, "changed" otherwise.
+ * @param {{ id?: string, mode: "laps" | "aToB", track: Track }} opened the track as it was opened or last saved
+ * @param {{ mode: "laps" | "aToB", track: Track }} now the track as it is now
+ * @returns {"new" | "rename" | "changed"}
  */
-export function cleanName(name) {
-  const clean = name.trim();
-  return clean.length >= 1 && clean.length <= NAME_LENGTH ? clean : null;
+export function saveCase(opened, now) {
+  if (opened.id === undefined) return "new";
+  return opened.mode === now.mode && sameTiles(opened.track, now.track) ? "rename" : "changed";
 }
 
 /** What makes two names the same: case and outer spaces do not count. @param {string} name */
 export const nameKey = (name) => name.trim().toLowerCase();
-
-/**
- * The first free name for a copy: "Short loop copy", then "Short loop copy 2" and on.
- * @param {string} name
- * @param {string[]} taken name keys already used
- */
-export function copyName(name, taken) {
-  for (let n = 1; ; n++) {
-    const suffix = n === 1 ? " copy" : ` copy ${n}`;
-    const candidate = `${name.trim().slice(0, NAME_LENGTH - suffix.length)}${suffix}`;
-    if (!taken.includes(nameKey(candidate))) return candidate;
-  }
-}

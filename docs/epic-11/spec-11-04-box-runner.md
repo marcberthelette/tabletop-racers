@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "11"
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 # Spec 11-04: the owner's box as the CI runner
 
-**Status:** Built — 2026-12-16: the owner sets up the runner and approves its first run
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-11]]
 **Pass:** later
 

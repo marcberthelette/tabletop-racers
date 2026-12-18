@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Tabletop Racers server",
-    "version": "1.7.0",
-    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in. Limits (spec 09-01): 60 calls a minute per address (an IPv6 /64), 5 new players a day per address (an IPv6 /48) and 200 a day server-wide, 5 renames a day per player, about 2 MB and so many runs per player (413), and a 500 MB database past which every write is refused (507). Address limits are counted in memory only; the server's log, kept by Docker, names the address and the player ID of each call. Boards (spec 09-02): the top 10 of a built-in track and laps is public and cached for 10 seconds; with the player ID in `X-Player-ID` the answer also holds that player's own rank, never cached. A run on a built-in track is checked against the game's rules when it is sent (spec 09-02, part b): one that fails is kept off the boards and answered like any other. Tries and rules (spec 09-02, part c): every send carries the game's rules version; a different one from the server's is refused with 409 and nothing of it is counted. Each send may carry the tries counted since the last one, under a random send ID kept 30 days, so a resend is not counted twice. Publishing (spec 09-06, part b): `PUT /tracks/{track}` with the player's token sends a saved track's code once, the only call that ever carries one; the server reads it, checks it against the fingerprint, stores it, checks the runs it already holds and makes the first publisher the track's author. 10 publishes an hour per player (429), refused codes counted. Boards (spec 09-06, part c): a published track has a board like a built-in one, naming its author.",
+    "version": "1.8.0",
+    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in. Limits (spec 09-01): 60 calls a minute per address (an IPv6 /64), 5 new players a day per address (an IPv6 /48) and 200 a day server-wide, 5 renames a day per player, about 2 MB and so many runs per player (413), and a 500 MB database past which every write is refused (507). Address limits are counted in memory only; the server's log, kept by Docker, names the address and the player ID of each call. Boards (spec 09-02): the top 10 of a built-in track and laps is public and cached for 10 seconds; with the player ID in `X-Player-ID` the answer also holds that player's own rank, never cached. A run on a built-in track is checked against the game's rules when it is sent (spec 09-02, part b): one that fails is kept off the boards and answered like any other. Tries and rules (spec 09-02, part c): every send carries the game's rules version; a different one from the server's is refused with 409 and nothing of it is counted. Each send may carry the tries counted since the last one, under a random send ID kept 30 days, so a resend is not counted twice. Publishing (spec 09-06, part b): `PUT /tracks/{track}` with the player's token sends a saved track's code once, the only call that ever carries one; the server reads it, checks it against the fingerprint, stores it, checks the runs it already holds and makes the first publisher the track's author. 10 publishes an hour per player (429), refused codes counted. Boards (spec 09-06, part c): a published track has a board like a built-in one, naming its author. The car's look (spec 13-02): one look per player, three known words, kept with the account; `PUT /players/{id}/look` with the player's token sets it (the same look again changes nothing), a login answers it, a new claim may carry it as the first. It is in no board or ghost answer and never in the log.",
     "license": {
       "name": "Proprietary",
       "identifier": "LicenseRef-Proprietary"
@@ -229,6 +229,64 @@
           },
           "429": {
             "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/players/{id}/look": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlayerId"
+        }
+      ],
+      "put": {
+        "operationId": "setLook",
+        "tags": ["players"],
+        "summary": "Set the account's look: the last one set is kept",
+        "description": "Answers in this order: the token (401), the player (404), the words (400). The same look again answers 200 and changes nothing. A refusal never echoes the body. Opt out deletes the look with the player; Delete my times does not touch it.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Look"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kept",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Look"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "507": {
+            "$ref": "#/components/responses/Full"
           }
         }
       }
@@ -633,6 +691,9 @@
           },
           "pin": {
             "$ref": "#/components/schemas/Pin"
+          },
+          "look": {
+            "$ref": "#/components/schemas/Look"
           }
         }
       },
@@ -662,6 +723,9 @@
           "token": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "look": {
+            "$ref": "#/components/schemas/Look"
           }
         }
       },
@@ -971,6 +1035,25 @@
             "type": "string",
             "maxLength": 39,
             "description": "The track's code (spec 10-03). No track name is sent."
+          }
+        }
+      },
+      "Look": {
+        "type": "object",
+        "description": "The car's look: a primary colour, a secondary colour and a pattern, only the known words. Extra fields in a call are ignored.",
+        "required": ["primary", "secondary", "pattern"],
+        "properties": {
+          "primary": {
+            "type": "string",
+            "enum": ["red", "green", "blue", "violet"]
+          },
+          "secondary": {
+            "type": "string",
+            "enum": ["black", "white", "yellow"]
+          },
+          "pattern": {
+            "type": "string",
+            "enum": ["none", "single", "double", "cross"]
           }
         }
       }

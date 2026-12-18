@@ -2,11 +2,11 @@
 type: spec
 status: Built
 epic: "09"
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 # Spec 09-01: the server, your racer name and sync
 
-**Status:** Built — 2026-12-16 — owed: the owner's review of the name lists and the privacy page, the game's email address on the page, and `server/` and `src/game/` in `guard.py`
+**Status:** Built — 2026-12-18 — owed: the game's email address on the privacy page, and `server/` and `src/game/` in `guard.py`
 **Epic:** [[epic-09]]
 **Pass:** first
 
@@ -187,5 +187,5 @@ Design review: 7 rounds (2026-12-13 and 2026-12-15); the owner ended it with no 
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] The API contract and how to run the server are in `docs/current/`
-- [ ] The owner has reviewed the two name lists
-- [ ] `make check` passes
+- [x] The owner has reviewed the two name lists
+- [x] `make check` passes

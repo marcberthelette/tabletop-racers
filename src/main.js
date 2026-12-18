@@ -1,7 +1,7 @@
 // Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
 // pausing and saving.
 import { TILES_HIGH, menuLayout } from "./game/camera.js";
-import { RACE_BUTTON, TOY_CAR } from "./game/cars.js";
+import { RACE_BUTTON, makeCar } from "./game/cars.js";
 import { boxOf, writeCode } from "./game/code.js";
 import { makeBurst } from "./game/confetti.js";
 import { placeProps } from "./game/props.js";
@@ -24,6 +24,7 @@ import { TRACKS } from "./game/tracks.js";
 import { BREAKFAST } from "./game/worlds.js";
 import { readControls } from "./input/controls.js";
 import { onTap, press } from "./input/tap.js";
+import { mulberry32 } from "./game/rng.js";
 import { createConfetti } from "./render/confetti.js";
 import { createScene } from "./render/scene.js";
 import { css, useWorldColours } from "./render/tiles.js";
@@ -41,9 +42,11 @@ import {
   isSyncing,
 } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
+import { createRenamedNotice } from "./ui/renamed.js";
 import { ask, tell } from "./ui/dialog.js";
 import { shareTrack } from "./ui/share.js";
 import { createUpdateNotice } from "./ui/update-notice.js";
+import { createCarScreen } from "./ui/car.js";
 import { createWhatsNew } from "./ui/whatsnew.js";
 import { createAccountScreen, labelAccountIcon } from "./ui/account.js";
 import { createBoardScreen, fillRows } from "./ui/board.js";
@@ -59,6 +62,12 @@ import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js";
  */
 
 const params = new URLSearchParams(location.search);
+// Where track names come from (spec 10-04). Under ?test, `names=<number>` seeds it, so the browser
+// tests get the same names every time.
+const nameRandom =
+  /^\d+$/.test(params.get("names") ?? "") && params.has("test")
+    ? mulberry32(Number(params.get("names")))
+    : Math.random;
 /** @param {string} selector */
 const $ = (selector) => /** @type {HTMLElement} */ (document.querySelector(selector));
 const host = $("#app");
@@ -78,19 +87,24 @@ const scene = await createScene(host);
 const confetti = createConfetti(host);
 // The world and car for now; the browser tests may swap in test-only ones under ?test.
 let world = BREAKFAST;
-let car = TOY_CAR;
+/** A test-only car; the player's own is built from the look they keep (spec 13-01). @type {import("./game/cars.js").Car | null} */
+let testCar = null;
+/** The car for the next scene: the look kept on the phone, read when a scene is shown. */
+const currentCar = () => testCar ?? makeCar(settings.look);
 /** Test-only worlds and cars never save a best time. */
 let shipped = true;
 useWorldColours(world);
 /** @param {Track} track @param {boolean} props */
 const showTrack = (track, props) =>
-  scene.show({ track, world, car, props: props ? placeProps(track, world) : [] });
+  scene.show({ track, world, car: currentCar(), props: props ? placeProps(track, world) : [] });
 const bests = createBests(() => localStorage);
 const ghosts = createGhosts(() => localStorage);
 const tracks = createTracks(() => localStorage);
 const published = createPublished(() => localStorage);
 // What older versions saved moves to keys under each track's code, at every load (spec 10-03).
 const merged = tracks.move();
+// Tracks saved with a typed name, or one a list has lost, get a list name (spec 10-04).
+const renamed = tracks.renameOld(nameRandom);
 /** The built-in tracks' codes: their best times and ghosts are kept under them. */
 const CODES = new Map(TRACKS.map((t) => [t.id, writeCode(t.track, t.mode)]));
 const saved = createSettings(() => localStorage);
@@ -111,6 +125,13 @@ const sync = createSync({
       ? `${localApi}/api/v1`
       : API,
   onChange: () => accountScreen.render(),
+  // The look of spec 13-02: the phone's own, and the one an account gives it at login.
+  look: () => settings.look,
+  onLook: (look) => {
+    settings = { ...settings, look };
+    saved.set({ look });
+    carScreen.show(look);
+  },
 });
 /** After this many finished races the Racer name panel shows once. */
 const PANEL_AFTER = 8;
@@ -157,7 +178,7 @@ const layoutMenu = () => {
     left: parseFloat(style.paddingLeft) || 0,
     right: parseFloat(style.paddingRight) || 0,
   };
-  const carSize = (car.length * innerHeight) / TILES_HIGH;
+  const carSize = (currentCar().length * innerHeight) / TILES_HIGH;
   for (const [box, max] of /** @type {const} */ ([
     [menuBox, undefined],
     [finishBox, FINISH_CARD],
@@ -391,7 +412,32 @@ const showNotice = (/** @type {boolean} */ on) => {
   menuBox.toggleAttribute("data-notice", on);
   $("#menu-card").inert = on;
 };
-showNotice(lines.length > 0 || merged.length > 0);
+const hasSaves = lines.length > 0 || merged.length > 0;
+// The rename notice comes first, in the same overlay: pages of five lines, then the saves notice.
+const renamedCard = $("#renamed-card");
+const savesCard = $("#saves-card");
+const renamedNotice = createRenamedNotice({
+  card: renamedCard,
+  lines: $("#renamed-lines"),
+  page: $("#renamed-page"),
+  prev: $("#renamed-prev"),
+  next: $("#renamed-next"),
+  ok: $("#renamed-ok"),
+  onOk: () => {
+    renamedCard.hidden = true;
+    savesCard.hidden = !hasSaves;
+    if (!hasSaves) {
+      showNotice(false);
+      void openLink();
+    }
+  },
+});
+if (renamed.length > 0) {
+  renamedCard.hidden = false;
+  savesCard.hidden = true;
+  renamedNotice.show(renamed);
+}
+showNotice(renamed.length > 0 || hasSaves);
 onTap($("#saves-ok"), () => {
   showNotice(false);
   void openLink();
@@ -472,12 +518,14 @@ const openLink = async () => {
       await tell("Your phone is full of tracks: delete one first");
       return;
     }
-    if (!(await ask("Add this track?", "Add", "Cancel"))) {
+    // The card shows the name the track will have, a random one from the lists.
+    const sharedName = tracks.freeName(nameRandom);
+    if (!(await ask(`Add ${sharedName}?`, "Add", "Cancel"))) {
       clearLink();
       return;
     }
     const result = tracks.save({
-      name: tracks.sharedName(),
+      name: sharedName,
       mode: read.mode,
       track: read.track,
       from: "link",
@@ -528,6 +576,10 @@ const builder = createBuilder({
   },
   onShare: (code) => shareTrack(code),
   bestText,
+  hasTimes: (code, mode) =>
+    [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, mode, mode === "laps" ? n : 1)) !== null),
+  isPublished: (code) => published.published(code),
+  random: nameRandom,
 });
 /** @param {{ id?: string, name: string, mode: Mode, track: Track } | null} entry */
 const build = (entry) => {
@@ -538,10 +590,10 @@ const build = (entry) => {
   screen("builder");
 };
 // Track Editor opens the chosen track: a saved one to edit, a built-in one as an unsaved copy,
-// offered under the next free name (spec 10-03).
+// offered under a random free name (spec 10-04).
 onTap($("#track-editor"), () => {
   const c = choice();
-  build(c.saved ? c : { name: tracks.copyName(c.name), mode: c.mode, track: c.track });
+  build(c.saved ? c : { name: tracks.freeName(nameRandom), mode: c.mode, track: c.track });
 });
 
 // The race. A test drive from the builder saves no best time and goes back to the builder.
@@ -629,7 +681,13 @@ const start = (next) => {
   updateNotice.cancel();
   showPad();
   keys.releaseKeys();
-  race = createRace({ track: next.track, mode: next.mode, laps: next.laps, car, world });
+  race = createRace({
+    track: next.track,
+    mode: next.mode,
+    laps: next.laps,
+    car: currentCar(),
+    world,
+  });
   // The best run so far plays beside this one; this one is recorded to maybe replace it.
   ghost = next.ghost ? ghosts.start(next.ghost, next.at) : null;
   recorder = next.ghost ? createRecorder() : null;
@@ -859,7 +917,7 @@ addEventListener(
       guarded() &&
       event.target instanceof Element &&
       event.target.closest(
-        "#menu, #paused, #settings, #finish, #whatsnew, #account, #login, #create, #board",
+        "#menu, #paused, #settings, #finish, #whatsnew, #car, #account, #login, #create, #board",
       )
     ) {
       event.stopPropagation();
@@ -927,6 +985,39 @@ const closeVersion = () => {
 };
 onTap($("#open-version"), openVersion);
 
+// The Car screen (spec 13-03): from the "Car" row on the Account screen, since the look is kept with
+// the account; each tap keeps the look, Back and Esc return to Account. A look chosen applies from the next scene shown.
+/** How long after the last tap on the Car screen the look is sent. */
+const LOOK_WAIT = 700;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let lookTimer;
+const carScreen = createCarScreen({
+  look: settings.look,
+  onChange: (look) => {
+    settings = { ...settings, look };
+    saved.set({ look });
+    // Owed to the account when logged in, and sent after a short wait so quick taps send once.
+    sync.lookChanged();
+    clearTimeout(lookTimer);
+    lookTimer = setTimeout(() => void sync.pump(), LOOK_WAIT);
+  },
+  onBack: () => closeCar(),
+});
+const openCar = () => {
+  if (document.body.dataset.dialog !== "account") return;
+  document.body.dataset.dialog = "car";
+  carScreen.show(settings.look);
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+const closeCar = () => {
+  if (document.body.dataset.dialog !== "car") return;
+  document.body.dataset.dialog = "account";
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+onTap($("#open-car"), openCar);
+
 // Account (spec 07-07): from the menu or Settings, Back returns to the menu; as the guest screen
 // after the 8th race, Back returns to the finish panel.
 /** @param {"menu" | "panel"} from @param {string} [note] the first line the screen shows */
@@ -966,8 +1057,8 @@ onTap(
   unguarded(() => openAccount("menu")),
 );
 onTap($("#account-back"), unguarded(closeAccount));
-// The icons move between the menu's screens: Settings and Account replace each other, and
-// Leaderboard goes back to the menu to open the board there.
+// The icons move between the menu's screens: Settings and Account replace each other, and the
+// Account screen's Leaderboard goes back to the menu to open the board there.
 onTap(
   $("#settings-account"),
   unguarded(() => (closeSettings(), openAccount("menu"))),
@@ -975,10 +1066,6 @@ onTap(
 onTap(
   $("#account-settings"),
   unguarded(() => (closeAccount(), openSettings("menu"))),
-);
-onTap(
-  $("#settings-board"),
-  unguarded(() => (closeSettings(), openBoard("menu", true))),
 );
 onTap(
   $("#account-board"),
@@ -1140,6 +1227,13 @@ const keyDown = (event) => {
     }
     return;
   }
+  if (document.body.dataset.dialog === "car") {
+    if (escape) {
+      event.preventDefault();
+      if (!event.repeat && !guarded()) press($("#car-back"));
+    }
+    return;
+  }
   if (document.body.dataset.dialog === "version") {
     if (escape) {
       event.preventDefault();
@@ -1184,7 +1278,7 @@ const keyDown = (event) => {
   }
   if (where === "menu" && escape && !savesNotice.hidden) {
     event.preventDefault();
-    if (!event.repeat && !guarded()) press($("#saves-ok"));
+    if (!event.repeat && !guarded()) press(renamedCard.hidden ? $("#saves-ok") : $("#renamed-ok"));
     return;
   }
   if (where === "menu" && event.key === "Enter") {
@@ -1306,7 +1400,7 @@ if (params.has("test")) {
       },
       /** @param {import("./game/cars.js").Car} test */
       useCar: (test) => {
-        car = test;
+        testCar = test;
         shipped = false;
       },
     },

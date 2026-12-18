@@ -1,20 +1,20 @@
 ---
 type: spec
 status: Specified
-epic: "13"
+epic: "14"
 updated: 2026-12-18
 ---
-# Spec 13-02: the live server
+# Spec 14-02: the live server
 
 **Status:** Specified — 2026-12-18
-**Epic:** [[epic-13]]
+**Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped.
 
 ## Outcome
-A client can open a socket to the server, create a lobby and get a code, others join with it, and the host starts a race; the server relays each member's car position to the others until the race ends. It is built on the pure rules of [[spec-13-01-lobby-rules]]: this spec is the sockets, the timers and the limits. Nothing is saved: a lobby lives only in the server's memory. No screen yet: [[spec-13-03-lobby-screens]] and [[spec-13-04-live-race]].
+A client can open a socket to the server, create a lobby and get a code, others join with it, and the host starts a race; the server relays each member's car position to the others until the race ends. It is built on the pure rules of [[spec-14-01-lobby-rules]]: this spec is the sockets, the timers and the limits. Nothing is saved: a lobby lives only in the server's memory. No screen yet: [[spec-14-03-lobby-screens]] and [[spec-14-04-live-race]].
 
 ## Out of scope
-- The lobby rules themselves ([[spec-13-01-lobby-rules]]) and any screen.
+- The lobby rules themselves ([[spec-14-01-lobby-rules]]) and any screen.
 - Checking that a position is possible, putting a lobby time on a board or in best times.
 - A list of open lobbies, rejoining after a drop, more than one server instance.
 - Any change to the REST calls, the database or `RULES_VERSION`.
@@ -34,7 +34,7 @@ A client can open a socket to the server, create a lobby and get a code, others 
 
 ## Decided by the agent
 - `/api/v1/live` and JSON text messages: simple to test and to read in a trace.
-- A time reply of the clock offset is sent on `hello` and on request, so the phone can take its 3 samples ([[spec-13-01-lobby-rules]]).
+- A time reply of the clock offset is sent on `hello` and on request, so the phone can take its 3 samples ([[spec-14-01-lobby-rules]]).
 - The numbers (200, 8, 10, 2, 5, 30 in 10 minutes, 10 s ping, 10 s handshake) are guesses for the owner's small box: raise them with a measurement.
 - The failed-join lockout is 10 minutes, matching the code's reuse delay.
 - Cloudflare's free rate-limit rule is checked against long connections before publishing; if it cuts one, the answer is a rule exception, not a code change.
@@ -44,7 +44,7 @@ A client can open a socket to the server, create a lobby and get a code, others 
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
-| 1 | The server's first runtime package, `ws` (review round 1) | Yes, pinned: settled by [[epic-13]] owner answer #2 |
+| 1 | The server's first runtime package, `ws` (review round 1) | Yes, pinned: settled by [[epic-14]] owner answer #2 |
 | 2 | A new live contract, `/api/v1/live`, holding lobbies in memory, with a protocol number and lobbies lost at a restart (2026-12-18) | Yes |
 | 3 | Who may join: guests with unverified names, failed joins rate-limited per address (2026-12-18) | Yes |
 

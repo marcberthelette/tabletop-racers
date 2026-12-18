@@ -1,17 +1,19 @@
 // The track builder: the whole grid, a palette to drag tiles from, live problems, saving and a
 // test drive. Touches are followed on the window, never by pointer capture.
 import {
-  cleanName,
   emptyTrack,
   move,
+  nameKey,
   place,
   remove,
   sameTiles,
+  saveCase,
   tileAt,
   turn,
 } from "../game/builder.js";
 import { writeCode } from "../game/code.js";
 import { generateLap } from "../game/generate.js";
+import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
 import { checkTrack } from "../game/track.js";
 import { tileSvg } from "../render/tiles.js";
 import { ask, tell } from "./dialog.js";
@@ -28,7 +30,7 @@ const TAP_SLOP = 10;
 
 /** What the player reads when a save is refused. */
 const REFUSED = {
-  name: "A name is 1 to 30 characters",
+  name: "Pick the words from the boxes",
   taken: "That name is taken",
   full: "The list is full: delete a track to save another",
   newer: "Saved by a newer version: reload",
@@ -49,7 +51,12 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   onDelete: (id: string) => void,
  *   onShare: (code: string) => Promise<string | null>,
  *   bestText: (code: string, mode: Mode) => string | null,
- * }} options `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none
+ *   hasTimes: (code: string, mode: Mode) => boolean,
+ *   isPublished: (code: string) => boolean,
+ *   random: () => number,
+ * }} options `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none;
+ *   `hasTimes` whether a code has a best time at any laps, `isPublished` whether it is on the
+ *   server's boards; `random` draws a track name
  */
 export function createBuilder({
   tracks,
@@ -61,13 +68,24 @@ export function createBuilder({
   onDelete,
   onShare,
   bestText,
+  hasTimes,
+  isPublished,
+  random,
 }) {
   const grid = byId("grid");
   const problems = byId("problems");
   const builderEl = byId("builder");
   const raceButton = /** @type {HTMLButtonElement} */ (byId("build-race"));
   const ghost = byId("ghost");
-  const nameInput = /** @type {HTMLInputElement} */ (byId("track-name"));
+  const picker = /** @type {HTMLSelectElement[]} */ (
+    ["name-prefix1", "name-prefix2", "name-noun", "name-postfix"].map(byId)
+  );
+  const [prefix1, prefix2, noun, postfix] = picker;
+  const saveTitle = byId("save-title");
+  const saveLead = byId("save-lead");
+  const nameLine = byId("name-line");
+  const confirmButton = byId("save-confirm");
+  const newButton = byId("save-new");
   const saveMessage = byId("save-message");
   const modeButtons = [...document.querySelectorAll("#builder [data-mode]")];
   const deleteButton = byId("build-delete");
@@ -286,10 +304,46 @@ export function createBuilder({
     if (await ask(`Delete ${name}?`, "Delete", "Cancel")) onDelete(gone);
   });
 
+  // The four boxes of a name: one or two words before the noun, the noun, and an optional last
+  // word. Optional boxes start on a dash, for none.
+  /** @param {HTMLSelectElement} box @param {readonly string[]} words @param {boolean} optional */
+  const fill = (box, words, optional) => {
+    if (optional) box.append(new Option("—", ""));
+    for (const word of words) box.append(new Option(word, word));
+  };
+  fill(prefix1, BREAKFAST_NAMES.prefixes, false);
+  fill(prefix2, BREAKFAST_NAMES.prefixes, true);
+  fill(noun, BREAKFAST_NAMES.nouns, false);
+  fill(postfix, BREAKFAST_NAMES.postfixes, true);
+  /** The name the boxes show. */
+  const picked = () =>
+    joinName({
+      prefixes: [prefix1.value, prefix2.value].filter((w) => w !== ""),
+      noun: noun.value,
+      postfix: postfix.value === "" ? null : postfix.value,
+    });
+  const showPicked = () => (nameLine.textContent = picked());
+  /** Set the boxes to a name; one that does not read gets a random free name. @param {string} text */
+  const setPicker = (text) => {
+    const parts = readTrackName(text) ?? readTrackName(tracks.freeName(random));
+    if (!parts) return;
+    prefix1.value = parts.prefixes[0];
+    prefix2.value = parts.prefixes[1] ?? "";
+    noun.value = parts.noun;
+    postfix.value = parts.postfix ?? "";
+    showPicked();
+  };
+  for (const box of picker) box.addEventListener("change", showPicked);
+  onTap("name-random", () => {
+    if (document.body.dataset.dialog === "save") setPicker(tracks.freeName(random));
+  });
+
   // Saving. A track that already exists is said at once, before any name is asked.
   /** @param {string} name @param {string} code */
   const exists = (name, code) =>
     tell(`This track already exists: ${name} · ${bestText(code, mode) ?? "no best time yet"}`);
+  /** Which Save the card is for, set when it opens. @type {"new" | "rename" | "changed"} */
+  let kind = "new";
   onTap("build-save", () => {
     if (document.body.dataset.dialog) return;
     const same = tracks.existing(id, mode, track);
@@ -297,7 +351,27 @@ export function createBuilder({
       exists(same.name, same.code);
       return;
     }
-    nameInput.value = name;
+    kind = saveCase(
+      { id, mode: saved?.mode ?? mode, track: saved?.track ?? track },
+      { mode, track },
+    );
+    // A new track offers its own name if it has a good one (a built-in track's copy), else a random one.
+    setPicker(kind === "new" && readTrackName(name) === null ? tracks.freeName(random) : name);
+    saveTitle.textContent =
+      kind === "new" ? "Name your track" : kind === "rename" ? "Rename track" : "Save changes";
+    confirmButton.textContent = kind === "changed" ? `Replace ${name}` : "Save";
+    newButton.hidden = kind !== "changed";
+    // What stays behind with the old layout when it is replaced.
+    const old =
+      kind === "changed" && id !== undefined
+        ? tracks.list().tracks.find((t) => t.id === id)?.code
+        : null;
+    const lead = [
+      old && hasTimes(old, mode) ? "Its best times stay with the old layout" : "",
+      old && isPublished(old) ? "Its board stays with the old layout" : "",
+    ].filter(Boolean);
+    saveLead.textContent = lead.join(". ");
+    saveLead.hidden = lead.length === 0;
     saveMessage.textContent = "";
     builderEl.inert = true;
     document.body.dataset.dialog = "save";
@@ -307,9 +381,12 @@ export function createBuilder({
     // Shut a moment longer, so a double tap on Save track cannot land on a tile under the dim.
     setTimeout(() => (builderEl.inert = false), 300);
   };
-  const confirm = () => {
-    if (document.body.dataset.dialog !== "save") return;
-    const result = tracks.save({ id, name: nameInput.value, mode, track });
+  /**
+   * Save under a name: over this track (`over`) or as a new one.
+   * @param {string} newName @param {boolean} over
+   */
+  const write = (newName, over) => {
+    const result = tracks.save({ id: over ? id : undefined, name: newName, mode, track });
     if (!result.ok) {
       if (result.reason === "exists") {
         close();
@@ -320,26 +397,36 @@ export function createBuilder({
     }
     id = result.id;
     onSaved(id);
-    name = cleanName(nameInput.value) ?? name;
+    name = newName.trim();
     saved = { mode, track };
     close();
     render();
     if (result.code) {
       const best = bestText(result.code, mode);
       note(
-        best
-          ? `Saved: ${best}`
-          : result.same
-            ? "Saved: no best time yet"
-            : "New track: no best time yet",
+        !over || result.gone
+          ? `New track: ${name} · ${best ?? "no best time yet"}`
+          : best
+            ? `Saved: ${best}`
+            : result.same
+              ? "Saved: no best time yet"
+              : "New track: no best time yet",
       );
     }
   };
+  // Save and Replace go over this track (a new one has no id yet); a second tap finds the card shut.
+  const confirm = () => {
+    if (document.body.dataset.dialog === "save") write(picked(), true);
+  };
+  // Save as new track leaves the original as it was. The original's own name draws a free one.
+  const saveNew = () => {
+    if (document.body.dataset.dialog !== "save") return;
+    const wanted = picked();
+    write(nameKey(wanted) === nameKey(name) ? tracks.freeName(random) : wanted, false);
+  };
   onTap("save-confirm", confirm);
+  onTap("save-new", saveNew);
   onTap("save-cancel", close);
-  nameInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") confirm();
-  });
 
   return {
     /**

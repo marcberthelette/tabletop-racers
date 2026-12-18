@@ -223,7 +223,7 @@ test("duplicates merged: the first saved keeps its name and the faster time, cop
 test("an older tab's keys written after the move are moved at the next load", () => {
   const store = memory();
   const tracks = tab(store);
-  const saved = tracks.save({ name: "Mine", mode: "laps", track: MINE });
+  const saved = tracks.save({ name: "Soggy Spoon", mode: "laps", track: MINE });
   assert.ok(saved.ok);
   store.items.set(`${P}best:saved-${saved.id}:laps:3`, "2000");
   store.items.set(`${P}best:saved-gone:laps:3`, "1000");
@@ -238,7 +238,7 @@ test("an older tab's keys written after the move are moved at the next load", ()
 test("same track refused: a built-in or another saved track's tiles say which, and nothing is saved", () => {
   const store = memory();
   const tracks = tab(store);
-  const mine = tracks.save({ name: "Mine", mode: "laps", track: MINE });
+  const mine = tracks.save({ name: "Soggy Spoon", mode: "laps", track: MINE });
   assert.ok(mine.ok);
   const before = new Map(store.items);
   assert.deepEqual(tracks.existing(undefined, "laps", movedTo(SHORT_LOOP, 2, 2)), {
@@ -246,21 +246,24 @@ test("same track refused: a built-in or another saved track's tiles say which, a
     code: SHORT_CODE,
   });
   assert.deepEqual(tracks.existing(undefined, "laps", movedTo(MINE, 5, 5)), {
-    name: "Mine",
+    name: "Soggy Spoon",
     code: MINE_CODE,
   });
   assert.equal(tracks.existing(mine.id, "laps", MINE), null, "saving as itself is no duplicate");
   assert.equal(tracks.existing(undefined, "laps", { ...MINE, tiles: MINE.tiles.slice(1) }), null);
-  assert.deepEqual(tracks.save({ name: "Other", mode: "laps", track: movedTo(SHORT_LOOP, 2, 2) }), {
-    ok: false,
-    reason: "exists",
-    name: "Short loop",
-  });
+  assert.deepEqual(
+    tracks.save({ name: "Wobbly Jar", mode: "laps", track: movedTo(SHORT_LOOP, 2, 2) }),
+    {
+      ok: false,
+      reason: "exists",
+      name: "Short loop",
+    },
+  );
   // A taken name too: "already exists" comes first.
-  assert.deepEqual(tracks.save({ name: "Mine", mode: "laps", track: movedTo(MINE, 1, 1) }), {
+  assert.deepEqual(tracks.save({ name: "Soggy Spoon", mode: "laps", track: movedTo(MINE, 1, 1) }), {
     ok: false,
     reason: "exists",
-    name: "Mine",
+    name: "Soggy Spoon",
   });
   assert.deepEqual(store.items, before);
 });
@@ -274,16 +277,16 @@ const BACKWARD = /** @type {Track} */ ({
 test("editing keeps times: changed tiles get a new code, and the old times come back with the old tiles", () => {
   const store = memory();
   const tracks = tab(store);
-  const saved = tracks.save({ name: "Mine", mode: "laps", track: MINE });
+  const saved = tracks.save({ name: "Soggy Spoon", mode: "laps", track: MINE });
   assert.ok(saved.ok && saved.code === MINE_CODE);
   createBests(() => store).finish(bestKey(MINE_CODE, "laps", 3), 2400);
-  const edited = tracks.save({ id: saved.id, name: "Mine", mode: "laps", track: BACKWARD });
+  const edited = tracks.save({ id: saved.id, name: "Soggy Spoon", mode: "laps", track: BACKWARD });
   assert.ok(edited.ok && edited.code !== null && edited.code !== MINE_CODE);
   assert.equal(edited.same, false);
   assert.equal(store.items.get(bestKey(MINE_CODE, "laps", 3)), "2400", "the old times stay");
-  const back = tracks.save({ id: saved.id, name: "Mine", mode: "laps", track: MINE });
+  const back = tracks.save({ id: saved.id, name: "Soggy Spoon", mode: "laps", track: MINE });
   assert.ok(back.ok && back.code === MINE_CODE);
-  const renamed = tracks.save({ id: saved.id, name: "Kitchen", mode: "laps", track: MINE });
+  const renamed = tracks.save({ id: saved.id, name: "Big Jam", mode: "laps", track: MINE });
   assert.ok(renamed.ok && renamed.same);
   assert.equal(store.items.get(bestKey(MINE_CODE, "laps", 3)), "2400");
   assert.equal(tracks.list().tracks.length, 1, "one entry through every edit");
@@ -292,14 +295,14 @@ test("editing keeps times: changed tiles get a new code, and the old times come 
 test("deleting keeps other times: only the times under the track's current code go", () => {
   const store = memory();
   const tracks = tab(store);
-  const saved = tracks.save({ name: "Mine", mode: "laps", track: MINE });
+  const saved = tracks.save({ name: "Soggy Spoon", mode: "laps", track: MINE });
   assert.ok(saved.ok);
   createBests(() => store).finish(bestKey(MINE_CODE, "laps", 3), 2400);
   createGhosts(() => store).finish(ghostKey(MINE_CODE, "laps", 3), 2, new Int16Array(8), {
     x: 0,
     y: 0,
   });
-  const other = tracks.save({ id: saved.id, name: "Mine", mode: "laps", track: BACKWARD });
+  const other = tracks.save({ id: saved.id, name: "Soggy Spoon", mode: "laps", track: BACKWARD });
   assert.ok(other.ok && other.code);
   createBests(() => store).finish(bestKey(other.code, "laps", 3), 2000);
   assert.equal(tracks.remove(saved.id), true);

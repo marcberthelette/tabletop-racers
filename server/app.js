@@ -6,6 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { MAX_STEPS, readSamples } from "../src/game/ghost.js";
 import { racerKey, randomName, readName } from "../src/game/names.js";
+import { strictLook } from "../src/game/cars.js";
 import { isPin, isStrongPin } from "../src/game/pin.js";
 import { LIMITS, createWindow, ipKeys } from "./abuse.js";
 import { BUILT_IN, createBoards, fingerprintOfCode } from "./boards.js";
@@ -169,11 +170,13 @@ export function createApp({
   const results = createResults(db);
   const sql = {
     player: db.prepare("SELECT id, name, name_key, pin FROM players WHERE id = ?"),
-    named: db.prepare("SELECT id, name, pin FROM players WHERE name_key = ?"),
+    named: db.prepare("SELECT id, name, pin, look FROM players WHERE name_key = ?"),
+    look: db.prepare("SELECT look FROM players WHERE id = ?"),
+    setLook: db.prepare("UPDATE players SET look = ? WHERE id = ?"),
     owner: db.prepare("SELECT player FROM tokens WHERE hash = ?"),
     holder: db.prepare("SELECT id FROM players WHERE name_key = ?"),
     create: db.prepare(
-      "INSERT INTO players (id, name, name_key, created, active, pin) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO players (id, name, name_key, created, active, pin, look) VALUES (?, ?, ?, ?, ?, ?, ?)",
     ),
     revoke: db.prepare("DELETE FROM tokens WHERE hash = ?"),
     lock: db.prepare("SELECT failures, round, until, last FROM locks WHERE name_key = ?"),
@@ -307,6 +310,34 @@ export function createApp({
     throw new Refusal(401, "wrong name or PIN");
   }
 
+  /** A stored look as the object, or null when there is none or it no longer validates. @param {unknown} text */
+  const readLook = (text) => {
+    if (typeof text !== "string") return null;
+    try {
+      return strictLook(JSON.parse(text));
+    } catch {
+      return null;
+    }
+  };
+
+  /**
+   * PUT /players/<id>/look: the account's look, the last one set. The same look again changes nothing.
+   * The token is asked first, then the player, then the words; a refusal never echoes the body.
+   * @param {import("node:http").IncomingMessage} req @param {string} id @param {() => Promise<unknown>} readBody
+   */
+  async function putLook(req, id, readBody) {
+    count(id);
+    authorise(req, id);
+    const look = strictLook(await readBody());
+    if (look === null) throw new Refusal(400, "bad look");
+    const text = JSON.stringify(look);
+    if (sql.look.get(id)?.look !== text) {
+      roomLeft();
+      sql.setLook.run(text, id);
+    }
+    return { status: 200, body: look };
+  }
+
   /** A new token for the player, keeping only the newest few. @param {string} id */
   function issue(id) {
     const token = randomBytes(32).toString("base64url");
@@ -333,9 +364,13 @@ export function createApp({
    * @param {import("node:http").IncomingMessage} req @param {string} id @param {unknown} body
    */
   async function putPlayer(req, id, body) {
-    if (!isObject(body) || !only(body, ["name", "pin"])) throw new Refusal(400, "bad body");
+    if (!isObject(body) || !only(body, ["name", "pin", "look"])) throw new Refusal(400, "bad body");
     const name = /** @type {string} */ (body.name);
     if (readName(name) === null) throw new Refusal(400, "not a racer name");
+    // The phone's look goes with a new account as its first; for an account that exists it is
+    // checked and left unused, so a claim sent again never replaces the look held.
+    const look = body.look === undefined ? null : strictLook(body.look);
+    if (body.look !== undefined && look === null) throw new Refusal(400, "bad look");
     const key = racerKey(name);
     const existing = sql.player.get(id);
     if (existing && body.pin !== undefined && !req.headers.authorization) {
@@ -359,7 +394,7 @@ export function createApp({
       const at = now();
       try {
         db.exec("BEGIN");
-        sql.create.run(id, name, key, at, at, pin);
+        sql.create.run(id, name, key, at, at, pin, look ? JSON.stringify(look) : null);
         const token = issue(id);
         db.exec("COMMIT");
         ipNew.hit(players, at);
@@ -403,7 +438,11 @@ export function createApp({
     const id = String(player?.id);
     ctx.id = id;
     sql.active.run(now(), id);
-    return { status: 200, body: { id, name: player?.name, token: issue(id) } };
+    const look = readLook(player?.look);
+    return {
+      status: 200,
+      body: { id, name: player?.name, ...(look ? { look } : {}), token: issue(id) },
+    };
   }
 
   /**
@@ -561,11 +600,15 @@ export function createApp({
   async function route(req, readBody, ctx) {
     if (!ipCalls.hit(ipKeys(addressOf(req)).calls, now())) throw new Refusal(429, "too many calls");
     const path = new URL(req.url ?? "/", "http://server").pathname;
-    const player = /^\/api\/v1\/players\/([^/]+)(\/runs|\/token)?$/.exec(path);
+    const player = /^\/api\/v1\/players\/([^/]+)(\/runs|\/token|\/look)?$/.exec(path);
     if (player) {
       const [, id, part] = player;
       if (!ID.test(id)) throw new Refusal(400, "bad id");
       ctx.id = id;
+      if (part === "/look") {
+        if (req.method !== "PUT") throw new Refusal(405, "method not allowed");
+        return putLook(req, id, readBody);
+      }
       if (!part && req.method === "PUT") {
         count(id);
         return putPlayer(req, id, await readBody());

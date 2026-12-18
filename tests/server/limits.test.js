@@ -11,12 +11,12 @@ import { GAME, PIN, newId, run, start } from "./helpers.js";
 
 test("limits: an ID's 11th call in a minute gets 429, and a minute later it may call again", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
+  const me = await server.claim("Goofy Taco");
   const send = () =>
     server.call("POST", "/runs", { body: { id: me.id, runs: [run()] }, token: me.token });
   for (let i = 2; i <= 10; i++) assert.equal((await send()).status, 200, `call ${i}`);
   assert.equal((await send()).status, 429);
-  const other = await server.claim("Fizzy Teapot");
+  const other = await server.claim("Funky Pickle");
   const theirs = await server.call("DELETE", `/players/${other.id}/runs`, { token: other.token });
   assert.equal(theirs.status, 204, "another ID is not held back");
   server.wait(60_000);
@@ -25,7 +25,7 @@ test("limits: an ID's 11th call in a minute gets 429, and a minute later it may 
 
 test("limits: a body over 256 KB gets 413", async (t) => {
   const server = await start(t);
-  const me = await server.claim("Crunchy Toaster");
+  const me = await server.claim("Goofy Taco");
   const big = JSON.stringify({ id: me.id, runs: [run({ ghost: "A".repeat(256 * 1024) })] });
   const sent = await server.call("POST", "/runs", { raw: big, token: me.token });
   assert.equal(sent.status, 413);
@@ -45,7 +45,7 @@ test("CORS: the game and localhost may call, other sites get no permission", asy
     assert.equal(pre.headers.get("access-control-allow-origin"), null, origin);
   }
   const claim = await server.call("PUT", `/players/${newId()}`, {
-    body: { name: "Crunchy Toaster", pin: PIN },
+    body: { name: "Goofy Taco", pin: PIN },
     origin: GAME,
   });
   assert.equal(claim.headers.get("access-control-allow-origin"), GAME);

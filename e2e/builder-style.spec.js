@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { drag, open, tap, newTrack } from "./helpers.js";
+import { drag, open, tap, newTrack, pickName } from "./helpers.js";
 
 // Spec 07-03: the builder's palette, actions and dialogs are the world's panels.
 
@@ -114,7 +114,7 @@ test("a double tap on Save track saves once and turns no tile", async ({ page })
   await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 3, 2));
   await tap(page, "Save");
-  await page.locator("#track-name").fill("Kitchen");
+  await pickName(page, "Sticky Toast");
   await page.evaluate(() => {
     const down = () => new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" });
     document.getElementById("save-confirm").dispatchEvent(down());

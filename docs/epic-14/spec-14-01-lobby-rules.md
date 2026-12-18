@@ -1,21 +1,21 @@
 ---
 type: spec
 status: Specified
-epic: "13"
+epic: "14"
 updated: 2026-12-18
 ---
-# Spec 13-01: the lobby rules
+# Spec 14-01: the lobby rules
 
 **Status:** Specified — 2026-12-18
-**Epic:** [[epic-13]]
+**Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped.
 
 ## Outcome
-The rules of a live lobby exist as pure code with tests: who is in, who is host, who is ready, when the host may start, how a race ends and what the results are, and how a phone turns the server's start time into its own clock. Nothing runs yet: no socket and no screen. The server ([[spec-13-02-lobby-server]]) and the screens ([[spec-13-03-lobby-screens]], [[spec-13-04-live-race]]) are built on them.
+The rules of a live lobby exist as pure code with tests: who is in, who is host, who is ready, when the host may start, how a race ends and what the results are, and how a phone turns the server's start time into its own clock. Nothing runs yet: no socket and no screen. The server ([[spec-14-02-lobby-server]]) and the screens ([[spec-14-03-lobby-screens]], [[spec-14-04-live-race]]) are built on them.
 
 ## Out of scope
-- Sockets, timers, the `ws` package, origin and address checks and the server's limits: [[spec-13-02-lobby-server]].
-- Screens and drawing: [[spec-13-03-lobby-screens]].
+- Sockets, timers, the `ws` package, origin and address checks and the server's limits: [[spec-14-02-lobby-server]].
+- Screens and drawing: [[spec-14-03-lobby-screens]].
 - Checking that a position is possible, boards and best times, collision, chat, a list of lobbies, a join link, rejoining after a drop.
 - Any change to the REST calls, the database or `RULES_VERSION`.
 
@@ -32,20 +32,20 @@ The rules of a live lobby exist as pure code with tests: who is in, who is host,
 - **A member leaving in the countdown.** The race still starts for those left, and a host who leaves passes the role as usual; if fewer than 2 remain before the lights, the start is cancelled and the lobby goes back to the room with nobody ready.
 - **Messages are checked.** Each message is checked for type, whole numbers and size. Messages are idempotent: a repeated `ready` with the same value, `leave` or `finish` changes nothing. An unknown field is ignored; a message that is not an object, or is over the size limit, is "ignored". An invalid one, a second `create` or `join` from one member, a repeated `start`, and anything sent before the first valid `create` or `join` change nothing; the rules answer "ignored", never an error that closes anything.
 - **The clock.** A client takes the server's time 3 times and keeps the offset of the reply with the shortest round trip, ignoring a reply with a negative or implausibly large (over 2 seconds) round trip; the start time is turned into the phone's clock with it. If no reply is usable the client asks again and never starts a race on a guess.
-- **Names** are trimmed, stripped of control, zero-width and direction-override characters, cut to 24 characters, and an empty name becomes "Racer". Members are told apart by their member ID, never by the name; IDs are random values passed in and re-drawn on a clash inside the lobby, and are labels, not credentials (the socket is the identity). Screens show names as text, never as HTML ([[spec-13-03-lobby-screens]]).
+- **Names** are trimmed, stripped of control, zero-width and direction-override characters, cut to 24 characters, and an empty name becomes "Racer". Members are told apart by their member ID, never by the name; IDs are random values passed in and re-drawn on a clash inside the lobby, and are labels, not credentials (the socket is the identity). Screens show names as text, never as HTML ([[spec-14-03-lobby-screens]]).
 - **Codes.** A lobby code is 4 letters from a set without I, O and Q, drawn from random values passed in, retried a bounded number of times; it is refused again for 10 minutes after its lobby closes.
 
 ## Decided by the agent
 - 8 members at most; 4 seconds from start to lights, so a slow phone is ready; the next host is the member who joined first, no vote; a failed or silent member is dropped after 20 seconds, with no rejoin in a first pass.
-- 10 position messages a second per member (a ghost sample is 30 a second and the eye needs no more); the other phones draw cars 150 ms behind and smooth them ([[spec-13-04-live-race]]).
+- 10 position messages a second per member (a ghost sample is 30 a second and the eye needs no more); the other phones draw cars 150 ms behind and smooth them ([[spec-14-04-live-race]]).
 - A start is checked against the state at that moment, one message at a time; a lobby closed twice sends nothing twice; the 60-second finish timer is cleared when the race ends early or the lobby closes (it is a time passed in, so the test needs no real wait).
 - The numbers (8, 10, 15, 128, 60, 20, 30, 2 hours, 1 hour of finish steps) are guesses to raise with a measurement. From review round 3 (nothing open): the reviewer's own choices above (ranges on positions and finish, ties by arrival, `tick`, `seen`, the cancelled start, idempotent messages) are decided.
 
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
-| 1 | How does a lobby work? | [[epic-13]] owner answer #5: create, join, everyone ready, the host starts |
-| 2 | Guests (review round 1, 2026-12-18) | Yes: names are unverified labels ([[spec-13-02-lobby-server]]) |
+| 1 | How does a lobby work? | [[epic-14]] owner answer #5: create, join, everyone ready, the host starts |
+| 2 | Guests (review round 1, 2026-12-18) | Yes: names are unverified labels ([[spec-14-02-lobby-server]]) |
 
 ## Acceptance scenarios
 - **Create.** Given a valid lap track code, when a lobby is created, then it has a 4-letter code, the creator is host and not ready.

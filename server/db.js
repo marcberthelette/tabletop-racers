@@ -5,7 +5,7 @@
 import { DatabaseSync } from "node:sqlite";
 
 /** The format version of the database. A newer one is refused, never written over. */
-export const DB_VERSION = 6;
+export const DB_VERSION = 7;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS players (
   name_key TEXT NOT NULL UNIQUE,
   created INTEGER NOT NULL,
   active INTEGER NOT NULL,
-  pin TEXT
+  pin TEXT,
+  look TEXT
 ) STRICT;
 CREATE TABLE IF NOT EXISTS tokens (
   hash TEXT PRIMARY KEY,
@@ -135,6 +136,8 @@ const MOVES = {
         AND r.mode = x.mode AND r.laps = x.laps);
     DROP TABLE runs;
     DROP TABLE tries;`,
+  // The player's look (spec 13-02): the three words as one short JSON text, null for none.
+  6: "ALTER TABLE players ADD COLUMN look TEXT;",
 };
 
 /**
