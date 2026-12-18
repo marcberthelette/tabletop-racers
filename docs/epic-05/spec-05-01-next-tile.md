@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "05"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 05-01: tint the next tile
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-05]]
+**Deliverable:** the Next tile setting: `nextTile` in the settings entry (`src/storage.js`, `src/ui/settings.js`) and the yellow tint drawn on the next tile in `src/render/scene.js`.
 **Pass:** first
 
 ## Outcome
@@ -15,6 +16,11 @@ With the new setting turned up, the tile the race is waiting for next is tinted 
 
 ## Out of scope
 Tinting more than one tile, arrows or a route line, a gate drawn across the road, any change to how tiles count ([[racing]]), a tint in the builder's grid.
+
+## Contract
+**Provides:** `nextTile` in the settings entry (`0 | 20 | 40 | 60`, any other value reads as 0), kept on this device. [[spec-05-02-dim-next-tile]] extends its range below zero.
+
+**Needs:** `nextTile({ mode, path, state })` of [[spec-02-03-race]] for which tile is next, and [[spec-03-02-settings]] for the screen. Written after the build, from the code as shipped.
 
 ## Business rules
 - **What counts today, unchanged:** a tile counts when the middle of the car enters its square, and only the next tile in race order can count. The lap counts when the line is crossed with every tile counted.
