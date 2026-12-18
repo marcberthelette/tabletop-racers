@@ -509,10 +509,10 @@ test("the Account screen links the privacy page, which loads, names no one and s
 // The look on the account (spec 13-02): kept with the account, so every phone shows the same car.
 const LOOK_KEY = "tabletop-racers:settings";
 const looks = (calls) => calls.filter((c) => c.path.endsWith("/look"));
-/** From the menu: Settings, Car, then each button named; leaves the Car screen showing. */
+/** From the menu: Account, Car, then each button named; leaves the Car screen showing. */
 async function pickLook(page, ...names) {
   await page.waitForTimeout(350);
-  await tap(page, "Settings");
+  await tap(page, "Account");
   await page.waitForTimeout(350);
   await tap(page, "Car");
   await page.waitForTimeout(350);
