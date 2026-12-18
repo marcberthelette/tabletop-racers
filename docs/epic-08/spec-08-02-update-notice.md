@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "08"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 08-02: update notice and fresh files
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-08]]
+**Deliverable:** the "New version available · Update" line on the menu and the finish screen: `src/ui/update-notice.js`.
 **Pass:** later
 
 Fixes bug #103: after `make publish` a phone keeps running the old game, even after a reload.
@@ -22,6 +23,11 @@ When a newer version of the game is live, the menu and the finish screen of a ra
 - A service worker, offline play or an installable app.
 - Changing the What's new panel of [[spec-08-01-version]], which stays as it is.
 - Sending anything about the player.
+
+## Contract
+**Provides:** a notice that never reloads by itself and keeps its last answer in memory for 60 seconds.
+
+**Needs:** `VERSION` and `version.json` of [[spec-08-01-version]]. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Where it shows** (owner answer #2): at the top of the menu card, and at the top of the finish card after a race started from the menu. Never during a race, never in the builder, never on the finish card after the builder's test drive (Update reloads the page, which would lose unsaved tiles). Nothing else on those screens moves to make room beyond the one line.
