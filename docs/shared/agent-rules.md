@@ -1,6 +1,6 @@
 ---
 type: standard
-updated: 2026-12-12
+updated: 2026-12-18
 ---
 # Agent rules
 
@@ -23,6 +23,7 @@ Every spec names its pass. **First:** it builds something not shipped yet (shipp
 - A new runtime dependency meets the rule. A pinned development or CI tool does not.
 - Migrations, schema, data model and indexes are yours to decide until the first release.
 - Record your decisions in `docs/decisions/agent.md`. `docs/decisions/owner.md` is the owner's: read it, never edit it.
+- **Split by deliverable.** A spec is one deliverable that can be built and tested alone: a backend, a frontend, a database schema, a set of art assets. An idea that needs a new API call and a screen is two specs, the backend first. An idea that needs a schema, a backend, a frontend and art is four, whatever the size of each. Split while designing, not when a review says the spec is too big. The exception: pieces that cannot be tested apart stay one spec (a one-line backend field and its label). Each spec's `## Contract` states what it gives to and takes from the others, exactly enough to build against with the other side mocked or absent.
 - A new spec follows `docs/spec-template.md` and passes `docs/design-review.md` before its issue is `ready`.
 
 ## Never

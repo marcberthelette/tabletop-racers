@@ -1,10 +1,10 @@
 ---
 type: standard
-updated: 2026-12-12
+updated: 2026-12-18
 ---
 # Spec template
 
-Copy the block to `docs/epic-NN/spec-NN-MM-shortname.md`. Replace the `<...>` guidance; keep every heading and write "None" under one with nothing to say. Then run the [[design-review]].
+Copy the block to `docs/epic-NN/spec-NN-MM-shortname.md`. Replace the `<...>` guidance; keep every heading and write "None" under one with nothing to say. One spec is one deliverable: see "Split by deliverable" in [[agent-rules]]. Then run the [[design-review]].
 
 ```markdown
 ---
@@ -18,12 +18,16 @@ updated: YYYY-MM-DD
 **Status:** Specified — YYYY-MM-DD
 **Epic:** [[epic-NN]]
 **Pass:** <first: builds something not shipped yet; later: changes something shipped>
+**Deliverable:** <the one thing this spec builds: backend, frontend, database schema, art assets, or another that can be built and tested alone>
 
 ## Outcome
 <What someone can do or see afterwards that they cannot today. Not how.>
 
 ## Out of scope
 <What a reasonable reader might expect and will not get.>
+
+## Contract
+<What this spec gives to, and takes from, the specs next to it, exact enough to build and test against alone: an endpoint's request, response and errors; a table's columns and types; an asset's file names, sizes and format. "Provides: [[spec-NN-MM]] builds on this." "Needs: [[spec-NN-MM]] gives this." "None" if it stands alone.>
 
 ## Business rules
 <What must always hold, whatever the input or order of events.>

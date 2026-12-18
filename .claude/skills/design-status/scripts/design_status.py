@@ -4,8 +4,13 @@
   design_status.py [--repo-root PATH] [--no-github]
 
 Unfinished is what `/design-spec` and `/design-review` would pick up: an epic still `Planned`, a spec
-named in an epic's build order that has no file, a spec drafted (`Planned` or `Specified`) with no issue
-yet, and a `design/` branch, which is a review left halfway. Epic 00 is a fixed bucket and is skipped.
+named in an epic's build order that has no file, a spec drafted (`Planned` or `Specified`) that no issue or
+pull request mentions yet, and a `design/` branch, which is a review left halfway. Epic 00 is a fixed
+bucket and is skipped.
+
+To stay quiet, a drafted spec is listed only if it was updated as recently as the newest finished spec
+(`Built` or `Complete`); older ones are only counted, because their status is probably stale. Without
+GitHub there is no way to tell a drafted spec from a reviewed one, so none is listed.
 """
 
 import argparse
@@ -29,15 +34,26 @@ def status_of(path: Path) -> str:
     return match.group(1) if match else "?"
 
 
+def updated_of(path: Path) -> str:
+    match = re.search(r"^updated:\s*(\d{4}-\d{2}-\d{2})", path.read_text(), re.M)
+    return match.group(1) if match else ""
+
+
+def mentioned(name: str, text: str) -> bool:
+    """The spec's file name, or `spec NN-MM` (how pull request titles usually say it), is in the text."""
+    ids = re.match(r"spec-(\d+)-(\d+)", name)
+    return name in text or bool(ids and re.search(rf"spec[ -]{ids[1]}-{ids[2]}\b", text, re.I))
+
+
 def issue_text(root: Path) -> str | None:
-    """Titles and bodies of every issue, open or closed, as one string; None if GitHub is unreachable."""
+    """Titles and bodies of every issue and pull request, open or closed, as one string; None if GitHub fails."""
     text = ""
-    for page in range(1, 6):
+    for page in range(1, 11):
         out = run(root, "gh", "api", "-X", "GET", f"repos/{{owner}}/{{repo}}/issues?state=all&per_page=100&page={page}")
         if out is None:
             return None
         items = json.loads(out)
-        text += "\n".join(f"{i['title']}\n{i.get('body') or ''}" for i in items if "pull_request" not in i) + "\n"
+        text += "\n".join(f"{i['title']}\n{i.get('body') or ''}" for i in items) + "\n"
         if len(items) < 100:
             break
     return text
@@ -54,6 +70,7 @@ def main() -> None:
         sys.exit(f"no docs/ in {root}")
 
     rows: list[tuple[str, str]] = []
+    older = 0
     specs = {p.stem: p for p in docs.glob("epic-*/spec-*.md")}
     issues = None if args.no_github else issue_text(root)
 
@@ -78,14 +95,19 @@ def main() -> None:
     for name in sorted(branches):
         rows.append((name, f"review left halfway: branch design/{name}"))
 
-    for name, path in sorted(specs.items()):
-        status = status_of(path)
-        if name in branches or status not in ("Planned", "Specified"):
-            continue
-        if issues is None:
-            rows.append((name, f"{status}; whether it has an issue was not checked"))
-        elif name not in issues:
-            rows.append((name, f"{status}, drafted, not reviewed (no issue)"))
+    unchecked = False
+    if issues is None:
+        unchecked = True
+    else:
+        done = [updated_of(p) for p in specs.values() if status_of(p) in ("Built", "Complete")]
+        newest, older = max(done, default=""), 0
+        for name, path in sorted(specs.items()):
+            if name in branches or status_of(path) not in ("Planned", "Specified") or mentioned(name, issues):
+                continue
+            if updated_of(path) < newest:
+                older += 1
+            else:
+                rows.append((name, f"{status_of(path)}, drafted, not reviewed (no issue or pull request names it)"))
 
     if not rows:
         print("Nothing left to design or review.")
@@ -94,8 +116,12 @@ def main() -> None:
         print(f"Design started, not finished ({len(rows)}):")
         for name, why in rows:
             print(f"  {name:<{width}}  {why}")
-    if issues is None and not args.no_github:
-        print("(GitHub was not reachable: issues not checked.)")
+    if unchecked:
+        print("Drafted specs not listed: issues and pull requests were not read "
+              "(--no-github, or `gh` is not signed in), so a drafted spec cannot be told from a reviewed one.")
+    elif older:
+        print(f"({older} older spec(s) are still marked Planned or Specified and no issue names them: "
+              "their status is probably stale, so they are not listed.)")
 
 
 if __name__ == "__main__":
