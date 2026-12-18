@@ -9,6 +9,7 @@ updated: 2026-12-18
 **Status:** Specified — 2026-12-18
 **Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped.
+**Deliverable:** the socket client (`src/live.js`) and the Multiplayer, Create, Join and lobby screens.
 
 ## Outcome
 A player taps Multiplayer on the menu, creates a lobby or joins one with a code, sees who is in and who is ready, and taps Ready; the host taps Start once everyone is ready. The race itself, the other cars and the results are [[spec-14-04-live-race]]: until it is built, Start ends on a "Starting..." line.
@@ -18,6 +19,11 @@ A player taps Multiplayer on the menu, creates a lobby or joins one with a code,
 - The start lights, the race, other players' cars, the menu in a live race and the results: [[spec-14-04-live-race]].
 - Collision, chat, a join link or QR code, a list of open lobbies, rejoining after a drop.
 - Saving the lobby's track on the phone.
+
+## Contract
+**Provides** (to [[spec-14-04-live-race]]): `src/live.js` with `connect(url) -> client` and a client that has `create(name, track, laps)`, `join(code, name)`, `ready(on)`, `setTrack(track, laps)`, `start()`, `leave()`, `sendPosition(pos)`, `finish(steps)` and `close()`, and tells the screens through `on(type, handler)` for `state`, `start`, `pos`, `finished`, `results`, `refused`, `closed` and `lost` (the socket dropped). `client.offset` is the clock offset of [[spec-14-01-lobby-rules]] (`offsetFrom` of 3 samples), `null` until known. The screens leave the room and show the race through one call, `onStart(start, state)`, that [[spec-14-04-live-race]] fills in; until it does, they show "Starting...".
+
+**Needs:** the messages of [[spec-14-01-lobby-rules]] and the socket of [[spec-14-02-lobby-server]] (mocked in tests by a fake socket that replays recorded messages); the menu's current track, mode and laps, and the player's racer name.
 
 ## Business rules
 - **Entry.** The menu gets a Multiplayer button beside Race, with the same size and style. It is shown only when the server can be reached; a failed connection shows "Not available right now" and nothing else changes. Until [[spec-14-04-live-race]] is built the button shows only under `?test`, so no player meets a lobby that cannot race. A to B tracks are off, so only lap tracks can be picked.

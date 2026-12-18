@@ -9,6 +9,7 @@ updated: 2026-12-18
 **Status:** Specified — 2026-12-18
 **Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped. (The pause menu it changes is shipped; the change is inside a live race only, so no solo player sees anything different.)
+**Deliverable:** the live race: the lights, other players' cars, the live-race menu and the results.
 
 ## Outcome
 When the host starts, everyone gets the start lights at the same moment, drives the same track at the same time and sees the others as live cars with their names. The menu does not pause the race. At the end a results panel lists the order, and everyone returns to the lobby to go again. This spec also turns the Multiplayer button on for every player.
@@ -18,6 +19,14 @@ When the host starts, everyone gets the start lights at the same moment, drives 
 - Collision, chat, rejoining after a drop.
 - Best times, ghosts, tries, Sync or the boards for a lobby race: none of them is touched.
 - Saving the lobby's track on the phone.
+
+## Contract
+**Provides:** nothing to other specs; it turns the Multiplayer button of [[spec-14-03-lobby-screens]] on for every player.
+
+**Needs:**
+- From [[spec-14-03-lobby-screens]]: `onStart(start, state)` is called with the server's `start` message and the last `state`; the client's `on("pos" | "finished" | "results" | "closed" | "lost", handler)`, `sendPosition`, `finish`, `leave` and `client.offset`.
+- From [[spec-14-01-lobby-rules]]: `toLocal(serverMs, offset)` to turn `start.at` into the phone's clock, and the units of a position.
+- From the game: the race and the F1 start lights ([[spec-07-08-f1-start-lights]]), the finish panel and the pause panel ([[spec-07-02-pause-finish-settings]]); with the client mocked by recorded messages, the race and the other cars can be built alone.
 
 ## Business rules
 - **The start.** On the start message the game shows the usual F1 start lights, timed so the lights match the server's start time on every phone ([[spec-14-01-lobby-rules]], the clock); every member starts from the track's start position.

@@ -9,6 +9,7 @@ updated: 2026-12-18
 **Status:** Specified — 2026-12-18
 **Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped.
+**Deliverable:** the live server: the socket channel, its limits and timers, built on [[spec-14-01-lobby-rules]].
 
 ## Outcome
 A client can open a socket to the server, create a lobby and get a code, others join with it, and the host starts a race; the server relays each member's car position to the others until the race ends. It is built on the pure rules of [[spec-14-01-lobby-rules]]: this spec is the sockets, the timers and the limits. Nothing is saved: a lobby lives only in the server's memory. No screen yet: [[spec-14-03-lobby-screens]] and [[spec-14-04-live-race]].
@@ -18,6 +19,16 @@ A client can open a socket to the server, create a lobby and get a code, others 
 - Checking that a position is possible, putting a lobby time on a board or in best times.
 - A list of open lobbies, rejoining after a drop, more than one server instance.
 - Any change to the REST calls, the database or `RULES_VERSION`.
+
+## Contract
+**Provides** (to [[spec-14-03-lobby-screens]] and [[spec-14-04-live-race]]): a WebSocket at `/api/v1/live` speaking the messages of [[spec-14-01-lobby-rules]] as JSON text frames, one object per frame, at most 256 bytes. Beyond those messages:
+- **First frame:** `{ type: "hello", protocol: 1 }` from the client; the server answers `{ type: "hello", protocol: 1 }`. A different number closes the socket with code 4000 and reason `update`.
+- **Clock:** the client sends `{ type: "time", t }` (its milliseconds); the server answers `{ type: "time", t, s }` with the same `t` and its own whole milliseconds `s`.
+- **Close codes:** 4000 `update` (protocol mismatch), 4001 `handshake` (nothing valid in 10 seconds), 4002 `origin`, 4003 `busy` (a cap was hit), 4004 `rate` (too many failed joins from this address).
+- **Keep-alive:** a WebSocket ping frame every 10 seconds; a pong counts as seen.
+- **Address and origin:** as in the rules below; no message carries either.
+
+**Needs:** `handle`, `tick` and `seen` of [[spec-14-01-lobby-rules]] (nothing else from the game); `ws`; the CORS allow-list and `ipKeys` of the existing server; the abuse counters of `server/abuse.js`.
 
 ## Business rules
 - **The channel.** `/api/v1/live` is an upgrade request on the existing server and port, with JSON text messages that each carry a `type`. `ws` (pinned) is the one new runtime package, installed in the server image ([[spec-09-03-docker]]). `server/live.js` only joins sockets to `src/game/lobby.js`: it opens sockets, reads the clock, draws random values and sets timers, and gives the rules everything as arguments.
@@ -40,6 +51,8 @@ A client can open a socket to the server, create a lobby and get a code, others 
 - Cloudflare's free rate-limit rule is checked against long connections before publishing; if it cuts one, the answer is a rule exception, not a code change.
 
 - From review round 3 (nothing open): `maxPayload` on `ws` is 256 bytes and the rate is counted per member before the rules see a message; a missing `Origin` is accepted (it stops other websites, not scripts; said in `multiplayer.md`); the order on an upgrade is Origin, address, socket cap, then 101; outside Docker `CF-Connecting-IP` is ignored so a local run cannot forge it; the per-address counters live in memory, reset at restart, decrement on every close path (error, timeout, shutdown) and release a lobby slot when it closes; the deploy stops the old container before starting the new one (two instances would split lobbies); the time reply is whole milliseconds; close codes and reasons come from one small table; the log holds only the upgrade line; tests use an injected clock and random source, so 30-minute and 2-hour cases need no wait.
+
+- From the contract rewrite: frames are at most 256 bytes; the extra messages (`hello`, `time`) and the close codes 4000 to 4004 are listed in the contract above and are the only ones.
 
 ## Answered by the owner
 | # | Question | Answer |

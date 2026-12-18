@@ -20,6 +20,8 @@ Friends race the same track at the same time on their own phones. One player cre
 
 A first pass: nothing like it is shipped. Every pull request in this epic is `guarded`: a new runtime dependency (`ws`), a new live contract on the server, and player names shown to other players.
 
+**Template 1.6 (2026-12-18):** each spec now names its deliverable and has a `## Contract`. The messages are defined once in [[spec-14-01-lobby-rules]] and the socket in [[spec-14-02-lobby-server]]; the two screen specs build against them with the other side mocked. Build order: rules, server, lobby screens, live race.
+
 ## Answered by the owner (2026-12-17)
 | # | Question | Answer |
 | --- | --- | --- |
@@ -28,6 +30,7 @@ A first pass: nothing like it is shipped. Every pull request in this epic is `gu
 | 3 | Who can play, and what do others see? | Guests too. Each player shows under their racer name. Lobbies and positions live only in the server's memory. The privacy page says names and live positions go to the players in the lobby |
 | 4 | What does the menu do in a live race? | The race keeps running behind the panel; the panel says the race is live. The car gets no input while it is open. Resume closes it. Settings works. Restart is gone. Menu asks "Leave the race?" and leaves the lobby |
 | 5 | How does a lobby work? | Someone creates a lobby; people join; each member shows they are ready; the host decides when to start, once everyone is ready |
+| 6 | Redo the design for the new spec template (2026-12-18) | Edit this epic in place, not a new epic: it is only a design document, so the cost of the merged files changing is accepted |
 
 ## Out of scope
 - Collision between cars: its own epic later (`docs/ideas.md`). The messages carry what collision would need (player, time, position, heading, speed), but nothing is built for it.

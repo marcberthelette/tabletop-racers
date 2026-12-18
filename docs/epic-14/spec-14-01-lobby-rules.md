@@ -9,6 +9,7 @@ updated: 2026-12-18
 **Status:** Specified — 2026-12-18
 **Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped.
+**Deliverable:** the pure lobby rules, in `src/game/lobby.js`, with unit tests.
 
 ## Outcome
 The rules of a live lobby exist as pure code with tests: who is in, who is host, who is ready, when the host may start, how a race ends and what the results are, and how a phone turns the server's start time into its own clock. Nothing runs yet: no socket and no screen. The server ([[spec-14-02-lobby-server]]) and the screens ([[spec-14-03-lobby-screens]], [[spec-14-04-live-race]]) are built on them.
@@ -18,6 +19,35 @@ The rules of a live lobby exist as pure code with tests: who is in, who is host,
 - Screens and drawing: [[spec-14-03-lobby-screens]].
 - Checking that a position is possible, boards and best times, collision, chat, a list of lobbies, a join link, rejoining after a drop.
 - Any change to the REST calls, the database or `RULES_VERSION`.
+
+## Contract
+**Provides** (to [[spec-14-02-lobby-server]], which calls it, and to [[spec-14-03-lobby-screens]] and [[spec-14-04-live-race]], which use `offsetFrom` and `toLocal`):
+- `newLobby(state)` and `handle(lobbies, from, message, now, random) -> { lobbies, replies, closed }`: one message from one member, a lobby set in, a new set out. `replies` is a list of `{ to: id, message }` using the messages below; `closed` lists lobby codes closed by the message.
+- `tick(lobbies, now) -> { lobbies, replies, closed }` and `seen(lobbies, id, now) -> lobbies`, as in the rules.
+- `offsetFrom(samples) -> number | null` (samples of `{ sent, server, received }`; null when none is usable) and `toLocal(serverMs, offset) -> number`.
+- Constants: `PROTOCOL = 1`, `MAX_MEMBERS = 8`, `CODE_LETTERS`, `START_DELAY = 4000`.
+
+**Needs:** `readCode` and the track check of [[spec-10-03-track-code]] (`src/game/code.js`); nothing from the server, the screens or the clock: time and random values are arguments.
+
+Messages are plain objects with a `type` and these fields (the same names in every spec). A member ID (`id`) is a random 8-character string made by the rules; `steps` are race steps (60 a second); a position's units are the ghost's ([[spec-04-01-ghost]]).
+
+| Message | From | Fields | Meaning |
+| --- | --- | --- | --- |
+| `create` | client | `name`, `track` (a track code, at most 39 characters), `laps` (1 to 5), `mode` (`"laps"`) | open a lobby; the sender is host |
+| `join` | client | `code` (4 letters), `name` | join a lobby in the room |
+| `ready` | client | `ready` (true or false) | set the sender's ready |
+| `track` | client (host only) | `track`, `laps` | change the track; clears everyone's ready |
+| `start` | client (host only) | none | start the race |
+| `pos` | client | `x`, `y` (hundredths of a tile), `h` (0 to 999), `f` (0 to 300), `n` (steps) | the sender's car now |
+| `finish` | client | `steps` (0 to 216000) | the sender crossed the line |
+| `leave` | client | none | leave the lobby |
+| `state` | server | `code`, `you`, `host`, `track`, `laps`, `phase` (`"room"`, `"countdown"` or `"race"`), `members` (a list of `{ id, name, ready }` in join order) | the whole lobby; sent to every member on every change |
+| `start` | server | `at` (server milliseconds), `members` (the IDs racing) | the race starts at `at` |
+| `pos` | server | `id`, `x`, `y`, `h`, `f`, `n` | another member's car; never sent back to its sender |
+| `finished` | server | `id`, `steps` | a member finished |
+| `results` | server | `results` (a list of `{ id, name, steps }` in order, `steps` null for did not finish) | the race is over; the room follows in a `state` |
+| `refused` | server | `reason` (`"none"`, `"full"`, `"started"`, `"busy"`, `"bad_track"`, `"bad_laps"`, `"not_host"`, `"not_ready"`, `"alone"`, `"limit"`) | the last `create`, `join` or `start` was refused |
+| `closed` | server | `reason` (`"empty"`, `"idle"`, `"expired"`, `"shutdown"`) | the lobby is gone |
 
 ## Business rules
 - **Pure.** The rules live in `src/game/lobby.js`: state in, message in, new state and replies out. No socket, clock, `Math.random` or engine; the time and random values (lobby codes, member IDs) come in as arguments, as the other rules do. A test fails if that breaks.
@@ -40,6 +70,8 @@ The rules of a live lobby exist as pure code with tests: who is in, who is host,
 - 10 position messages a second per member (a ghost sample is 30 a second and the eye needs no more); the other phones draw cars 150 ms behind and smooth them ([[spec-14-04-live-race]]).
 - A start is checked against the state at that moment, one message at a time; a lobby closed twice sends nothing twice; the 60-second finish timer is cleared when the race ends early or the lobby closes (it is a time passed in, so the test needs no real wait).
 - The numbers (8, 10, 15, 128, 60, 20, 30, 2 hours, 1 hour of finish steps) are guesses to raise with a measurement. From review round 3 (nothing open): the reviewer's own choices above (ranges on positions and finish, ties by arrival, `tick`, `seen`, the cancelled start, idempotent messages) are decided.
+
+- The contract's message names and fields are set here once; [[spec-14-02-lobby-server]], [[spec-14-03-lobby-screens]] and [[spec-14-04-live-race]] repeat them unchanged. A member ID is 8 random characters; `phase` is `"countdown"` between the start and the lights, so a screen can show "Starting...".
 
 ## Answered by the owner
 | # | Question | Answer |
