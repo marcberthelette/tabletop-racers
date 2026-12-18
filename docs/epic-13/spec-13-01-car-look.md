@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "13"
 updated: 2026-12-18
 ---
 # Spec 13-01: car look
 
-**Status:** Specified — 2026-12-18
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-13]]
 **Pass:** later: it changes the car, which is shipped as a red toy with a white stripe ([[look]]); the changes are optional and that look stays the default.
 
@@ -73,6 +73,6 @@ Review round 1 (2026-12-18): nothing open. Split on 2026-12-18 (the Car screen m
 - **No effect on play.** Given any look, then the car's speed, grip, size, fall and times are the same (unit test: the look is not read by the rules).
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first (unit tests on `makeCar` and the stored look; Playwright on Android and iPhone for the race, the menu and the ghost, with the look set in storage)
-- [ ] `docs/current/look.md` describes the look
-- [ ] `make check` passes
+- [x] each scenario passes as a test, written first (unit tests on `makeCar` and the stored look; Playwright on Android and iPhone for the race, the menu and the ghost, with the look set in storage)
+- [x] `docs/current/look.md` describes the look
+- [x] `make check` passes
