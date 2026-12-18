@@ -13,6 +13,8 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 const UNAVAILABLE = "Not available right now";
 const BUSY = "The server is busy";
+/** A socket that is not ready after this long is given up on: some browsers never report a refused connection. */
+const CONNECT_WAIT = 8000;
 const MIN_LAPS = 1;
 const MAX_LAPS = 5;
 
@@ -201,7 +203,15 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
     const mine = connect(url());
     client = mine;
     const mineNow = () => client === mine && !handed;
+    const giveUp = setTimeout(() => {
+      if (!mineNow() || shown) return;
+      mine.close();
+      client = null;
+      enter.disabled = false;
+      say(UNAVAILABLE);
+    }, CONNECT_WAIT);
     mine.on("ready", () => {
+      clearTimeout(giveUp);
       if (!mineNow()) return;
       line("lobby-entry-line", "");
       line("lobby-join-line", "");
@@ -228,6 +238,7 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
     mine.on("refused", (/** @type {Message} */ message) => mineNow() && refused(message));
     mine.on("closed", () => mineNow() && notice("The lobby closed"));
     mine.on("lost", (/** @type {number} */ closeCode) => {
+      clearTimeout(giveUp);
       if (client !== mine) return;
       client = null;
       if (handed) return;
