@@ -329,8 +329,11 @@ test("server down: Not available right now, and the menu is unchanged", async ({
   browser,
 }, testInfo) => {
   const page = await phone(browser, testInfo, "http://127.0.0.1:1");
-  await tapMultiplayer(page);
-  await expect(page.locator("#menu-message")).toHaveText("Not available right now");
+  await tapId(page, "#multiplayer");
+  // A refused connection can take WebKit a few seconds to report.
+  await expect(page.locator("#menu-message")).toHaveText("Not available right now", {
+    timeout: 20_000,
+  });
   await expect(page.locator("#menu")).toBeVisible();
   await expect(page.locator("#multiplayer")).toBeEnabled();
 });
