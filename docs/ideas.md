@@ -4,7 +4,7 @@ updated: 2026-12-18
 ---
 # Ideas
 
-Future features, not yet designed. One line each: the idea, and why it might matter. `/design-spec` with nothing left to design offers these as topics, and at the end of a design asks whether the ideas it touched are fully covered (the line goes) or partially (the line keeps what is left).
+Future features, not yet designed. One line each: the idea, and why it might matter. `/design-epic` with nothing left to design offers these as topics, and at the end of a design asks whether the ideas it touched are fully covered (the line goes) or partially (the line keeps what is left).
 
 - Sound: engine, countdown beeps and the finish, for feel; phones need a tap before sound can play.
 - More worlds and cars (car colours and patterns are epic 13): boats in a bath, a pool table, a sandpit; worlds are already data, but saved tracks would need to remember their world; each world brings its own menu panel (a bar of soap, a sandcastle mould: epic 07).

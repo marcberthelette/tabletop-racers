@@ -46,10 +46,6 @@ Follow `docs/shared/docs-convention.md` and run `python3 docs/shared/docs_check.
 
 Set `docs/epic-<NN>/epic-<NN>.md`'s `**Status:**` and `status` property to Complete. State current status plainly, with no reopen/close narrative: that history is in git.
 
-## 5. Refresh project-status.html
-
-Run `python3 .claude/skills/project-status/scripts/generate_report.py`.
-
-## 6. Report back
+## 5. Report back
 
 Plainly: the gate-check result (pass, or what blocked it), the files written, updated or deleted, and any decision for the owner. The changes go on a branch and through a normal pull request.

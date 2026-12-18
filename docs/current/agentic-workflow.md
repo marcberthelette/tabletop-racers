@@ -7,7 +7,7 @@ updated: 2026-12-16
 The owner writes specs and makes the decisions that matter; the agent builds. Rules: [[agent-rules]].
 
 ## Flow
-1. `/design-spec <idea or epic>`: one long session; asks once, writes the spec and decisions to files.
+1. `/design-epic <idea or epic>`: one long session; asks once, writes the spec and decisions to files.
 2. `/design-review <spec>`: a fresh agent tries to understand and break the spec. With nothing open it files a `feature` + `ready` issue.
 3. `/work-issue`: one `ready` issue to a pull request, tests first.
 4. CI runs the whole `make check` (every test, both phones) in one job on the owner's box, a self-hosted runner; a docs-only change takes a quick hosted path. A last hosted job, `check`, is the one check a merge requires. A pull request on the guard's path list, or the lockfile, waits for the owner's approval before its code runs on the box. See [[ci]]. `make check` locally runs all of it, one after another. The guard labels sensitive pull requests `guarded`. Who merges: "Who merges" in [[agent-rules]].
@@ -25,7 +25,7 @@ Last reviewed: 2026-12-11.
 
 | Concept | Idea | Here |
 | --- | --- | --- |
-| [Elephant-Goldfish](https://github.com/google/elephant-goldfish-model) | A context-rich session designs; fresh ones try to break it before code | `/design-spec`, `/design-review` |
+| [Elephant-Goldfish](https://github.com/google/elephant-goldfish-model) | A context-rich session designs; fresh ones try to break it before code | `/design-epic`, `/design-review` |
 | Red/green TDD | See a test fail, then make it pass | [[agent-rules]] |
 | Gated pipeline | Automated checks decide what may ship | CI |
 | [Dark factory](https://simonwillison.net/2026/Feb/7/software-factory) | Specs in, software out | The unattended runner; guarded changes still wait for the owner |

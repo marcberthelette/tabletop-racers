@@ -14,4 +14,4 @@ Run exactly this and print its output as it is, with nothing added: no summary, 
 python3 ${CLAUDE_SKILL_DIR}/scripts/design_status.py $ARGUMENTS
 ```
 
-It reads `docs/`, the branches, and `gh` for issues and pull requests. A drafted spec is listed only if it is as recent as the newest `Built` or `Complete` spec; older ones are only counted, because their status is probably stale. Without `gh` (or with `--no-github`) it lists no drafted spec and says so. It writes nothing. `/design-spec` finishes a design and `/design-review` reviews a drafted spec.
+It reads `docs/`, the branches, and `gh` for issues and pull requests. A drafted spec is listed only if it is as recent as the newest `Built` or `Complete` spec; older ones are only counted, because their status is probably stale. Without `gh` (or with `--no-github`) it lists no drafted spec and says so. It writes nothing. `/design-epic` finishes a design and `/design-review` reviews a drafted spec.

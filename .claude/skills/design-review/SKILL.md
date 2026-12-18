@@ -12,7 +12,7 @@ The rules in `docs/shared/agent-rules.md` apply, "Who merges" included. `$ARGUME
 ## 0. Pick, when no path is given
 1. A `design/<spec>` branch on the remote or locally is a review left halfway: continue the lowest.
 2. Otherwise the lowest spec, by epic then spec number, with status `Specified` and no issue (the search in step 4).
-3. None: say "Nothing left to review" and that `/design-spec` designs the next feature, then stop.
+3. None: say "Nothing left to review" and that `/design-epic` designs the next feature, then stop.
 
 Say which spec you picked and why.
 
@@ -22,7 +22,7 @@ This session runs the rounds and writes down the answers. It never reviews the s
 
 ## 1. Start
 1. Confirm the file exists and has `type: spec`. Take the fenced prompt from `docs/design-review.md`; do not reword it.
-2. If branch `design/<spec file name without .md>` exists, locally or on the remote, check it out and continue from it. Otherwise create it from the latest default branch. Uncommitted changes to the spec, its epic and `docs/decisions/agent.md` (what `/design-spec` leaves) come along and are its first commit; any other uncommitted change: stop and say so.
+2. If branch `design/<spec file name without .md>` exists, locally or on the remote, check it out and continue from it. Otherwise create it from the latest default branch. Uncommitted changes to the spec, its epic and `docs/decisions/agent.md` (what `/design-epic` leaves) come along and are its first commit; any other uncommitted change: stop and say so.
 
 ## 2. Round
 1. **Review.** Start one new agent with the Agent tool, `subagent_type: general-purpose`. Never `fork`, which inherits this conversation, and never continue an earlier reviewer. Its prompt is the fenced prompt with `<path>` filled in and nothing else. If you cannot start one, stop and tell the owner to paste the prompt into a new session. Never review the spec in this session.
@@ -42,7 +42,7 @@ When nothing is open, tell the owner how to build the spec. Judge it in this ses
   - Sonnet, medium: the default.
   - Sonnet, high: many interacting rules or tricky state, where a first attempt that is wrong is likely.
   - Opus, medium: judgment the spec cannot pin down (a new structure across several systems, a subtle algorithm, a security design). Never higher than medium; prefer Sonnet, high when either would do.
-- **Size** (how much has to be built): small (one area, up to 3 scenarios), medium (one or two areas, 4 to 8 scenarios), big (several systems or more than 8 scenarios). A big spec means `/design-spec` did not split by deliverable: say which deliverables it holds and propose the split; split only if the owner says so, as a new round.
+- **Size** (how much has to be built): small (one area, up to 3 scenarios), medium (one or two areas, 4 to 8 scenarios), big (several systems or more than 8 scenarios). A big spec means `/design-epic` did not split by deliverable: say which deliverables it holds and propose the split; split only if the owner says so, as a new round.
 
 Give it in four lines, each judged on its own (a big feature can be mechanical, a small one hard):
 

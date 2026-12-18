@@ -24,5 +24,5 @@
 ## Start here
 - What the product is: `docs/product_overview.md`. How it works today: `docs/current/`.
 - Decisions: `docs/decisions/`. Layout and status words: `docs/shared/docs-convention.md`.
-- A new feature: `/design-spec`, then `/design-review`. An issue labelled `ready`: `/work-issue`.
+- A new feature: `/design-epic`, then `/design-review`. An issue labelled `ready`: `/work-issue`.
 - Standards: `docs/autoincluded/CODING_STANDARDS.md`; for touch and screen rules, `docs/autoincluded/STYLE_GUIDE.md`.
