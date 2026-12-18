@@ -1,13 +1,14 @@
 ---
 type: spec
-status: Built — owed: CI's iPhone run and Gandalf's drive on a phone
+status: Built — owed: Gandalf's drive on a phone
 epic: "06"
 updated: 2026-12-18
 ---
 # Spec 06-02: drift boost
 
-**Status:** Built — owed: CI's iPhone run and Gandalf's drive on a phone — 2026-12-18
+**Status:** Built — owed: Gandalf's drive on a phone — 2026-12-18
 **Epic:** [[epic-06]]
+**Deliverable:** the boost: the rules in `src/game/drive.js` and car data in `src/game/cars.js`, the `boost` field of the test hook, and the rules version.
 **Pass:** later
 
 ## Outcome
@@ -32,6 +33,11 @@ Today drifting only feels good, and the tyres scrub speed so a drift lap is neve
 | 4 | A looser check of leaderboard runs? | Yes, and then more: the speed tests go in [[spec-09-07-light-check]] |
 | 5 | Which first? | Spec 09-07, then this one |
 | 6 | Split the spec in two? | Yes: the rules, car data and rules version here; the flames in [[spec-06-03-boost-flames]] |
+
+## Contract
+**Provides:** a drive state `boost` that counts down from 60 steps (+25% top speed) after a slide of at least 36 steps ends above half of top speed, a bump of the rules version, and `boost` in `window.__game`. [[spec-06-03-boost-flames]] draws it.
+
+**Needs:** [[spec-06-01-drift]] for the slide. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Earning it.** The car counts the steps it has been sliding in a row (past the slide angle of [[spec-06-01-drift]]). When the slide ends with the count at 36 steps (0.6 s) or more, and the car is above half its top speed, the boost starts. A shorter slide earns nothing, and the count starts again from zero after every slide.
@@ -79,5 +85,5 @@ Today drifting only feels good, and the tyres scrub speed so a drift lap is neve
 ## Definition of done
 - [x] each scenario passes as a test, written first: the rules in `tests/`, the version and the test hook on the phones in `e2e/`
 - [x] `docs/current/driving.md` (the boost, and the drift line "Nothing is counted or boosted" and "a drift lap is never faster than a clean lap" changed) and `docs/current/server.md` (the rules version) say what is now true
-- [ ] `make check` passes
+- [x] `make check` passes (merged with `check`, `iphone` and `guard` green)
 - [ ] the pull request is labelled `guarded` and waits for Gandalf's drive on a real phone
