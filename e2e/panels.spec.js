@@ -125,7 +125,7 @@ for (const [from, open_] of [
     },
   ],
 ]) {
-  test(`Settings panel from ${from}: rows in the card, the preview outside it and the back arrow in its corner`, async ({
+  test(`Settings panel from ${from}: rows in the card, the preview under it and the back arrow in its corner`, async ({
     page,
   }) => {
     await open(page);
@@ -137,8 +137,9 @@ for (const [from, open_] of [
     const { height } = page.viewportSize();
     const left = await box(page, "#settings .pad-left");
     const back = await box(page, "#settings-back");
-    expect(left.y).toBeGreaterThanOrEqual(card.bottom - 1);
+    // The preview is not in the card; the card goes over it where they meet, so only the screen bounds it.
     expect(left.bottom).toBeLessThanOrEqual(height);
+    expect(card.bottom).toBeLessThanOrEqual(height);
     // The back arrow is the card's top-right icon, and there is no bottom Back button.
     expect(back.right).toBeLessThanOrEqual(card.right);
     expect(back.y).toBeLessThan(card.y + 80);
@@ -147,7 +148,7 @@ for (const [from, open_] of [
   });
 }
 
-test("short phone Settings: 640 by 320 with Extra large buttons, the rows scroll inside the card", async ({
+test("short phone Settings: 640 by 320 with Extra large buttons, the card fits the screen and goes over the pads", async ({
   page,
 }) => {
   await open(page);
@@ -163,14 +164,17 @@ test("short phone Settings: 640 by 320 with Extra large buttons, the rows scroll
       .filter((r) => r.width < 44 || r.height < 44).length;
     return {
       pageScrolls: document.documentElement.scrollHeight > innerHeight,
-      rowsScroll: rows.scrollHeight > rows.clientHeight,
+      // Whatever does not fit scrolls inside the card, never the page.
+      rowsFit:
+        rows.scrollHeight <= rows.clientHeight || getComputedStyle(rows).overflowY !== "visible",
       small,
     };
   });
-  expect(facts).toEqual({ pageScrolls: false, rowsScroll: true, small: 0 });
+  expect(facts).toEqual({ pageScrolls: false, rowsFit: true, small: 0 });
+  // Nothing is kept free for the pads: the card may reach over them, but stays on the screen.
   const card = await box(page, "#settings-card");
-  const pad = await box(page, "#settings .pad-left");
-  expect(card.bottom).toBeLessThanOrEqual(pad.y + 1);
+  expect(card.y).toBeGreaterThanOrEqual(0);
+  expect(card.bottom).toBeLessThanOrEqual(320);
 });
 
 test("a finished race at 568 by 320: the panel moves left and the car stays beside it", async ({
