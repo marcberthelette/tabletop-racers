@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "13"
 updated: 2026-12-18
 ---
 # Spec 13-02: look on the account
 
-**Status:** Specified — 2026-12-18
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-13]]
 **Pass:** first: it builds the account's look, which is not shipped; it uses the server of [[server]]. `guarded`: it adds to the server's API contract.
 
@@ -44,6 +44,9 @@ A player logged in to an account sees the same car on every phone they log in on
 - The server stores the three known words in a fixed order and ignores extra fields; a stored look that no longer validates reads as none.
 - The database format goes from 6 to 7 with the `look` column added at start in one transaction, held by a migration test that starts from a format 6 database.
 - The 12-month cleanup and Opt out remove the look with the player row; the log shows the route as `/players/:id/look` and the status, never the look.
+- The wait before a send is 700 ms after the last tap on the Car screen; a send owed is a `lookOwed` flag in the account entry on the phone, so it survives a reload; a refusal (400) is dropped, not retried, and a send is cleared only if the look is still the one sent.
+- A claim for an ID that exists (sent again after a lost reply) may carry a `look`: it is checked (400 if bad) and not used, so it never replaces the look held.
+- The server answers the look it keeps (200 with the three words), and a login answers `look` only when the account has one.
 - A phone that does not send a look leaves the account's look as it is; `RULES_VERSION` does not change. A logged-out phone is a guest: it keeps its look and sends nothing.
 
 ## Answered by the owner
@@ -68,7 +71,7 @@ Review round 1 (2026-12-18): nothing open.
 - **Not public.** Given any board or ghost answer, then it carries no look.
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first (server tests; Playwright against the local server)
-- [ ] `docs/current/server.md` and the privacy page describe the look
-- [ ] the pull request is labelled `guarded`
-- [ ] `make check` passes
+- [x] each scenario passes as a test, written first (server tests; Playwright against the local server)
+- [x] `docs/current/server.md` and the privacy page describe the look
+- [x] the pull request is labelled `guarded`
+- [x] `make check` passes

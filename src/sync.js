@@ -5,6 +5,7 @@
 // the code. Nothing is sent while Sync is off. Each call waits at most 5 seconds, and a failure is
 // retried at the next finished race or when the screen opens, never in a loop.
 
+import { strictLook } from "./game/cars.js";
 import { MAX_STEPS, readSamples } from "./game/ghost.js";
 import { randomName } from "./game/names.js";
 import { RULES_VERSION } from "./game/rules.js";
@@ -64,7 +65,9 @@ export function newPlayerId() {
  *   newId?: () => string,
  *   newName?: () => string,
  *   onChange?: () => void,
- * }} options
+ *   look?: () => unknown,
+ *   onLook?: (look: import("./game/cars.js").Look) => void,
+ * }} options `look` is the phone's look now; `onLook` takes the look an account holds (spec 13-02)
  */
 export function createSync({
   account,
@@ -73,6 +76,8 @@ export function createSync({
   newId = newPlayerId,
   newName = () => randomName(Math.random),
   onChange = () => {},
+  look: lookNow = () => null,
+  onLook = () => {},
 }) {
   /** @type {Omit<Status, "needsPin">} */
   let status = { available: null, taken: null, loggedOut: false, full: false, rules: null };
@@ -127,6 +132,25 @@ export function createSync({
     report({ loggedOut: true });
   };
 
+  /**
+   * The look the account holds, when the phone's changed since the last send and a token is there.
+   * Sent with the token whatever Sync is set to; a refusal (400) is dropped, a lost token logs out, and
+   * a failure keeps it owed for the next call. Never blocks play.
+   */
+  async function sendLook() {
+    const { id, token, lookOwed } = account.get();
+    if (!token || !lookOwed) return;
+    const look = lookNow();
+    if (look === null) return;
+    const answer = await call("PUT", `/players/${id}/look`, look, token);
+    if (!answer) return;
+    if (answer.status === 401 || answer.status === 404) return loggedOut();
+    // Still owed when the player chose again while this one was on its way.
+    if (answer.status === 200 || answer.status === 400) {
+      if (JSON.stringify(lookNow()) === JSON.stringify(look)) account.set({ lookOwed: false });
+    }
+  }
+
   /** Deletes not yet confirmed. A 404 or 401 means there is nothing left to delete: done. */
   async function retryPending() {
     for (const p of account.get().pending) {
@@ -152,10 +176,16 @@ export function createSync({
   async function claim(pin) {
     for (let i = 0; i < TRIES; i++) {
       const { id, name } = account.get();
-      const answer = await call("PUT", `/players/${id}`, { name, pin });
+      // The phone's look goes with a new account as its first (spec 13-02).
+      const look = lookNow();
+      const answer = await call(
+        "PUT",
+        `/players/${id}`,
+        look ? { name, pin, look } : { name, pin },
+      );
       if (!answer) return;
       if (answer.status === 201 || answer.status === 200) {
-        account.set({ token: answer.body.token, name: answer.body.name });
+        account.set({ token: answer.body.token, name: answer.body.name, lookOwed: false });
         report({ loggedOut: false });
         return;
       }
@@ -306,6 +336,7 @@ export function createSync({
   const pump = () =>
     serial(async () => {
       await retryPending();
+      await sendLook();
       // A guest has no token: nothing is sent, whatever choice is kept for when they log in.
       if (account.get().choice !== "sync") return;
       if (!account.get().token && pin) await claim(pin);
@@ -326,6 +357,10 @@ export function createSync({
       if (choice !== "sync" || !token) return;
       const key = `${code}:${mode}:${laps}`;
       account.set({ owed: { ...owed, [key]: (owed[key] ?? 0) + 1 } });
+    },
+    /** The phone's look changed: owed to the account, if there is one; sent by the next `pump`. A guest's stays here. */
+    lookChanged() {
+      if (account.get().token) account.set({ lookOwed: true });
     },
     /** @returns {Status} */
     status: () => {
@@ -354,6 +389,7 @@ export function createSync({
             pending: owed,
             owed: {},
             batch: null,
+            lookOwed: false,
           });
           pin = null;
           account.clearMarks();
@@ -409,7 +445,10 @@ export function createSync({
         if (answer.status === 423) return { ok: false, reason: "locked" };
         if (answer.status !== 200) return { ok: false, reason: "wrong" };
         const { id, name: held, token } = answer.body;
-        account.set({ id, name: held, token, choice: "sync" });
+        // The account's look wins when it has one; with none, the phone's goes up once.
+        const theirs = strictLook(answer.body.look);
+        account.set({ id, name: held, token, choice: "sync", lookOwed: theirs === null });
+        if (theirs) onLook(theirs);
         pin = null;
         report({ taken: null, loggedOut: false });
         return { ok: true };
@@ -511,6 +550,7 @@ export function createSync({
           pending: owed,
           owed: {},
           batch: null,
+          lookOwed: false,
         });
         pin = null;
       });

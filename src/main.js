@@ -125,6 +125,13 @@ const sync = createSync({
       ? `${localApi}/api/v1`
       : API,
   onChange: () => accountScreen.render(),
+  // The look of spec 13-02: the phone's own, and the one an account gives it at login.
+  look: () => settings.look,
+  onLook: (look) => {
+    settings = { ...settings, look };
+    saved.set({ look });
+    carScreen.show(look);
+  },
 });
 /** After this many finished races the Racer name panel shows once. */
 const PANEL_AFTER = 8;
@@ -980,11 +987,19 @@ onTap($("#open-version"), openVersion);
 
 // The Car screen (spec 13-03): from the "Car" row in Settings; each tap keeps the look, Back and Esc
 // return to Settings. A look chosen applies from the next scene shown.
+/** How long after the last tap on the Car screen the look is sent. */
+const LOOK_WAIT = 700;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let lookTimer;
 const carScreen = createCarScreen({
   look: settings.look,
   onChange: (look) => {
     settings = { ...settings, look };
     saved.set({ look });
+    // Owed to the account when logged in, and sent after a short wait so quick taps send once.
+    sync.lookChanged();
+    clearTimeout(lookTimer);
+    lookTimer = setTimeout(() => void sync.pump(), LOOK_WAIT);
   },
   onBack: () => closeCar(),
 });
