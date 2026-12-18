@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-13]]
+**Deliverable:** the look kept with the account: a `look` column on `players` and `PUT /players/{id}/look` in `server/`, and the phone sending it in `src/sync.js`.
 **Pass:** first: it builds the account's look, which is not shipped; it uses the server of [[server]]. `guarded`: it adds to the server's API contract.
 
 ## Outcome
@@ -17,6 +18,11 @@ A player logged in to an account sees the same car on every phone they log in on
 - Other players seeing the look (owner answer #4): no board, ghost or run carries it.
 - Sync's switch and Pause: the look is not a time and is not on a board.
 - Looks for a guest on the server.
+
+## Contract
+**Provides:** `PUT /players/{id}/look` with the player's token (the same look again answers 200 and changes nothing), a login that answers the stored look, and a first look that a new claim may carry. The look is in no board or ghost answer and never in the log.
+
+**Needs:** [[spec-13-01-car-look]] for the three words and the lists the server validates against, and [[spec-09-01-server]] for the account. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Account only:** a look is sent only for a logged-in player (one with a token); a guest's look never leaves the phone.
