@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Superseded
 epic: "12"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Spec 12-01: overwrite or new track
 
-**Status:** Specified — 2026-12-17
+**Status:** Superseded — replaced by [[spec-10-04-track-names]] on 2026-12-18
 **Epic:** [[epic-12]]
 **Pass:** later. It changes what a saved track does today: an edited track no longer quietly gets a new code, and a save now asks a question.
 
@@ -52,3 +52,7 @@ A player who edits a saved track and saves it is asked whether to overwrite the 
 - [ ] Rules are drawn in `src/render/` and `src/ui/` only; the rule of which choice is allowed lives in `src/game/` with a unit test.
 - [ ] `docs/current/builder.md` and `docs/current/tracks.md` describe the question and the old versions.
 - [ ] `make check` passes.
+
+## Status notes
+- 2026-12-18: [[spec-10-04-track-names]] built the question this spec asked for: a saved track whose layout changed offers Replace or Save as new track, and the old layout keeps its code, best times and ghosts. It also lets Replace rename, and picks names from lists instead of typing them, which this spec did not allow.
+- Not built, on purpose: only the author may overwrite. On a phone the only tracks written by someone else are ones opened from a link, and overwriting one's own saved copy takes nothing from its sender. It would matter only if saved tracks followed an account across devices; it is a line in `docs/ideas.md` for then.

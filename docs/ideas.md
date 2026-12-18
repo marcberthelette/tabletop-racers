@@ -66,3 +66,4 @@ Scored by the owner's son, 2026-12-18 (out of 10). Highest first; ties keep the 
 | 14 | Menu | 3 |
 | 15 | Car editor | 3 |
 | 16 | Mirror/reverse | 3 |
+- Overwrite only your own tracks: once saved tracks follow an account across devices, only the track's author may replace it, and another player's copy offers Save as new track only (spec 12-01, replaced by 10-04, did not build it).

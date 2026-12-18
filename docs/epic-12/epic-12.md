@@ -2,7 +2,7 @@
 type: epic
 status: Specified
 epic: "12"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Epic 12: track versions
 
@@ -13,7 +13,7 @@ updated: 2026-12-17
 A player who edits a saved track can save it over the old one, or keep both as separate tracks, and older versions of a track are kept. Starts after the Track name slider (spec 07-07) is delivered.
 
 ## Specs, in build order
-1. [[spec-12-01-overwrite-or-new]]: saving an edited track asks Overwrite or New track; Overwrite is for the author only.
+1. [[spec-12-01-overwrite-or-new]]: saving an edited track asks Overwrite or New track; Overwrite is for the author only. Superseded by [[spec-10-04-track-names]].
 
 A later pass: it changes how saving a shipped track works.
 
