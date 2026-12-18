@@ -129,3 +129,6 @@ Design review: 6 rounds; round 6 found no question for the owner.
 - [x] Each scenario passes as a test, written first: codes and the move in `tests/`, copies, edits and deletes in `e2e/` on both phones.
 - [x] `docs/current/tracks.md`, `docs/current/builder.md` and `docs/current/racing.md` describe codes and the new keys.
 - [x] `make check` passes.
+
+## Status notes
+- 2026-12-18: the owner played the game and confirmed the manual checks are done, how a turned straight looks in the tile art included. A merged track keeps the name of the one saved first; the revisit is a line in docs/ideas.md.

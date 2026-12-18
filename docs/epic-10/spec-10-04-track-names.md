@@ -142,3 +142,6 @@ A player never types a track name. A name is picked from drop-down boxes: one to
 - [x] `docs/current/builder.md` and `docs/current/tracks.md` describe the picker, the three Save cases and the rename at load.
 - [x] The word lists were read by the owner (the pull request is `guarded` for this, owner answer #8).
 - [x] `make check` passes.
+
+## Status notes
+- 2026-12-18: the owner played the game and confirmed the manual checks are done, the fit of a 31-character name on the slider included. No track name is sent to the server: the publish call carries only the track's id and code, so no server check of names is needed until a name is first sent.
