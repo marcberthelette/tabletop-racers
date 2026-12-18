@@ -45,6 +45,13 @@ While the car has a boost ([[spec-06-02-drift-boost]]), flames come out of its b
 - The colours are plain orange and yellow.
 - The browser tests set the boost through the `boost` test hook of [[spec-06-02-drift-boost]], so they do not depend on driving a slide.
 - `docs/current/look.md` says what the flames look like, and `docs/decisions/agent.md` gets a line (A-097).
+- Flames also show in the builder's test drive, since it is the player's car.
+- Rebuilding the scene (menu, race, restart) destroys the old flame sprites before building new ones, so they are never doubled; the "no new objects" test covers it.
+- Flames show while the car is stationary or reversing as long as `boost > 0`, and sit behind the car's rear in its heading.
+- The limit of 3 flashes a second is a flicker period of at least 20 steps, held by a pattern test in `e2e/`.
+- Paused means no redraw: the frozen frame is held and the step-count flicker resumes where it left off.
+- The steady glow under reduced motion uses a fixed middle strength, not full brightness.
+- Build order: check that spec 06-02's pull request is merged before starting (it is, #200).
 
 ## Acceptance scenarios
 - **Flames show.** Given a boost, when the race is drawn, then flames show behind the car (browser test, both phones).
