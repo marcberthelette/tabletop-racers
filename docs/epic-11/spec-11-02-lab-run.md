@@ -2,12 +2,13 @@
 type: spec
 status: Superseded
 epic: "11"
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 # Spec 11-02: the lab's issue logic
 
 **Status:** Superseded — replaced by [[spec-11-04-box-runner]] on 2026-12-16
 **Epic:** [[epic-11]]
+**Deliverable:** a filer that turns the hourly lab results into GitHub issues. Never built: replaced by [[spec-11-04-box-runner]].
 **Pass:** first
 
 ## Outcome
@@ -15,6 +16,9 @@ Given the results of a full run on `main`, the lab's filer turns them into GitHu
 
 ## Out of scope
 The machine, its timer and lock ([[spec-11-03-lab-machine]]); running the tests; frame-rate and input-delay numbers; running on pull requests; blocking a merge or a release; fixing the failure itself; closing an issue (a pull request that says `Closes #N` does that).
+
+## Contract
+None. Superseded: the deliverable was taken over by [[spec-11-04-box-runner]]. Nothing was built from this spec.
 
 ## Business rules
 - **The token** is the owner's own fine-grained token, limited to this repository, with Issues read and write and nothing else. It lives in a file outside the repository that only the `lab` user of [[spec-11-03-lab-machine]] can read; the scripts never print it, and it is never committed. (Spec answer #23, replacing #3 and #5.)
