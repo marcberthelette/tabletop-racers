@@ -46,6 +46,7 @@ import { createRenamedNotice } from "./ui/renamed.js";
 import { ask, tell } from "./ui/dialog.js";
 import { shareTrack } from "./ui/share.js";
 import { createUpdateNotice } from "./ui/update-notice.js";
+import { createCarScreen } from "./ui/car.js";
 import { createWhatsNew } from "./ui/whatsnew.js";
 import { createAccountScreen, labelAccountIcon } from "./ui/account.js";
 import { createBoardScreen, fillRows } from "./ui/board.js";
@@ -909,7 +910,7 @@ addEventListener(
       guarded() &&
       event.target instanceof Element &&
       event.target.closest(
-        "#menu, #paused, #settings, #finish, #whatsnew, #account, #login, #create, #board",
+        "#menu, #paused, #settings, #finish, #whatsnew, #car, #account, #login, #create, #board",
       )
     ) {
       event.stopPropagation();
@@ -976,6 +977,31 @@ const closeVersion = () => {
   guardUntil = performance.now() + TAP_GUARD;
 };
 onTap($("#open-version"), openVersion);
+
+// The Car screen (spec 13-03): from the "Car" row in Settings; each tap keeps the look, Back and Esc
+// return to Settings. A look chosen applies from the next scene shown.
+const carScreen = createCarScreen({
+  look: settings.look,
+  onChange: (look) => {
+    settings = { ...settings, look };
+    saved.set({ look });
+  },
+  onBack: () => closeCar(),
+});
+const openCar = () => {
+  if (document.body.dataset.dialog !== "settings") return;
+  document.body.dataset.dialog = "car";
+  carScreen.show(settings.look);
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+const closeCar = () => {
+  if (document.body.dataset.dialog !== "car") return;
+  document.body.dataset.dialog = "settings";
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+onTap($("#open-car"), openCar);
 
 // Account (spec 07-07): from the menu or Settings, Back returns to the menu; as the guest screen
 // after the 8th race, Back returns to the finish panel.
@@ -1183,6 +1209,13 @@ const keyDown = (event) => {
     if (escape) {
       event.preventDefault();
       if (!event.repeat && !guarded()) press($("#settings-back"));
+    }
+    return;
+  }
+  if (document.body.dataset.dialog === "car") {
+    if (escape) {
+      event.preventDefault();
+      if (!event.repeat && !guarded()) press($("#car-back"));
     }
     return;
   }

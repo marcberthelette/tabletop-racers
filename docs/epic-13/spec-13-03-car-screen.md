@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "13"
 updated: 2026-12-18
 ---
 # Spec 13-03: car screen
 
-**Status:** Specified — 2026-12-18
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-13]]
 **Pass:** first: it builds a screen that is not shipped; it only sets the look of [[spec-13-01-car-look]], which must be built first.
 
@@ -29,7 +29,7 @@ A player opens a **Car** screen from Settings, sees their car large, and picks t
 ## Decided by the agent
 - The Car screen is a panel like Settings (the world's 640-pixel panel over the dimmed screen), opened by a "Car" row with a small preview at the end of Settings' rows; it has a large car at the left and, on the right, three rows: Primary (4 swatches), Secondary (3 swatches), Pattern (4 pictured buttons). On a short phone (640 by 320) the rows scroll beside the car. The preview shows the car alone on the table colour, nose up, still.
 - Swatch and pattern buttons are at least 44 by 44 pixels, with a name for a screen reader.
-- The screen's own preview redraws at once; a race, the menu or the builder's test drive shows a changed look from the next scene shown.
+- The preview is a small SVG built from `makeCar`'s parts (`src/ui/car-svg.js`), so the engine stays in `src/render/`; the screen's own preview redraws at once; a race, the menu or the builder's test drive shows a changed look from the next scene shown.
 - An e2e check holds that the Car screen scrolls and its buttons stay at least 44 pixels on a 640 by 320 phone.
 
 ## Answered by the owner
@@ -50,6 +50,6 @@ Review round 1 (2026-12-18): nothing open, as part of spec 13-01 before the spli
 - **Small phone.** Given a 640 by 320 phone, then the rows scroll and every button is at least 44 by 44 pixels.
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first (Playwright on Android and iPhone)
-- [ ] `docs/current/settings.md` describes the Car screen
-- [ ] `make check` passes
+- [x] each scenario passes as a test, written first (Playwright on Android and iPhone)
+- [x] `docs/current/settings.md` describes the Car screen
+- [x] `make check` passes
