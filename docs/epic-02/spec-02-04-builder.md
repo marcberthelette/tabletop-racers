@@ -2,18 +2,25 @@
 type: spec
 status: Complete
 epic: "02"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 02-04: build your own track
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-02]]
+**Pass:** first: it built something not yet shipped.
+**Deliverable:** the track builder screen in `src/ui/builder.js`, and saved tracks in `src/storage.js`: place, check, save, copy, edit and delete the player's own tracks, and race them.
 
 ## Outcome
 The player builds a track from tiles on their phone, sees what is wrong until it connects, saves it, and races it like a built-in track.
 
 ## Out of scope
 Sharing tracks, undo history, choosing the grid size, crossings and junctions. Recovering unsaved work after the phone closes the tab (owner answer #9). Keeping saved tracks when the browser clears the site's storage, such as iPhone Safari after about 7 days without a visit (unconfirmed; owner answer #10).
+
+## Contract
+**Provides:** `createTracks(open)` (saved tracks, at most `MAX_TRACKS = 50`, one entry `tabletop-racers:track:<id>` each, in the track format with a name and a mode added) and the builder screen. A saved track races like a built-in one, with best times under the track id `saved-<id>`.
+
+**Needs:** [[spec-02-01-tile-track]] for the check and the format, [[spec-02-03-race]] for the storage module and the race. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Grid:** the builder shows the whole 12 by 8 grid at once. On small phones grid cells shrink to fit, about 40 CSS pixels and smaller on very short screens, never scrolling; the palette and buttons stay at 44 or more. This is the one exception to the style guide's 44-pixel rule.
