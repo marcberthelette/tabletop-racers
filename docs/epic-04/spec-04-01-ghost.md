@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "04"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 04-01: ghost of the best run
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-04]]
+**Deliverable:** the ghost: the recorder and the sample format in `src/game/ghost.js`, saved ghosts in `src/storage.js` and the see-through car drawn in `src/render/scene.js`.
 **Pass:** first
 
 ## Outcome
@@ -15,6 +16,11 @@ When a player races a track they have finished before, with the same mode and la
 
 ## Out of scope
 Leaderboards and other players' ghosts, sharing or exporting a ghost, several ghosts at once, a setting to turn it off, a time gap shown on screen, the builder's test drive, sound.
+
+## Contract
+**Provides:** `createRecorder()`, `readGhost` and `writeGhost`, `poseAt(ghost, step)` and `isFaster(ghost, time)`, the limit `MAX_STEPS`, and `createGhosts(open, limit)` with the key `tabletop-racers:ghost:<track>:<mode>:<laps>`. Later specs ([[spec-14-04-live-race]] among them) draw other cars the way the ghost is drawn.
+
+**Needs:** [[spec-02-03-race]] for the clock and the best times, and [[spec-02-02-drive]] for the car's pose. Written after the build, from the code as shipped.
 
 ## Business rules
 - **A run is the whole race** (owner answer #1): with 3 laps chosen, the ghost is the best 3-lap run of that track in that mode. One ghost per track, mode and laps, as for best times.
