@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built — owner's look on a phone
+status: Complete
 epic: "07"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 07-03: the builder in the same style
 
-**Status:** Built — owner's look on a phone — 2026-12-13
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-07]]
 **Pass:** later
 
@@ -73,6 +73,6 @@ Changes to how building works (drag, turn, check, save), a bigger or smaller gri
 
 ## Definition of done
 - [x] Each scenario passes as a test, written first
-- [ ] The owner has seen it on a phone and approved it
+- [x] The owner has seen it on a phone and approved it
 - [x] [[builder]] in `docs/current/` describes the style
 - [x] `make check` passes

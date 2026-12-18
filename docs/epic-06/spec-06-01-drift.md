@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "06"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 06-01: drifting
 
-**Status:** Built — owner's drive on a real phone — 2026-12-13
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-06]]
 **Pass:** later
 
@@ -77,6 +77,6 @@ A drift button, a boost, score or reward for drifting, sound or smoke, a drift s
 
 ## Definition of done
 - [x] Each scenario passes as a test, written first
-- [ ] The owner has driven it on a real phone and approved the feel
+- [x] The owner has driven it on a real phone and approved the feel
 - [x] [[driving]] and [[look]] in `docs/current/` describe the drift and the marks
 - [x] `make check` passes

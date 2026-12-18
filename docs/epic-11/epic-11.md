@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "11"
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 # Epic 11: the owner's box as the CI runner
 
-**Status:** Specified — 2026-12-16
+**Status:** Complete — 2026-12-18
 **Kind:** Chore
 
 ## Goal

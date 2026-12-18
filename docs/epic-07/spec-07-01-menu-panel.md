@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built — owner's look on a phone
+status: Complete
 epic: "07"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 07-01: the menu as a panel
 
-**Status:** Built — owner's look on a phone — 2026-12-13
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-07]]
 **Pass:** later
 
@@ -116,6 +116,6 @@ Track pictures, other worlds' panels, the pause, finish, settings and builder sc
 
 ## Definition of done
 - [x] Each scenario passes as a test, written first
-- [ ] The owner has seen it on a phone and approved it
+- [x] The owner has seen it on a phone and approved it
 - [x] [[racing]] and [[look]] in `docs/current/` describe the panel
 - [x] `make check` passes

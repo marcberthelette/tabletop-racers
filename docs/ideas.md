@@ -13,8 +13,6 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - New tile kinds: crossings, junctions, wide or chicane pieces, for more varied tracks; the track check must learn paths that cross.
 - Surfaces and objects on the track, in a second editing layer: first the tile layer as today, then a layer of "crap" placed on top of the base tiles. Surfaces: honey slows you down, milk or juice makes the car stickier or more slippery, crumbs slow it. Objects: an orange juice cup that cannot be moved, cereal pieces that are pushed away when touched and slow you down a bit. For tracks that need more than steering. The layer gets its own code; a race is on the track code and the layer code together, so the track keeps its code (spec 10-03, owner answer #16).
 - Mirrored and reversed tracks as options of one track: race any track forward or backward, and mirrored or not, from the menu; one saved track gives four races (forward, backward, mirrored forward, mirrored backward), with best times and later leaderboard kept per option, so a single update to a track is four races for players and no extra work in the editor. Owner's preference (2026-12-17), which replaces answers #12 and #15 of spec 10-03 (one code and one track per variant) once that spec is changed; until then the spec stands. Good: one entry in search and the menu. Bad: the menu needs a choice of option, and the best-time list shows up to four bests per track.
-- Warning at the first flag and the block after 3 for flagged runs (spec 09-02 only logs them).
-- Drift boost: a short burst of speed after a long drift, so drifting becomes a skill (epic 06 has no reward).
 - Track pictures in the menu: a small drawing of each track's layout beside its name, so choosing is easier.
 - Gap to the ghost at each lap: in a multi-lap race, when a lap is completed, show for a moment how many seconds (to a tenth or hundredth) the player is ahead of or behind the ghost, like an F1 timing checkpoint; needs a ghost, so it follows spec 04-01.
 - Level-up choices, like Vampire Survivors: you level up and are offered 3 choices that give an ability or level up one you have; maybe tournament style, picking after every race, or after a lap in single player; the what and where need more thought, to explore once the game has more stuff.
@@ -46,3 +44,26 @@ Not bugs yet: the browser tests run on phone emulators on cloud machines we do n
 - `e2e/menu-panel.spec.js`: "the fade still plays when a slow frame holds the page up before the panel is drawn" (Android, failed once, passed on the next run).
 - `e2e/start-lights.spec.js`: "lights: a pause freezes them, and Restart starts over from none lit" (iPhone, flaky on retry).
 - `e2e/pause.spec.js`: "Restart asks: Cancel changes nothing and counts no try, Restart starts the race and counts one" (iPhone, failed twice, then fixed: it read the paused timer before the screen refreshed).
+
+## Priority scores
+
+Scored by the owner's son, 2026-12-18 (out of 10). Highest first; ties keep the order they were given.
+
+| # | Idea | Score |
+|---|------|-------|
+| 1 | Multiplayer | 10 |
+| 2 | Drift boost | 9 |
+| 3 | All the online tracks & search | 8 |
+| 4 | New tile kinds | 8 |
+| 5 | CPU (computer opponents) | 7 |
+| 6 | Tile surface stuff | 7 |
+| 7 | Collision | 6 |
+| 8 | Gap to the ghost at each lap | 6 |
+| 9 | Weather | 6 |
+| 10 | Waypoint layer | 6 |
+| 11 | Rank track menu | 5 |
+| 12 | Sound stuff | 4 |
+| 13 | More worlds | 4 |
+| 14 | Menu | 3 |
+| 15 | Car editor | 3 |
+| 16 | Mirror/reverse | 3 |
