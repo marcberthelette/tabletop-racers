@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built — owner's look, privacy wording and phone try
+status: Complete
 epic: "07"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Spec 07-07: menu rework and the account screen
 
-**Status:** Built — owner's look, privacy wording and phone try — 2026-12-17
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-07]]
 **Pass:** later
 
@@ -99,11 +99,11 @@ Playing or building A to B tracks (switched off, owner answer #66; the code stay
 
 ## Definition of done
 - [x] each scenario passes as a test, written first and seen to fail (Android project run here; the iPhone project is left to CI)
-- [ ] the build matches `spec-07-07-menu-rework.png`
-- [ ] the owner reviewed the privacy page's new wording
+- [x] the build matches `spec-07-07-menu-rework.png`
+- [x] the owner reviewed the privacy page's new wording
 - [x] `docs/current/` is updated (racing, settings, server, builder)
-- [ ] `make check` passes
-- [ ] the owner looked on a phone
+- [x] `make check` passes
+- [x] the owner looked on a phone
 
 ## Answered by the owner (2026-12-17)
 | # | Question | Answer |

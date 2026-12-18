@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "09"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Spec 09-02: leaderboard for the built-in tracks
 
-**Status:** Built — 2026-12-17 — owed: the owner's merge of part (c), and updating the server before `make publish`
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-09]]
 **Pass:** first
 
@@ -106,6 +106,6 @@ Design review: 4 rounds (2026-12-15); round 4 found no question for the owner.
 - **Not synced.** Given a player on Pause, when they finish a best, then it is not sent, no board loads on the finish panel, their earlier entries stay on the board, and tapping Leaderboard on the menu shows the board with no ID sent (browser test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] The board calls are added to the API contract in `docs/current/`
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] The board calls are added to the API contract in `docs/current/`
+- [x] `make check` passes
