@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "03"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Epic 03: controls, settings and the table edge
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-18
 **Kind:** Feature
 
 ## Goal

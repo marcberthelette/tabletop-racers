@@ -118,3 +118,6 @@ Remapping keys, gamepads, keyboard control of the builder or of its dialogs (onl
 - [x] Each scenario passes as a test, written first; the desktop browser is set inside the test file, so the Playwright configuration does not change
 - [x] [[driving]] and [[racing]] in `docs/current/` describe the keys, the hint and when the buttons show
 - [x] `make check` passes
+
+## Status notes
+- 2026-12-18: the owner played the game on real devices and confirmed the manual checks of this spec are done: Safari's Tab behaviour stays worded as in `docs/current/racing.md`, a note about a Safari setting the game leaves alone.

@@ -88,3 +88,6 @@ Holes, ramps or edges inside the table, falling in the builder's test drive bein
 - [x] Each scenario passes as a test, written first
 - [x] [[driving]] and [[look]] in `docs/current/` describe the edge, the fall and the floor
 - [x] `make check` passes
+
+## Status notes
+- 2026-12-18: the owner played the game on real devices and confirmed the manual checks of this spec are done: the fall and the respawn play as described; the note on old best times was a reason for a choice, not behaviour to test.
