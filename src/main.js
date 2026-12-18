@@ -1,7 +1,7 @@
 // Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
 // pausing and saving.
 import { TILES_HIGH, menuLayout } from "./game/camera.js";
-import { RACE_BUTTON, TOY_CAR } from "./game/cars.js";
+import { RACE_BUTTON, makeCar } from "./game/cars.js";
 import { boxOf, writeCode } from "./game/code.js";
 import { makeBurst } from "./game/confetti.js";
 import { placeProps } from "./game/props.js";
@@ -86,13 +86,16 @@ const scene = await createScene(host);
 const confetti = createConfetti(host);
 // The world and car for now; the browser tests may swap in test-only ones under ?test.
 let world = BREAKFAST;
-let car = TOY_CAR;
+/** A test-only car; the player's own is built from the look they keep (spec 13-01). @type {import("./game/cars.js").Car | null} */
+let testCar = null;
+/** The car for the next scene: the look kept on the phone, read when a scene is shown. */
+const currentCar = () => testCar ?? makeCar(settings.look);
 /** Test-only worlds and cars never save a best time. */
 let shipped = true;
 useWorldColours(world);
 /** @param {Track} track @param {boolean} props */
 const showTrack = (track, props) =>
-  scene.show({ track, world, car, props: props ? placeProps(track, world) : [] });
+  scene.show({ track, world, car: currentCar(), props: props ? placeProps(track, world) : [] });
 const bests = createBests(() => localStorage);
 const ghosts = createGhosts(() => localStorage);
 const tracks = createTracks(() => localStorage);
@@ -167,7 +170,7 @@ const layoutMenu = () => {
     left: parseFloat(style.paddingLeft) || 0,
     right: parseFloat(style.paddingRight) || 0,
   };
-  const carSize = (car.length * innerHeight) / TILES_HIGH;
+  const carSize = (currentCar().length * innerHeight) / TILES_HIGH;
   for (const [box, max] of /** @type {const} */ ([
     [menuBox, undefined],
     [finishBox, FINISH_CARD],
@@ -670,7 +673,13 @@ const start = (next) => {
   updateNotice.cancel();
   showPad();
   keys.releaseKeys();
-  race = createRace({ track: next.track, mode: next.mode, laps: next.laps, car, world });
+  race = createRace({
+    track: next.track,
+    mode: next.mode,
+    laps: next.laps,
+    car: currentCar(),
+    world,
+  });
   // The best run so far plays beside this one; this one is recorded to maybe replace it.
   ghost = next.ghost ? ghosts.start(next.ghost, next.at) : null;
   recorder = next.ghost ? createRecorder() : null;
@@ -1343,7 +1352,7 @@ if (params.has("test")) {
       },
       /** @param {import("./game/cars.js").Car} test */
       useCar: (test) => {
-        car = test;
+        testCar = test;
         shipped = false;
       },
     },

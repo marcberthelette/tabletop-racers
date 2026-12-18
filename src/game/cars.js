@@ -59,20 +59,16 @@ export const SHADES = {
   yellow: 0xffd60a,
 };
 
-/** Today's car: red, white, single. */
-/** @type {Look} */
+/**
+ * Today's car: red, white, single.
+ * @type {Look}
+ */
 export const DEFAULT_LOOK = { primary: "red", secondary: "white", pattern: "single" };
 
 /** The pattern's parts on the body, nose up, in tiles, for one colour. @param {Look["pattern"]} pattern @param {number} colour @returns {import("./worlds.js").Part[]} */
 function patternParts(pattern, colour) {
-  const stripe = (/** @type {number} */ x, /** @type {number} */ w) => ({
-    shape: "rect",
-    x,
-    y: 0,
-    w,
-    h: 0.3,
-    colour,
-  });
+  const stripe = (/** @type {number} */ x, /** @type {number} */ w) =>
+    /** @type {import("./worlds.js").Part} */ ({ shape: "rect", x, y: 0, w, h: 0.3, colour });
   if (pattern === "single") return [stripe(0, 0.04)];
   if (pattern === "double") return [stripe(-0.04, 0.03), stripe(0.04, 0.03)];
   if (pattern === "cross")

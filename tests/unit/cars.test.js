@@ -66,10 +66,11 @@ test("with pattern none the secondary changes nothing", () => {
 });
 
 test("a look changes only the drawing: handling and size are the toy car's, whatever the look", () => {
-  const { parts: _, ...rules } = TOY_CAR;
+  const withoutParts = (/** @type {import("../../src/game/cars.js").Car} */ car) =>
+    Object.fromEntries(Object.entries(car).filter(([key]) => key !== "parts"));
   for (const primary of PRIMARIES) {
-    const { parts: __, ...made } = makeCar({ primary, secondary: "black", pattern: "cross" });
-    assert.deepEqual(made, rules);
+    const made = makeCar({ primary, secondary: "black", pattern: "cross" });
+    assert.deepEqual(withoutParts(made), withoutParts(TOY_CAR));
   }
   assert.equal(makeCar({ primary: "violet", secondary: "yellow", pattern: "double" }).length, 0.32);
 });
