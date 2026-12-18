@@ -21,7 +21,7 @@ The server can hold lobbies. A client can create one and get a code, others join
 
 ## Business rules
 - **Protocol.** Given a client sending `hello` with a protocol number the server does not know, then it is told "update the game" and the socket closes.
-- **Guessing codes.** Given a client that tries 30 unknown codes, then the attempts count against its address and further joins are refused for a while, and an unknown and a closed code get the same answer.
+- **Guessing codes.** Given a client that tries 30 failed joins in 10 minutes, then further joins from its address are refused for 10 minutes (PIN calls are not affected: the join counter is its own), and an unknown and a closed code get the same answer.
 - **Wrong origin.** Given an upgrade from an origin outside the allow-list, then it is refused.
 - **Bad and repeated messages.** Given a message with a wrong type, a second `create`, a repeated `start`, a position after the member's finish or a negative finish time, then it is dropped, the socket stays open and the lobby is unchanged; given a socket that sends nothing valid for 10 seconds, then it is closed.
 - **Shutdown.** Given open lobbies, when the server stops, then every member is sent "closed" before its socket ends.
@@ -53,6 +53,7 @@ The server can hold lobbies. A client can create one and get a code, others join
 - `ws` is added to `dependencies` and installed in the server image ([[spec-09-03-docker]]); the Cloudflare Tunnel passes the upgrade as it is, and a ping every 25 seconds keeps a quiet room open.
 - The server accepts guests; a guest's random racer name is shown like any other.
 - From review round 1 (the owner took the reviewer's recommendations for all three questions): the origin check, the 200-socket and 2-lobbies-per-address caps, the 2-hour lobby life, the handshake timeout, ignoring repeated or late messages, checking every field, the address from `CF-Connecting-IP`, reusing the existing track-code check, a WebSocket ping frame as the keep-alive, and a clean "closed" on shutdown are decided as written in the business rules.
+- From review round 2 (nothing open): the failed-join limit is 30 in 10 minutes with a 10-minute lockout and its own counter in `server/abuse.js`; the address comes from the existing `ipKeys` (IPv6 /64 grouping) and falls back to the socket address outside Docker; the server runs as a single instance (no coordination, said in `docs/current/multiplayer.md`) and one home address can hold one full lobby; a lobby code is drawn at random with a bounded retry and "busy" when none is free; a start is checked against the state at that moment, one message at a time; the 60-second finish timer is cleared when the race ends early or the lobby closes; a time reply with a negative or implausibly large round trip is ignored; closing a lobby twice sends nothing twice; a name is trimmed, stripped of control characters and defaults to "Racer"; member IDs are random values passed in as arguments.
 
 ## Answered by the owner
 | # | Question | Answer |
