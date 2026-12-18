@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-09]]
+**Deliverable:** a lighter server check in `server/check.js` and `src/game/check.js`: only that the car passed every tile in order and that the ghost is as long as the time says.
 **Pass:** later
 
 ## Outcome
@@ -30,6 +31,11 @@ This replaces the strict check of [[spec-09-02-leaderboard]] (owner answers #6 a
 | 3 | What counts as a valid time? | Every tile passed in order, and the ghost's length matches the time; nothing else is checked |
 | 4 | How do you reset a player? | A `make` target that takes the player's racer name |
 | 5 | In what order do this and the drift boost go? | This first; spec 06-02 then leaves the check alone |
+
+## Contract
+**Provides:** the reasons logged to `flags.log` (`tiles`, `length`, `laps`, `mode`) and a rules version bump; the server keeps the ghost as the phone sent it.
+
+**Needs:** [[spec-09-02-leaderboard]] for the check it replaces and [[spec-04-01-ghost]] for the ghost. Written after the build, from the code as shipped; the exact calls are in `api/openapi.json`.
 
 ## Business rules
 - **A run is valid when** its ghost passes every tile of the track in the order the race counts them, for the laps asked, and ends at the line in the step its time says; and the ghost is as long as the time says (the time in steps, plus the rounding the ghost already has). These two tests are all the server asks of a run on a built-in or published track. The tile order is read from the same rules the race uses (`src/game/race.js`), so a later waypoint layer (see `docs/ideas.md`) changes it in one place.

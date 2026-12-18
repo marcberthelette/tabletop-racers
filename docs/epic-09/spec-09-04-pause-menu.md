@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "09"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Spec 09-04: the pause menu asks, shows the board and switches the ghost
 
 **Status:** Complete — 2026-12-17
 **Epic:** [[epic-09]]
+**Deliverable:** two pause-menu additions: a Leaderboard button and a Ghost on/off button, and a question before Restart and Menu, in `index.html`, `src/main.js` and `src/storage.js`.
 **Pass:** later
 
 ## Outcome
@@ -23,6 +24,11 @@ A confirmation anywhere else (the finish panel, the menu, the builder, Settings)
 | 2 | Review round 1: with the ghost off, should confirming "Race its ghost" turn it on? | Yes |
 | 3 | One ghost or several, and their colour (review round 1) | A single ghost for now: the player's own best time, anyone on the leaderboard, or nothing. Several ghosts at once and their colours come later (`docs/ideas.md`) |
 | 4 | After trying it (issue #150) | The Ghost button has 2 choices (Personal best, Off), or 3 with a leaderboard ghost picked (leaderboard, Personal best, Off); on the pause board "Race its ghost" is "Resume" |
+
+## Contract
+**Provides:** one saved on/off value for ghosts in the `tabletop-racers:settings` entry (on by default), and the confirmation before a race is thrown away.
+
+**Needs:** [[spec-07-02-pause-finish-settings]] for the pause panel, [[spec-09-02-leaderboard]] for the board and [[spec-04-01-ghost]] for the ghost. Written after the build, from the code as shipped; the exact calls are in `api/openapi.json`.
 
 ## Business rules
 - **Restart and Menu ask first.** On the pause panel, Restart shows "Restart this race?" and Menu shows "Leave the race?", each with the action and Cancel, using the game's existing question dialog. Only the confirmed answer acts: cancel returns to the pause panel, counts no try and changes nothing. Resume and the pause button never ask. Where Menu reads "Builder" (the builder's test drive) the question reads "Leave the race?" the same. The finish panel never asks: the race is over.

@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "09"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Spec 09-05: share a track by a link
 
 **Status:** Complete — 2026-12-17
 **Epic:** [[epic-09]]
+**Deliverable:** the share link: a `#t=` fragment that carries a track, a Share button, and the import of a linked track as "Shared track N", in `src/game/link.js`, `src/main.js` and `index.html`.
 **Pass:** first: nothing like it is shipped. (The track code it carries is shipped: [[spec-10-03-track-code]].)
 
 ## Outcome
@@ -27,6 +28,11 @@ A player can send a friend one link to a track they built or picked. The friend 
 | 3 | The link | `https://tabletop-racers.marcberthelette.com/#t=<code>`: the code is in the address, nothing kept on a server |
 | 4 | Does Share publish? | No: publishing is its own button ([[spec-09-06-shared-boards]]) |
 | 5 | Review round 1: with Sync on, times on a track from a link go up under its fingerprint, so the server can see who raced the same private track. Acceptable? | Yes: 09-06's boards need it; the privacy page says a shared track's fingerprint is the same for everyone who races it |
+
+## Contract
+**Provides:** `src/game/link.js` (a track to and from a link, a link to an A to B track is refused while they are off). The fragment is never sent to the host. [[spec-09-06-shared-boards]] marks an opened track as `from: "link"`.
+
+**Needs:** [[spec-10-03-track-code]] for the track code and [[spec-02-04-builder]] for saved tracks. Written after the build, from the code as shipped; the exact calls are in `api/openapi.json`.
 
 ## Business rules
 - **The link is the game's address plus `#t=` and the track's code** ([[spec-10-03-track-code]]). The code never changes, so a link stays valid for as long as the game reads that code version. It holds no name, time, ghost, player or ID. The address part is the live site's: from another address (a test page, localhost) the link is made with that page's own address.

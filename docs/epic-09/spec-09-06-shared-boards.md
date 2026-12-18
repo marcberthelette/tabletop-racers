@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-09]]
+**Deliverable:** published tracks and their shared boards: `PUT /tracks/{track}` and the board per track in `server/`, a Publish button in the game, and the author's name on the board.
 **Pass:** later. It changes the shipped leaderboard, which shows only the built-in tracks ([[spec-09-02-leaderboard]]), and how the server stores runs. It builds on [[spec-09-05-share-link]].
 
 ## Outcome
@@ -36,6 +37,11 @@ Track names (owner answer #10; with the name lists of `docs/ideas.md`); contribu
 | 17 | Review round 4: count tries on players' own tracks? | Yes. After this update there is no difference between a built-in track and a player's track, besides the author (a player or the app itself) |
 | 11 | Who is the author? | Keep it simple: the first player to publish the track, whoever raced it first or fastest; no check that they built it. If that player opts out, the author becomes "former racer" |
 | 9 | Review round 1: Opt out and an authored track | The track stays public with no link to the player, and the privacy page and the Opt out question say so |
+
+## Contract
+**Provides:** `PUT /tracks/{track}` (publish), boards addressed by the track's fingerprint (`GET /boards/{track}/{laps}` unchanged for built-in tracks), and the author named on the board; built-in tracks read "by Tabletop Racers".
+
+**Needs:** [[spec-09-02-leaderboard]] for the boards, [[spec-09-05-share-link]] for the link and [[spec-10-03-track-code]] for the track code. Written after the build, from the code as shipped; the exact calls are in `api/openapi.json`.
 
 ## Business rules
 
