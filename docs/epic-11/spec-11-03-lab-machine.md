@@ -2,12 +2,13 @@
 type: spec
 status: Superseded
 epic: "11"
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 # Spec 11-03: the lab machine
 
 **Status:** Superseded — replaced by [[spec-11-04-box-runner]] on 2026-12-16
 **Epic:** [[epic-11]]
+**Deliverable:** an hourly timer on the owner's machine that runs every check. Never built: replaced by [[spec-11-04-box-runner]].
 **Pass:** first
 
 ## Outcome
@@ -15,6 +16,9 @@ Every hour, the owner's Ubuntu machine checks whether `main` has a new commit an
 
 ## Out of scope
 The issue logic and the `/work-issue` edit ([[spec-11-02-lab-run]]); hardening the machine; frame-rate and input-delay numbers; running on pull requests; a GitHub Actions runner; blocking a merge or a release.
+
+## Contract
+None. Superseded: the deliverable was taken over by [[spec-11-04-box-runner]]. Nothing was built from this spec.
 
 ## Business rules
 - **The box is disposable.** It sits on the owner's closed network behind a Cloudflare tunnel, and losing it is acceptable: no sandboxes or network walls. "Disposable" covers the lab's own folder and the `lab` user only; the game server's data on the same box keeps the rules of [[spec-09-01-server]]. (Spec answers #22 and #28.)

@@ -2,12 +2,13 @@
 type: spec
 status: Superseded
 epic: "11"
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 # Spec 11-01: a smoke gate for pull requests
 
 **Status:** Superseded — replaced by [[spec-11-04-box-runner]] on 2026-12-16
 **Epic:** [[epic-11]]
+**Deliverable:** a smoke subset of about ten browser tests for pull requests. Never built: replaced by [[spec-11-04-box-runner]].
 **Pass:** later
 
 ## Outcome
@@ -15,6 +16,9 @@ A pull request waits for a short set of browser tests on both phones, not the wh
 
 ## Out of scope
 Deleting, skipping or loosening any test; changing a test's timeout; the hourly run (spec 11-02); frame-rate numbers.
+
+## Contract
+None. Superseded: the deliverable was taken over by [[spec-11-04-box-runner]]. Nothing was built from this spec.
 
 ## Business rules
 - A smoke test is a normal browser test given the `tag: '@smoke'` option. Nothing else about it changes.

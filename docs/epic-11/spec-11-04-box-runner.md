@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-11]]
+**Deliverable:** the CI that runs the whole `make check` on the owner's machine: `.github/workflows/check.yml`, `nightly.yml`, and the setup guide `docs/current/lab-setup.md`.
 **Pass:** later
 
 ## Outcome
@@ -15,6 +16,11 @@ Every pull request from this repository, and every push to `main`, runs the whol
 
 ## Out of scope
 Issues filed by a bot, a results file, a token, an hourly timer ([[spec-11-02-lab-run]] and [[spec-11-03-lab-machine]] are replaced); a smoke subset ([[spec-11-01-smoke-gate]] is replaced); running fork pull requests; frame-rate and input-delay numbers; more than one runner; hardening the box.
+
+## Contract
+**Provides:** `check`, the one check a merge requires, as a hosted job that follows the full run on a self-hosted runner labelled `tabletop-lab` (a docs-only change takes a quick hosted path); the `lab` environment with the owner as reviewer for pull requests that match `.github/guard.py`; and a nightly `make deps-scan` on a hosted runner. Every later spec ends with `make check` passing.
+
+**Needs:** [[spec-01-02-ci-pipeline]] for `make check`. Written after the build, from the files as shipped.
 
 ## Business rules
 - **Fork code is held by one setting, not by the workflow.** Every job on the box has `if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository`, and no workflow uses `pull_request_target` with a job on the box. A fork's pull request runs its own copy of the workflow file, so the condition is a guard against mistakes, not against a hostile fork; the wall is the next rule. A test in `tests/gates/` reads `.github/workflows/` and fails if either breaks.
