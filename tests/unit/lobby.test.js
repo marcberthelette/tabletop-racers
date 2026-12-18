@@ -1,0 +1,680 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { readCode, writeCode } from "../../src/game/code.js";
+import {
+  CODE_LETTERS,
+  MAX_LOBBIES,
+  MAX_MEMBERS,
+  PROTOCOL,
+  START_DELAY,
+  handle,
+  newLobby,
+  offsetFrom,
+  seen,
+  tick,
+  toLocal,
+} from "../../src/game/lobby.js";
+import { ADJECTIVES, NOUNS, makeName } from "../../src/game/names.js";
+import { mulberry32 } from "../../src/game/rng.js";
+import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
+
+const CODE = /** @type {string} */ (writeCode(SHORT_LOOP, "laps"));
+const A_TO_B_CODE = /** @type {string} */ (writeCode(A_TO_B, "aToB"));
+const GRID = /** @type {{ track: { cols: number, rows: number } }} */ (readCode(CODE)).track;
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const NAMES = ADJECTIVES.slice(0, 10).map((a, i) => makeName(a, NOUNS[i], false));
+
+const create = (over = {}) => ({
+  type: "create",
+  name: NAMES[0],
+  track: CODE,
+  laps: 3,
+  mode: "laps",
+  ...over,
+});
+const join = (/** @type {string} */ code, /** @type {unknown} */ name = NAMES[1]) => ({
+  type: "join",
+  code,
+  name,
+});
+const pos = (over = {}) => ({ type: "pos", x: 400, y: 300, h: 250, f: 100, n: 60, ...over });
+const finish = (/** @type {unknown} */ steps) => ({ type: "finish", steps });
+
+/**
+ * A lobby world: one state, a clock and a seeded random, driven message by message. `advance`
+ * keeps everyone who has spoken alive unless told not to, so a long wait is not a silence.
+ */
+function world() {
+  let state = newLobby();
+  let now = 1_000_000;
+  const random = mulberry32(7);
+  const keys = new Set();
+  /** @param {string} from @param {unknown} message @param {number} [at] */
+  const send = (from, message, at = now) => {
+    now = at;
+    keys.add(from);
+    const out = handle(state, from, message, now, random);
+    state = out.state;
+    return out;
+  };
+  /** @param {number} at @param {boolean} [alive] */
+  const advance = (at, alive = true) => {
+    now = at;
+    if (alive) for (const key of keys) state = seen(state, key, now);
+    const out = tick(state, now);
+    state = out.state;
+    return out;
+  };
+  return {
+    send,
+    advance,
+    get state() {
+      return state;
+    },
+    set state(next) {
+      state = next;
+    },
+    get now() {
+      return now;
+    },
+    /** @param {number} ms */
+    wait: (ms) => advance(now + ms),
+  };
+}
+
+/** The messages in `out` for one connection. */
+const to = (/** @type {any} */ out, /** @type {string} */ key) =>
+  out.replies
+    .filter((/** @type {any} */ r) => r.to === key)
+    .map((/** @type {any} */ r) => r.message);
+const types = (/** @type {any} */ out, /** @type {string} */ key) =>
+  to(out, key).map((/** @type {any} */ m) => m.type);
+const codeOf = (/** @type {any} */ out) =>
+  to(out, "a").find((/** @type {any} */ m) => m.type === "state").code;
+const lobbyOf = (/** @type {any} */ w, /** @type {string} */ code) => w.state.lobbies[code];
+const ready = (/** @type {boolean} */ on) => ({ type: "ready", ready: on });
+
+/** A lobby of `n` members (keys a, b, c...) in the room, every member but the host ready. */
+function room(/** @type {number} */ n, { all = true } = {}) {
+  const w = world();
+  const code = codeOf(w.send("a", create()));
+  for (let i = 1; i < n; i++) {
+    const key = "abcdefgh"[i];
+    w.send(key, join(code, NAMES[i]));
+    if (all) w.send(key, ready(true));
+  }
+  return { w, code };
+}
+
+/** The same, started and past the lights: the race is on. */
+function racing(/** @type {number} */ n) {
+  const r = room(n);
+  const start = r.w.send("a", { type: "start" });
+  r.w.advance(to(start, "a").find((/** @type {any} */ m) => m.type === "start").at);
+  return r;
+}
+
+test("create: a 4-letter code, the creator is host and not ready", () => {
+  const w = world();
+  const out = w.send("a", create());
+  const [state] = to(out, "a");
+  assert.equal(out.replies.length, 1);
+  assert.equal(state.type, "state");
+  assert.match(state.code, /^[A-Z]{4}$/);
+  assert.ok([...state.code].every((c) => CODE_LETTERS.includes(c)));
+  assert.ok(!/[IOQ]/.test(CODE_LETTERS));
+  assert.equal(state.host, state.you);
+  assert.equal(state.phase, "room");
+  assert.equal(state.laps, 3);
+  assert.equal(state.track, CODE);
+  assert.deepEqual(state.members, [{ id: state.you, name: NAMES[0], ready: false }]);
+  assert.match(state.you, /^[a-z0-9]{8}$/);
+  assert.equal(PROTOCOL, 1);
+});
+
+test("create: a bad track, a mode that is off or laps of 9 are refused and no lobby exists", () => {
+  const w = world();
+  const refused = (/** @type {object} */ over) => to(w.send("a", create(over)), "a")[0];
+  const bad = { type: "refused", reason: "bad_track" };
+  const laps = { type: "refused", reason: "bad_laps" };
+  assert.deepEqual(refused({ track: "nope" }), bad);
+  assert.deepEqual(refused({ track: 7 }), bad);
+  assert.deepEqual(refused({ track: A_TO_B_CODE, mode: "aToB" }), bad);
+  assert.deepEqual(refused({ mode: "aToB" }), bad);
+  assert.deepEqual(refused({ laps: 9 }), laps);
+  assert.deepEqual(refused({ laps: 0 }), laps);
+  assert.deepEqual(refused({ laps: 2.5 }), laps);
+  assert.deepEqual(w.state.lobbies, {});
+});
+
+test("create: the 11th lobby is busy, and so is a draw that finds no free code", () => {
+  const w = world();
+  for (let i = 0; i < MAX_LOBBIES; i++) {
+    assert.equal(to(w.send(`k${i}`, create()), `k${i}`)[0].type, "state");
+  }
+  assert.deepEqual(to(w.send("late", create()), "late")[0], { type: "refused", reason: "busy" });
+  assert.equal(Object.keys(w.state.lobbies).length, MAX_LOBBIES);
+
+  const zero = () => 0;
+  const first = handle(newLobby(), "a", create(), 1000, zero);
+  const again = handle(first.state, "b", create(), 1000, zero);
+  assert.deepEqual(to(again, "b")[0], { type: "refused", reason: "busy" });
+});
+
+test("join: both are told the member list and the joiner is not ready", () => {
+  const w = world();
+  const code = codeOf(w.send("a", create()));
+  const out = w.send("b", join(code));
+  const forA = to(out, "a")[0];
+  const forB = to(out, "b")[0];
+  assert.equal(forA.members.length, 2);
+  assert.deepEqual(
+    forA.members.map((/** @type {any} */ m) => m.ready),
+    [false, false],
+  );
+  assert.equal(forB.code, code);
+  assert.equal(forB.host, forA.host);
+  assert.notEqual(forB.you, forA.you);
+  assert.equal(forB.track, CODE);
+  assert.equal(forB.laps, 3);
+});
+
+test("join: an unknown code and a badly formed one get the same refusal", () => {
+  const w = world();
+  w.send("a", create());
+  const none = { type: "refused", reason: "none" };
+  assert.deepEqual(to(w.send("b", join("ZZZZ")), "b")[0], none);
+  assert.deepEqual(to(w.send("b", join("abc")), "b")[0], none);
+  assert.deepEqual(to(w.send("b", join(/** @type {any} */ (7))), "b")[0], none);
+});
+
+test("join: a full lobby refuses the ninth and the others are not told", () => {
+  const { w, code } = room(MAX_MEMBERS, { all: false });
+  assert.equal(lobbyOf(w, code).members.length, 8);
+  const out = w.send("z", join(code, NAMES[9]));
+  assert.deepEqual(out.replies, [{ to: "z", message: { type: "refused", reason: "full" } }]);
+});
+
+test("join: a second create or join from one member is ignored", () => {
+  const { w, code } = room(2, { all: false });
+  const ignored = { type: "refused", reason: "ignored" };
+  assert.deepEqual(to(w.send("a", create()), "a")[0], ignored);
+  assert.deepEqual(to(w.send("b", join(code)), "b")[0], ignored);
+  assert.equal(lobbyOf(w, code).members.length, 2);
+});
+
+test("ready gate: the host cannot start until every other member is ready", () => {
+  const { w } = room(2, { all: false });
+  assert.deepEqual(to(w.send("a", { type: "start" }), "a")[0], {
+    type: "refused",
+    reason: "not_ready",
+  });
+  w.send("b", ready(true));
+  const out = w.send("a", { type: "start" });
+  const startA = to(out, "a").find((/** @type {any} */ m) => m.type === "start");
+  const startB = to(out, "b").find((/** @type {any} */ m) => m.type === "start");
+  assert.deepEqual(startA, startB);
+  assert.equal(startA.at, w.now + START_DELAY);
+  assert.equal(startA.members.length, 2);
+  assert.equal(to(out, "b").find((/** @type {any} */ m) => m.type === "state").phase, "countdown");
+});
+
+test("ready: the same value again changes nothing and says nothing", () => {
+  const { w, code } = room(2, { all: false });
+  assert.equal(w.send("b", ready(true)).replies.length, 2);
+  assert.equal(w.send("b", ready(true)).replies.length, 0);
+  assert.equal(w.send("b", /** @type {any} */ ({ type: "ready", ready: "yes" })).replies.length, 0);
+  assert.deepEqual(
+    lobbyOf(w, code).members.map((/** @type {any} */ m) => m.ready),
+    [false, true],
+  );
+});
+
+test("alone: a lobby of only the host cannot start", () => {
+  const w = world();
+  w.send("a", create());
+  assert.deepEqual(to(w.send("a", { type: "start" }), "a")[0], {
+    type: "refused",
+    reason: "alone",
+  });
+});
+
+test("only the host: another member cannot start", () => {
+  const { w } = room(2);
+  assert.deepEqual(to(w.send("b", { type: "start" }), "b")[0], {
+    type: "refused",
+    reason: "not_host",
+  });
+});
+
+test("no late joins: after the start nobody joins and a repeated start is ignored", () => {
+  const { w, code } = room(2);
+  w.send("a", { type: "start" });
+  assert.deepEqual(to(w.send("c", join(code, NAMES[2])), "c")[0], {
+    type: "refused",
+    reason: "started",
+  });
+  assert.deepEqual(to(w.send("a", { type: "start" }), "a")[0], {
+    type: "refused",
+    reason: "ignored",
+  });
+});
+
+test("track change: the host's change clears everyone's ready; others' and bad ones are ignored", () => {
+  const { w, code } = room(3);
+  assert.equal(w.send("b", { type: "track", track: CODE, laps: 2 }).replies.length, 0);
+  assert.equal(w.send("a", { type: "track", track: "bad", laps: 2 }).replies.length, 0);
+  assert.equal(w.send("a", { type: "track", track: CODE, laps: 9 }).replies.length, 0);
+  const out = w.send("a", { type: "track", track: CODE, laps: 2 });
+  assert.equal(out.replies.length, 3);
+  const [state] = to(out, "b");
+  assert.equal(state.laps, 2);
+  assert.deepEqual(
+    state.members.map((/** @type {any} */ m) => m.ready),
+    [false, false, false],
+  );
+  w.send("b", ready(true));
+  w.send("c", ready(true));
+  w.send("a", { type: "start" });
+  assert.equal(w.send("a", { type: "track", track: CODE, laps: 4 }).replies.length, 0);
+  assert.equal(lobbyOf(w, code).laps, 2);
+});
+
+test("a ready message outside the room is ignored", () => {
+  const { w } = racing(2);
+  assert.equal(w.send("b", ready(false)).replies.length, 0);
+});
+
+test("relay: a position goes to the others, tagged with the sender, never back", () => {
+  const { w, code } = racing(3);
+  const id = lobbyOf(w, code).members[1].id;
+  const out = w.send("b", pos());
+  assert.deepEqual(to(out, "b"), []);
+  assert.deepEqual(to(out, "a"), [{ type: "pos", id, x: 400, y: 300, h: 250, f: 100, n: 60 }]);
+  assert.deepEqual(to(out, "c"), to(out, "a"));
+});
+
+test("relay: positions are accepted from the start of the countdown but not in the room", () => {
+  const { w } = room(2);
+  assert.equal(w.send("b", pos()).replies.length, 0);
+  w.send("a", { type: "start" });
+  assert.equal(w.send("b", pos()).replies.length, 1);
+});
+
+test("relay: a position after the member's own finish is dropped", () => {
+  const { w } = racing(3);
+  w.send("b", finish(700));
+  assert.equal(w.send("b", pos()).replies.length, 0);
+  assert.equal(w.send("c", pos()).replies.length, 2);
+});
+
+test("rate and size: more than 15 positions in a second and oversize ones are dropped", () => {
+  const { w } = racing(2);
+  let relayed = 0;
+  for (let i = 0; i < 40; i++) relayed += w.send("b", pos({ n: i })).replies.length;
+  assert.equal(relayed, 15);
+  assert.equal(w.send("b", pos({ pad: "x".repeat(200) }), w.now + 2 * SECOND).replies.length, 0);
+  assert.equal(w.send("b", pos(), w.now + 2 * SECOND).replies.length, 1);
+});
+
+test("bad values: a position or finish with a bad number is dropped and the lobby is unchanged", () => {
+  const { w } = racing(2);
+  let now = w.now;
+  const bad = [
+    { x: 1.5 },
+    { x: -301 },
+    { x: GRID.cols * 100 + 301 },
+    { y: -301 },
+    { y: GRID.rows * 100 + 301 },
+    { h: 1000 },
+    { h: -1 },
+    { f: 301 },
+    { n: -1 },
+    { n: "3" },
+    { x: Number.NaN },
+    { x: Infinity },
+  ];
+  for (const over of bad) {
+    now += 2 * SECOND;
+    assert.equal(w.send("b", pos(over), now).replies.length, 0, JSON.stringify(over));
+  }
+  assert.equal(
+    w.send("b", pos({ x: -300, y: GRID.rows * 100 + 300 }), now + 2 * SECOND).replies.length,
+    1,
+  );
+  const before = JSON.stringify(w.state.lobbies);
+  for (const steps of [216001, -1, 1.5, "10", null]) {
+    assert.equal(w.send("b", finish(steps), w.now).replies.length, 0);
+  }
+  assert.equal(JSON.stringify(w.state.lobbies), before);
+});
+
+test("finish order: two of three finish and the third never does", () => {
+  const { w, code } = racing(3);
+  const done = w.send("c", finish(900));
+  assert.deepEqual(types(done, "a"), ["finished"]);
+  assert.equal(to(done, "a")[0].steps, 900);
+  w.send("b", finish(800), w.now + 5 * SECOND);
+  assert.equal(lobbyOf(w, code).phase, "race");
+  const ids = lobbyOf(w, code).members.map((/** @type {any} */ m) => m.id);
+  const out = w.advance(w.now + 56 * SECOND);
+  const [results, room] = to(out, "a");
+  assert.equal(results.type, "results");
+  assert.deepEqual(
+    results.results.map((/** @type {any} */ r) => [r.id, r.name, r.steps]),
+    [
+      [ids[1], NAMES[1], 800],
+      [ids[2], NAMES[2], 900],
+      [ids[0], NAMES[0], null],
+    ],
+  );
+  assert.equal(room.phase, "room");
+  assert.deepEqual(
+    room.members.map((/** @type {any} */ m) => m.ready),
+    [false, false, false],
+  );
+});
+
+test("finish order: the race ends at once when everyone left has finished", () => {
+  const { w } = racing(2);
+  w.send("a", finish(700));
+  const out = w.send("b", finish(650));
+  assert.deepEqual(types(out, "a"), ["finished", "results", "state"]);
+  assert.deepEqual(
+    to(out, "a")[1].results.map((/** @type {any} */ r) => r.steps),
+    [650, 700],
+  );
+});
+
+test("finish order: a race with no finish ends an hour after the lights", () => {
+  const { w, code } = racing(2);
+  assert.equal(w.advance(w.now + 59 * MINUTE).replies.length, 0);
+  const out = w.advance(w.now + 2 * MINUTE);
+  const results = to(out, "a")[0];
+  assert.equal(results.type, "results");
+  assert.deepEqual(
+    results.results.map((/** @type {any} */ r) => r.steps),
+    [null, null],
+  );
+  assert.equal(lobbyOf(w, code).phase, "room");
+});
+
+test("finish order: a member who left is listed as did not finish, after the finished", () => {
+  const { w } = racing(3);
+  w.send("c", { type: "leave" });
+  w.send("b", finish(500));
+  const out = w.send("a", finish(600));
+  const results = to(out, "a").find((/** @type {any} */ m) => m.type === "results").results;
+  assert.deepEqual(
+    results.map((/** @type {any} */ r) => [r.name, r.steps]),
+    [
+      [NAMES[1], 500],
+      [NAMES[0], 600],
+      [NAMES[2], null],
+    ],
+  );
+});
+
+test("one finish: a second finish, a bad time or a finish in the room changes nothing", () => {
+  const { w } = racing(3);
+  w.send("b", finish(800));
+  const before = JSON.stringify(w.state.lobbies);
+  assert.equal(w.send("b", finish(100)).replies.length, 0);
+  assert.equal(w.send("c", finish(-5)).replies.length, 0);
+  assert.equal(JSON.stringify(w.state.lobbies), before);
+  assert.equal(room(2).w.send("a", finish(100)).replies.length, 0);
+  const countdown = room(2);
+  countdown.w.send("a", { type: "start" });
+  assert.equal(countdown.w.send("b", finish(100)).replies.length, 0);
+});
+
+test("ties: equal finish times rank by who arrived first", () => {
+  const { w } = racing(3);
+  w.send("c", finish(700));
+  w.send("b", finish(700));
+  const out = w.send("a", finish(700));
+  const names = to(out, "a")[1].results.map((/** @type {any} */ r) => r.name);
+  assert.deepEqual(names, [NAMES[2], NAMES[1], NAMES[0]]);
+});
+
+test("host leaves: the member who joined first is host, and the last to leave closes the lobby", () => {
+  const { w, code } = room(3, { all: false });
+  const ids = lobbyOf(w, code).members.map((/** @type {any} */ m) => m.id);
+  const out = w.send("a", { type: "leave" });
+  assert.deepEqual(out.closed, []);
+  assert.equal(to(out, "b")[0].host, ids[1]);
+  assert.equal(to(out, "b")[0].members.length, 2);
+  assert.equal(w.send("a", { type: "leave" }).replies.length, 0);
+  w.send("b", { type: "leave" });
+  const last = w.send("c", { type: "leave" });
+  assert.deepEqual(last.closed, [code]);
+  assert.deepEqual(w.state.lobbies, {});
+  assert.deepEqual(to(w.send("d", join(code)), "d")[0], { type: "refused", reason: "none" });
+  assert.ok(w.state.banned[code] > w.now);
+  w.wait(9 * MINUTE);
+  assert.ok(code in w.state.banned);
+  w.wait(2 * MINUTE);
+  assert.ok(!(code in w.state.banned));
+});
+
+test("codes: a closed lobby's code is not drawn again for 10 minutes", () => {
+  const zero = () => 0;
+  const open = handle(newLobby(), "a", create(), 0, zero);
+  const code = to(open, "a")[0].code;
+  const closed = handle(open.state, "a", { type: "leave" }, 1000, zero);
+  const early = handle(closed.state, "b", create(), 2000, zero);
+  assert.deepEqual(to(early, "b")[0], { type: "refused", reason: "busy" });
+  const later = tick(early.state, 11 * MINUTE).state;
+  assert.equal(to(handle(later, "b", create(), 11 * MINUTE, zero), "b")[0].code, code);
+});
+
+test("silent: a member quiet for 20 seconds is removed and the others are told", () => {
+  const { w, code } = room(3, { all: false });
+  const start = w.now;
+  w.state = seen(w.state, "b", start + 15 * SECOND);
+  w.state = seen(w.state, "nobody", start + 15 * SECOND);
+  w.send("a", ready(false), start + 18 * SECOND);
+  const out = w.advance(start + 21 * SECOND, false);
+  assert.deepEqual(
+    lobbyOf(w, code).members.map((/** @type {any} */ m) => m.name),
+    [NAMES[0], NAMES[1]],
+  );
+  assert.equal(to(out, "a")[0].members.length, 2);
+  assert.deepEqual(to(out, "c"), []);
+  assert.equal(w.advance(start + 22 * SECOND, false).replies.length, 0);
+});
+
+test("silent: in a race the member is listed as did not finish", () => {
+  const { w } = racing(3);
+  w.state = seen(w.state, "a", w.now + 10 * SECOND);
+  w.state = seen(w.state, "b", w.now + 10 * SECOND);
+  w.advance(w.now + 25 * SECOND, false);
+  w.send("a", finish(500));
+  const out = w.send("b", finish(600));
+  const names = to(out, "a")
+    .find((/** @type {any} */ m) => m.type === "results")
+    .results.map((/** @type {any} */ r) => r.name);
+  assert.deepEqual(names, [NAMES[0], NAMES[1], NAMES[2]]);
+});
+
+test("timeouts: a room with no activity for 30 minutes closes", () => {
+  const w = world();
+  const code = codeOf(w.send("a", create()));
+  assert.equal(w.wait(29 * MINUTE).replies.length, 0);
+  const out = w.wait(2 * MINUTE);
+  assert.deepEqual(out.closed, [code]);
+  assert.deepEqual(to(out, "a")[0], { type: "closed", reason: "idle" });
+  assert.deepEqual(w.state.lobbies, {});
+  assert.ok(w.state.banned[code] > w.now);
+});
+
+test("timeouts: ready, start, finish and track changes count as activity, and any lobby ends after 2 hours", () => {
+  const w = world();
+  const t0 = w.now;
+  const code = codeOf(w.send("a", create()));
+  for (let i = 0; i < 5; i++) {
+    w.send("a", ready(i % 2 === 0), w.now + 20 * MINUTE);
+    w.advance(w.now);
+  }
+  assert.ok(lobbyOf(w, code), "still open after 100 minutes of activity");
+  const out = w.advance(t0 + 2 * 60 * MINUTE + 1);
+  assert.deepEqual(to(out, "a")[0], { type: "closed", reason: "expired" });
+  assert.deepEqual(w.state.lobbies, {});
+});
+
+test("bad messages: wrong types, a repeated start and messages before create or join change nothing", () => {
+  const { w } = room(2);
+  const before = JSON.stringify(w.state.lobbies);
+  for (const message of [null, 7, "x", [], {}, { type: 5 }, { type: "dance" }, { type: "pos" }]) {
+    assert.equal(w.send("a", message).replies.length, 0, JSON.stringify(message));
+  }
+  assert.equal(w.send("stranger", ready(true)).replies.length, 0);
+  assert.equal(w.send("stranger", pos()).replies.length, 0);
+  assert.equal(w.send("stranger", { type: "leave" }).replies.length, 0);
+  const circular = /** @type {any} */ ({});
+  circular.type = circular;
+  assert.equal(w.send("a", circular).replies.length, 0);
+  assert.equal(w.send("a", { ...ready(true), pad: "x".repeat(300) }).replies.length, 0);
+  assert.equal(JSON.stringify(w.state.lobbies), before);
+  assert.deepEqual(to(w.send("stranger", { type: "start" }), "stranger")[0], {
+    type: "refused",
+    reason: "ignored",
+  });
+  assert.equal(w.send("a", { ...ready(true), extra: 1 }).replies.length, 2);
+});
+
+test("an ID in a message is never trusted: the action is taken for the sender", () => {
+  const { w, code } = racing(2);
+  const target = lobbyOf(w, code).members[0].id;
+  w.send("b", { ...finish(500), id: target });
+  const members = lobbyOf(w, code).members;
+  assert.equal(members[0].finished, null);
+  assert.equal(members[1].finished, 500);
+});
+
+test("countdown: a member leaving cancels a 2-member start, a 3-member one goes on", () => {
+  const two = room(2);
+  two.w.send("a", { type: "start" });
+  const [state] = to(two.w.send("b", { type: "leave" }), "a");
+  assert.equal(state.phase, "room");
+  assert.deepEqual(
+    state.members.map((/** @type {any} */ m) => m.ready),
+    [false],
+  );
+  assert.equal(two.w.advance(two.w.now + 10 * SECOND).replies.length, 0);
+  assert.equal(lobbyOf(two.w, two.code).phase, "room");
+
+  const three = room(3);
+  three.w.send("a", { type: "start" });
+  three.w.send("c", { type: "leave" });
+  assert.equal(lobbyOf(three.w, three.code).phase, "countdown");
+  assert.equal(three.w.advance(three.w.now + START_DELAY).replies.length, 0);
+  assert.equal(lobbyOf(three.w, three.code).phase, "race");
+  assert.equal(to(three.w.send("a", finish(400)), "a").length, 1);
+});
+
+test("names: cleaned, and anything but a racer name from the lists becomes Racer", () => {
+  const w = world();
+  const code = codeOf(w.send("a", create({ name: `  ${NAMES[0]}\u202E\u200B\u0007  ` })));
+  assert.equal(lobbyOf(w, code).members[0].name, NAMES[0]);
+  w.send("b", join(code, ""));
+  w.send("c", join(code, "Totally Free Text"));
+  w.send("d", join(code, 42));
+  w.send("e", join(code, NAMES[1]));
+  w.send("f", join(code, NAMES[1]));
+  const members = lobbyOf(w, code).members;
+  assert.deepEqual(
+    members.map((/** @type {any} */ m) => m.name),
+    [NAMES[0], "Racer", "Racer", "Racer", NAMES[1], NAMES[1]],
+  );
+  assert.equal(new Set(members.map((/** @type {any} */ m) => m.id)).size, members.length);
+  const long = world();
+  const c = codeOf(long.send("a", create({ name: `${NAMES[0]} ${"x".repeat(40)}` })));
+  assert.equal(lobbyOf(long, c).members[0].name, "Racer");
+});
+
+test("ids: a clash inside a lobby is drawn again", () => {
+  const zero = () => 0;
+  const open = handle(newLobby(), "a", create(), 0, zero);
+  const code = to(open, "a")[0].code;
+  let calls = 0;
+  const clash = () => (calls++ < 8 ? 0 : 0.5);
+  const joined = handle(open.state, "b", join(code), 0, clash);
+  const ids = joined.state.lobbies[code].members.map((/** @type {any} */ m) => m.id);
+  assert.equal(ids[0], "aaaaaaaa");
+  assert.equal(new Set(ids).size, 2);
+  const stuck = handle(open.state, "b", join(code), 0, zero);
+  const same = stuck.state.lobbies[code].members.map((/** @type {any} */ m) => m.id);
+  assert.equal(new Set(same).size, 2);
+});
+
+test("clocks: two phones with clocks apart turn the server's start into the same moment", () => {
+  const at = 5_000_000 + START_DELAY;
+  /** @param {number} skew @param {number} up @param {number} down */
+  const samples = (skew, up, down) =>
+    [0, 1, 2].map((i) => {
+      const sent = 100_000 + i * 10;
+      return { sent, server: sent + up + skew, received: sent + up + down };
+    });
+  const a = toLocal(at, /** @type {number} */ (offsetFrom(samples(5000, 80, 80))));
+  const b = toLocal(at, /** @type {number} */ (offsetFrom(samples(-1200, 80, 80))));
+  assert.ok(Math.abs(a - (at - 5000)) <= 100);
+  assert.ok(Math.abs(b - (at - -1200)) <= 100);
+  assert.equal(offsetFrom([{ sent: 0, server: 5080, received: 160 }]), 5000);
+  assert.equal(toLocal(9000, 5000), 4000);
+});
+
+test("clocks: the shortest round trip wins and a tie takes the earlier sample", () => {
+  assert.equal(
+    offsetFrom([
+      { sent: 0, server: 1000, received: 400 },
+      { sent: 1000, server: 2010, received: 1100 },
+      { sent: 2000, server: 3300, received: 2200 },
+    ]),
+    960,
+  );
+  assert.equal(
+    offsetFrom([
+      { sent: 0, server: 100, received: 100 },
+      { sent: 1000, server: 1300, received: 1100 },
+    ]),
+    50,
+  );
+  assert.equal(offsetFrom([{ sent: 0, server: 100, received: 2000 }]), -900);
+});
+
+test("no usable clock: replies that are negative, over 2 seconds or not numbers give null", () => {
+  assert.equal(offsetFrom([]), null);
+  assert.equal(offsetFrom(/** @type {any} */ (null)), null);
+  assert.equal(offsetFrom(/** @type {any} */ ("x")), null);
+  assert.equal(
+    offsetFrom(
+      /** @type {any} */ ([
+        { sent: 500, server: 900, received: 400 },
+        { sent: 0, server: 1500, received: 3000 },
+        { sent: 0, server: 1500, received: 2001 },
+        { sent: 0, server: Number.NaN, received: 10 },
+        { sent: 0, server: 100, received: "x" },
+        null,
+      ]),
+    ),
+    null,
+  );
+});
+
+test("pure: lobby.js reaches no browser, clock, chance or engine", () => {
+  const text = readFileSync(new URL("../../src/game/lobby.js", import.meta.url), "utf8").replace(
+    /\/\*[\s\S]*?\*\/|\/\/.*$/gm,
+    "",
+  );
+  assert.ok(
+    !/\b(document|window|navigator|localStorage|requestAnimationFrame|performance|setTimeout|setInterval|fetch)\b|Date\.now|new Date|Math\.random/.test(
+      text,
+    ),
+  );
+  for (const [, path] of text.matchAll(/from\s*["']([^"']+)["']/g)) {
+    assert.ok(path.startsWith("./"), path);
+  }
+});
