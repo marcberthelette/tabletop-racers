@@ -51,6 +51,13 @@ Today drifting only feels good, and the tyres scrub speed so a drift lap is neve
 - The boost raises the top speed on and off the road alike; the off-road limit stays 40% of whatever the top speed is.
 - The sign is flames out of the car's rear while the boost lasts: two small orange and yellow puffs that flicker, drawn in `src/render/` over the tyre marks and under the car; with "reduce motion" they are a steady glow and do not flicker. `window.__game` (with `?test`) gives the car's `boost` steps left.
 - Names: `boostAfter` (36), `boostSteps` (60) and `boostSpeed` (1.25) in car data; `slideSteps` and `boost` in the drive state.
+- "The slide ends" means `sliding` goes from true to false; a slide that never ends before a fall or a stop earns nothing. Reversing, and the `moving < 0.05` case, reset `slideSteps` as `state.slide = 0` does now.
+- "Above half top speed" uses the normal top speed, not the boosted one.
+- A new race, a restart and leaving the pause menu start with `boost` and `slideSteps` at 0, as a fall does.
+- When a boost ends while the car still holds a long slide, that slide earns a new boost only after it ends.
+- The "a drift lap can win" test uses a fixed control list on a built-in loop, kept in `tests/`.
+- Flames are drawn from `boost > 0` only, so the ghost car, which holds positions only, gets none.
+- `docs/current/driving.md`, `docs/current/server.md` and, where it names the check, `docs/current/racing.md` are brought up to date, and `docs/decisions/agent.md` gets a line (A-093).
 - The pull request waits for Gandalf's drive on a real phone, as spec 06-01's did (epic 06, answer #5).
 - The pull request is `guarded`: `src/game/` runs on the server (owner answer #14), and `RULES_VERSION` changes with it.
 - It is built after [[spec-09-07-light-check]], which takes the speed tests out of the server's check (Gandalf's answer, 2026-12-18).
