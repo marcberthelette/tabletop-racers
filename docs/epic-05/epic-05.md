@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "05"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Epic 05: show the next tile
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-18
 **Kind:** Feature
 
 ## Goal
