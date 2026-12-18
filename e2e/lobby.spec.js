@@ -2,92 +2,24 @@
 // against a fake server for what the real one never says (a track this game cannot read, a closed
 // lobby, each close code).
 import { expect, test } from "@playwright/test";
-import { WebSocket, WebSocketServer } from "ws";
 import { ADJECTIVES, NOUNS, makeName } from "../src/game/names.js";
-import { hold, tapId } from "./helpers.js";
+import { tapId, hold } from "./helpers.js";
+import {
+  API,
+  LIVE,
+  accountName,
+  fake,
+  guest,
+  host,
+  names,
+  phone,
+  raw,
+  ready,
+  room,
+  tapMultiplayer,
+} from "./lobby-helpers.js";
 
 const LATE = makeName(ADJECTIVES[3], NOUNS[3], false);
-
-const API = "http://127.0.0.1:4174";
-const LIVE = "ws://127.0.0.1:4174/api/v1/live";
-
-/** Open another phone on the menu, talking to `api`. */
-async function phone(browser, testInfo, api = API, query = "test") {
-  const context = await browser.newContext(testInfo.project.use);
-  const page = await context.newPage();
-  await hold(page, "landscape");
-  await page.goto(`/?${query}&api=${api}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
-  return page;
-}
-
-/** Tap Multiplayer and wait for the Create and Join screen, once the socket is ready. */
-async function tapMultiplayer(page) {
-  await tapId(page, "#multiplayer");
-  await expect(page.locator("#lobby-entry, #menu-message:not(:empty)").first()).toBeVisible();
-}
-const room = (page) => page.locator("#lobby-room");
-const names = (page) => page.locator("#lobby-members .name");
-const ready = (page) => tapId(page, "#lobby-ready");
-
-/** A phone in a new lobby: tap Multiplayer, then Create. Answers the page and the code. */
-async function host(browser, testInfo) {
-  const page = await phone(browser, testInfo);
-  await tapMultiplayer(page);
-  await tapId(page, "#lobby-create");
-  await expect(room(page)).toBeVisible();
-  const code = (await page.locator("#lobby-code-big").textContent()).trim();
-  expect(code).toMatch(/^[A-Z]{4}$/);
-  return { page, code };
-}
-
-/** A phone that joins the lobby by its code. */
-async function guest(browser, testInfo, code) {
-  const page = await phone(browser, testInfo);
-  await tapMultiplayer(page);
-  await tapId(page, "#lobby-join");
-  await page.locator("#lobby-code").fill(code);
-  await tapId(page, "#lobby-join-go");
-  await expect(room(page)).toBeVisible();
-  return page;
-}
-
-const accountName = (page) => page.evaluate(() => window.__game.account().name);
-
-/** A raw member that joins a lobby without a screen. Answers its socket and the messages it got. */
-async function raw(code, name) {
-  const socket = new WebSocket(LIVE, { headers: { Origin: "http://localhost:4173" } });
-  const got = [];
-  socket.on("message", (data) => got.push(JSON.parse(data.toString())));
-  await new Promise((done) => socket.on("open", done));
-  socket.send(JSON.stringify({ type: "hello", protocol: 1 }));
-  await expect.poll(() => got.length).toBeGreaterThan(0);
-  socket.send(JSON.stringify({ type: "join", code, name }));
-  await expect.poll(() => got.some((m) => m.type === "state" || m.type === "refused")).toBe(true);
-  return { socket, got };
-}
-
-/** A server that says what the test tells it to. `onMessage(socket, message)` answers the rest. */
-async function fake(onMessage) {
-  const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
-  await new Promise((done) => server.on("listening", done));
-  server.on("connection", (socket) => {
-    socket.on("message", (data) => {
-      const m = JSON.parse(data.toString());
-      if (m.type === "hello") socket.send(JSON.stringify({ type: "hello", protocol: 1 }));
-      else if (m.type === "time")
-        socket.send(JSON.stringify({ type: "time", t: m.t, s: Date.now() }));
-      else onMessage(socket, m);
-    });
-  });
-  return {
-    url: `http://127.0.0.1:${server.address().port}`,
-    close: () => {
-      for (const client of server.clients) client.terminate();
-      return new Promise((done) => server.close(done));
-    },
-  };
-}
 
 const members = [
   { id: "me", name: "Quick Fox", ready: false },
@@ -338,11 +270,11 @@ test("server down: Not available right now, and the menu is unchanged", async ({
   await expect(page.locator("#multiplayer")).toBeEnabled();
 });
 
-test("hidden for now: without ?test the menu has no Multiplayer button", async ({ page }) => {
+test("on for everyone: without ?test the menu has a Multiplayer button", async ({ page }) => {
   await hold(page, "landscape");
   await page.goto("/");
   await expect(page.locator("#menu")).toBeVisible();
-  await expect(page.locator("#multiplayer")).toBeHidden();
+  await expect(page.locator("#multiplayer")).toBeVisible();
 });
 
 test("nothing recorded: the phone's storage is the same before and after a lobby", async ({

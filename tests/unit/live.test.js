@@ -211,3 +211,19 @@ test("showRoom and onStart are hooks the screens and the race fill in", () => {
   assert.deepEqual(shown, [{ code: "ABCD" }]);
   assert.equal(hooks.onStart, null);
 });
+
+test("retime measures the clock again and tells ready once more", () => {
+  const { client, socket, clock } = greeted(500);
+  let ready = 0;
+  client.on("ready", () => ready++);
+  assert.equal(ready, 1);
+  client.retime();
+  for (let i = 0; i < 3; i++) {
+    const asked = socket.messages.at(-1);
+    assert.equal(asked.type, "time");
+    clock.t += 30;
+    socket.say({ type: "time", t: asked.t, s: asked.t + 15 + 800 });
+  }
+  assert.equal(client.offset, 800);
+  assert.equal(ready, 2);
+});

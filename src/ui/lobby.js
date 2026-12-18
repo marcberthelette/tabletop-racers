@@ -33,7 +33,7 @@ const REFUSED = {
 };
 
 /** What a socket that closed says. @param {number} code */
-const lostLine = (code) =>
+export const lostLine = (code) =>
   code === 4000
     ? "Update the game"
     : code === 4003 || code === 4004
@@ -323,6 +323,13 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
   };
 
   return {
+    /** Show a panel with a Menu button over everything (the live race's own endings). @param {string} text */
+    notice(text) {
+      handed = false;
+      if (!shown) show();
+      shown = true;
+      notice(text);
+    },
     /** Whether the lobby screen is over the menu. */
     isOpen: () => shown,
     /** Esc and the browser's Back: the same as the button that goes back from this view. */
