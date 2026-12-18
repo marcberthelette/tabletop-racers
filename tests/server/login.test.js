@@ -198,7 +198,7 @@ test("a database of format 1 is moved up to the current format when the server s
   `);
   old.close();
   const db = openDatabase(file);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "6");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "7");
   assert.equal(db.prepare("SELECT pin FROM players").get()?.pin, null, "kept, with no PIN");
   db.prepare("SELECT * FROM locks").all();
   db.close();

@@ -20,7 +20,7 @@ const ghost = Buffer.from(new Int16Array(12).buffer).toString("base64");
 const tracksOf = (s) =>
   s.db.prepare("SELECT fingerprint, code, mode, published, author FROM tracks").all();
 
-test("a database of format 5 moves to format 6 and loses no time, ghost, try or flag", (t) => {
+test("a database of format 5 moves up to the current format and loses no time, ghost, try or flag", (t) => {
   const file = `${process.env.TMPDIR ?? "/tmp"}/racers-tracks-${process.pid}-${Date.now()}.sqlite`;
   t.after(() => rmSync(file, { force: true }));
   const old = new DatabaseSync(file);
@@ -48,7 +48,7 @@ test("a database of format 5 moves to format 6 and loses no time, ghost, try or 
   `);
   old.close();
   const db = openDatabase(file);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "6");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "7");
   const results = db
     .prepare(
       `SELECT t.fingerprint, r.laps, r.layer, r.time, r.saved, r.entry, r.place, r.checked, r.tries
