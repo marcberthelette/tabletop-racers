@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "10"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Epic 10: generate a track
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-18
 **Kind:** Feature
 
 ## Goal

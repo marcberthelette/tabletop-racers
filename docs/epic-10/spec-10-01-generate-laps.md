@@ -76,3 +76,6 @@ Design review, round 1: no question met the decision rule.
 - [x] Each scenario passes as a test, written first: the generator rules in `tests/`, the builder scenarios in `e2e/` on both phones.
 - [x] `docs/current/builder.md` describes Generate.
 - [x] `make check` passes.
+
+## Status notes
+- 2026-12-18: the owner played the game and confirmed the manual checks are done, the speed of the generator on a phone included.
