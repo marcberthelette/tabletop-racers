@@ -1,8 +1,8 @@
 // "New version available · Update" on the menu and the finish card (spec 08-02). The check is the
 // one of the What's new panel: a GET of version.json on the game's own address, nothing else.
-import { onTap } from "../input/tap.js?v=b2f76df";
-import { VERSION } from "../version.js?v=b2f76df";
-import { compare, fetchLiveRef } from "./whatsnew.js?v=b2f76df";
+import { onTap } from "../input/tap.js?v=be22d88";
+import { VERSION } from "../version.js?v=be22d88";
+import { compare, fetchLiveRef } from "./whatsnew.js?v=be22d88";
 
 /** An answer younger than this is reused, so a quick Race, finish, Menu loop asks once. */
 const REUSE_MS = 60_000;
