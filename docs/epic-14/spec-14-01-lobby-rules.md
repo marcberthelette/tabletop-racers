@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "14"
 updated: 2026-12-18
 ---
 # Spec 14-01: the lobby rules
 
-**Status:** Specified — 2026-12-18
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped.
 **Deliverable:** the pure lobby rules, in `src/game/lobby.js`, with unit tests.
@@ -77,6 +77,8 @@ Any other ignored message gets no reply and changes nothing. Messages are plain 
 
 - From review round 1 of the contract rewrite (0 questions): the state is `{ lobbies, banned }`; `from` is an opaque connection key and actions use only it; `"busy"` is the rules' (10 lobbies), `"limit"` the server's, and 4003 is only for a socket cap; the rules own the per-member position rate; the clock offset is `server - local` at the middle of the shortest round trip, ties to the earlier sample; position ranges come from the lobby's track grid with a 3-tile margin; the phase flips in `tick`; results include members who left; a race with no finish ends after 1 hour; names must pass `readName`; no kick in a first pass (the 30-minute room timeout bounds a stuck member).
 
+- From the build: `random` is a function returning a number in [0, 1) each call; a `track` message that is invalid or not from the host in the room gets no reply; the flip from countdown to race sends no message (a client knows the phase from `at`); a valid message from a member counts as seen, an invalid frame does not; any message over 256 bytes is dropped, a position over 128; `ready`, `track`, `start` and `finish` (and the end of a race) count as activity for the room timeout and a join does not; a lobby with no free code after 20 draws is busy; a member ID that cannot be drawn without a clash falls back to `z` and seven digits; results order the finished by time then by who arrived first, then everyone who started and did not finish in join order.
+
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
@@ -110,5 +112,5 @@ Any other ignored message gets no reply and changes nothing. Messages are plain 
 - **Pure.** A test fails if `src/game/lobby.js` reaches the browser, clock, `Math.random` or an engine.
 
 ## Definition of done
-- [ ] Each scenario passes as a unit test, written first (`tests/unit/lobby.test.js`)
-- [ ] `make check` passes
+- [x] Each scenario passes as a unit test, written first (`tests/unit/lobby.test.js`)
+- [x] `make check` passes
