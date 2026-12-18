@@ -90,3 +90,12 @@ test("consent is logging in or creating an account, and the page says whose the 
   assert.ok(!/turn(ing)? Sync on/i.test(text));
   assert.ok(!/Settings, Racer name/.test(text));
 });
+
+test("a lobby's racer name goes to the players in the same lobby and is not kept (spec 14-03)", () => {
+  assert.match(
+    text,
+    /In a multiplayer lobby your racer name goes to the players in the same lobby/,
+  );
+  assert.match(text, /and is not kept/);
+  assert.match(text, /only in its memory/);
+});

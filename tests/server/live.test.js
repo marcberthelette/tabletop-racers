@@ -196,7 +196,7 @@ test("address: in Docker a missing CF-Connecting-IP is refused; outside it is ig
 });
 
 test("limits: 8 sockets per address and the socket cap close with 4003", async (t) => {
-  const s = await setup(t, { production: true, sockets: 10 });
+  const s = await setup(t, { production: true, limits: { sockets: 10 } });
   for (let i = 0; i < 8; i++) await s.connect({ ip: "203.0.113.7" });
   const ninth = await s.connect({ ip: "203.0.113.7", hello: false });
   assert.deepEqual(await ninth.closed, { code: 4003, reason: "busy" });

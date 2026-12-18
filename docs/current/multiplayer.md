@@ -6,7 +6,7 @@ updated: 2026-12-18
 
 How the game and the server talk for live play: lobbies, ready, start and ghost cars racing together. The rules (who is host, when a race starts, results): [[spec-14-01-lobby-rules]], in `src/game/lobby.js`. The socket: [[spec-14-02-lobby-server]], in `server/live.js`. OpenAPI describes only the REST calls; this page is the contract of the socket.
 
-**Built:** the rules and the server side. The screens ([[spec-14-03-lobby-screens]]) and the live race ([[spec-14-04-live-race]]) are not built yet.
+**Built:** the rules, the server side and the lobby screens ([[spec-14-03-lobby-screens]]). The live race ([[spec-14-04-live-race]]) is not built yet: until it is, the menu's Multiplayer button shows only under `?test`, and Start ends on a "Starting..." line.
 
 ## The channel
 - A WebSocket at `/api/v1/live` on the same server and port as the REST calls (through the Cloudflare Tunnel, which upgrades it). One JSON object per text frame, each with a string `type`, at most **256 bytes**; a bigger frame closes the socket (1009), binary frames and anything that is not an object with a `type` are dropped.
@@ -38,6 +38,14 @@ The server calls the rules' `tick` each second (the 20 s silence, the finish wai
 
 ## What the server keeps
 Lobbies, positions and results live **only in memory**: nothing is written to the database or the log, and a message is never logged. The log has one line per upgrade (address, route `GET /api/v1/live`, status). A restart or a deploy loses every lobby. The server must run as **one instance**; one home address can hold one full lobby (8 sockets).
+
+## The screens (spec 14-03)
+- **Entry.** The Multiplayer button sits in the menu's action row (hidden unless `?test`). Tapping it opens the socket (`src/live.js`, address `ws`/`wss` of the Sync calls' host plus `/live`; under `?test` the `api=` override applies, to this computer only). Nothing opens on the menu or at load. Until the handshake is done the menu stays; a failure shows "Not available right now" under the card and nothing else changes (4000 shows "Update the game", 4003 and 4004 "The server is busy").
+- **Create** uses the menu's track and laps and the account's racer name ("Pick a lap track" when it is not a finished lap track). **Join** asks for the 4-letter code: the field upper-cases, keeps only the letters of the code set (no I, O or Q) and Join stays off until it holds four. A refusal says why on the Join screen: "No lobby with that code", "Lobby is full", "Race already started", "The server is busy" (`busy`, `limit`), else "Not available right now".
+- **The room** shows the code large, the track and laps, a row per member in join order (name set as text, a Host mark, Ready or Not ready), Ready (members) or Start (the host), and Leave, which asks "Leave the lobby?". Start is off with "Waiting for <names>" (or "Waiting for someone to join") until the rules allow it. The host has Track and Laps steppers (the menu's lap tracks, 1 to 5 laps); any change clears everyone's ready. A track this game cannot read shows "Update the game to race this" and Ready is off. The room follows the server's `state`; nothing is guessed or stored on the phone.
+- **Ends.** "The lobby closed" (a `closed` message) or "Connection lost" (the socket dropped, 4000 "Update the game", 4003 and 4004 "The server is busy", 4001 and 4002 "Not available right now") show in a panel with a Menu button, with no retry. Esc is Back (Leave in the room); a reload or leaving the page closes the socket, which the server counts as a leave.
+- **Hooks for the live race.** `src/live.js` exports `connect`, `getClient`, `showRoom(state)` and `hooks.onStart`. When `start` arrives the screens hide, keep the socket and call `hooks.onStart(start, state)` if it is set; `showRoom(state)` brings the room back. `client.offset` is the clock offset (null until known, after 4 rounds of 3 samples it is told ready anyway).
+- Code: `src/live.js`, `src/ui/lobby.js`, the `#lobby` section of `index.html`. Tests: `tests/unit/live.test.js`, `e2e/lobby.spec.js` (real server for two and three phones, a fake server for an unreadable track, a closed lobby and each close code).
 
 ## Code
 `server/live.js` (sockets and limits), `server/abuse.js` (`LIVE`, `createJoinGuard`), `server/app.js` (the `upgrade` hook; `app.close` ends live sockets first), `src/game/lobby.js` (the rules). Tests: `tests/server/live.test.js`, `tests/unit/lobby.test.js`.

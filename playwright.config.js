@@ -37,7 +37,19 @@ export default defineConfig({
         PORT: "4174",
         TABLETOP_RACERS_DATA: ":memory:",
         // Every test plays from one address: lift the per-address and daily limits for them.
-        TABLETOP_RACERS_LIMITS: JSON.stringify({ ipCalls: 1e6, ipNew: 1e6, newPerDay: 1e6 }),
+        TABLETOP_RACERS_LIMITS: JSON.stringify({
+          ipCalls: 1e6,
+          ipNew: 1e6,
+          newPerDay: 1e6,
+          // The lobby tests open many sockets and lobbies from the one address (spec 14-03).
+          live: {
+            sockets: 1e6,
+            perAddress: 1e6,
+            openLobbies: 1e6,
+            lobbiesPerHour: 1e6,
+            failedJoins: 1e6,
+          },
+        }),
       },
       reuseExistingServer: !process.env.CI,
     },

@@ -311,7 +311,8 @@ body:is(
     [data-dialog="account"],
     [data-dialog="login"],
     [data-dialog="create"],
-    [data-dialog="board"]
+    [data-dialog="board"],
+    [data-dialog="lobby"]
   )
   :is(#hud, #banner, #lights),
 body[data-pad="keys"] .pad.race-only {
@@ -349,7 +350,8 @@ body[data-dialog="car"] #car,
 body:is([data-dialog="account"], [data-dialog="login"], [data-dialog="create"]) #account,
 body[data-dialog="login"] #login,
 body[data-dialog="create"] #create,
-body[data-dialog="board"] #board {
+body[data-dialog="board"] #board,
+body[data-dialog="lobby"] #lobby {
   display: flex;
 }
 
@@ -361,7 +363,8 @@ body:is(
     [data-dialog="account"],
     [data-dialog="login"],
     [data-dialog="create"],
-    [data-dialog="board"]
+    [data-dialog="board"],
+    [data-dialog="lobby"]
   )
   :is(#menu, #paused) {
   display: none;
@@ -1914,4 +1917,114 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
     gap: 6px;
     padding: 10px 16px;
   }
+}
+
+/* The lobby screens (spec 14-03): Multiplayer, Join, the room and the notice, one card. */
+#multiplayer {
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 17px;
+}
+
+#lobby-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 14px 20px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.lobby-view {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#lobby[data-view="entry"] #lobby-entry,
+#lobby[data-view="join"] #lobby-join-view,
+#lobby[data-view="room"] #lobby-room,
+#lobby[data-view="notice"] #lobby-notice {
+  display: flex;
+}
+
+#lobby-card h2 {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+#lobby-card .row {
+  flex-wrap: wrap;
+}
+
+#lobby-code {
+  box-sizing: border-box;
+  width: 8ch;
+  min-height: 48px;
+  font: inherit;
+  font-size: 28px;
+  letter-spacing: 0.2em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+#lobby-code-label {
+  font-size: 14px;
+}
+
+#lobby-code-big {
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  line-height: 1;
+}
+
+#lobby-members {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#lobby-members li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 28px;
+}
+
+#lobby-members .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#lobby-members .mark {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+#lobby-members .state {
+  margin-left: auto;
+  font-size: 14px;
+}
+
+#lobby-members li[data-ready="true"] .state {
+  font-weight: 700;
+}
+
+#lobby-card p {
+  margin: 0;
+}
+
+#lobby-line:empty,
+#lobby-join-line:empty,
+#lobby-entry-line:empty {
+  display: none;
 }
