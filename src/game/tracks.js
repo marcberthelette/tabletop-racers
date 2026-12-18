@@ -1,12 +1,12 @@
 // The built-in tracks, each laid along a route of moves from its start tile, so it is valid by
 // construction: every tile opens towards the one before and the one after.
 
-import { edges } from "./track.js?v=0076a71";
+import { edges } from "./track.js?v=d7e8a44";
 
-/** @typedef {import("./track.js?v=0076a71").Track} Track */
-/** @typedef {import("./track.js?v=0076a71").Tile} Tile */
-/** @typedef {import("./track.js?v=0076a71").TileType} TileType */
-/** @typedef {import("./track.js?v=0076a71").Mode} Mode */
+/** @typedef {import("./track.js?v=d7e8a44").Track} Track */
+/** @typedef {import("./track.js?v=d7e8a44").Tile} Tile */
+/** @typedef {import("./track.js?v=d7e8a44").TileType} TileType */
+/** @typedef {import("./track.js?v=d7e8a44").Mode} Mode */
 
 const MOVES = "NESW";
 const STEP = [
@@ -15,7 +15,7 @@ const STEP = [
   [0, 1],
   [-1, 0],
 ];
-/** @type {import("./track.js?v=0076a71").Rotation[]} */
+/** @type {import("./track.js?v=d7e8a44").Rotation[]} */
 const ROTATIONS = [0, 90, 180, 270];
 
 /**
@@ -51,7 +51,7 @@ function lay(cols, rows, start, route, mode) {
           : into === out
             ? "straight"
             : "curve";
-    const rotation = /** @type {import("./track.js?v=0076a71").Rotation} */ (
+    const rotation = /** @type {import("./track.js?v=d7e8a44").Rotation} */ (
       ROTATIONS.find((r) => {
         const e = edges({ x, y, type, rotation: r });
         // The race leaves the start tile by its first open edge.
@@ -74,7 +74,7 @@ export const A_TO_B = lay(12, 8, { x: 1, y: 6 }, "EEENNNNNEEESSSEEESS", "aToB");
 /**
  * Fixed tiles, from the generator of spec 10-01 at the seed in each comment. They are written out
  * here so a later change to the generator never changes them or their best times (A-032).
- * @param {[number, number, TileType, import("./track.js?v=0076a71").Rotation][]} tiles
+ * @param {[number, number, TileType, import("./track.js?v=d7e8a44").Rotation][]} tiles
  * @returns {Track}
  */
 const fixed = (tiles) => ({

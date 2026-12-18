@@ -4,17 +4,17 @@
 // opens; each frame only the car and the camera move, so drawing allocates nothing per frame.
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
 import { Application, Container, Graphics, GraphicsContext } from "pixi.js";
-import { view } from "../game/camera.js?v=0076a71";
-import { POOL } from "../game/marks.js?v=0076a71";
-import { edges } from "../game/track.js?v=0076a71";
-import { LANE } from "./tiles.js?v=0076a71";
+import { view } from "../game/camera.js?v=d7e8a44";
+import { POOL } from "../game/marks.js?v=d7e8a44";
+import { edges } from "../game/track.js?v=d7e8a44";
+import { LANE } from "./tiles.js?v=d7e8a44";
 
 /**
- * @typedef {import("../game/track.js?v=0076a71").Track} Track
- * @typedef {import("../game/worlds.js?v=0076a71").World} World
- * @typedef {import("../game/worlds.js?v=0076a71").Part} Part
- * @typedef {import("../game/cars.js?v=0076a71").Car} Car
- * @typedef {import("../game/props.js?v=0076a71").Prop} Prop
+ * @typedef {import("../game/track.js?v=d7e8a44").Track} Track
+ * @typedef {import("../game/worlds.js?v=d7e8a44").World} World
+ * @typedef {import("../game/worlds.js?v=d7e8a44").Part} Part
+ * @typedef {import("../game/cars.js?v=d7e8a44").Car} Car
+ * @typedef {import("../game/props.js?v=d7e8a44").Prop} Prop
  */
 
 /** How far the floor reaches beyond the table, in tiles: further than the camera ever shows. */
@@ -160,7 +160,7 @@ function drawTable(track, world) {
 /**
  * One toy-track piece: a road with raised edges, a joint where it meets the next piece, and a
  * line where a race starts or ends.
- * @param {Graphics} g @param {import("../game/track.js?v=0076a71").Tile} tile @param {World} world
+ * @param {Graphics} g @param {import("../game/track.js?v=d7e8a44").Tile} tile @param {World} world
  */
 function drawTile(g, tile, world) {
   const { road, edge, line, shadow } = world.colours;
@@ -259,6 +259,8 @@ export async function createScene(host) {
   /** Where the car is on the screen and how long, in pixels: the menu keeps it beside its card. */
   let carOnScreen = { x: 0, y: 0, size: 0 };
   let carLength = 0;
+  /** The parts the car, the ghost and the board ghost were drawn from, for the browser tests. @type {Part[]} */
+  let carParts = [];
   // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
   /** @type {number[] | null} */
   let drawn = null;
@@ -329,6 +331,7 @@ export async function createScene(host) {
         { shape: "roundRect", x: 0, y: 0, w: width, h: length, r: 0.05, colour: shade, alpha: 0.2 },
       ]);
       car.shadow.position.set(SHADOW.x, SHADOW.y);
+      carParts = model.parts;
       car.body = drawParts(model.parts);
       car.root.addChild(car.shadow, car.body);
       ghost.root = new Container();
@@ -349,7 +352,7 @@ export async function createScene(host) {
      *   ghost is, if there is one
      * @param {{ x: number, y: number, alpha: number, look: "tint" | "dim" } | null} [mark] the
      *   tile to mark, how strongly, and whether it is tinted or darkened
-     * @param {{ marks: ReturnType<typeof import("../game/marks.js?v=0076a71").createMarks>, time: number } | null} [trail]
+     * @param {{ marks: ReturnType<typeof import("../game/marks.js?v=d7e8a44").createMarks>, time: number } | null} [trail]
      *   the tyre marks and the race's step count, which fades them
      * @param {number | null} [anchor] pixels from the left where the car is held, beside the
      *   menu; null keeps it in the middle
@@ -433,6 +436,9 @@ export async function createScene(host) {
       return {
         layers: stage.children.map((c) => c.label),
         props,
+        carParts,
+        ghostAlpha: GHOST_ALPHA,
+        rivalColour: RIVAL,
         ghostVisible: ghost.root.visible,
         rivalVisible: rival.root.visible,
         marks: dashesShown,

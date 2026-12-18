@@ -14,7 +14,7 @@
  *   slide: sliding tyres scrub speed, so a drift is never a shortcut
  * @property {number} length from nose to tail, in tiles
  * @property {number} width side to side, in tiles
- * @property {import("./worlds.js?v=0076a71").Part[]} parts its shape seen from above, nose up, in tiles
+ * @property {import("./worlds.js?v=d7e8a44").Part[]} parts its shape seen from above, nose up, in tiles
  */
 
 /** @type {Car} */
@@ -41,6 +41,82 @@ export const TOY_CAR = {
     { shape: "roundRect", x: 0, y: 0.09, w: 0.14, h: 0.04, r: 0.015, colour: 0x1d3557 },
   ],
 };
+
+/** The words of a look: a body colour, the colour of the pattern, and the pattern (spec 13-01). */
+export const PRIMARIES = /** @type {const} */ (["red", "green", "blue", "violet"]);
+export const SECONDARIES = /** @type {const} */ (["black", "white", "yellow"]);
+export const PATTERNS = /** @type {const} */ (["none", "single", "double", "cross"]);
+/** @typedef {{ primary: (typeof PRIMARIES)[number], secondary: (typeof SECONDARIES)[number], pattern: (typeof PATTERNS)[number] }} Look */
+
+/** Looks are stored as words, so a shade can be retuned without moving saved looks. */
+export const SHADES = {
+  red: 0xe63946,
+  green: 0x2a9d44,
+  blue: 0x2f7de1,
+  violet: 0x7b3fc4,
+  black: 0x1a1a1a,
+  white: 0xffffff,
+  yellow: 0xffd60a,
+};
+
+/**
+ * Today's car: red, white, single.
+ * @type {Look}
+ */
+export const DEFAULT_LOOK = { primary: "red", secondary: "white", pattern: "single" };
+
+/**
+ * A look that is exactly three known words, or null: for what comes from outside (the server's
+ * answer, a call to the server). Only the known words match, whatever else the value holds.
+ * @param {unknown} value
+ * @returns {Look | null}
+ */
+export function strictLook(value) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const { primary, secondary, pattern } = /** @type {Record<string, unknown>} */ (value);
+  const found = {
+    primary: PRIMARIES.find((w) => w === primary),
+    secondary: SECONDARIES.find((w) => w === secondary),
+    pattern: PATTERNS.find((w) => w === pattern),
+  };
+  return found.primary && found.secondary && found.pattern
+    ? { primary: found.primary, secondary: found.secondary, pattern: found.pattern }
+    : null;
+}
+
+/** The pattern's parts on the body, nose up, in tiles, for one colour. @param {Look["pattern"]} pattern @param {number} colour @returns {import("./worlds.js?v=d7e8a44").Part[]} */
+function patternParts(pattern, colour) {
+  const stripe = (/** @type {number} */ x, /** @type {number} */ w) =>
+    /** @type {import("./worlds.js?v=d7e8a44").Part} */ ({ shape: "rect", x, y: 0, w, h: 0.3, colour });
+  if (pattern === "single") return [stripe(0, 0.04)];
+  if (pattern === "double") return [stripe(-0.04, 0.03), stripe(0.04, 0.03)];
+  if (pattern === "cross")
+    return [stripe(0, 0.04), { shape: "rect", x: 0, y: 0.02, w: 0.16, h: 0.03, colour }];
+  return [];
+}
+
+/**
+ * The toy car in a look: the body and the pattern change, every other part and number is the toy car's, so
+ * the look is drawing only. Pure; the toy car itself is not changed.
+ * @param {Look} [look]
+ * @returns {Car}
+ */
+export function makeCar(look = DEFAULT_LOOK) {
+  const [wheels, body, windscreens] = [
+    TOY_CAR.parts.slice(0, 4),
+    TOY_CAR.parts[4],
+    TOY_CAR.parts.slice(6),
+  ];
+  return {
+    ...TOY_CAR,
+    parts: [
+      ...wheels,
+      { ...body, colour: SHADES[look.primary] },
+      ...patternParts(look.pattern, SHADES[look.secondary]),
+      ...windscreens,
+    ],
+  };
+}
 
 /** The toy car's red, darkened until white text on it reads at 4.5 to 1: the colour of the Race buttons. */
 export const RACE_BUTTON = 0xd62828;

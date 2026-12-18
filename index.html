@@ -21,9 +21,9 @@
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css?v=0076a71" />
+    <link rel="stylesheet" href="./src/style.css?v=d7e8a44" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=0076a71" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=d7e8a44" } }
     </script>
   </head>
   <body data-screen="menu">
@@ -124,6 +124,17 @@
         <p id="menu-message" role="status"></p>
       </div>
       <div id="saves-notice" hidden>
+        <div id="renamed-card" class="card" role="status" hidden>
+          <h2>Your tracks have new names</h2>
+          <ul id="renamed-lines"></ul>
+          <p id="renamed-order">The menu lists tracks by name, so their order may have changed</p>
+          <div class="row">
+            <button type="button" id="renamed-prev">Previous</button>
+            <span id="renamed-page"></span>
+            <button type="button" id="renamed-next">Next</button>
+            <button type="button" id="renamed-ok" class="main">OK</button>
+          </div>
+        </div>
         <div id="saves-card" class="card" role="status">
           <span id="saves-text"></span>
           <div class="row">
@@ -212,12 +223,21 @@
       </div>
     </section>
     <section id="save-dialog" class="screen">
-      <div id="save-card" class="card">
-        <h2>Save track</h2>
-        <label>Name <input id="track-name" maxlength="30" autocomplete="off" /></label>
+      <div id="save-card" class="card" role="dialog" aria-labelledby="save-title">
+        <h2 id="save-title">Name your track</h2>
+        <p id="save-lead" hidden></p>
+        <div class="names" id="name-picker">
+          <select id="name-prefix1" aria-label="First word"></select>
+          <select id="name-prefix2" aria-label="Second word, optional"></select>
+          <select id="name-noun" aria-label="Noun"></select>
+          <select id="name-postfix" aria-label="Last word, optional"></select>
+        </div>
+        <p id="name-line"></p>
         <p id="save-message" role="status"></p>
         <div class="row">
-          <button type="button" id="save-confirm" class="main">Save track</button>
+          <button type="button" id="name-random">Random</button>
+          <button type="button" id="save-confirm" class="main">Save</button>
+          <button type="button" id="save-new" hidden>Save as new track</button>
           <button type="button" id="save-cancel">Cancel</button>
         </div>
       </div>
@@ -280,6 +300,12 @@
             </div>
             <output id="tint-value" for="slide-tint">Off</output>
           </div>
+          <div class="setting" id="car-row">
+            <span class="setting-name" aria-hidden="true">Car</span>
+            <button type="button" id="open-car" aria-label="Car">
+              <span id="car-mini"></span>
+            </button>
+          </div>
         </div>
       </div>
       <div class="pad pad-left" aria-hidden="true">
@@ -306,6 +332,34 @@
               <path d="M6 12l6-6 6 6M6 19l6-6 6 6" /></svg
           ></span>
         </button>
+      </div>
+    </section>
+    <section id="car" class="screen">
+      <div id="car-card" class="card">
+        <div class="card-head">
+          <h2>Car</h2>
+          <div class="icons">
+            <button type="button" id="car-back" class="icon back" aria-label="Back">←</button>
+          </div>
+        </div>
+        <div id="car-body">
+          <div id="car-preview"></div>
+          <div id="car-rows">
+            <div class="setting" role="group" aria-label="Primary colour">
+              <span class="setting-name" aria-hidden="true">Primary</span>
+              <div class="row" id="car-primary"></div>
+            </div>
+            <div class="setting" role="group" aria-label="Secondary colour" id="car-secondary">
+              <span class="setting-name" aria-hidden="true">Secondary</span>
+              <div class="row" id="car-secondary-buttons"></div>
+              <span class="car-unused">Not used with no pattern</span>
+            </div>
+            <div class="setting" role="group" aria-label="Pattern">
+              <span class="setting-name" aria-hidden="true">Pattern</span>
+              <div class="row" id="car-pattern"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
     <section id="whatsnew" class="screen">
@@ -449,6 +503,6 @@
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js?v=0076a71"></script>
+    <script type="module" src="./src/main.js?v=d7e8a44"></script>
   </body>
 </html>

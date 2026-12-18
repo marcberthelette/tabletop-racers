@@ -1,20 +1,27 @@
 // Best times and saved tracks, kept only in this browser and never sent anywhere. The one place
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
-import { cleanName, copyName, nameKey } from "./game/builder.js?v=0076a71";
-import { boxOf, readCode, writeCode } from "./game/code.js?v=0076a71";
-import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js?v=0076a71";
-import { VERSION, readTrack, writeTrack } from "./game/track.js?v=0076a71";
-import { TRACKS } from "./game/tracks.js?v=0076a71";
+import { nameKey } from "./game/builder.js?v=d7e8a44";
+import {
+  BREAKFAST_NAMES,
+  MAX_NAME_LENGTH,
+  freeName as drawFreeName,
+  readTrackName,
+} from "./game/track-names.js?v=d7e8a44";
+import { boxOf, readCode, writeCode } from "./game/code.js?v=d7e8a44";
+import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js?v=d7e8a44";
+import { VERSION, readTrack, writeTrack } from "./game/track.js?v=d7e8a44";
+import { TRACKS } from "./game/tracks.js?v=d7e8a44";
+import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES } from "./game/cars.js?v=d7e8a44";
 
-/** @typedef {import("./game/track.js?v=0076a71").Track} Track */
-/** @typedef {import("./game/track.js?v=0076a71").Mode} Mode */
+/** @typedef {import("./game/track.js?v=d7e8a44").Track} Track */
+/** @typedef {import("./game/track.js?v=d7e8a44").Mode} Mode */
 
 const PREFIX = "tabletop-racers:";
 
 /**
  * @param {string} track the track's code (spec 10-03)
- * @param {import("./game/track.js?v=0076a71").Mode} mode
+ * @param {import("./game/track.js?v=d7e8a44").Mode} mode
  * @param {number} laps
  */
 export const bestKey = (track, mode, laps) => `${PREFIX}best:${track}:${mode}:${laps}`;
@@ -101,7 +108,7 @@ export const FORMAT = 2;
  * @typedef {Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">} TrackStore
  * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null, from?: "link" }} SavedTrack
  * @typedef {"name" | "taken" | "full" | "newer" | "failed"} Refusal
- * @typedef {{ ok: true, id: string, code: string | null, same: boolean } | { ok: false, reason: Refusal } | { ok: false, reason: "exists", name: string }} SaveResult
+ * @typedef {{ ok: true, id: string, code: string | null, same: boolean, gone?: true } | { ok: false, reason: Refusal } | { ok: false, reason: "exists", name: string }} SaveResult
  */
 
 /** The built-in tracks with their codes, worked out once. */
@@ -139,8 +146,10 @@ function readEntry(text) {
   }
   if (typeof data !== "object" || data === null) return broken;
   if (typeof data.version === "number" && data.version > FORMAT) return { kind: "newer" };
-  const name = typeof data.name === "string" ? cleanName(data.name) : null;
-  if (name === null || !MODES.includes(data.mode)) return broken;
+  // Any text of 1 to 31 characters reads, a typed name an older version saved included: it is
+  // renamed at load (`renameOld`), never refused here.
+  const name = typeof data.name === "string" ? data.name.trim() : "";
+  if (name === "" || name.length > MAX_NAME_LENGTH || !MODES.includes(data.mode)) return broken;
   if (data.version === FORMAT && typeof data.code === "string") {
     const { cols, rows, x, y } = data;
     const read = [cols, rows, x, y].every(Number.isInteger)
@@ -316,20 +325,28 @@ export function createTracks(open, newId = randomId) {
       const code = writeCode(track, mode);
       const same = sameAs(tracks, id, code);
       if (same) return { ok: false, reason: "exists", name: same.name };
-      const clean = cleanName(name);
-      if (clean === null) return refuse("name");
+      if (readTrackName(name) === null) return refuse("name");
+      const clean = name.trim();
       const others = tracks.filter((t) => t.id !== id);
       const taken = [...builtInNames, ...others.map((t) => nameKey(t.name))];
       if (taken.includes(nameKey(clean))) return refuse("taken");
       const before = tracks.find((t) => t.id === id);
       if (!before && others.length >= MAX_TRACKS) return refuse("full");
-      const saved = id ?? newId();
+      // A track deleted in another tab is saved as a new one.
+      const gone = id !== undefined && !before;
+      const saved = id === undefined || gone ? newId() : id;
       const linked = before ? before.from === "link" && before.code === code : from === "link";
       store.setItem(
         TRACK + saved,
         entryText(clean, mode, track, code, linked ? "link" : undefined),
       );
-      return { ok: true, id: saved, code, same: before !== undefined && before.code === code };
+      return {
+        ok: true,
+        id: saved,
+        code,
+        same: before !== undefined && before.code === code,
+        ...(gone ? { gone: /** @type {const} */ (true) } : {}),
+      };
     } catch {
       return refuse("failed");
     }
@@ -374,18 +391,49 @@ export function createTracks(open, newId = randomId) {
       }
     },
 
-    /** The next free name for a track opened from a link: "Shared track", then "Shared track 2". */
-    sharedName() {
+    /**
+     * A random name, from the world's lists, that no built-in or saved track has. Nothing is saved.
+     * @param {() => number} random
+     * @param {import("./game/track-names.js?v=d7e8a44").NameLists} [lists]
+     */
+    freeName(random, lists = BREAKFAST_NAMES) {
       const taken = [...builtInNames, ...this.list().tracks.map((t) => nameKey(t.name))];
-      for (let n = 1; ; n++) {
-        const name = n === 1 ? "Shared track" : `Shared track ${n}`;
-        if (!taken.includes(nameKey(name))) return name;
-      }
+      return drawFreeName(random, taken, lists);
     },
 
-    /** The next free name for a copy: "Short loop copy". @param {string} name */
-    copyName(name) {
-      return copyName(name, [...builtInNames, ...this.list().tracks.map((t) => nameKey(t.name))]);
+    /**
+     * Give every saved track whose name is not made from the lists a random free name, at load
+     * (spec 10-04): a typed name, or one with a word since taken out of a list. Each entry is read
+     * again just before it is written, so two tabs rename a track once, and each new name is
+     * written and read back before the next. Storage that fails stops the rename: what is not
+     * renamed keeps its old name and the next load goes on. The id, code, times and ghosts are
+     * not touched.
+     * @param {() => number} random
+     * @param {import("./game/track-names.js?v=d7e8a44").NameLists} [lists]
+     * @returns {{ old: string, name: string }[]} each track renamed, for the notice
+     */
+    renameOld(random, lists = BREAKFAST_NAMES) {
+      /** @type {{ old: string, name: string }[]} */
+      const changes = [];
+      try {
+        const store = open();
+        const invalid = scan(store).tracks.filter((t) => readTrackName(t.name, lists) === null);
+        for (const { id } of invalid) {
+          const { tracks } = scan(store);
+          const t = tracks.find((o) => o.id === id);
+          if (!t || readTrackName(t.name, lists) !== null) continue;
+          const taken = [
+            ...builtInNames,
+            ...tracks.filter((o) => o.id !== id).map((o) => nameKey(o.name)),
+          ];
+          const name = drawFreeName(random, taken, lists);
+          writeSure(store, TRACK + id, entryText(name, t.mode, t.track, t.code, t.from));
+          changes.push({ old: t.name, name });
+        }
+      } catch {
+        // Storage failed: the names not yet changed stay, for the next load.
+      }
+      return changes;
     },
 
     /** Delete a track and the times under its code, unless another track has that code. @param {string} id */
@@ -505,7 +553,7 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
      * where the track's layout sits now, if it was raced with the layout elsewhere.
      * @param {string} key
      * @param {{ x: number, y: number }} at the top-left cell of the track's box now
-     * @returns {import("./game/ghost.js?v=0076a71").Ghost | null}
+     * @returns {import("./game/ghost.js?v=d7e8a44").Ghost | null}
      */
     start(key, at) {
       try {
@@ -590,14 +638,24 @@ export const CONTROL_MODES = /** @type {const} */ (["auto", "always", "never"]);
 export const NEXT_TILE_STEPS = /** @type {const} */ ([
   -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60,
 ]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean }} Settings */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js?v=d7e8a44").Look }} Settings */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
-const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0, ghost: true };
+const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0, ghost: true, look: DEFAULT_LOOK };
+
+/** A stored look: only the known words match, each part on its own, so anything else reads as today's. @param {any} stored @returns {import("./game/cars.js?v=d7e8a44").Look} */
+const readLook = (stored) => ({
+  primary: PRIMARIES.find((w) => w === stored?.primary) ?? DEFAULT_LOOK.primary,
+  secondary: SECONDARIES.find((w) => w === stored?.secondary) ?? DEFAULT_LOOK.secondary,
+  pattern: PATTERNS.find((w) => w === stored?.pattern) ?? DEFAULT_LOOK.pattern,
+});
+/** @param {import("./game/cars.js?v=d7e8a44").Look} a @param {import("./game/cars.js?v=d7e8a44").Look} b */
+const sameLook = (a, b) =>
+  a.primary === b.primary && a.secondary === b.secondary && a.pattern === b.pattern;
 
 /**
- * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost }`. A value that is not one of the
- * known choices falls back to its default on its own; storage that fails gives the defaults.
+ * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost, look }`. A value that is not one of the
+ * known choices falls back to its default on its own (a look, part by part); storage that fails gives the defaults.
  * @param {() => Store} open gives the storage; it may throw
  * @returns {{ get: () => Settings, set: (patch: Partial<Settings>) => void }}
  */
@@ -619,6 +677,7 @@ export function createSettings(open) {
       nextTile: nextTile ?? DEFAULTS.nextTile,
       // Only an explicit false turns ghosts off; an older entry has no field and reads On.
       ghost: data?.ghost !== false,
+      look: readLook(data?.look),
     };
   };
   return {
@@ -639,7 +698,8 @@ export function createSettings(open) {
           next.size === now.size &&
           next.controls === now.controls &&
           next.nextTile === now.nextTile &&
-          next.ghost === now.ghost;
+          next.ghost === now.ghost &&
+          sameLook(next.look, now.look);
         if (same && store.getItem(SETTINGS)) return;
         store.setItem(SETTINGS, JSON.stringify({ v: 1, ...next }));
       } catch {
@@ -658,7 +718,7 @@ export const SYNC_CHOICES = /** @type {const} */ (["sync", "pause", "optout"]);
  * @typedef {{
  *   id: string, name: string, token: string | null, choice: (typeof SYNC_CHOICES)[number],
  *   races: number, panel: boolean, pending: Pending[],
- *   owed: Record<string, number>, batch: Batch | null,
+ *   owed: Record<string, number>, batch: Batch | null, lookOwed: boolean,
  * }} Account
  * @typedef {{ send: string, tries: { key: string, count: number }[] }} Batch
  * @typedef {{ key: string, code: string, mode: Mode, laps: number, time: number, ghost: string | null, at: [number, number] | null, table: [number, number] | null }} UnsentRun
@@ -729,6 +789,7 @@ export function createAccount(open, { newId, newName, isName }) {
     pending: [],
     owed: {},
     batch: null,
+    lookOwed: false,
   });
   /** @param {TrackStore} store @returns {Account | null} */
   const read = (store) => {
@@ -749,6 +810,8 @@ export function createAccount(open, { newId, newName, isName }) {
       pending: Array.isArray(data.pending) ? data.pending.filter(isPending) : [],
       owed: readOwed(data.owed),
       batch: readBatch(data.batch),
+      // A look change not yet confirmed by the server (spec 13-02); an older entry has none.
+      lookOwed: data.lookOwed === true,
     };
   };
   /** @param {TrackStore} store @param {Account} account */

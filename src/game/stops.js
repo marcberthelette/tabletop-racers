@@ -4,7 +4,7 @@
 // deleted by being left out.
 
 /**
- * @template {{ mode: import("./track.js?v=0076a71").Mode, valid: boolean }} T
+ * @template {{ mode: import("./track.js?v=d7e8a44").Mode, valid: boolean }} T
  * @param {readonly T[]} choices every track the menu knows, in list order
  * @returns {T[]}
  */
