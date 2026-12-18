@@ -45,7 +45,14 @@ This replaces the strict check of [[spec-09-02-leaderboard]] (owner answers #6 a
 - Runs flagged by the old check are not kept: the table goes with them, and they were never entries on a board. Entries on a board stay, including any that the old check let through.
 - `make reset-player` runs a small script inside the server's container (`docker compose exec`), through the same writer as Delete my times (`server/results.js`), and takes the name exactly as a board shows it. It asks nothing: the command is Gandalf's and it names the player.
 - The check stays pure in `src/game/` (so it is held by unit tests with no server), as the rules the server reads are still there; only its size changes.
-- `docs/current/server.md`, `docs/current/racing.md` where it names the check, the privacy page's lines about flagged runs, the leaderboard spec's description of the check (not edited: it is a frozen spec) and `docs/decisions/agent.md` are brought up to date; the decision says how to bring the old check back: revert the pull request.
+- `docs/current/server.md`, `docs/current/racing.md` where it names the check, the privacy page's lines about flagged runs, the leaderboard spec's description of the check (not edited: it is a frozen spec) and `docs/decisions/agent.md` are brought up to date; the decision says how to bring the old check back: revert the code, and add a later database move that makes the `flags` table and the check-version column again (a revert alone leaves the database at format 7 without them; A-092).
+- `make reset-player` with no name, or a name no player holds, prints how to use it (or that the name is unknown), changes nothing and exits with an error.
+- The `flags` data is deleted with no archive: it is a log of refused runs, never entries on a board.
+- The move from format 6 to 7 runs in one transaction and is safe to run twice: a second start does nothing, and a crash midway leaves format 6. A test runs it twice.
+- A reset runs in one transaction in `server/results.js`, so a send in flight sees all of the player's times or none; a send after it is stored as normal. A reset player's phone may send old times again with Sync, which the rule "can race and send again" allows; `docs/current/server.md` says so.
+- The ghost's length may differ from the time by the rounding the ghost already has (the existing constant); a unit test holds the edges: exact, one step over, one step under.
+- `laps` means a lap count the track and mode do not allow, and `mode` an unknown mode; both are tested before the tiles are walked. An empty, mistyped or oversized ghost is refused in the same silent way, logged as `length`, and the existing size and 10-minute limits stay.
+- A reset leaves `flags.log` as it is; its 30-day and 5 MB limits already cover it. Running the move or the reset twice is safe.
 - The pull request is `guarded`: server code, the anti-cheat rules and the privacy page; it is merged by Gandalf. The first thing a test of the new database move checks is that every entry stored before it is still on its board.
 
 ## Acceptance scenarios
