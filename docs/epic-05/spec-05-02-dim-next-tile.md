@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "05"
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 # Spec 05-02: dim the next tile
 
 **Status:** Complete — 2026-12-15
 **Epic:** [[epic-05]]
+**Deliverable:** the dim half of the Next tile slider: `nextTile` from −60 to 60 in `src/storage.js` and `src/ui/settings.js`, and the black dim drawn like the tint.
 **Pass:** later
 
 ## Outcome
@@ -15,6 +16,11 @@ A player who finds the yellow tint hard to read, or too loud, can choose a dim i
 
 ## Out of scope
 A colour of the player's choice, dimming everything but the next tile, using tint and dim together, more than the next tile, any change to which tile counts as next ([[racing]]), steps other than those of 07-06 (10 to 60) mirrored below Off; changing the slider's look beyond adding the left half and the "Dim" and "Tint" words.
+
+## Contract
+**Provides:** `nextTile` as a multiple of 10 from −60 to 60 (negative is dim, positive is tint, 0 is off), in the same settings entry with no format change.
+
+**Needs:** [[spec-05-01-next-tile]] for the tint and [[spec-07-06-settings-sliders]] for the slider. Written after the build, from the code as shipped.
 
 ## Business rules
 - **One slider** (owner answers #2 to #5): the 07-06 Next tile slider gets a left half, giving 13 stops: −60% to −10%, Off, 10% to 60%, in steps of 10. Off is the default and sits in the middle. Right of Off tints (shown with no sign, as 07-06 shows it); left of Off dims (a minus). It keeps the 07-06 style.
