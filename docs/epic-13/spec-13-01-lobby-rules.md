@@ -1,0 +1,72 @@
+---
+type: spec
+status: Specified
+epic: "13"
+updated: 2026-12-18
+---
+# Spec 13-01: the lobby rules
+
+**Status:** Specified — 2026-12-18
+**Epic:** [[epic-13]]
+**Pass:** first: nothing like it is shipped.
+
+## Outcome
+The rules of a live lobby exist as pure code with tests: who is in, who is host, who is ready, when the host may start, how a race ends and what the results are, and how a phone turns the server's start time into its own clock. Nothing runs yet: no socket and no screen. The server ([[spec-13-02-lobby-server]]) and the screens ([[spec-13-03-lobby-screens]]) are built on them.
+
+## Out of scope
+- Sockets, timers, the `ws` package, origin and address checks and the server's limits: [[spec-13-02-lobby-server]].
+- Screens and drawing: [[spec-13-03-lobby-screens]].
+- Checking that a position is possible, boards and best times, collision, chat, a list of lobbies, a join link, rejoining after a drop.
+- Any change to the REST calls, the database or `RULES_VERSION`.
+
+## Business rules
+- **Pure.** The rules live in `src/game/lobby.js`: state in, message in, new state and replies out. No socket, clock, `Math.random` or engine; the time and random values (lobby codes, member IDs) come in as arguments, as the other rules do. A test fails if that breaks.
+- **Create.** A lobby is created with the creator's racer name, a track code ([[spec-10-03-track-code]]), a lap count and the mode. It is refused for a code that does not read as a valid lap track under the existing code and track checks, a mode that is off (A to B) or laps outside 1 to 5. The creator is host and not ready.
+- **Join.** A member joins a lobby in the room with its racer name; it is refused if the lobby is full (8) or its race has started. A joiner is not ready, and gets the members, host, track code and laps.
+- **Ready.** A member (host included) sets ready or not ready any time before the start. A member who leaves is just removed. A change of track or laps by the host clears everyone's ready.
+- **Start.** Only the host can start, and only with at least 2 members and every member other than the host ready; otherwise it is refused. A start gives every member the same reply: the start time (4 seconds after the host's message, by the time passed in) and the member list. After the start nobody joins.
+- **Positions.** A position is whole numbers in ghost units ([[spec-04-01-ghost]]: x and y in hundredths of a tile, heading in 1/1000 of a turn, fall scale in hundredths) with the sender's race time in steps. The rules say who gets it: every other member, tagged with the sender, never the sender. A position over 128 bytes, beyond 20 a second from one member, or sent after the member's finish is dropped.
+- **Finish.** A member's finish time counts once, only during a race, as a non-negative whole number. The race ends when every member has finished or left, or 60 seconds after the first finish (by the time passed in); members who have not finished are did not finish. The results list the finished in time order, ties by who finished first, then the rest. The lobby then goes back to the room: nobody is ready, the host and members stay.
+- **Leaving.** A member who leaves, or whose last message is older than 20 seconds, is removed and the others are told. If the host leaves, the member who joined first becomes host. A lobby with no members is closed. A lobby in the room is closed after 30 minutes without a `ready`, `start`, `finish` or track-change message, and any lobby after 2 hours.
+- **Messages are checked.** Each message is checked for type, whole numbers and size. An invalid one, a second `create` or `join` from one member, a repeated `start`, and anything sent before the first valid `create` or `join` change nothing; the rules answer "ignored", never an error that closes anything.
+- **The clock.** A client takes the server's time 3 times and keeps the offset of the reply with the shortest round trip, ignoring a reply with a negative or implausibly large (over 2 seconds) round trip; the start time is turned into the phone's clock with it.
+- **Names** are trimmed, stripped of control characters, cut to 24 characters, and an empty name becomes "Racer". Members are told apart by their member ID, never by the name.
+- **Codes.** A lobby code is 4 letters from a set without I, O and Q, drawn from random values passed in, retried a bounded number of times; it is refused again for 10 minutes after its lobby closes.
+
+## Decided by the agent
+- 8 members at most; 4 seconds from start to lights, so a slow phone is ready; the next host is the member who joined first, no vote; a failed or silent member is dropped after 20 seconds, with no rejoin in a first pass.
+- 10 position messages a second per member (a ghost sample is 30 a second and the eye needs no more); the other phones draw cars 150 ms behind and smooth them ([[spec-13-03-lobby-screens]]).
+- A start is checked against the state at that moment, one message at a time; a lobby closed twice sends nothing twice; the 60-second finish timer is cleared when the race ends early or the lobby closes (it is a time passed in, so the test needs no real wait).
+- The numbers (8, 10, 20, 128, 60, 20, 30) are guesses to raise with a measurement.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | How does a lobby work? | [[epic-13]] owner answer #5: create, join, everyone ready, the host starts |
+| 2 | Guests (review round 1, 2026-12-18) | Yes: names are unverified labels ([[spec-13-02-lobby-server]]) |
+
+## Acceptance scenarios
+- **Create.** Given a valid lap track code, when a lobby is created, then it has a 4-letter code, the creator is host and not ready.
+- **Bad track.** Given a code that is not a valid lap track, a mode that is off or laps of 9, when a lobby is created, then it is refused and no lobby exists.
+- **Join.** Given an open lobby, when a second member joins, then both are told the member list and the joiner is not ready.
+- **Full.** Given a lobby of 8, when a ninth joins, then it is refused and the others are not told.
+- **Ready gate.** Given a host and one member not ready, when the host starts, then it is refused; when the member sets ready and the host starts, then both get one start with the same time.
+- **Alone.** Given a lobby of only the host, when the host starts, then it is refused.
+- **Only the host.** Given a ready member who is not the host, when it starts, then it is refused.
+- **No late joins.** Given a started race, when someone joins, then it is refused.
+- **Track change.** Given ready members, when the host changes the laps, then nobody is ready.
+- **Relay.** Given 3 members racing, when one sends a position, then the other two get it tagged with the sender and the sender gets nothing back.
+- **Rate and size.** Given a member sending 40 positions in a second, or one over 128 bytes, then the excess is dropped and the lobby is unchanged.
+- **Finish order.** Given 3 racing, when two finish and the third never does, then 60 seconds after the first finish the results list two times and one did not finish, and the lobby is back in the room with nobody ready.
+- **One finish.** Given a finish already counted, then a second finish, a negative time or a finish in the room changes nothing.
+- **Host leaves.** Given 3 in the room, when the host leaves, then the member who joined first is host; when the last leaves, then the lobby is closed and its code is free after 10 minutes.
+- **Silent.** Given a member whose last message is 20 seconds old in a race, then it is removed and the others are told.
+- **Timeouts.** Given a lobby in the room with no `ready`, `start`, `finish` or track-change message for 30 minutes, or any lobby open 2 hours, then it is closed.
+- **Bad messages.** Given a wrong type, a second `create`, a repeated `start`, or a message before the first valid `create` or `join`, then nothing changes.
+- **Clocks.** Given phones whose clocks differ by 5 seconds and 80 ms each way, when the host starts, then every phone turns the start into its own clock and the lights start within 100 ms of each other; a reply with a negative or 3-second round trip is ignored.
+- **Names.** Given a name with control characters, spaces around it, or nothing, then it is cleaned or becomes "Racer", and two members with the same name are told apart by ID.
+- **Pure.** A test fails if `src/game/lobby.js` reaches the browser, clock, `Math.random` or an engine.
+
+## Definition of done
+- [ ] Each scenario passes as a unit test, written first (`tests/unit/lobby.test.js`)
+- [ ] `make check` passes

@@ -2,19 +2,20 @@
 type: epic
 status: Specified
 epic: "13"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Epic 13: live multiplayer
 
-**Status:** Specified — 2026-12-17
+**Status:** Specified — 2026-12-18
 **Kind:** Feature
 
 ## Goal
 Friends race the same track at the same time on their own phones. One player creates a lobby and gets a code, the others join with it, everyone taps Ready, and the host starts the race. Each player sees the others as live cars (no collision) and a finishing order at the end. The solo game, its boards and best times are untouched.
 
 ## Specs, in build order
-1. [[spec-13-01-lobby-server]]: the lobby rules, and the server's live channel that holds lobbies, relays positions and fixes the start time.
-2. [[spec-13-02-lobby-screens]]: the Create, Join and lobby screens, the live race with other players' cars, the menu during a live race and the results.
+1. [[spec-13-01-lobby-rules]]: the pure lobby rules (who is in, who is host, who is ready, when the host may start, how a race ends, the clock offset), with unit tests. No socket, no screen.
+2. [[spec-13-02-lobby-server]]: the server's live channel on those rules: `ws`, the limits, the timers and the relay of positions.
+3. [[spec-13-03-lobby-screens]]: the Create, Join and lobby screens, the live race with other players' cars, the menu during a live race and the results.
 
 A first pass: nothing like it is shipped. Every pull request in this epic is `guarded`: a new runtime dependency (`ws`), a new live contract on the server, and player names shown to other players.
 

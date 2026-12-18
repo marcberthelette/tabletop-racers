@@ -2,9 +2,9 @@
 type: spec
 status: Specified
 epic: "13"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
-# Spec 13-02: the lobby screens and the live race
+# Spec 13-03: the lobby screens and the live race
 
 **Status:** Specified — 2026-12-17
 **Epic:** [[epic-13]]
@@ -14,7 +14,7 @@ updated: 2026-12-17
 A player taps Multiplayer on the menu, creates a lobby or joins one with a code, sees who is in and who is ready, and taps Ready. The host starts the race. Everyone drives the same track at the same time and sees the others as live cars with their names. At the end a results panel lists the order, and everyone returns to the lobby to go again.
 
 ## Out of scope
-- The server and the rules: [[spec-13-01-lobby-server]].
+- The rules and the server: [[spec-13-01-lobby-rules]] and [[spec-13-02-lobby-server]].
 - Collision, chat, a join link or QR code, a list of open lobbies, rejoining after a drop.
 - Best times, ghosts, tries, Sync or the boards for a lobby race: none of them is touched.
 - Saving the lobby's track on the phone.
@@ -23,7 +23,7 @@ A player taps Multiplayer on the menu, creates a lobby or joins one with a code,
 - **Entry.** The menu gets a Multiplayer button beside Race, with the same size and style. It is shown only when the server can be reached; a failed connection shows "Not available right now" and nothing else changes. A to B tracks are off, so only lap tracks can be picked.
 - **Create.** Create uses the menu's current track, mode and laps and the player's racer name, and opens the lobby room. The host can change the track and laps in the room while no race is running; the others see the change at once and everyone's ready is cleared by it.
 - **Join.** Join asks for the 4-letter code, with letters only, upper case, and Join and Back buttons. A refusal says why in a line: "No lobby with that code", "Lobby is full", "Race already started", "Not available right now".
-- **The room.** It shows the lobby code large (to read out loud), the track name and laps, and a row for each member: racer name, a Host mark, and Ready or Not ready. A Ready toggle is the main action for a member. The host's main action is Start, shown disabled with a line "Waiting for <names>" until the rules allow it ([[spec-13-01-lobby-server]]). Leave asks "Leave the lobby?" and goes back to the menu.
+- **The room.** It shows the lobby code large (to read out loud), the track name and laps, and a row for each member: racer name, a Host mark, and Ready or Not ready. A Ready toggle is the main action for a member. The host's main action is Start, shown disabled with a line "Waiting for <names>" until the rules allow it ([[spec-13-01-lobby-rules]]). Leave asks "Leave the lobby?" and goes back to the menu.
 - **The track** a member races comes from the lobby's code and is never saved on their phone. If the code does not read on this phone's game version, the member sees "Update the game to race this" and cannot ready.
 - **The start.** On the start message the game shows the usual F1 start lights, timed so the lights match the server's start time on every phone; every member starts from the track's start position.
 - **Other cars** are drawn as see-through toy cars, each in the next free colour by join order (the player's own is as today), with the racer name over each. They are not drawn in the order of anything: with no collision, cars may overlap. A car is drawn 150 ms behind its last message and moved smoothly between two; a car with no message for 2 seconds is dimmed, and removed when it leaves.
@@ -38,7 +38,7 @@ A player taps Multiplayer on the menu, creates a lobby or joins one with a code,
 - Other cars are see-through at 60% and use the car shape the player has chosen for themselves, not their own car: cars are only a look so far, and sending a car choice is one more thing to send.
 - The room lists members in join order; the host mark stays on the host, not first.
 - "Race is live" is shown as a line at the top of the panel, in the accent colour; nothing else about the panel changes.
-- Results wait 60 seconds after the first finish, as in [[spec-13-01-lobby-server]]; the finish panel shows "Waiting for others" for a player who has finished until then.
+- Results wait 60 seconds after the first finish, as in [[spec-13-01-lobby-rules]]; the finish panel shows "Waiting for others" for a player who has finished until then.
 - A lobby race does not count towards the 8th race that offers an Account screen ([[spec-07-07-menu-rework]]).
 - The Multiplayer button sits on the menu's main row; its icon is not decided until an owner asks for one.
 - Every screen is page elements in `src/ui/lobby.js`; remote cars are drawn by `src/render/` only; the socket code is `src/input/`-free and lives in `src/live.js`, which is the only file in the game that opens a socket.
