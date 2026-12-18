@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "03"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 03-03: a clear Race button
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-03]]
+**Deliverable:** the look of the menu's Race button and the builder's: the toy car's red, size and label, in `src/style.css` and `index.html`.
 **Pass:** later
 
 ## Outcome
@@ -15,6 +16,11 @@ On the menu, the way to start racing is obvious at a glance: one big coloured bu
 
 ## Out of scope
 A restyle of the rest of the menu or of other screens, tapping a track to start it straight away, a track preview, changes to the finish or pause screens.
+
+## Contract
+**Provides:** `RACE_BUTTON` (the toy car's red, in `src/game/cars.js`) and the label rule: "1 lap" or "N laps" for a lap track, the track's name alone for A to B.
+
+**Needs:** [[spec-02-03-race]] for the menu and [[spec-02-04-builder]] for its Race button. Written after the build, from the code as shipped.
 
 ## Business rules
 - **One main action** (owner answer #5): the menu has one big coloured "▶ Race" button at its bottom right, inside the safe area. It is the largest button on the menu and the only one in colour.

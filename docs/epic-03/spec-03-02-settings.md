@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "03"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 03-02: settings
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-03]]
+**Deliverable:** the Settings screen in `src/ui/settings.js` and its storage (`createSettings` in `src/storage.js`): the size of the driving buttons and whether they show.
 **Pass:** later
 
 ## Outcome
@@ -15,6 +16,11 @@ From the menu or the pause menu, a player opens Settings and makes the on-screen
 
 ## Out of scope
 Any other setting (sound, laps by default, key mapping), moving the buttons around the screen, settings that follow the player to another device.
+
+## Contract
+**Provides:** `createSettings(open)`, with the button sizes `SIZES` (52, 64, 80 and 96 CSS pixels) and the `CONTROL_MODES` (`auto`, `always`, `never`), kept on this device under the `tabletop-racers:` prefix. Later specs add their own settings to the same screen.
+
+**Needs:** [[spec-03-01-keyboard]] for the rule it overrides. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Where:** a Settings button on the menu and on the pause menu opens the settings screen. Back returns to the screen it came from. Opened from the pause menu, the race stays paused and comes back on the pause menu.

@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "03"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 03-04: fall off the table
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-03]]
+**Deliverable:** the fall off the table edge: the rules in `src/game/race.js` and `worlds.js`, and the spin-and-shrink drawn in `src/render/scene.js`.
 **Pass:** later
 
 ## Outcome
@@ -15,6 +16,11 @@ The breakfast table has no wall round it: drive off its edge and the car spins a
 
 ## Out of scope
 Holes, ramps or edges inside the table, falling in the builder's test drive being different from a race, a fall counter or a penalty other than time, sound, other worlds, changes to the builder's grid.
+
+## Contract
+**Provides:** `FALL_STEPS = 60` and `GONE_STEPS = 30`, `respawnPose(path, mode, next)` (the middle of the lane of the last tile passed, heading to the next), and a race state in which the clock keeps running through the fall.
+
+**Needs:** [[spec-02-02-drive]] for the position, [[spec-02-03-race]] for the path and the clock, and [[spec-02-05-breakfast-table]] for the world's edge. Written after the build, from the code as shipped.
 
 ## Business rules
 - **The table edge** (owner answer #6) is the edge of the grid, where the wooden rim is drawn today. There is no wall: the car can drive past it.
