@@ -1,8 +1,8 @@
 // The "What's new" panel and the "?" tooltip (spec 08-01): which build is running, whether it is the
 // one live on the site, and what each version added. Nothing about the player is ever sent: the
 // only request is a GET of version.json on the game's own address.
-import { onTap } from "../input/tap.js?v=84d4741";
-import { VERSION } from "../version.js?v=84d4741";
+import { onTap } from "../input/tap.js?v=49f39aa";
+import { VERSION } from "../version.js?v=49f39aa";
 
 const TIMEOUT = 3000;
 const HEX_REF = /^[0-9a-f]{7,40}$/i;

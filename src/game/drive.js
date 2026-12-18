@@ -1,7 +1,7 @@
 // Driving one car on a tile track: arcade handling on a fixed clock. Pure rules: no browser,
 // clock or chance, so the same inputs always give the same drive.
-import { checkTrack, edges } from "./track.js?v=84d4741";
-import { BREAKFAST } from "./worlds.js?v=84d4741";
+import { checkTrack, edges } from "./track.js?v=49f39aa";
+import { BREAKFAST } from "./worlds.js?v=49f39aa";
 
 export const STEP = 1 / 60;
 /** Off the road on the breakfast table, the top speed is this share of normal (A-002). */
@@ -16,9 +16,9 @@ const FAST = 0.5;
 const LANE = 0.25;
 
 /**
- * @typedef {import("./track.js?v=84d4741").Track} Track
- * @typedef {import("./track.js?v=84d4741").Mode} Mode
- * @typedef {import("./cars.js?v=84d4741").Car} Car
+ * @typedef {import("./track.js?v=49f39aa").Track} Track
+ * @typedef {import("./track.js?v=49f39aa").Mode} Mode
+ * @typedef {import("./cars.js?v=49f39aa").Car} Car
  * @typedef {{ x: number, y: number, heading: number }} Pose heading in radians, 0 north, clockwise
  * @typedef {{ left: boolean, right: boolean, gas: boolean, brake: boolean }} Controls
  * @typedef {Pose & { tick: number, speed: number, vx: number, vy: number, falling: boolean,
@@ -93,7 +93,7 @@ export function startPose(track, mode) {
 }
 
 /**
- * @param {{ track: Track, car: Car, start: Pose, world?: import("./worlds.js?v=84d4741").World }} setup the
+ * @param {{ track: Track, car: Car, start: Pose, world?: import("./worlds.js?v=49f39aa").World }} setup the
  *   world's surfaces set grip and top speed on and off the road; the breakfast table by default
  * @returns {{ state: DriveState, step: (controls: Controls) => void }}
  */

@@ -1,11 +1,11 @@
 // Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
 // pausing and saving.
-import { TILES_HIGH, menuLayout } from "./game/camera.js?v=84d4741";
-import { RACE_BUTTON, makeCar } from "./game/cars.js?v=84d4741";
-import { boxOf, writeCode } from "./game/code.js?v=84d4741";
-import { makeBurst } from "./game/confetti.js?v=84d4741";
-import { placeProps } from "./game/props.js?v=84d4741";
-import { STEP, startPose } from "./game/drive.js?v=84d4741";
+import { TILES_HIGH, menuLayout } from "./game/camera.js?v=49f39aa";
+import { RACE_BUTTON, makeCar } from "./game/cars.js?v=49f39aa";
+import { boxOf, writeCode } from "./game/code.js?v=49f39aa";
+import { makeBurst } from "./game/confetti.js?v=49f39aa";
+import { placeProps } from "./game/props.js?v=49f39aa";
+import { STEP, startPose } from "./game/drive.js?v=49f39aa";
 import {
   createRecorder,
   ghostLabel,
@@ -13,21 +13,21 @@ import {
   nextGhost,
   poseAt,
   shiftSamples,
-} from "./game/ghost.js?v=84d4741";
-import { createMarks } from "./game/marks.js?v=84d4741";
-import { randomName, readName } from "./game/names.js?v=84d4741";
-import { createRace, formatTime, hud, nextTile } from "./game/race.js?v=84d4741";
-import { checkTrack } from "./game/track.js?v=84d4741";
-import { readLink } from "./game/link.js?v=84d4741";
-import { menuStops } from "./game/stops.js?v=84d4741";
-import { TRACKS } from "./game/tracks.js?v=84d4741";
-import { BREAKFAST } from "./game/worlds.js?v=84d4741";
-import { readControls } from "./input/controls.js?v=84d4741";
-import { onTap, press } from "./input/tap.js?v=84d4741";
-import { mulberry32 } from "./game/rng.js?v=84d4741";
-import { createConfetti } from "./render/confetti.js?v=84d4741";
-import { createScene } from "./render/scene.js?v=84d4741";
-import { css, useWorldColours } from "./render/tiles.js?v=84d4741";
+} from "./game/ghost.js?v=49f39aa";
+import { createMarks } from "./game/marks.js?v=49f39aa";
+import { randomName, readName } from "./game/names.js?v=49f39aa";
+import { createRace, formatTime, hud, nextTile } from "./game/race.js?v=49f39aa";
+import { checkTrack } from "./game/track.js?v=49f39aa";
+import { readLink } from "./game/link.js?v=49f39aa";
+import { menuStops } from "./game/stops.js?v=49f39aa";
+import { TRACKS } from "./game/tracks.js?v=49f39aa";
+import { BREAKFAST } from "./game/worlds.js?v=49f39aa";
+import { readControls } from "./input/controls.js?v=49f39aa";
+import { onTap, press } from "./input/tap.js?v=49f39aa";
+import { mulberry32 } from "./game/rng.js?v=49f39aa";
+import { createConfetti } from "./render/confetti.js?v=49f39aa";
+import { createScene } from "./render/scene.js?v=49f39aa";
+import { css, useWorldColours } from "./render/tiles.js?v=49f39aa";
 import {
   bestKey,
   createAccount,
@@ -40,23 +40,23 @@ import {
   isGuest,
   MAX_TRACKS,
   isSyncing,
-} from "./storage.js?v=84d4741";
-import { createBuilder } from "./ui/builder.js?v=84d4741";
-import { createRenamedNotice } from "./ui/renamed.js?v=84d4741";
-import { ask, tell } from "./ui/dialog.js?v=84d4741";
-import { shareTrack } from "./ui/share.js?v=84d4741";
-import { createUpdateNotice } from "./ui/update-notice.js?v=84d4741";
-import { createCarScreen } from "./ui/car.js?v=84d4741";
-import { createWhatsNew } from "./ui/whatsnew.js?v=84d4741";
-import { createAccountScreen, labelAccountIcon } from "./ui/account.js?v=84d4741";
-import { createBoardScreen, fillRows } from "./ui/board.js?v=84d4741";
-import { createSettingsScreen } from "./ui/settings.js?v=84d4741";
-import { API, createSync, newPlayerId } from "./sync.js?v=84d4741";
-import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js?v=84d4741";
+} from "./storage.js?v=49f39aa";
+import { createBuilder } from "./ui/builder.js?v=49f39aa";
+import { createRenamedNotice } from "./ui/renamed.js?v=49f39aa";
+import { ask, tell } from "./ui/dialog.js?v=49f39aa";
+import { shareTrack } from "./ui/share.js?v=49f39aa";
+import { createUpdateNotice } from "./ui/update-notice.js?v=49f39aa";
+import { createCarScreen } from "./ui/car.js?v=49f39aa";
+import { createWhatsNew } from "./ui/whatsnew.js?v=49f39aa";
+import { createAccountScreen, labelAccountIcon } from "./ui/account.js?v=49f39aa";
+import { createBoardScreen, fillRows } from "./ui/board.js?v=49f39aa";
+import { createSettingsScreen } from "./ui/settings.js?v=49f39aa";
+import { API, createSync, newPlayerId } from "./sync.js?v=49f39aa";
+import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js?v=49f39aa";
 
 /**
- * @typedef {import("./game/track.js?v=84d4741").Track} Track
- * @typedef {import("./game/track.js?v=84d4741").Mode} Mode
+ * @typedef {import("./game/track.js?v=49f39aa").Track} Track
+ * @typedef {import("./game/track.js?v=49f39aa").Mode} Mode
  * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null, from?: "link" }} Choice
  * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean }} RaceSetup
  */
@@ -87,7 +87,7 @@ const scene = await createScene(host);
 const confetti = createConfetti(host);
 // The world and car for now; the browser tests may swap in test-only ones under ?test.
 let world = BREAKFAST;
-/** A test-only car; the player's own is built from the look they keep (spec 13-01). @type {import("./game/cars.js?v=84d4741").Car | null} */
+/** A test-only car; the player's own is built from the look they keep (spec 13-01). @type {import("./game/cars.js?v=49f39aa").Car | null} */
 let testCar = null;
 /** The car for the next scene: the look kept on the phone, read when a scene is shown. */
 const currentCar = () => testCar ?? makeCar(settings.look);
@@ -629,7 +629,7 @@ const setPaused = (on) => {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 };
 /** The ghost to race against, and the recording of this run, while a race that keeps ghosts runs. */
-/** @type {import("./game/ghost.js?v=84d4741").Ghost | null} */
+/** @type {import("./game/ghost.js?v=49f39aa").Ghost | null} */
 let ghost = null;
 /** @type {ReturnType<typeof createRecorder> | null} */
 let recorder = null;
@@ -637,14 +637,14 @@ let recorder = null;
 /** @type {{ code: string, laps: number, at: [number, number] | null, time: number, samples: Int16Array, name: string } | null} */
 let boardGhost = null;
 /** The board ghost of this race, moved onto this race's layout. */
-/** @type {import("./game/ghost.js?v=84d4741").Ghost | null} */
+/** @type {import("./game/ghost.js?v=49f39aa").Ghost | null} */
 let rival = null;
 /** The racer whose board ghost this race has, or null when it has none. @type {string | null} */
 let rivalName = null;
 /**
  * The ghost drawn: a leaderboard ghost picked for the race, the player's own best run, or none.
  * Kept in memory; only on or off is saved, and a reload starts on the player's own best run.
- * @type {import("./game/ghost.js?v=84d4741").GhostChoice}
+ * @type {import("./game/ghost.js?v=49f39aa").GhostChoice}
  */
 let ghostChoice = settings.ghost ? "own" : "off";
 /** The pause panel's Leaderboard and Ghost buttons: only where the race has a board and a ghost. */
@@ -656,7 +656,7 @@ const showPauseButtons = () => {
 };
 /** The tyre marks of this race. */
 let marks = createMarks();
-/** One step of the race, recorded when this run may become the ghost. @param {import("./game/drive.js?v=84d4741").Controls} input */
+/** One step of the race, recorded when this run may become the ghost. @param {import("./game/drive.js?v=49f39aa").Controls} input */
 const advance = (input) => {
   if (!race) return;
   race.step(input);
@@ -872,7 +872,7 @@ for (const el of document.querySelectorAll("[data-to-menu]")) {
 }
 // The Ghost button steps through leaderboard (when one is picked), personal best and off; on or off
 // is kept (spec 09-04, issue #150).
-/** @param {import("./game/ghost.js?v=84d4741").GhostChoice} choice */
+/** @param {import("./game/ghost.js?v=49f39aa").GhostChoice} choice */
 const chooseGhost = (choice) => {
   ghostChoice = choice;
   const on = choice !== "off";
@@ -1295,7 +1295,7 @@ addEventListener("keyup", (event) => {
 // A window that loses focus lets go of every key; it does not pause the race.
 addEventListener("blur", keys.releaseKeys);
 
-/** @type {import("./game/ghost.js?v=84d4741").GhostPose | null} */
+/** @type {import("./game/ghost.js?v=49f39aa").GhostPose | null} */
 let ghostPose = null;
 /** @type {ReturnType<typeof poseAt>} */
 let rivalPose = null;
@@ -1356,6 +1356,7 @@ const frame = (now) => {
     race ? { marks, time: race.state.time } : null,
     anchorNow(now),
     rivalPose,
+    race ? { boost: race.state.car.boost, time: race.state.time, still: !calm() } : null,
   );
   frames += 1;
   requestAnimationFrame(frame);
@@ -1390,16 +1391,16 @@ if (params.has("test")) {
       nextTile: () => (tinted ? { x: tinted.x, y: tinted.y } : null),
       /** Generate with a fixed seed, as a tap does with a new one. @param {number} seed */
       generate: (seed) => builder.generate(seed >>> 0),
-      /** One recorded step, as the game takes it. @param {import("./game/drive.js?v=84d4741").Controls | null} input */
+      /** One recorded step, as the game takes it. @param {import("./game/drive.js?v=49f39aa").Controls | null} input */
       step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),
       scene: () => ({ ...scene.info(), confetti: confetti.shown() }),
-      /** @param {import("./game/worlds.js?v=84d4741").World} test */
+      /** @param {import("./game/worlds.js?v=49f39aa").World} test */
       useWorld: (test) => {
         world = test;
         shipped = false;
         useWorldColours(world);
       },
-      /** @param {import("./game/cars.js?v=84d4741").Car} test */
+      /** @param {import("./game/cars.js?v=49f39aa").Car} test */
       useCar: (test) => {
         testCar = test;
         shipped = false;
