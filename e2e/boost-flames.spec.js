@@ -105,6 +105,7 @@ test("not on the ghost: with a ghost beside a boosted car, there is one pair of 
     while (r.state.phase === "countdown") window.__game.step(null);
     for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) window.__game.step(pilot(r));
   }, autopilot.toString());
+  await expect(page.locator("#finish")).toBeVisible();
   await tap(page, "Race again");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   await page.evaluate(() => {
