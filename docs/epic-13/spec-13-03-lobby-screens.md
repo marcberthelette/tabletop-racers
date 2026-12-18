@@ -39,6 +39,8 @@ A player taps Multiplayer on the menu, creates a lobby or joins one with a code,
 - A create message with the longest track code (39 characters, `MAX_CODE`), the longest name and the other fields stays under the 256-byte `maxPayload` of [[spec-13-02-lobby-server]].
 - The privacy page gains the line about names here, and the line about live positions in [[spec-13-04-live-race]].
 
+- From review round 4 (nothing open): the socket address is the Sync calls' host and `api=` override with `ws` or `wss` derived from it; names stay at 24 characters, and a test builds the largest create message (longest code, longest name) to hold it under 256 bytes; laps are clamped to 1 to 5 before sending; Back, the browser's back or a reload in the room counts as Leave (no rejoin); a refused or "ignored" answer shows "Not available right now"; the Join code field trims, upper-cases and drops characters outside the code set on paste; the room's ready state always follows the server, never a local guess; a dropped connection in the room shows "Connection lost" at once, with no retry; the "Starting..." line stays until the page is left, since 13-04 replaces it.
+
 ## Acceptance scenarios
 - **Create and join.** Given two emulated phones, when the first creates a lobby and the second joins with the code, then both rooms list both names and the code.
 - **Bad codes.** Given a code that does not exist, a full lobby or a started race, when a player joins, then they see the matching line and stay on the Join screen.
@@ -52,6 +54,9 @@ A player taps Multiplayer on the menu, creates a lobby or joins one with a code,
 - **Nothing recorded.** Given a lobby in the room, then nothing is stored on the phone and no best time, ghost or try is touched.
 - **Solo unchanged.** Given the solo menu, pause menu and finish panel, then they look and work as before (the existing end-to-end tests pass unchanged).
 - **Both phones.** The scenarios above run in the Android and iPhone Playwright projects.
+- **Reload.** Given a member in the room, when the page is reloaded or the browser's back is pressed, then the server sees a leave and the others are told.
+- **Largest message.** Given the longest track code and the longest name, then the create message is under 256 bytes.
+- **Code field.** Given a pasted code with lower-case letters, spaces and an I, then the field holds the upper-cased letters in the code set.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first (`e2e/lobby.spec.js` with two or three browser contexts against a local server on `?test&api=http://localhost:<port>`)

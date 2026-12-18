@@ -38,6 +38,8 @@ When the host starts, everyone gets the start lights at the same moment, drives 
 - Back to lobby and Menu on the results panel do nothing on a second tap; a leaving car drops its smoothing buffer.
 - The client's own finish time is trusted, which is harmless because no board, best time or ghost is touched (said in `docs/current/multiplayer.md`).
 
+- From review round 1 (nothing open): names are drawn as text by PixiJS, never HTML, cut to the 24-character limit with a dark outline so they read on any track; the lights come from the server's start time alone, so a phone that hears the start late starts the lights late and never skips them; a car appears at its first position, dimmed until a second message gives smoothing two points, and is never extrapolated past its last known point; "Race is live" uses the pause title's accent text style, and Esc and the pause button are one toggle, so panels never stack; the "Waiting for others" timer is cancelled when the results arrive and results after the player left are ignored; a server that cannot be reached with the button on shows "Connection lost" (the server is updated before `make publish`, said in the pull request); positions go on a fixed 100 ms timer, not the frame rate, stopped at finish or leave.
+
 ## Acceptance scenarios
 - **Same start.** Given two phones in a lobby, when the host taps Start, then both show the lights and the race starts on both within 100 ms of each other.
 - **Live cars.** Given two phones racing, when one drives, then the other shows a see-through car with the name moving, and the first shows nothing of its own twice.
@@ -49,6 +51,9 @@ When the host starts, everyone gets the start lights at the same moment, drives 
 - **On for everyone.** Given no `?test`, then the menu has a Multiplayer button.
 - **Solo unchanged.** Given the solo menu, pause menu and finish panel, then they look and work as before (the existing end-to-end tests pass unchanged).
 - **Both phones.** The scenarios above run in the Android and iPhone Playwright projects.
+- **Late start.** Given a phone that hears the start after the lights time, then its lights start late and the race still starts with them.
+- **One toggle.** Given a live race, when Esc and the pause button are pressed together, then one panel shows.
+- **Stalled sender.** Given a car with no message for 2 seconds, then it freezes at its last point and dims; when a message arrives it moves again.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first (`e2e/live-race.spec.js` with two or three browser contexts against a local server on `?test&api=http://localhost:<port>`)
