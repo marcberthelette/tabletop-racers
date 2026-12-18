@@ -12,6 +12,7 @@ import { boxOf, readCode, writeCode } from "./game/code.js";
 import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js";
 import { VERSION, readTrack, writeTrack } from "./game/track.js";
 import { TRACKS } from "./game/tracks.js";
+import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES } from "./game/cars.js";
 
 /** @typedef {import("./game/track.js").Track} Track */
 /** @typedef {import("./game/track.js").Mode} Mode */
@@ -637,14 +638,24 @@ export const CONTROL_MODES = /** @type {const} */ (["auto", "always", "never"]);
 export const NEXT_TILE_STEPS = /** @type {const} */ ([
   -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60,
 ]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean }} Settings */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look }} Settings */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
-const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0, ghost: true };
+const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0, ghost: true, look: DEFAULT_LOOK };
+
+/** A stored look: only the known words match, each part on its own, so anything else reads as today's. @param {any} stored @returns {import("./game/cars.js").Look} */
+const readLook = (stored) => ({
+  primary: PRIMARIES.find((w) => w === stored?.primary) ?? DEFAULT_LOOK.primary,
+  secondary: SECONDARIES.find((w) => w === stored?.secondary) ?? DEFAULT_LOOK.secondary,
+  pattern: PATTERNS.find((w) => w === stored?.pattern) ?? DEFAULT_LOOK.pattern,
+});
+/** @param {import("./game/cars.js").Look} a @param {import("./game/cars.js").Look} b */
+const sameLook = (a, b) =>
+  a.primary === b.primary && a.secondary === b.secondary && a.pattern === b.pattern;
 
 /**
- * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost }`. A value that is not one of the
- * known choices falls back to its default on its own; storage that fails gives the defaults.
+ * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost, look }`. A value that is not one of the
+ * known choices falls back to its default on its own (a look, part by part); storage that fails gives the defaults.
  * @param {() => Store} open gives the storage; it may throw
  * @returns {{ get: () => Settings, set: (patch: Partial<Settings>) => void }}
  */
@@ -666,6 +677,7 @@ export function createSettings(open) {
       nextTile: nextTile ?? DEFAULTS.nextTile,
       // Only an explicit false turns ghosts off; an older entry has no field and reads On.
       ghost: data?.ghost !== false,
+      look: readLook(data?.look),
     };
   };
   return {
@@ -686,7 +698,8 @@ export function createSettings(open) {
           next.size === now.size &&
           next.controls === now.controls &&
           next.nextTile === now.nextTile &&
-          next.ghost === now.ghost;
+          next.ghost === now.ghost &&
+          sameLook(next.look, now.look);
         if (same && store.getItem(SETTINGS)) return;
         store.setItem(SETTINGS, JSON.stringify({ v: 1, ...next }));
       } catch {
