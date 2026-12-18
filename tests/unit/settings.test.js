@@ -3,7 +3,7 @@ import test from "node:test";
 import { CONTROL_MODES, NEXT_TILE_STEPS, SIZES, createSettings } from "../../src/storage.js";
 
 const KEY = "tabletop-racers:settings";
-const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0 };
+const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0, ghost: true };
 
 /** A stand-in for the browser's localStorage. */
 const memory = (/** @type {Record<string, string>} */ start = {}) => {
@@ -26,7 +26,11 @@ const broken = {
 test("the four sizes and three control choices, Normal and Auto first by default", () => {
   assert.deepEqual(SIZES, ["small", "normal", "large", "xlarge"]);
   assert.deepEqual(CONTROL_MODES, ["auto", "always", "never"]);
-  assert.deepEqual(NEXT_TILE_STEPS, [0, 20, 40, 60]);
+  assert.deepEqual(
+    NEXT_TILE_STEPS,
+    [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60],
+    "13 stops: dim to the left of Off, tint to the right",
+  );
   assert.deepEqual(createSettings(() => memory()).get(), DEFAULTS);
 });
 
@@ -35,13 +39,14 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
   const settings = createSettings(() => store);
   settings.set({ size: "large" });
   settings.set({ controls: "never" });
-  assert.deepEqual(settings.get(), { size: "large", controls: "never", nextTile: 0 });
+  assert.deepEqual(settings.get(), { size: "large", controls: "never", nextTile: 0, ghost: true });
   assert.deepEqual([...store.items.keys()], [KEY]);
   assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
     v: 1,
     size: "large",
     controls: "never",
     nextTile: 0,
+    ghost: true,
   });
 });
 
@@ -51,12 +56,14 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     size: "normal",
     controls: "always",
     nextTile: 0,
+    ghost: true,
   });
   const edited = memory({ [KEY]: JSON.stringify({ v: 1, size: "small", controls: 7 }) });
   assert.deepEqual(createSettings(() => edited).get(), {
     size: "small",
     controls: "auto",
     nextTile: 0,
+    ghost: true,
   });
 });
 
@@ -88,6 +95,7 @@ test("a change reads what is saved first, so another tab's other setting is not 
     size: "large",
     controls: "always",
     nextTile: 0,
+    ghost: true,
   });
 });
 
@@ -101,9 +109,13 @@ test("choosing the value already saved writes nothing", () => {
   assert.equal(writes, 0);
 });
 
-test("Next tile: Off by default, 20, 40 and 60 kept, any other value reads Off, the rest kept", () => {
+test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), any other value reads Off, the rest kept", () => {
   const store = memory();
   const settings = createSettings(() => store);
+  for (const step of [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60]) {
+    settings.set({ nextTile: step });
+    assert.equal(createSettings(() => store).get().nextTile, step, String(step));
+  }
   settings.set({ nextTile: 40 });
   assert.equal(createSettings(() => store).get().nextTile, 40);
   settings.set({ nextTile: 60 });
@@ -113,14 +125,16 @@ test("Next tile: Off by default, 20, 40 and 60 kept, any other value reads Off, 
     size: "normal",
     controls: "auto",
     nextTile: 60,
+    ghost: true,
   });
-  for (const bad of [35, 100, -20, "40", null, 20.5, undefined]) {
+  // 35, -35 and -70 are not steps; "-40" (and one with a true minus) is text, never converted.
+  for (const bad of [35, -35, -70, 100, "40", "-40", "\u221240", null, 20.5, -20.5, undefined]) {
     const edited = memory({
       [KEY]: JSON.stringify({ v: 1, size: "large", controls: "never", nextTile: bad }),
     });
     assert.deepEqual(
       createSettings(() => edited).get(),
-      { size: "large", controls: "never", nextTile: 0 },
+      { size: "large", controls: "never", nextTile: 0, ghost: true },
       String(bad),
     );
   }
@@ -129,6 +143,7 @@ test("Next tile: Off by default, 20, 40 and 60 kept, any other value reads Off, 
     size: "small",
     controls: "always",
     nextTile: 0,
+    ghost: true,
   });
 });
 
@@ -140,4 +155,30 @@ test("changing only the tint is saved", () => {
   const counting = { ...store, getItem: store.getItem, setItem: () => void (writes += 1) };
   createSettings(() => counting).set({ nextTile: 20 });
   assert.equal(writes, 1);
+});
+
+test("Ghost: on by default; off is kept with a format version, and any other value reads On", () => {
+  const store = memory();
+  const settings = createSettings(() => store);
+  assert.equal(settings.get().ghost, true);
+  settings.set({ ghost: false });
+  assert.equal(createSettings(() => store).get().ghost, false);
+  assert.equal(JSON.parse(store.items.get(KEY) ?? "").ghost, false);
+  settings.set({ size: "large" });
+  assert.equal(createSettings(() => store).get().ghost, false, "another setting keeps it");
+  settings.set({ ghost: true });
+  assert.equal(createSettings(() => store).get().ghost, true);
+  // An older entry has no ghost field: no migration, it reads On.
+  const old = memory({
+    [KEY]: JSON.stringify({ v: 1, size: "small", controls: "always", nextTile: 20 }),
+  });
+  assert.equal(createSettings(() => old).get().ghost, true);
+  for (const bad of ["false", 0, null, "off", [], {}]) {
+    const edited = memory({ [KEY]: JSON.stringify({ v: 1, ghost: bad }) });
+    assert.equal(createSettings(() => edited).get().ghost, true, String(bad));
+  }
+  let writes = 0;
+  const counting = { ...store, getItem: store.getItem, setItem: () => void (writes += 1) };
+  createSettings(() => counting).set({ ghost: true });
+  assert.equal(writes, 0, "the value already saved writes nothing");
 });

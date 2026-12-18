@@ -109,6 +109,14 @@ test("the table's edge reads clearly: the floor below is far darker than the tab
   }
 });
 
+test("the breakfast table has a rim and a diner floor in its data (spec 07-10)", () => {
+  const { tableRim, floorTiles } = BREAKFAST;
+  assert.ok(tableRim && colour(tableRim.colour), "a rim colour");
+  assert.ok(tableRim.width > 0 && tableRim.width <= 0.1, "a thin band, in tiles");
+  assert.ok(floorTiles && colour(floorTiles.red) && colour(floorTiles.cream), "two tile colours");
+  assert.ok(contrast(floorTiles.red, floorTiles.cream) >= 3, "the two tiles tell apart");
+});
+
 test("every world's menu panel is readable: text, muted text and white on the accent", () => {
   for (const world of [...WORLDS, TEST_WORLD]) {
     const { panel } = world;

@@ -10,10 +10,11 @@ import {
   tileAt,
   turn,
 } from "../game/builder.js";
+import { writeCode } from "../game/code.js";
 import { generateLap } from "../game/generate.js";
 import { checkTrack } from "../game/track.js";
 import { tileSvg } from "../render/tiles.js";
-import { ask } from "./dialog.js";
+import { ask, tell } from "./dialog.js";
 
 /**
  * @typedef {import("../game/track.js").Track} Track
@@ -42,10 +43,25 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   tracks: ReturnType<typeof import("../storage.js").createTracks>,
  *   world: import("../game/worlds.js").World,
  *   onRace: (track: Track, mode: Mode) => void,
+ *   onSaved: (id: string) => void,
  *   onLeave: () => void,
- * }} options
+ *   onNew: () => void,
+ *   onDelete: (id: string) => void,
+ *   onShare: (code: string) => Promise<string | null>,
+ *   bestText: (code: string, mode: Mode) => string | null,
+ * }} options `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none
  */
-export function createBuilder({ tracks, world, onRace, onLeave }) {
+export function createBuilder({
+  tracks,
+  world,
+  onRace,
+  onSaved,
+  onLeave,
+  onNew,
+  onDelete,
+  onShare,
+  bestText,
+}) {
   const grid = byId("grid");
   const problems = byId("problems");
   const builderEl = byId("builder");
@@ -53,8 +69,9 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
   const ghost = byId("ghost");
   const nameInput = /** @type {HTMLInputElement} */ (byId("track-name"));
   const saveMessage = byId("save-message");
-  const saveConfirm = byId("save-confirm");
   const modeButtons = [...document.querySelectorAll("#builder [data-mode]")];
+  const deleteButton = byId("build-delete");
+  const shareButton = byId("build-share");
 
   /** @type {HTMLElement[][]} */
   const cells = [];
@@ -87,7 +104,16 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
   const dirty = () =>
     saved ? saved.mode !== mode || !sameTiles(saved.track, track) : track.tiles.length > 0;
 
+  /** What was just saved shows in the line under the grid until the next edit, or 4 seconds. */
+  let noteTimer = 0;
+  /** @param {string} text */
+  const note = (text) => {
+    problems.textContent = text;
+    noteTimer = window.setTimeout(render, 4000);
+  };
+
   function render() {
+    clearTimeout(noteTimer);
     const check = checkTrack(track, mode);
     const found = check.ok ? [] : check.problems;
     /** @type {Map<string, string>} */
@@ -123,6 +149,10 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
     const messages = [...new Set(found.map((p) => p.message))];
     problems.textContent = `${name || "New track"}: ${messages.join(" · ") || "ready to race"}`;
     raceButton.disabled = !check.ok;
+    // Share is for a track with a code: a valid one, saved or not (spec 09-05).
+    shareButton.hidden = !check.ok;
+    // Delete track is for a saved track only, never an unsaved copy or a new grid.
+    deleteButton.hidden = id === undefined;
     for (const b of modeButtons) {
       b.setAttribute("aria-pressed", String(/** @type {HTMLElement} */ (b).dataset.mode === mode));
     }
@@ -231,6 +261,12 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
     render();
   }
   onTap("build-generate", () => generate());
+  onTap("build-share", async () => {
+    const code = writeCode(track, mode);
+    if (code === null || document.body.dataset.dialog) return;
+    const text = await onShare(code);
+    if (text) note(text);
+  });
   onTap("build-race", () => {
     if (!raceButton.disabled) onRace(track, mode);
   });
@@ -238,13 +274,31 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
     if (!dirty() || (await ask("Discard changes?", "Discard", "Keep editing"))) onLeave();
   });
 
-  // Saving: a name, and a warning first when the save would clear best times.
-  let warned = false;
+  // New track: an empty grid, after asking when there are changes not saved.
+  onTap("build-new", async () => {
+    if (document.body.dataset.dialog) return;
+    if (!dirty() || (await ask("Discard changes?", "Discard", "Keep editing"))) onNew();
+  });
+  // Delete track: a saved track only, with the same question as ever.
+  onTap("build-delete", async () => {
+    if (document.body.dataset.dialog || id === undefined) return;
+    const gone = id;
+    if (await ask(`Delete ${name}?`, "Delete", "Cancel")) onDelete(gone);
+  });
+
+  // Saving. A track that already exists is said at once, before any name is asked.
+  /** @param {string} name @param {string} code */
+  const exists = (name, code) =>
+    tell(`This track already exists: ${name} · ${bestText(code, mode) ?? "no best time yet"}`);
   onTap("build-save", () => {
+    if (document.body.dataset.dialog) return;
+    const same = tracks.existing(id, mode, track);
+    if (same) {
+      exists(same.name, same.code);
+      return;
+    }
     nameInput.value = name;
     saveMessage.textContent = "";
-    saveConfirm.textContent = "Save track";
-    warned = false;
     builderEl.inert = true;
     document.body.dataset.dialog = "save";
   });
@@ -254,22 +308,32 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
     setTimeout(() => (builderEl.inert = false), 300);
   };
   const confirm = () => {
-    if (!warned && id !== undefined && tracks.clearsBests(id, track)) {
-      warned = true;
-      saveMessage.textContent = "These changes clear this track's best times";
-      saveConfirm.textContent = "Save anyway";
-      return;
-    }
+    if (document.body.dataset.dialog !== "save") return;
     const result = tracks.save({ id, name: nameInput.value, mode, track });
     if (!result.ok) {
-      saveMessage.textContent = REFUSED[result.reason];
+      if (result.reason === "exists") {
+        close();
+        const same = tracks.existing(id, mode, track);
+        if (same) exists(same.name, same.code);
+      } else saveMessage.textContent = REFUSED[result.reason];
       return;
     }
     id = result.id;
+    onSaved(id);
     name = cleanName(nameInput.value) ?? name;
     saved = { mode, track };
     close();
     render();
+    if (result.code) {
+      const best = bestText(result.code, mode);
+      note(
+        best
+          ? `Saved: ${best}`
+          : result.same
+            ? "Saved: no best time yet"
+            : "New track: no best time yet",
+      );
+    }
   };
   onTap("save-confirm", confirm);
   onTap("save-cancel", close);
@@ -279,8 +343,8 @@ export function createBuilder({ tracks, world, onRace, onLeave }) {
 
   return {
     /**
-     * Open a saved track, or a new empty one.
-     * @param {SavedTrack | null} entry
+     * Open a saved track, a copy with no id (unsaved, offered under its name), or a new empty one.
+     * @param {{ id?: string, name: string, mode: Mode, track: Track } | null} entry
      */
     open(entry) {
       id = entry?.id;

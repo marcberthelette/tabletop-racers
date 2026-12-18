@@ -1,6 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { hold, open, press, race, skipCountdown, state, tap, timer, wait } from "./helpers.js";
+import {
+  hold,
+  open,
+  press,
+  race,
+  skipCountdown,
+  sure,
+  state,
+  tap,
+  timer,
+  wait,
+  pick,
+} from "./helpers.js";
 
 /** Hide the tab, or show it again, as a phone does when the player switches apps. */
 async function hide(page, hidden) {
@@ -10,37 +22,37 @@ async function hide(page, hidden) {
   }, hidden);
 }
 
-/** Saved best-time keys in this browser. */
-const saved = (page) => page.evaluate(() => Object.keys(localStorage));
+/** Saved keys in this browser, but the account, which the game keeps from its first opening (spec 09-01). */
+const saved = (page) =>
+  page.evaluate(() => Object.keys(localStorage).filter((k) => k !== "tabletop-racers:account"));
 
-test("menu: three tracks; a lap track asks for 1 to 5 laps, 3 by default", async ({ page }) => {
+test("menu: Track name holds the eight loops and no A to B; a lap track asks for 1 to 5 laps, 3 by default", async ({
+  page,
+}) => {
   const problems = await open(page);
-  for (const name of ["Short loop", "Long loop", "A to B"]) {
-    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
-  }
-  const laps = page.getByRole("group", { name: "Laps" });
-  await expect(laps.getByRole("button")).toHaveCount(5);
-  await expect(page.getByRole("button", { name: "3 laps", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await tap(page, "A to B");
-  await expect(laps).toBeHidden();
-  await tap(page, "Long loop");
+  // The eight loops are the stops of the one Track name slider.
+  expect(Number(await page.locator("#slide-name").getAttribute("max")) + 1).toBe(8);
+  await expect(page.locator("#slide-type")).toHaveCount(0);
+  const laps = page.locator("#slide-laps");
+  expect(await laps.getAttribute("min")).toBe("1");
+  expect(await laps.getAttribute("max")).toBe("5");
+  await expect(laps).toHaveValue("3");
+  await expect(page.locator("#laps-value")).toHaveText("3 laps");
+  await pick(page, "Long loop");
   await expect(laps).toBeVisible();
   expect(problems).toEqual([]);
 });
 
-test("countdown: held gas does nothing until Go", async ({ page }) => {
+test("countdown: held gas does nothing until the start", async ({ page }) => {
   await open(page);
   await race(page);
-  await expect(page.locator("#banner")).toHaveText(/^[321]$/);
+  await expect(page.locator("#lights")).toBeVisible();
   const before = await state(page);
   await press(page, "Gas", 1);
   await wait(page);
   expect(await state(page)).toEqual(before);
   expect(await timer(page)).toBe("0:00.00");
-  // Run the countdown on to its last step; the next frames bring Go.
+  // Run the countdown on to its last step; the next frames bring the start.
   await page.evaluate(() => {
     const r = window.__game.race();
     while (r.state.countdown > 1) r.step({ left: false, right: false, gas: true, brake: false });
@@ -117,6 +129,7 @@ test("quit: pause then Menu goes back to the menu and saves nothing", async ({ p
   await skipCountdown(page);
   await tap(page, "Pause");
   await tap(page, "Menu");
+  await sure(page);
   await expect(page.getByRole("button", { name: /^Race\b/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pause" })).toBeHidden();
   expect(await saved(page)).toEqual([]);
@@ -131,9 +144,10 @@ test("restart: pause then Restart starts the countdown again with the timer at z
   await expect.poll(() => timer(page)).not.toBe("0:00.00");
   await tap(page, "Pause");
   await tap(page, "Restart");
+  await sure(page);
   await expect(page.getByRole("button", { name: "Resume" })).toBeHidden();
   await expect(page.locator("#timer")).toHaveText("0:00.00");
-  await expect(page.locator("#banner")).toHaveText(/^[321]$/);
+  await expect(page.locator("#lights")).toBeVisible();
   expect(await page.evaluate(() => window.__game.race().state.phase)).toBe("countdown");
 });
 
@@ -159,6 +173,6 @@ test("phone: pick a track, finish a one-lap race, and the finish screen shows th
 
   await tap(page, "Race again");
   await expect(finish).toBeHidden();
-  await expect(page.locator("#banner")).toHaveText(/^[321]$/);
+  await expect(page.locator("#lights")).toBeVisible();
   expect(problems).toEqual([]);
 });

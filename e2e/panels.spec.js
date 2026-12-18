@@ -1,7 +1,7 @@
 // Pause, finish and Settings as panels over the dimmed race (spec 07-02).
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, skipCountdown, tap } from "./helpers.js";
+import { open, race, sizeTo, skipCountdown, tap } from "./helpers.js";
 
 const box = async (page, selector) => {
   const b = await page.locator(selector).boundingBox();
@@ -125,7 +125,7 @@ for (const [from, open_] of [
     },
   ],
 ]) {
-  test(`Settings panel from ${from}: rows in the card, the preview outside it and Back between the pads`, async ({
+  test(`Settings panel from ${from}: rows in the card, the preview outside it and the back arrow in its corner`, async ({
     page,
   }) => {
     await open(page);
@@ -136,12 +136,13 @@ for (const [from, open_] of [
     const card = await box(page, "#settings-card");
     const { height } = page.viewportSize();
     const left = await box(page, "#settings .pad-left");
-    const right = await box(page, "#settings .pad-right");
     const back = await box(page, "#settings-back");
     expect(left.y).toBeGreaterThanOrEqual(card.bottom - 1);
     expect(left.bottom).toBeLessThanOrEqual(height);
-    expect(back.x).toBeGreaterThan(left.right);
-    expect(back.right).toBeLessThan(right.x);
+    // The back arrow is the card's top-right icon, and there is no bottom Back button.
+    expect(back.right).toBeLessThanOrEqual(card.right);
+    expect(back.y).toBeLessThan(card.y + 80);
+    await expect(page.getByRole("button", { name: "Back", exact: true })).toHaveCount(1);
     expect(await style(page, "#settings-card", "backgroundColor")).toBe("rgb(251, 243, 228)");
   });
 }
@@ -153,7 +154,7 @@ test("short phone Settings: 640 by 320 with Extra large buttons, the rows scroll
   await page.setViewportSize({ width: 640, height: 320 });
   await tap(page, "Settings");
   await page.waitForTimeout(350);
-  await tap(page, "Extra large");
+  await sizeTo(page, "Extra large");
   const facts = await page.evaluate(() => {
     const rows = document.getElementById("settings-rows");
     const small = [...document.querySelectorAll("#settings button")]

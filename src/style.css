@@ -202,6 +202,82 @@ body .pad button[data-look="gas"] {
   font-weight: bold;
 }
 
+/* The start lights (spec 07-08): a dark board hung under the timer; five lamps light one by one. */
+#lights {
+  --lamp: clamp(22px, 4vw, 34px);
+  /* Under the panels (the pause menu covers it), unlike the timer, which stays above them. */
+  z-index: 0;
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 56px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: calc(var(--lamp) * 0.3);
+  padding: calc(var(--lamp) * 0.3);
+  border-radius: calc(var(--lamp) * 0.55);
+  border: 2px solid var(--lights-rim, #3a404c);
+  background: linear-gradient(#272c36, var(--lights-board, #1b1f27));
+  box-shadow:
+    0 6px 0 rgb(0 0 0 / 35%),
+    inset 0 2px 0 rgb(255 255 255 / 8%);
+  pointer-events: none;
+}
+
+#lights[hidden] {
+  display: none;
+}
+
+/* The two cables the board hangs from. */
+#lights::before,
+#lights::after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  width: 6px;
+  height: 14px;
+  background: #0e1118;
+}
+
+#lights::before {
+  left: 24%;
+}
+
+#lights::after {
+  right: 24%;
+}
+
+#lights .lamp {
+  box-sizing: content-box;
+  width: var(--lamp);
+  height: var(--lamp);
+  border-radius: 50%;
+  /* The unlit lamp has a white rim, so lit and unlit differ by more than colour. */
+  background: var(--lights-unlit, #2a2f38);
+  border: 2px solid rgb(255 255 255 / 55%);
+  outline: calc(var(--lamp) * 0.14) solid #0b0d12;
+}
+
+#lights .lamp.on {
+  background: radial-gradient(
+    circle at 35% 30%,
+    #ff9a8f,
+    var(--lights-lit, #ff2d20) 45%,
+    color-mix(in srgb, var(--lights-lit, #ff2d20) 70%, black)
+  );
+  border-color: #ffd0cb;
+  box-shadow:
+    0 0 14px 4px color-mix(in srgb, var(--lights-lit, #ff2d20) 65%, transparent),
+    0 0 34px 8px color-mix(in srgb, var(--lights-lit, #ff2d20) 28%, transparent);
+}
+
+/* On a very short phone the board is smaller, so it keeps clear of the pause button and the lap. */
+@media (max-height: 340px) {
+  #lights {
+    --lamp: 20px;
+    top: calc(env(safe-area-inset-top) + 46px);
+  }
+}
+
 #hint {
   top: calc(30% + 76px);
   font-size: 20px;
@@ -228,7 +304,15 @@ body #pause {
 body:not([data-screen="race"]):not([data-screen="finish"]) .race-only,
 body[data-screen="finish"] :is(#pause, .pad.race-only, #hint),
 body[data-paused] :is(#pause, .pad.race-only),
-body:is([data-dialog="settings"], [data-dialog="version"]) :is(#hud, #banner),
+body:is(
+    [data-dialog="settings"],
+    [data-dialog="version"],
+    [data-dialog="account"],
+    [data-dialog="login"],
+    [data-dialog="create"],
+    [data-dialog="board"]
+  )
+  :is(#hud, #banner, #lights),
 body[data-pad="keys"] .pad.race-only {
   display: none;
 }
@@ -259,12 +343,24 @@ body[data-paused] #paused,
 body[data-dialog="save"] #save-dialog,
 body[data-dialog="confirm"] #confirm,
 body[data-dialog="settings"] #settings,
-body[data-dialog="version"] #whatsnew {
+body[data-dialog="version"] #whatsnew,
+body:is([data-dialog="account"], [data-dialog="login"], [data-dialog="create"]) #account,
+body[data-dialog="login"] #login,
+body[data-dialog="create"] #create,
+body[data-dialog="board"] #board {
   display: flex;
 }
 
-/* Settings replaces the screen it opened from; Back shows it again. */
-body:is([data-dialog="settings"], [data-dialog="version"]) :is(#menu, #paused) {
+/* Settings and Account replace the screen they opened from; Back shows it again. */
+body:is(
+    [data-dialog="settings"],
+    [data-dialog="version"],
+    [data-dialog="account"],
+    [data-dialog="login"],
+    [data-dialog="create"],
+    [data-dialog="board"]
+  )
+  :is(#menu, #paused) {
   display: none;
 }
 
@@ -357,61 +453,144 @@ body:is([data-dialog="settings"], [data-dialog="version"]) :is(#menu, #paused) {
   line-height: 1.1;
 }
 
-#tracks {
+/* The sliders: Track type, Track name and Laps (spec 07-05). Under A to B, Laps hides and keeps its room. */
+#sliders {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-height: 92px;
-  overflow-y: auto;
-  touch-action: pan-y;
 }
 
-#tracks > button {
-  flex: none;
-  min-height: 44px;
-  overflow: hidden;
+.slide-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: 8px;
+}
+
+#laps[hidden] {
+  display: grid;
+  visibility: hidden;
+}
+
+.slide-row label {
+  color: var(--panel-muted);
   font-size: 17px;
-  text-align: left;
+  white-space: nowrap;
+}
+
+.slide-row output {
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Laps: one joined row of five. Without laps the space stays, so the card keeps its height. */
-#laps {
-  align-items: center;
-  gap: 0;
+/* The line is drawn on the wrapper, so the ticks can sit on it and the handle over both. */
+.slide {
+  --f: 0;
+
+  position: relative;
+  height: 44px;
 }
 
-#laps[hidden] {
-  display: flex;
-  visibility: hidden;
+.has-marks {
+  margin-bottom: 12px;
 }
 
-.laps-name {
-  width: 56px;
-  color: var(--panel-muted);
-  font-size: 15px;
+.slide::before {
+  position: absolute;
+  top: 19px;
+  right: 0;
+  left: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--panel-accent) 0 calc(15px + var(--f) * (100% - 30px)),
+    var(--panel-border) 0
+  );
+  content: "";
 }
 
-#laps button {
-  flex: 1;
-  min-width: 44px;
-  min-height: 44px;
+.slide input[type="range"] {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
   padding: 0;
-  border-radius: 0;
-  font-size: 17px;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  touch-action: pan-y;
 }
 
-#laps button + button {
-  margin-left: -2px;
+.slide input[type="range"]::-webkit-slider-runnable-track {
+  height: 44px;
+  background: transparent;
 }
 
-#laps button:nth-of-type(1) {
-  border-radius: 22px 0 0 22px;
+.slide input[type="range"]::-moz-range-track {
+  height: 44px;
+  background: transparent;
 }
 
-#laps button:last-of-type {
-  border-radius: 0 22px 22px 0;
+.slide input[type="range"]::-webkit-slider-thumb {
+  width: 30px;
+  height: 30px;
+  margin-top: 7px;
+  box-sizing: border-box;
+  border: 3px solid var(--panel-accent);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+  appearance: none;
+}
+
+.slide input[type="range"]::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border: 3px solid var(--panel-accent);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.slide input[type="range"]:focus-visible {
+  outline: 3px solid var(--panel-accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.ticks i,
+.marks span {
+  position: absolute;
+  left: calc(15px + var(--p) * (100% - 30px));
+  transform: translateX(-50%);
+}
+
+.ticks i {
+  top: 19px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--panel-border) 60%, var(--panel-muted));
+}
+
+.marks span {
+  top: 44px;
+  color: var(--panel-muted);
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.marks span.on {
+  color: var(--panel-text);
+  font-weight: 700;
 }
 
 #menu-actions {
@@ -423,20 +602,13 @@ body:is([data-dialog="settings"], [data-dialog="version"]) :is(#menu, #paused) {
   border-top: 1px solid var(--panel-border);
 }
 
-#menu-actions .row {
-  gap: 2px;
-}
-
-#menu-actions .row button {
+#share,
+#publish,
+#track-editor {
   min-width: 44px;
-  min-height: 44px;
-  padding: 0 10px;
-  border-color: transparent;
-  font-size: 15px;
-}
-
-#menu-actions .row button:disabled {
-  color: var(--panel-muted);
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 17px;
 }
 
 #menu #go {
@@ -491,16 +663,7 @@ button:disabled {
   font-size: 14px;
 }
 
-.unfinished {
-  color: var(--panel-muted);
-  font-size: 14px;
-}
-
-#tracks > button[aria-pressed="true"] .unfinished {
-  color: #fff;
-}
-
-/* Short phones: the card gives up some room, and only the track list scrolls. */
+/* Short phones: the card gives up some room, so nothing scrolls. */
 @media (max-height: 340px), (max-width: 600px) {
   #menu-card {
     gap: 6px;
@@ -516,8 +679,10 @@ button:disabled {
     padding-top: 4px;
   }
 
-  #menu-actions .row button {
-    padding: 0 6px;
+  #share,
+  #publish,
+  #track-editor {
+    padding: 0 12px;
     font-size: 14px;
   }
 
@@ -536,12 +701,26 @@ button:disabled {
     font-size: 12px;
   }
 
-  #tracks {
-    min-height: 90px;
+  .slide-row {
+    grid-template-columns: 82px minmax(0, 1fr) 110px;
+    gap: 6px;
   }
 
-  .laps-name {
-    width: 44px;
+  .slide-row label {
+    font-size: 14px;
+  }
+
+  .slide-row output {
+    font-size: 16px;
+  }
+
+  .has-marks {
+    margin-bottom: 0;
+  }
+
+  .marks span {
+    top: 34px;
+    font-size: 10px;
   }
 }
 
@@ -584,6 +763,18 @@ body[data-fade="finish"] #finish-card {
   max-width: min(420px, calc(100vw - 48px));
   padding: 16px 20px;
   text-align: center;
+}
+
+#confirm-field {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+/* One line for each track the move merged away (spec 10-03). */
+#saves-text {
+  white-space: pre-line;
 }
 
 #menu[data-notice] {
@@ -758,6 +949,7 @@ body[data-screen="builder"] #builder {
 }
 
 #saves-notice[hidden],
+#confirm-cancel[hidden],
 #ghost[hidden],
 #new-best[hidden],
 #finish dl div[hidden] {
@@ -799,14 +991,31 @@ body[data-screen="builder"] #builder {
   flex-wrap: wrap;
 }
 
+/* Both buttons of the first row are hidden on a race with no board and no ghost: no empty row. */
+#paused-card .row:not(:has(:not([hidden]))) {
+  display: none;
+}
+
+#paused-card [hidden] {
+  display: none;
+}
+
+/* A question over the pause panel: the panel's card steps aside, the dim stays (spec 09-04). */
+body[data-dialog="confirm"] #paused {
+  background: transparent;
+}
+
+body[data-dialog="confirm"] #paused-card {
+  visibility: hidden;
+}
+
 #paused-card button,
 #finish-card button {
   min-height: 44px;
 }
 
 #paused-card .main,
-#finish-card .main,
-#settings-back {
+#finish-card .main {
   min-height: 48px;
 }
 
@@ -829,6 +1038,35 @@ body[data-screen="builder"] #builder {
 #finish-card .row {
   flex-direction: row-reverse;
   justify-content: space-between;
+}
+
+.update-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--panel-muted);
+  font-size: 14px;
+}
+
+.update-line[hidden] {
+  display: none;
+}
+
+.update-line button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--panel-border);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--panel-text);
+  font: inherit;
+  font-weight: bold;
+}
+
+.update-line button:disabled {
+  opacity: 0.5;
 }
 
 #finish-track {
@@ -879,6 +1117,7 @@ body[data-screen="builder"] #builder {
 }
 
 #settings-card {
+  width: 640px;
   min-height: 0;
 }
 
@@ -929,29 +1168,11 @@ body[data-screen="builder"] #builder {
   display: none;
 }
 
-/* Settings: a gear on the menu, rows of choices, and a preview of the driving buttons. */
-#open-settings {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 12px);
-  right: calc(env(safe-area-inset-right) + 16px);
-  width: 48px;
-  padding: 0;
-  font-size: 22px;
-}
-
 /* The room kept at the bottom for the preview follows the tallest button, gas. */
 #settings {
   --reserved: calc(var(--pad-size) * 1.55 + 32px);
 
   padding-bottom: calc(env(safe-area-inset-bottom) + var(--reserved));
-}
-
-/* Back sits low in the middle, between the two preview pads, so the rows have the room. */
-#settings-back {
-  position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + 16px);
-  left: 50%;
-  transform: translateX(-50%);
 }
 
 #settings-rows {
@@ -971,19 +1192,60 @@ body[data-screen="builder"] #builder {
   gap: 8px 16px;
 }
 
-.setting .row {
-  flex-wrap: wrap;
+/* On-screen controls: one joined switch of three, as in the approved picture (spec 07-06). */
+#controls-row .row {
+  flex: 1 1 0;
+  gap: 0;
+}
+
+#controls-row .row button {
+  flex: 1;
+  min-width: 44px;
+  padding: 0;
+  border-radius: 0;
+  font-size: 17px;
+}
+
+#controls-row .row button + button {
+  margin-left: -2px;
+}
+
+#controls-row .row button:first-child {
+  border-radius: 24px 0 0 24px;
+}
+
+#controls-row .row button:last-child {
+  border-radius: 0 24px 24px 0;
 }
 
 .setting-name {
-  width: 150px;
-  text-align: right;
+  width: 160px;
+  color: var(--panel-muted);
+  font-size: 17px;
+}
+
+/* The slider rows line up with the switch: name, line, value (spec 07-06). */
+#settings-rows .slide-row,
+#account-member .slide-row {
+  grid-template-columns: 160px minmax(0, 1fr) 110px;
+  gap: 8px 16px;
 }
 
 @media (max-width: 700px) {
   .setting-name {
     width: 100%;
-    text-align: left;
+  }
+
+  /* The name takes the full width over its slider, as the rows do. */
+  #settings-rows .slide-row,
+  #account-member .slide-row {
+    grid-template-columns: minmax(0, 1fr) 110px;
+    gap: 0 8px;
+  }
+
+  #settings-rows .slide-row label,
+  #account-member .slide-row label {
+    grid-column: 1 / -1;
   }
 }
 
@@ -1002,13 +1264,14 @@ body[data-screen="builder"] #builder {
   flex: none;
   width: 48px;
   padding: 0;
+  border-radius: 50%;
   font-weight: 700;
 }
 
 #version-tip {
   position: absolute;
-  top: 100%;
-  right: 0;
+  bottom: 100%;
+  left: 0;
   z-index: 3;
   padding: 6px 10px;
   border: 1px solid var(--panel-border);
@@ -1067,4 +1330,359 @@ body[data-screen="builder"] #builder {
 #whatsnew-back {
   align-self: center;
   min-height: 48px;
+}
+
+/* The leaderboard (spec 09-02): rank, name and time in a row; the tapped row is the one raced. */
+#board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(480px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 14px 20px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+#board-card h2 {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+#board-rows,
+#finish-board-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#board-rows li,
+#finish-board-rows li {
+  display: grid;
+  grid-template-columns: 2.2em 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+}
+
+#board-rows .tries,
+#finish-board-rows .tries {
+  min-width: 4.5em;
+  font-size: 0.8em;
+  opacity: 0.75;
+  text-align: right;
+}
+
+#board-rows li > button {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: 17px;
+}
+
+#finish-board-rows li {
+  padding: 2px 4px;
+  font-size: 16px;
+}
+
+/* The player's own row: dark text on a light gold, readable on the cream card. */
+#board-rows li.mine > button,
+#finish-board-rows li.mine {
+  border-color: #c98a00;
+  background: #fff1c2;
+  color: var(--panel-text);
+}
+
+#board-rows li.mine > button[aria-pressed="true"] {
+  border-color: var(--panel-accent);
+  background: var(--panel-accent);
+  color: #fff;
+}
+
+#board-rows li.apart,
+#finish-board-rows li.apart {
+  margin-top: 8px;
+}
+
+#finish-board h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+#finish-board[hidden] {
+  display: none;
+}
+
+#finish-card {
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+}
+
+/* The three icons in a card's top-right corner: Leaderboard, Account and Settings, in that order;
+   the screen's own icon is the red back arrow (spec 07-07). */
+.card-head h1,
+.card-head h2 {
+  min-width: 0;
+}
+
+.icons {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.screen button.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.screen button.icon.back {
+  border-color: var(--race);
+  color: var(--race);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* Settings from the pause menu, and the guest Account screen after the 8th race, have Back only. */
+#settings[data-from="pause"] .icon:not(.back),
+#account[data-from="panel"] .icon:not(.back) {
+  display: none;
+}
+
+/* The label under the Account icon: the racer name, or Guest. */
+.tip {
+  position: absolute;
+  top: 100%;
+  right: 52px;
+  z-index: 3;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--panel-text);
+  color: var(--panel-bg);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.card-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--panel-border);
+}
+
+#settings-card {
+  gap: 12px;
+}
+
+/* Account (spec 07-07). */
+#account {
+  background: var(--dim);
+}
+
+body:is([data-dialog="login"], [data-dialog="create"]) #account {
+  background: transparent;
+}
+
+#account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 14px 20px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+#account-card h2,
+#login-card h2,
+#create-card h2 {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.field {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.field strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#account-guest,
+#account-member {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--panel-border);
+}
+
+#account-guest[hidden],
+#account-member[hidden],
+#account-ask[hidden] {
+  display: none;
+}
+
+#account-guest .row button {
+  min-height: 48px;
+}
+
+.note {
+  color: var(--panel-muted);
+  font-size: 14px;
+}
+
+.privacy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--panel-accent);
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.account-actions button {
+  min-height: 44px;
+}
+
+.account-actions .privacy-link {
+  margin-left: auto;
+}
+
+#account-line:empty,
+.line:empty {
+  display: none;
+}
+
+#account-line,
+.line {
+  color: var(--panel-accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Log in and New: pop-ups over the Account screen. */
+#login,
+#create {
+  background: var(--dim);
+}
+
+#login-card,
+#create-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(440px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 14px 20px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.names {
+  display: flex;
+  gap: 8px;
+}
+
+.names.swapped select:first-child {
+  order: 1;
+}
+
+.names select,
+#login-card input,
+#create-card input {
+  box-sizing: border-box;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 10px;
+  border: 2px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  color: var(--panel-text);
+  font-size: 17px;
+}
+
+.names select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+#login-card input,
+#create-card input {
+  background: #fff;
+  letter-spacing: 0.2em;
+}
+
+#login-card .row,
+#create-card .row {
+  justify-content: flex-end;
+}
+
+#login-card .row button,
+#create-card .row button {
+  min-height: 48px;
+}
+
+.modes[hidden] {
+  display: none;
+}
+
+.pins {
+  display: flex;
+  gap: 8px;
+}
+
+.pins input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Short phones: the pop-ups tighten up so nothing scrolls. */
+@media (max-height: 340px) {
+  #login-card,
+  #create-card,
+  #account-card {
+    gap: 6px;
+    padding: 10px 16px;
+  }
+
+  #account-guest,
+  #account-member {
+    gap: 6px;
+    padding-top: 6px;
+  }
+}
+
+.field .setting-name {
+  flex: none;
+  width: auto;
 }

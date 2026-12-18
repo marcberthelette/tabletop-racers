@@ -1,7 +1,7 @@
 // The driving and pause buttons as toy controls, themed by the world (spec 07-04).
 import { expect, test } from "@playwright/test";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { open, race, skipCountdown, tap } from "./helpers.js";
+import { open, race, sizeTo, skipCountdown, tap } from "./helpers.js";
 
 const button = (page, name) => page.locator(`[data-control="${name}"]`);
 const face = (page, name) => button(page, name).locator(".face");
@@ -135,12 +135,12 @@ test("the Settings preview shows the same buttons at the chosen size", async ({ 
   await open(page);
   await tap(page, "Settings");
   await page.waitForTimeout(350);
-  await tap(page, "Extra large");
+  await sizeTo(page, "Extra large");
   const gas = page.locator('#settings [data-look="gas"]');
   await expect(gas.locator("svg")).toHaveCount(1);
   await expect.poll(async () => Math.round((await box(gas)).width)).toBe(120);
   expect(await css(gas.locator(".face"), "backgroundColor")).toBe("rgb(38, 150, 85)");
-  await tap(page, "Normal");
+  await sizeTo(page, "Normal");
   await expect.poll(async () => Math.round((await box(gas)).width)).toBe(80);
   // The preview never covers Back or the rows.
   const back = await box(page.getByRole("button", { name: "Back", exact: true }));

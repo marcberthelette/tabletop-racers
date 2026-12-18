@@ -2,11 +2,11 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, skipCountdown, tap } from "./helpers.js";
+import { open, race, skipCountdown, tap, pick, pickLaps, KITCHEN } from "./helpers.js";
 
 const go = (page) => page.locator("#go");
 const screen = (page) => page.evaluate(() => window.__game.screen());
-const entry = (name, tiles = SHORT_LOOP.tiles) =>
+const entry = (name, tiles = KITCHEN.tiles) =>
   JSON.stringify({
     version: 1,
     name,
@@ -51,14 +51,12 @@ test("obvious: Race is the tallest button, bottom right, and names the choice", 
   await expect(page.getByRole("button", { name: "Race, Short loop, 3 laps" })).toBeVisible();
 });
 
-test("follows the choice: A to B, then Long loop with 1 lap", async ({ page }) => {
+test("follows the choice: Long loop with 1 lap, then 2", async ({ page }) => {
   await open(page);
-  await tap(page, "A to B");
-  await expect(page.locator("#go-sub")).toHaveText("A to B");
-  await tap(page, "Long loop");
-  await tap(page, "1 lap");
+  await pick(page, "Long loop");
+  await pickLaps(page, 1);
   await expect(page.locator("#go-sub")).toHaveText("Long loop · 1 lap");
-  await tap(page, "2 laps");
+  await pickLaps(page, 2);
   await expect(page.locator("#go-sub")).toHaveText("Long loop · 2 laps");
 });
 
@@ -66,7 +64,7 @@ test("long name: one line, cut with an ellipsis, and the laps always show", asyn
   await open(page);
   const name = "W".repeat(30);
   await seed(page, { "tabletop-racers:track:long": entry(name) });
-  await tap(page, name);
+  await pick(page, name);
   const sub = page.locator("#go-sub");
   await expect(sub).toContainText("· 3 laps");
   const lines = await page.evaluate(() => {
@@ -118,7 +116,7 @@ test("unfinished: the button is disabled and reads Unfinished track", async ({ p
   await open(page);
   const gapped = SHORT_LOOP.tiles.filter((t) => !(t.x === 5 && t.y === 0));
   await seed(page, { "tabletop-racers:track:gap": entry("Gap", gapped) });
-  await tap(page, "Gap");
+  await pick(page, "Gap");
   await expect(go(page)).toBeDisabled();
   await expect(page.locator("#go-sub")).toHaveText("Unfinished track");
   await expect(page.getByRole("button", { name: "Race, Unfinished track" })).toBeVisible();
@@ -126,30 +124,31 @@ test("unfinished: the button is disabled and reads Unfinished track", async ({ p
 
 test("starts the race on the chosen track and laps", async ({ page }) => {
   await open(page);
-  await tap(page, "Long loop");
-  await tap(page, "2 laps");
+  await pick(page, "Long loop");
+  await pickLaps(page, 2);
   await tap(page, "Race");
   await expect.poll(() => screen(page)).toBe("race");
   expect(await page.evaluate(() => window.__game.race().state.laps)).toBe(2);
   expect(await page.evaluate(() => window.__game.race().path.length)).toBe(36);
 });
 
-test("secondary buttons are plainer: Edit, Copy, Delete track and New track are 44 tall", async ({
+test("the secondary button is plainer than Race: Track Editor is at least 44 tall, outlined, not filled", async ({
   page,
 }) => {
   await open(page);
-  for (const name of ["Edit", "Copy", "Delete track", "New track"]) {
-    const box = await page.getByRole("button", { name, exact: true }).boundingBox();
-    expect(box.height).toBe(44);
-  }
+  const button = page.getByRole("button", { name: "Track Editor", exact: true });
+  expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    "rgba(0, 0, 0, 0)",
+  );
 });
 
 test("builder matches: its Race has the menu's colour and label", async ({ page }) => {
   await open(page);
   await seed(page, { "tabletop-racers:track:k": entry("Kitchen") });
   const menuColour = await go(page).evaluate((el) => getComputedStyle(el).backgroundColor);
-  await tap(page, "Kitchen");
-  await tap(page, "Edit");
+  await pick(page, "Kitchen");
+  await tap(page, "Track Editor");
   const build = page.locator("#build-race");
   await expect(build).toBeEnabled();
   await expect(build).toContainText("▶ Race");

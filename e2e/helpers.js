@@ -1,5 +1,41 @@
 // What the browser tests share: holding the phone, opening the game and starting a race.
 import { expect } from "@playwright/test";
+import { emptyTrack } from "../src/game/builder.js";
+import { writeCode } from "../src/game/code.js";
+import { generateLap } from "../src/game/generate.js";
+import { A_TO_B, SHORT_LOOP, TRACKS } from "../src/game/tracks.js";
+
+// Saved tracks for tests. A saved track with a built-in track's tiles is merged into it at load
+// (spec 10-03), so these are tracks no built-in track has.
+/** Short loop raced the other way round: the same cells, the start/finish turned. */
+export const KITCHEN = {
+  ...SHORT_LOOP,
+  tiles: SHORT_LOOP.tiles.map((t) => (t.type === "startFinish" ? { ...t, rotation: 90 } : t)),
+};
+const finish = A_TO_B.tiles.find((t) => t.type === "finish");
+/** A to B with its finish one cell earlier. */
+export const RUN = {
+  ...A_TO_B,
+  tiles: A_TO_B.tiles
+    .filter((t) => t !== finish)
+    .map((t) =>
+      t.x === finish.x && t.y === finish.y - 1 ? { ...t, type: "finish", rotation: 180 } : t,
+    ),
+};
+/** `n` different generated loops, none of them a built-in track. */
+export function loops(n) {
+  const codes = new Set(TRACKS.map((t) => writeCode(t.track, t.mode)));
+  const out = [];
+  for (let seed = 1000; out.length < n; seed++) {
+    const track = generateLap(seed, emptyTrack());
+    const code = writeCode(track, "laps");
+    if (!codes.has(code)) {
+      codes.add(code);
+      out.push(track);
+    }
+  }
+  return out;
+}
 
 export const NONE = { left: false, right: false, gas: false, brake: false };
 
@@ -37,10 +73,107 @@ export async function tap(page, name) {
     .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
 }
 
+/** Tap a button by its selector: for two buttons with the same words, such as the two Log in. */
+export async function tapId(page, selector) {
+  await page.waitForFunction(() => !window.__game || !window.__game.guarded());
+  await page
+    .locator(selector)
+    .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
+}
+
+/**
+ * From the menu, make an account with Sync on: Account, New, the PIN twice, Create; then Back to the
+ * menu. Waits for the name to be claimed.
+ */
+export async function syncOn(page, pin = "402913") {
+  await tap(page, "Account");
+  await tapId(page, "#open-create");
+  await page.locator("#create-pin").fill(pin);
+  await page.locator("#create-again").fill(pin);
+  await tapId(page, "#create-go");
+  await expect.poll(() => page.evaluate(() => window.__game.account().token)).toBeTruthy();
+  await tap(page, "Back");
+}
+
+/** Answer yes to the question Restart or Menu asks on the pause menu (spec 09-04). */
+export async function sure(page) {
+  await page.waitForFunction(() => !window.__game || !window.__game.guarded());
+  await page
+    .locator("#confirm-ok")
+    .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
+}
+
+/**
+ * From the menu, open the builder on an empty grid: Track Editor, then New track. The track the menu
+ * shows opens first; its unchanged copy is left without a question.
+ */
+export async function newTrack(page) {
+  await tap(page, "Track Editor");
+  await tap(page, "New track");
+}
+
+/** Set a menu slider by its value, as a finger or a key would: the input event carries it. */
+export const slide = (page, id, value) =>
+  page.evaluate(
+    ([id, value]) => {
+      const el = /** @type {HTMLInputElement} */ (document.getElementById(id));
+      el.value = String(value);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    [id, value],
+  );
+
+/** The names of Button size, smallest first; its slider's value is the position in this list. */
+export const SIZE_NAMES = ["Small", "Normal", "Large", "Extra large"];
+
+/** Set a Settings slider and let go, as a finger or a key would: the input event, then change. */
+export const release = async (page, id, value) => {
+  // A player moves a handle once a screen has settled; the game ignores touches for a moment after.
+  await page.waitForFunction(() => !window.__game || !window.__game.guarded());
+  await page.evaluate(
+    ([id, value]) => {
+      const el = /** @type {HTMLInputElement} */ (document.getElementById(id));
+      el.value = String(value);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    },
+    [id, value],
+  );
+};
+
+/** In Settings, set Button size by its name. */
+export const sizeTo = (page, name) => release(page, "slide-size", SIZE_NAMES.indexOf(name));
+
+/** Next tile's 13 stops, left to right: dim 60% to 10%, Off, tint 10% to 60%. Off is in the middle. */
+export const TINT_OFF = 6;
+
+/** In Settings, set Next tile by its percent (-60 dims, 60 tints; its slider counts the steps). */
+export const tintTo = (page, percent) => release(page, "slide-tint", TINT_OFF + percent / 10);
+
+/** On the menu, choose a track by its name: Track name goes through the loop tracks (spec 07-07). */
+export async function pick(page, name) {
+  await page.waitForFunction(() => !window.__game || !window.__game.guarded());
+  const found = await page.evaluate((wanted) => {
+    const el = /** @type {HTMLInputElement} */ (document.getElementById("slide-name"));
+    const last = Number(el.max);
+    for (let i = 0; i <= last; i++) {
+      el.value = String(i);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      const text = document.getElementById("name-value")?.textContent;
+      if (text === wanted || text === `${wanted} · unfinished`) return true;
+    }
+    return false;
+  }, name);
+  expect(found, `a track named ${name}`).toBe(true);
+}
+
+/** On the menu, set the laps slider. */
+export const pickLaps = (page, laps) => slide(page, "slide-laps", laps);
+
 /** From the menu, pick a track (and laps) and race. Stays in the countdown. */
 export async function race(page, track = "Short loop", laps) {
-  await tap(page, track);
-  if (laps) await tap(page, `${laps} ${laps === 1 ? "lap" : "laps"}`);
+  await pick(page, track);
+  if (laps) await pickLaps(page, laps);
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
 }

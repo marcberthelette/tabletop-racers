@@ -2,8 +2,8 @@
 include scripts/common.mk
 
 # Locally `make check E2E_ARGS=--project=pixel` runs one phone; CI sets PW_INSTALL to add system
-# libraries. CI runs three jobs at the same time (`quality`, `android`, `iphone`); `make check` is
-# all of them, one after another.
+# libraries. CI runs the box (`quality`, then `android`) and a hosted `iphone` job at the same time;
+# `make check` is all of them, one after another.
 E2E_ARGS ?=
 PW_INSTALL ?= npx playwright install
 PW_BROWSERS ?= chromium webkit
@@ -60,4 +60,12 @@ start:
 publish:
 	bash scripts/publish.sh
 
-.PHONY: setup-tools setup lint format types unit build budget e2e e2e-android e2e-iphone deps-scan quality check start publish
+# The owner's command: the game's server, in Docker Compose on the owner's machine behind the
+# Cloudflare Tunnel (docs/current/server.md). Builds the image from this clone, starts it in the
+# background, and replaces the container when the code changed. Never run by CI or an agent;
+# `make check` only reads its files (tests/gates/docker.test.js).
+server:
+	@command -v docker >/dev/null || { echo "Docker is not installed: see docs/current/server.md" >&2; exit 1; }
+	docker compose up -d --build
+
+.PHONY: setup-tools setup lint format types unit build budget e2e e2e-android e2e-iphone deps-scan quality check start server publish

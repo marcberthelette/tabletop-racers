@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "08"
 updated: 2026-12-13
 ---
 # Spec 08-02: update notice and fresh files
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-13
 **Epic:** [[epic-08]]
 **Pass:** later
 
@@ -50,6 +50,12 @@ When a newer version of the game is live, the menu and the finish screen of a ra
 - **Cached page, new modules:** a stale `index.html` points at the old versioned modules, which stay consistent with it, so such a phone runs a whole old version, never a mix, until Update (or the cache's end) brings the new page.
 - **Second publish:** the build is the same for the same commit, so `make publish` still says "nothing new to publish" ([[hosting]]).
 - **Docs and records:** [[hosting]] and [[settings]] in `docs/current/` are updated, epic 08's "Out of scope" is reworded to "reloading by itself", and A-033 in `docs/decisions/agent.md` records the versioned addresses.
+- **Update resets the menu:** the chosen track and laps are kept in memory only, so Update returns the menu to Short loop and 3 laps. [[settings]] and [[hosting]] say so. This is the cost of reloading at once.
+- **No reload loop:** Update never repeats by itself. If the new page still finds a different live version (a stale copy on the host), the notice shows again and the player may tap Update again.
+- **The `v` comes from the live answer only:** Update uses the ref from the live `version.json` (7 to 40 hex characters, as in 08-01), never the page's own `v`, and sets it with `URLSearchParams` on the same address, so it can only go to this site.
+- **Taps:** Update is disabled after the first tap; loading the same address twice is harmless.
+- **Newest answer only:** as in 08-01, a check's answer that arrives after its screen closed, or after a newer check, is ignored.
+- **Unconfirmed:** GitHub Pages' cache time (about 10 minutes) stays marked "unconfirmed" in the docs.
 - **Guarded:** the pull request is `guarded`, since it changes `scripts/build.mjs` (check configuration in `.github/guard.py`); the owner merges it.
 
 ## Acceptance scenarios
@@ -68,6 +74,6 @@ When a newer version of the game is live, the menu and the finish screen of a ra
 - **Unsafe stamps.** Given a stamp such as `ab12cd3 + local changes`, when the address is made, then it holds only letters, digits and `-` (unit test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first: the rewriting in `tests/`, the notice and loading in `e2e/` on both phones.
-- [ ] [[hosting]] and [[settings]] in `docs/current/` describe the notice, Update and the versioned files.
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first: the rewriting in `tests/`, the notice and loading in `e2e/` on both phones.
+- [x] [[hosting]] and [[settings]] in `docs/current/` describe the notice, Update and the versioned files.
+- [x] `make check` passes.

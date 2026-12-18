@@ -30,6 +30,10 @@
     <div id="app"></div>
     <div id="hud" class="race-only"><span id="timer">0:00.00</span> <span id="lap"></span></div>
     <div id="banner" class="race-only"></div>
+    <div id="lights" class="race-only" hidden aria-hidden="true">
+      <span class="lamp"></span><span class="lamp"></span><span class="lamp"></span
+      ><span class="lamp"></span><span class="lamp"></span>
+    </div>
     <div id="hint" class="race-only" hidden>Arrows or WASD to drive · Esc to pause</div>
     <button type="button" id="pause" class="race-only" aria-label="Pause">
       <span class="face"
@@ -61,25 +65,55 @@
       </button>
     </div>
     <section id="menu" class="screen">
-      <button type="button" id="open-settings" aria-label="Settings">⚙</button>
       <div id="menu-card" class="card">
-        <h1>Tabletop Racers</h1>
-        <div id="tracks" role="group" aria-label="Track"></div>
-        <div id="laps" class="row" role="group" aria-label="Laps">
-          <span class="laps-name" aria-hidden="true">Laps</span>
-          <button type="button" data-laps="1" aria-label="1 lap">1</button>
-          <button type="button" data-laps="2" aria-label="2 laps">2</button>
-          <button type="button" data-laps="3" aria-label="3 laps">3</button>
-          <button type="button" data-laps="4" aria-label="4 laps">4</button>
-          <button type="button" data-laps="5" aria-label="5 laps">5</button>
+        <div class="card-head">
+          <h1>Tabletop Racers</h1>
+          <div class="icons">
+            <button type="button" id="open-board" class="icon" aria-label="Leaderboard">🏆</button>
+            <button
+              type="button"
+              id="open-account"
+              class="icon"
+              aria-label="Account"
+              aria-describedby="account-tip"
+            >
+              👤
+            </button>
+            <button type="button" id="open-settings" class="icon" aria-label="Settings">⚙</button>
+          </div>
+          <span id="account-tip" class="tip" role="tooltip" hidden></span>
+        </div>
+        <div id="sliders">
+          <div class="slide-row" id="row-name">
+            <label for="slide-name">Track name</label>
+            <div class="slide">
+              <span class="ticks" aria-hidden="true"></span>
+              <input type="range" id="slide-name" min="0" max="1" step="1" value="0" />
+            </div>
+            <output id="name-value" for="slide-name" dir="auto"></output>
+          </div>
+          <div class="slide-row" id="laps">
+            <label for="slide-laps">Laps</label>
+            <div class="slide has-marks">
+              <span class="ticks" aria-hidden="true"></span>
+              <input type="range" id="slide-laps" min="1" max="5" step="1" value="3" />
+              <span class="marks" aria-hidden="true">
+                <span style="--p: 0">1</span><span style="--p: 0.25">2</span
+                ><span style="--p: 0.5">3</span><span style="--p: 0.75">4</span
+                ><span style="--p: 1">5</span>
+              </span>
+            </div>
+            <output id="laps-value" for="slide-laps">3 laps</output>
+          </div>
+          <p id="menu-update" class="update-line" hidden>
+            <span>New version available</span><span aria-hidden="true"> · </span>
+            <button type="button">Update</button>
+          </p>
         </div>
         <div id="menu-actions">
-          <div class="row">
-            <button type="button" id="edit">Edit</button>
-            <button type="button" id="copy">Copy</button>
-            <button type="button" id="delete">Delete track</button>
-            <button type="button" id="new">New track</button>
-          </div>
+          <button type="button" id="share" hidden>Share</button>
+          <button type="button" id="publish" hidden>Publish</button>
+          <button type="button" id="track-editor">Track Editor</button>
           <button type="button" id="go" class="main">
             <span><span aria-hidden="true">▶ </span>Race</span
             ><span id="go-sub"
@@ -113,12 +147,15 @@
       </div>
       <div class="build-side card">
         <button type="button" id="build-menu">Menu</button>
-        <div class="modes" role="group" aria-label="Mode">
+        <button type="button" id="build-new">New track</button>
+        <button type="button" id="build-delete" hidden>Delete track</button>
+        <div class="modes" role="group" aria-label="Mode" hidden>
           <button type="button" data-mode="laps">Laps</button>
           <button type="button" data-mode="aToB">A to B</button>
         </div>
         <button type="button" id="build-generate">Generate</button>
         <button type="button" id="build-save">Save</button>
+        <button type="button" id="build-share" hidden>Share</button>
         <button type="button" id="build-race" class="main">
           <span aria-hidden="true">▶ </span>Race
         </button>
@@ -128,6 +165,10 @@
     <section id="paused" class="screen">
       <div id="paused-card" class="card">
         <h2>Paused</h2>
+        <div class="row">
+          <button type="button" id="pause-board" hidden>Leaderboard</button>
+          <button type="button" id="pause-ghost" hidden>Ghost: Best time</button>
+        </div>
         <div class="row">
           <button type="button" id="restart">Restart</button>
           <button type="button" id="pause-settings">Settings</button>
@@ -140,6 +181,11 @@
       <div id="finish-card" class="card">
         <h2>Finished</h2>
         <p id="finish-track"></p>
+        <p id="finish-update" class="update-line" hidden>
+          <span>New version available</span><span aria-hidden="true"> · </span>
+          <button type="button">Update</button>
+        </p>
+        <p id="finish-rules" hidden>Leaderboard not available right now</p>
         <p id="new-best">New best!</p>
         <dl>
           <div id="finish-time-row">
@@ -155,6 +201,10 @@
             <dd></dd>
           </div>
         </dl>
+        <div id="finish-board" hidden>
+          <h3>Leaderboard</h3>
+          <ol id="finish-board-rows"></ol>
+        </div>
         <div class="row">
           <button type="button" id="again" class="main">Race again</button>
           <button type="button" data-to-menu>Menu</button>
@@ -175,6 +225,7 @@
     <section id="confirm" class="screen">
       <div id="confirm-card" class="card">
         <p id="confirm-text"></p>
+        <input id="confirm-field" type="text" readonly hidden aria-label="Link" />
         <div class="row">
           <button type="button" id="confirm-ok" class="main"></button>
           <button type="button" id="confirm-cancel"></button>
@@ -185,20 +236,33 @@
       <div id="settings-card" class="card">
         <div class="card-head">
           <h2>Settings</h2>
-          <button type="button" id="open-version" aria-label="What's new">?</button>
-          <span id="version-tip" role="tooltip" hidden></span>
+          <div class="icons">
+            <button type="button" id="settings-board" class="icon" aria-label="Leaderboard">
+              🏆
+            </button>
+            <button
+              type="button"
+              id="settings-account"
+              class="icon"
+              aria-label="Account"
+              aria-describedby="settings-tip"
+            >
+              👤
+            </button>
+            <button type="button" id="settings-back" class="icon back" aria-label="Back">←</button>
+          </div>
+          <span id="settings-tip" class="tip" role="tooltip" hidden></span>
         </div>
         <div id="settings-rows">
-          <div class="setting" role="group" aria-label="Button size">
-            <span class="setting-name" aria-hidden="true">Button size</span>
-            <div class="row">
-              <button type="button" data-size="small">Small</button>
-              <button type="button" data-size="normal">Normal</button>
-              <button type="button" data-size="large">Large</button>
-              <button type="button" data-size="xlarge">Extra large</button>
+          <div class="slide-row" id="row-size">
+            <label for="slide-size">Button size</label>
+            <div class="slide">
+              <span class="ticks" aria-hidden="true"></span>
+              <input type="range" id="slide-size" min="0" max="3" step="1" value="1" />
             </div>
+            <output id="size-value" for="slide-size">Normal</output>
           </div>
-          <div class="setting" role="group" aria-label="On-screen controls">
+          <div class="setting" id="controls-row" role="group" aria-label="On-screen controls">
             <span class="setting-name" aria-hidden="true">On-screen controls</span>
             <div class="row">
               <button type="button" data-controls="auto">Auto</button>
@@ -206,18 +270,23 @@
               <button type="button" data-controls="never">Never</button>
             </div>
           </div>
-          <div class="setting" role="group" aria-label="Next tile">
-            <span class="setting-name" aria-hidden="true">Next tile</span>
-            <div class="row">
-              <button type="button" data-next-tile="0">Off</button>
-              <button type="button" data-next-tile="20">20%</button>
-              <button type="button" data-next-tile="40">40%</button>
-              <button type="button" data-next-tile="60">60%</button>
+          <div class="slide-row" id="row-tint">
+            <label for="slide-tint">Next tile</label>
+            <div class="slide has-marks">
+              <span class="ticks" aria-hidden="true"></span>
+              <input type="range" id="slide-tint" min="0" max="12" step="1" value="6" />
+              <span class="marks" aria-hidden="true">
+                <span style="--p: 0">Dim</span><span style="--p: 1">Tint</span>
+              </span>
             </div>
+            <output id="tint-value" for="slide-tint">Off</output>
           </div>
         </div>
+        <div class="card-foot">
+          <button type="button" id="open-version" aria-label="What's new">?</button>
+          <span id="version-tip" role="tooltip" hidden></span>
+        </div>
       </div>
-      <button type="button" id="settings-back" class="main">Back</button>
       <div class="pad pad-left" aria-hidden="true">
         <button type="button" data-look="left" tabindex="-1">
           <span class="face"
@@ -254,6 +323,134 @@
         </p>
         <ul id="changelog"></ul>
         <button type="button" id="whatsnew-back" class="main">Back</button>
+      </div>
+    </section>
+    <section id="board" class="screen">
+      <div id="board-card" class="card">
+        <h2 id="board-title">Leaderboard</h2>
+        <p id="board-by" hidden></p>
+        <ol id="board-rows"></ol>
+        <p id="board-line" role="status"></p>
+        <div class="row">
+          <button type="button" id="board-publish" class="main" hidden>Publish</button>
+          <button type="button" id="board-race" class="main" disabled>Race its ghost</button>
+          <button type="button" id="board-clear" hidden>Clear ghost</button>
+          <button type="button" id="board-back">Back</button>
+        </div>
+      </div>
+    </section>
+    <section id="account" class="screen">
+      <div id="account-card" class="card">
+        <div class="card-head">
+          <h2>Account</h2>
+          <div class="icons">
+            <button type="button" id="account-board" class="icon" aria-label="Leaderboard">
+              🏆
+            </button>
+            <button type="button" id="account-back" class="icon back" aria-label="Back">←</button>
+            <button type="button" id="account-settings" class="icon" aria-label="Settings">
+              ⚙
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="setting-name">Racer name</span>
+          <strong id="account-name">Guest</strong>
+        </div>
+        <div id="account-guest">
+          <p id="account-ask" hidden>Send your best times to the game's leaderboards?</p>
+          <div class="row">
+            <button type="button" id="open-login" class="main">Log in</button>
+            <button type="button" id="open-create">New</button>
+          </div>
+          <p class="note">
+            Guests play fully; best times stay on this phone. An account puts them on the public
+            leaderboards: the built-in tracks' and any track someone publishes.
+            <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener">Privacy</a>
+          </p>
+        </div>
+        <div id="account-member" hidden>
+          <div class="slide-row" id="row-sync">
+            <label for="slide-sync">Sync</label>
+            <div class="slide has-marks">
+              <span class="ticks" aria-hidden="true"></span>
+              <input type="range" id="slide-sync" min="0" max="2" step="1" value="1" />
+              <span class="marks" aria-hidden="true">
+                <span style="--p: 0">Sync</span><span style="--p: 0.5">Pause</span
+                ><span style="--p: 1">Opt out</span>
+              </span>
+            </div>
+            <output id="sync-value" for="slide-sync">Pause</output>
+          </div>
+          <div class="account-actions">
+            <button type="button" id="delete-times">Delete my times</button>
+            <button type="button" id="log-out">Log out</button>
+            <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener">Privacy</a>
+          </div>
+        </div>
+        <p id="account-line" role="status"></p>
+      </div>
+    </section>
+    <section id="login" class="screen">
+      <div id="login-card" class="card" role="dialog" aria-labelledby="login-title">
+        <h2 id="login-title">Log in</h2>
+        <div class="names">
+          <select id="login-adjective" aria-label="Adjective"></select>
+          <select id="login-noun" aria-label="Noun"></select>
+        </div>
+        <input
+          id="login-pin"
+          type="password"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          maxlength="6"
+          autocomplete="off"
+          aria-label="PIN"
+          placeholder="PIN"
+        />
+        <p class="note">Times set on this phone will be sent to this account.</p>
+        <p id="login-line" class="line" role="status"></p>
+        <div class="row">
+          <button type="button" id="login-back">Back</button>
+          <button type="button" id="login-go" class="main">Log in</button>
+        </div>
+      </div>
+    </section>
+    <section id="create" class="screen">
+      <div id="create-card" class="card" role="dialog" aria-labelledby="create-title">
+        <h2 id="create-title">New account</h2>
+        <div class="names">
+          <select id="create-adjective" aria-label="Adjective"></select>
+          <select id="create-noun" aria-label="Noun"></select>
+        </div>
+        <div class="pins">
+          <input
+            id="create-pin"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            autocomplete="off"
+            aria-label="PIN"
+            placeholder="PIN"
+          />
+          <input
+            id="create-again"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            autocomplete="off"
+            aria-label="PIN again"
+            placeholder="PIN again"
+          />
+        </div>
+        <p class="note">Times set on this phone will be sent to this account.</p>
+        <p id="create-line" class="line" role="status"></p>
+        <div class="row">
+          <button type="button" id="create-back">Back</button>
+          <button type="button" id="create-go" class="main" disabled>Create</button>
+        </div>
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>

@@ -1,6 +1,6 @@
 ---
 type: current
-updated: 2026-12-11
+updated: 2026-12-16
 ---
 # Agentic workflow
 
@@ -10,7 +10,7 @@ The owner writes specs and makes the decisions that matter; the agent builds. Ru
 1. `/design-spec <idea or epic>`: one long session; asks once, writes the spec and decisions to files.
 2. `/design-review <spec>`: a fresh agent tries to understand and break the spec. With nothing open it files a `feature` + `ready` issue.
 3. `/work-issue`: one `ready` issue to a pull request, tests first.
-4. CI runs three jobs at the same time: `quality` (`make quality`: everything but the browser tests), `android` (`make e2e-android`, Chromium) and `iphone` (`make e2e-iphone`, WebKit), each on its own machine. A last job, `check`, waits for the three and is the one check a merge requires; it fails unless all passed (for a docs-only change the browser jobs are skipped). `make check` locally runs all of it, one after another. The guard labels sensitive pull requests `guarded`. Who merges: "Who merges" in [[agent-rules]].
+4. CI runs the whole `make check` (every test, both phones) in one job on the owner's box, a self-hosted runner; a docs-only change takes a quick hosted path. A last hosted job, `check`, is the one check a merge requires. A pull request on the guard's path list, or the lockfile, waits for the owner's approval before its code runs on the box. See [[ci]]. `make check` locally runs all of it, one after another. The guard labels sensitive pull requests `guarded`. Who merges: "Who merges" in [[agent-rules]].
 5. `/close-epic`: lasting decisions and current behaviour move out of the epic; plans are deleted.
 
 ## Gates

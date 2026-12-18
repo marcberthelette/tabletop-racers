@@ -1,0 +1,211 @@
+// Publishing a track the player saved (spec 09-06 part b) against the real server, its database in
+// memory: the question after the first best time, the menu's Publish button, and Sync off.
+import { expect, test } from "@playwright/test";
+import { autopilot } from "../tests/autopilot.js";
+import { writeCode } from "../src/game/code.js";
+import { hold, loops, pick, pickLaps, race, syncOn, tap, tapId } from "./helpers.js";
+
+const API = "http://127.0.0.1:4174";
+// The server keeps what is published for the whole run: each test that publishes has a layout of its own.
+const [OWN, SECOND, THIRD, FOURTH, FIFTH, LINKED] = loops(6);
+
+/** Open the game on the test server with the saved track Kitchen. @param {import("@playwright/test").Page} page @param {typeof OWN} track */
+async function open(page, track) {
+  await hold(page, "landscape");
+  await page.goto(`/?test&api=${API}`);
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await page.evaluate((track) => {
+    localStorage.setItem(
+      "tabletop-racers:track:kitchen",
+      JSON.stringify({
+        version: 1,
+        name: "Kitchen",
+        mode: "laps",
+        cols: track.cols,
+        rows: track.rows,
+        tiles: track.tiles,
+      }),
+    );
+  }, track);
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+}
+
+/** Drive the race on screen to its finish panel. @param {import("@playwright/test").Page} page */
+async function drive(page) {
+  await page.evaluate((source) => {
+    const pilot = new Function(`return ${source}`)();
+    const r = window.__game.race();
+    while (r.state.phase === "countdown") window.__game.step(null);
+    for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) window.__game.step(pilot(r));
+  }, autopilot.toString());
+  await expect(page.locator("#finish")).toBeVisible();
+}
+
+const question = (/** @type {import("@playwright/test").Page} */ page) =>
+  page.locator("#confirm-text");
+
+test("the first best time on a saved track asks once, and Not now leaves the Publish button", async ({
+  page,
+}) => {
+  await open(page, OWN);
+  await syncOn(page);
+  await expect(page.locator("#publish")).toBeHidden();
+  await race(page, "Kitchen", 1);
+  await drive(page);
+  await expect(question(page)).toHaveText(
+    "Publish this track? Anyone can then race it on its leaderboard",
+  );
+  await tapId(page, "#confirm-cancel");
+  await expect(question(page)).toBeHidden();
+  // Not asked again for this track.
+  await tap(page, "Race again");
+  await drive(page);
+  await page.waitForTimeout(500);
+  await expect(question(page)).toBeHidden();
+  await tap(page, "Menu");
+  await expect(page.locator("#publish")).toBeVisible();
+});
+
+test("the question's Publish puts the track on the server and says so", async ({ page }) => {
+  await open(page, SECOND);
+  await syncOn(page);
+  /** @type {number[]} */
+  const answers = [];
+  page.on("response", (r) => {
+    if (r.request().method() === "PUT" && r.url().includes("/tracks/")) answers.push(r.status());
+  });
+  await race(page, "Kitchen", 1);
+  await drive(page);
+  await tapId(page, "#confirm-ok");
+  await expect(question(page)).toHaveText("Published: anyone can now race it");
+  expect(answers).toEqual([201]);
+  await tapId(page, "#confirm-ok");
+  await tap(page, "Menu");
+  await expect(page.locator("#publish")).toBeHidden();
+});
+
+test("the menu's Publish button publishes, and a second phone is told it is already published", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await open(page, THIRD);
+  await syncOn(page);
+  await race(page, "Kitchen", 1);
+  await drive(page);
+  await tapId(page, "#confirm-cancel");
+  await tap(page, "Menu");
+  await tap(page, "Publish");
+  await expect(page.locator("#menu-message")).toHaveText("Published: anyone can now race it");
+  await expect(page.locator("#publish")).toBeHidden();
+
+  // Another phone, another player, the same layout: the first publisher stays the author.
+  await page.evaluate(() => localStorage.clear());
+  await open(page, THIRD);
+  await syncOn(page, "512093");
+  await race(page, "Kitchen", 1);
+  await drive(page);
+  await tapId(page, "#confirm-cancel");
+  await tap(page, "Menu");
+  await tap(page, "Publish");
+  await expect(page.locator("#menu-message")).toContainText("Already published by ");
+  await expect(page.locator("#publish")).toBeHidden();
+});
+
+test("with Sync off Publish opens the Account screen: Turn Sync on to publish", async ({
+  page,
+}) => {
+  await open(page, OWN);
+  await race(page, "Kitchen", 1);
+  await drive(page);
+  // A guest is never asked.
+  await expect(question(page)).toBeHidden();
+  await tap(page, "Menu");
+  await tap(page, "Publish");
+  await expect(page.locator("#account")).toBeVisible();
+  await expect(page.locator("#account-line")).toHaveText("Turn Sync on to publish");
+});
+
+const TOUCH = { pointerType: "touch", isPrimary: true };
+
+test("a friend opens the board of a published track, sees its author and races its ghost", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await open(page, FOURTH);
+  await syncOn(page);
+  await race(page, "Kitchen", 1);
+  await drive(page);
+  await tapId(page, "#confirm-ok");
+  await expect(question(page)).toHaveText("Published: anyone can now race it");
+  const author = (await page.evaluate(() => window.__game.account())).name;
+  await tapId(page, "#confirm-ok");
+
+  // The friend's phone: the same layout, never raced, Sync on.
+  await page.evaluate(() => localStorage.clear());
+  await open(page, FOURTH);
+  await syncOn(page, "512093");
+  await pick(page, "Kitchen");
+  await pickLaps(page, 1);
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Kitchen - 1 lap");
+  await expect(page.locator("#board-by")).toHaveText(`by ${author}`);
+  await expect(page.locator("#board-rows li")).toHaveCount(1);
+  await expect(page.locator("#board-rows li")).toContainText(author);
+  await page.waitForFunction(() => !window.__game.guarded());
+  await page.locator("#board-rows li button").first().dispatchEvent("pointerdown", TOUCH);
+  await page.locator("#board-race").dispatchEvent("pointerdown", TOUCH);
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+  expect(await page.evaluate(() => window.__game.boardGhost())).not.toBeNull();
+});
+
+test("an unpublished track says so on its board, and Publish there publishes it", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await open(page, FIFTH);
+  await syncOn(page);
+  await race(page, "Kitchen", 1);
+  await drive(page);
+  await tapId(page, "#confirm-cancel");
+  await tap(page, "Menu");
+  await pickLaps(page, 1);
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board-line")).toHaveText("Not published yet");
+  await expect(page.locator("#board-rows li")).toHaveCount(0);
+  const name = (await page.evaluate(() => window.__game.account())).name;
+  await page.waitForFunction(() => !window.__game.guarded());
+  await page.locator("#board-publish").dispatchEvent("pointerdown", TOUCH);
+  await expect(page.locator("#board-by")).toHaveText(`by ${name}`);
+  await expect(page.locator("#board-rows li.mine")).toContainText(name);
+  await expect(page.locator("#board-publish")).toBeHidden();
+  await tap(page, "Back");
+  await expect(page.locator("#publish")).toBeHidden();
+});
+
+test("a built-in track's board is by Tabletop Racers", async ({ page }) => {
+  await open(page, OWN);
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board-by")).toHaveText("by Tabletop Racers");
+});
+
+test("a track opened from a link is never offered for publishing", async ({ page }) => {
+  test.setTimeout(60_000);
+  await hold(page, "landscape");
+  await page.goto(`/?test&api=${API}#t=${writeCode(LINKED, "laps")}`);
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await tapId(page, "#confirm-ok");
+  await syncOn(page);
+  await expect(page.locator("#name-value")).toHaveText("Shared track");
+  await race(page, "Shared track", 1);
+  await drive(page);
+  // A best time on a track of the player's own would ask; this one came from a link.
+  await page.waitForTimeout(500);
+  await expect(question(page)).toBeHidden();
+  await tap(page, "Menu");
+  await expect(page.locator("#publish")).toBeHidden();
+  await pickLaps(page, 1);
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board-line")).toHaveText("Not published yet");
+  await expect(page.locator("#board-publish")).toBeHidden();
+});

@@ -3,16 +3,16 @@
 import { STEP, createDrive, offTable, startPose } from "./drive.js";
 import { checkTrack } from "./track.js";
 
-/** Steps of countdown: 3, 2, 1, a second each at 60 steps a second. */
+/** Steps of countdown: 3 seconds at 60 steps a second, the time the five lights take. */
 export const COUNTDOWN = 180;
+/** Steps between one start light and the next: half a second, so the fifth is lit at 2.5 seconds. */
+export const LIGHT_STEP = 30;
 /** Steps "Missed a tile" shows for: about 2 seconds. */
 export const MISSED_FOR = 120;
 /** Steps a fall takes: the car spins once and shrinks to nothing, about 1 second. */
 export const FALL_STEPS = 60;
 /** Steps with no car after a fall, before it comes back on the road: about half a second. */
 export const GONE_STEPS = 30;
-/** Steps "Go" shows for after the countdown. */
-const GO_FOR = 60;
 
 /**
  * @typedef {"countdown" | "racing" | "finished"} Phase
@@ -29,6 +29,33 @@ const GO_FOR = 60;
  * @property {number} fall steps since the car fell off the table; 0 when it is on it
  * @property {import("./drive.js").DriveState} car
  */
+
+/**
+ * Where the car comes back after a fall: the middle of the lane on the last tile passed, facing
+ * along it towards the next. Off the finish tile before the line, it is the tile before. Shared
+ * with the server's check of a run, which must find the car exactly there.
+ * @param {{ x: number, y: number }[]} path @param {import("./track.js").Mode} mode
+ * @param {number} next index in the path of the next tile to pass
+ * @returns {{ x: number, y: number, heading: number, next: number }}
+ */
+export function respawnPose(path, mode, next) {
+  const last = path.length - 1;
+  const n = mode === "aToB" && next > last ? last : next;
+  const i = n - 1;
+  const tile = path[i];
+  const after = path[i + 1] ?? path[0];
+  const before = i > 0 ? path[i - 1] : mode === "laps" ? path[last] : null;
+  const out = { x: after.x - tile.x, y: after.y - tile.y };
+  const into = before ? { x: tile.x - before.x, y: tile.y - before.y } : out;
+  let x = tile.x + 0.5;
+  let y = tile.y + 0.5;
+  if (into.x !== out.x || into.y !== out.y) {
+    // A curve: half a tile from the corner between its two open edges, towards the middle.
+    x += (out.x - into.x) / 2 + ((into.x - out.x) * Math.SQRT1_2) / 2;
+    y += (out.y - into.y) / 2 + ((into.y - out.y) * Math.SQRT1_2) / 2;
+  }
+  return { x, y, heading: Math.atan2(into.x + out.x, -(into.y + out.y)), next: n };
+}
 
 /**
  * @param {{ track: import("./track.js").Track, mode: import("./track.js").Mode, laps: number,
@@ -68,28 +95,15 @@ export function createRace({ track, mode, laps, car, world }) {
     car: drive.state,
   };
 
-  // Where the car comes back after a fall: the middle of the lane on the last tile passed, facing
-  // along it towards the next. Off the finish tile before the line, it is the tile before.
+  // Where the car comes back after a fall: see `respawnPose`.
   function respawn() {
-    if (mode === "aToB" && state.next > last) state.next = last;
-    const i = state.next - 1;
-    const tile = path[i];
-    const after = path[i + 1] ?? path[0];
-    const before = i > 0 ? path[i - 1] : mode === "laps" ? path[last] : null;
-    const out = { x: after.x - tile.x, y: after.y - tile.y };
-    const into = before ? { x: tile.x - before.x, y: tile.y - before.y } : out;
-    let x = tile.x + 0.5;
-    let y = tile.y + 0.5;
-    if (into.x !== out.x || into.y !== out.y) {
-      // A curve: half a tile from the corner between its two open edges, towards the middle.
-      x += (out.x - into.x) / 2 + ((into.x - out.x) * Math.SQRT1_2) / 2;
-      y += (out.y - into.y) / 2 + ((into.y - out.y) * Math.SQRT1_2) / 2;
-    }
-    const heading = Math.atan2(into.x + out.x, -(into.y + out.y));
+    const place = respawnPose(path, mode, state.next);
+    state.next = place.next;
+    const tile = path[place.next - 1];
     Object.assign(state.car, {
-      x,
-      y,
-      heading,
+      x: place.x,
+      y: place.y,
+      heading: place.heading,
       speed: 0,
       vx: 0,
       vy: 0,
@@ -192,17 +206,20 @@ export function formatTime(steps) {
 }
 
 /**
- * What the screen shows during a race.
+ * What the screen shows during a race: `lights` is how many start lights are lit (one more every
+ * half second of the countdown), and null once the race has started, when the board is gone. There
+ * are no numbers and no "Go" (spec 07-08).
  * @param {RaceState} state
  */
 export function hud(state) {
   let message = "";
-  if (state.phase === "countdown") message = String(Math.ceil(state.countdown / 60));
-  else if (state.phase === "racing" && state.time < GO_FOR) message = "Go";
-  else if (state.phase === "racing" && state.time < state.missedUntil) message = "Missed a tile";
+  if (state.phase === "racing" && state.time < state.missedUntil) message = "Missed a tile";
+  const lights =
+    state.phase === "countdown" ? Math.floor((COUNTDOWN - state.countdown) / LIGHT_STEP) : null;
   return {
     time: formatTime(state.time),
     lap: state.mode === "laps" ? `Lap ${Math.min(state.lap + 1, state.laps)}/${state.laps}` : "",
     message,
+    lights,
   };
 }

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { BREAKFAST } from "../src/game/worlds.js";
 import { autopilot } from "../tests/autopilot.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { open, press, race, skipCountdown, tap, wait } from "./helpers.js";
+import { open, press, race, skipCountdown, sure, tap, wait, pick, newTrack } from "./helpers.js";
 
 const scene = (page) => page.evaluate(() => window.__game.scene());
 
@@ -29,7 +29,7 @@ test("looks: a race draws the table, the track, props and the car", async ({ pag
   await race(page);
   await skipCountdown(page);
   const now = await scene(page);
-  expect(now.layers).toEqual(["floor", "table", "track", "props", "ghost", "car"]);
+  expect(now.layers).toEqual(["floor", "table", "track", "props", "rival", "ghost", "car"]);
   expect(now.props).toBeGreaterThan(0);
   expect(now.tableColour).toBe(BREAKFAST.colours.table);
   expect(await colours(page)).toBeGreaterThan(8);
@@ -47,8 +47,8 @@ test("car on top: the car is drawn above every prop", async ({ page }) => {
 
 test("builder look: the table and toy-track tiles, with no props", async ({ page }) => {
   await open(page);
-  await tap(page, "Short loop");
-  await tap(page, "Copy");
+  await pick(page, "Short loop");
+  await tap(page, "Track Editor");
   const grid = page.locator("#grid");
   await expect(grid).toBeVisible();
   const look = await page.evaluate(() => ({
@@ -71,6 +71,7 @@ test("ten restarts leave the number of drawn objects unchanged", async ({ page }
   for (let i = 0; i < 10; i++) {
     await tap(page, "Pause");
     await tap(page, "Restart");
+    await sure(page);
   }
   expect((await scene(page)).objects).toBe(before);
 });
@@ -89,7 +90,10 @@ test("world as data: a test-only world races with its own colours and saves no b
     for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) r.step(pilot(r));
   }, autopilot.toString());
   await expect(page.locator("#finish")).toBeVisible();
-  const keys = await page.evaluate(() => Object.keys(localStorage));
+  // The account is kept from the game's first opening (spec 09-01); nothing else is saved.
+  const keys = await page.evaluate(() =>
+    Object.keys(localStorage).filter((k) => k !== "tabletop-racers:account"),
+  );
   expect(keys).toEqual([]);
 });
 
@@ -129,7 +133,7 @@ test("a still screen is not drawn again; a moving car is drawn every frame", asy
   await countDraws(page);
   await open(page);
   await still(page);
-  await tap(page, "New track");
+  await newTrack(page);
   await expect(page.locator("#grid")).toBeVisible();
   await still(page);
   await tap(page, "Menu");

@@ -25,7 +25,7 @@ If nothing is added or rewritten, report each idea and why, open no pull request
 ## 2. Land
 1. From the latest default branch, create `idea/<two or three words>`; if it exists, add a number. Edit only `docs/ideas.md`: the lines, and `updated:` to today. Remove the "None yet." line when the first idea goes in. Run `python3 docs/shared/docs_check.py docs`.
 2. Commit, push and open one pull request to the default branch: `gh api -X POST repos/{owner}/{repo}/pulls`. Body: for each idea, "added", "extended <the line>" or "not added: <why>".
-3. Wait for the `check` and `guard` runs of the head commit: `gh api repos/{owner}/{repo}/commits/{sha}/check-runs`, and if `guard` is not listed there, `gh api "repos/{owner}/{repo}/actions/runs?event=pull_request_target"`. A run that is missing is not green.
+3. Wait for the `check` and `guard` runs of the head commit: run `bash scripts/wait-checks.sh {sha}` once, in the background, and do nothing until it exits: it waits for both and prints one line, and every poll or extra GitHub call of yours re-reads this whole conversation. Exit 0 is green; 1 is a run that is not green (the line says which); 2 is still unfinished after 20 minutes. A run that is missing is not green.
 4. Merge only when both are green and there is no `guarded` label, read after they finished. Running this skill is the owner asking. Squash: `gh api -X PUT repos/{owner}/{repo}/pulls/{n}/merge -f merge_method=squash -f sha={sha}`. A check that fails because of the idea file: fix it once, then leave the pull request open and say why.
 5. Otherwise leave it open and say why.
 

@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { open, race, tap, touch } from "./helpers.js";
+import { open, race, sure, tap, touch, pick, KITCHEN } from "./helpers.js";
 
 const card = (page) => page.locator("#menu-card");
 const box = async (page, selector) => {
@@ -16,7 +16,7 @@ const entry = (name, mode = "laps") =>
     mode,
     cols: SHORT_LOOP.cols,
     rows: SHORT_LOOP.rows,
-    tiles: SHORT_LOOP.tiles,
+    tiles: KITCHEN.tiles,
   });
 async function seed(page, items) {
   await page.evaluate((all) => {
@@ -109,7 +109,7 @@ test("Race in the corner: inside the card, at its bottom right", async ({ page }
   expect(c.bottom - go.bottom).toBeLessThanOrEqual(56);
 });
 
-test("short phone: 20 saved tracks scroll inside the card, buttons stay 44 pixels, Race shares the bottom row", async ({
+test("short phone: 20 saved tracks, nothing scrolls, buttons stay 44 pixels, Race shares the bottom row", async ({
   page,
 }) => {
   await open(page);
@@ -122,66 +122,59 @@ test("short phone: 20 saved tracks scroll inside the card, buttons stay 44 pixel
   await size(page, 640, 320);
   await expect(card(page)).toBeVisible();
   const facts = await page.evaluate(() => {
-    const list = document.getElementById("tracks");
+    const menu = document.getElementById("menu-card");
     const small = [...document.querySelectorAll("#menu button")]
       .filter((b) => b.getClientRects().length > 0)
       .map((b) => b.getBoundingClientRect())
       .filter((r) => r.width < 44 || r.height < 44).length;
     return {
       scrolls: document.documentElement.scrollHeight > innerHeight,
-      listScrolls: list.scrollHeight > list.clientHeight,
+      cardScrolls: menu.scrollHeight > menu.clientHeight,
       small,
     };
   });
-  expect(facts).toEqual({ scrolls: false, listScrolls: true, small: 0 });
+  expect(facts).toEqual({ scrolls: false, cardScrolls: false, small: 0 });
   const c = await box(page, "#menu-card");
   expect(c.y).toBeGreaterThanOrEqual(0);
   expect(c.bottom).toBeLessThanOrEqual(320);
   const go = await box(page, "#go");
-  for (const id of ["edit", "copy", "delete", "new"]) {
-    const b = await box(page, `#${id}`);
-    expect(Math.abs(b.y + b.height / 2 - (go.y + go.height / 2)), id).toBeLessThan(8);
-    expect(b.right, id).toBeLessThanOrEqual(go.x);
-  }
+  const editor = await box(page, "#track-editor");
+  expect(Math.abs(editor.y + editor.height / 2 - (go.y + go.height / 2))).toBeLessThan(8);
+  expect(editor.right).toBeLessThanOrEqual(go.x);
 });
 
-test("a phone on its side, 568 by 320: one bottom row of four actions and Race fits", async ({
+test("a phone on its side, 568 by 320: Track Editor and Race share the bottom row and fit", async ({
   page,
 }) => {
   await open(page);
   await size(page, 568, 320);
   const c = await box(page, "#menu-card");
   const go = await box(page, "#go");
+  const editor = await box(page, "#track-editor");
   expect(go.right).toBeLessThanOrEqual(c.right);
   expect(go.height).toBeGreaterThanOrEqual(44);
-  let last = 0;
-  for (const id of ["edit", "copy", "delete", "new"]) {
-    const b = await box(page, `#${id}`);
-    expect(b.height, id).toBeGreaterThanOrEqual(44);
-    expect(b.x, id).toBeGreaterThanOrEqual(c.x);
-    expect(b.x, id).toBeGreaterThanOrEqual(last);
-    last = b.right;
-  }
-  expect(last).toBeLessThanOrEqual(go.x);
+  expect(editor.height).toBeGreaterThanOrEqual(44);
+  expect(editor.x).toBeGreaterThanOrEqual(c.x);
+  expect(editor.right).toBeLessThanOrEqual(go.x);
+  expect(c.bottom).toBeLessThanOrEqual(320);
 });
 
-test("steady height: the card keeps its height from a lap track to an A to B track", async ({
+test("steady height: the card keeps its height from one track to another, and Laps always shows", async ({
   page,
 }) => {
   await open(page);
-  const lap = (await box(page, "#menu-card")).height;
-  await tap(page, "A to B");
-  await expect(page.locator("#laps")).toBeHidden();
-  expect((await box(page, "#menu-card")).height).toBe(lap);
+  const first = (await box(page, "#menu-card")).height;
+  await pick(page, "Teapot");
+  await expect(page.locator("#laps")).toBeVisible();
+  expect((await box(page, "#menu-card")).height).toBe(first);
 });
 
-test("a dialog is a small card in the panel colours, with the table still showing", async ({
-  page,
-}) => {
+test("a dialog is a small card in the panel colours, with its own 30% dim", async ({ page }) => {
   await open(page);
   await seed(page, { "tabletop-racers:track:k": entry("Kitchen") });
-  await tap(page, "Kitchen");
+  await pick(page, "Kitchen");
   await settle(page);
+  await tap(page, "Track Editor");
   await tap(page, "Delete track");
   const dialog = page.locator("#confirm-card");
   await expect(dialog).toBeVisible();
@@ -192,20 +185,15 @@ test("a dialog is a small card in the panel colours, with the table still showin
   expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
     "rgb(251, 243, 228)",
   );
-  // The dim replaces the menu's own: one 30% layer, not two.
-  expect(await page.locator("#menu").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-    "rgba(0, 0, 0, 0)",
-  );
   expect(
     await page.locator("#confirm").evaluate((el) => getComputedStyle(el).backgroundColor),
   ).toBe("rgba(0, 0, 0, 0.3)");
-  await expect(card(page)).toBeVisible();
 });
 
 test("Discard changes? in the builder is the same card", async ({ page }) => {
   await open(page);
-  await tap(page, "Short loop");
-  await tap(page, "Copy");
+  await pick(page, "Short loop");
+  await tap(page, "Track Editor");
   await expect(page.locator("#grid")).toBeVisible();
   // Turn a straight twice: changed.
   const cell = page.locator('#grid [data-x="1"][data-y="4"]');
@@ -227,24 +215,21 @@ test("the saves notice blocks the menu until OK", async ({ page }) => {
   const notice = page.locator("#saves-notice");
   await expect(notice).toBeVisible();
   await settle(page);
-  // A finger on the gear and on a track: the dim catches both.
+  // A finger on the gear and on the end of Track name: the dim catches both.
   const gear = await box(page, "#open-settings");
   await page.touchscreen.tap(gear.x + gear.width / 2, gear.y + gear.height / 2);
-  const kitchen = await box(page, '#tracks [data-key^="saved"]');
-  await page.touchscreen.tap(kitchen.x + 4, kitchen.y + kitchen.height / 2);
+  const names = await box(page, "#slide-name");
+  await page.touchscreen.tap(names.x + names.width - 4, names.y + names.height / 2);
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => document.body.dataset.dialog ?? "")).toBe("");
-  await expect(page.locator('#tracks [data-key^="saved"]')).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
+  await expect(page.locator("#name-value")).toHaveText("Short loop");
   // Tab cannot reach the menu behind it, and Esc means OK.
   expect(await page.locator("#menu-card").evaluate((el) => el.inert)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(notice).toBeHidden();
   expect(await page.locator("#menu-card").evaluate((el) => el.inert)).toBe(false);
-  await tap(page, "Kitchen");
-  await expect(page.locator('#tracks [data-key^="saved"]')).toHaveAttribute("aria-pressed", "true");
+  await pick(page, "Kitchen");
+  await expect(page.locator("#name-value")).toHaveText("Kitchen");
 });
 
 test("Cancel on the delete question over the saves notice leaves the menu blocked", async ({
@@ -278,6 +263,7 @@ test("the fade plays when the player comes back to the menu", async ({ page }) =
   await page.evaluate(() => window.__game.step(null));
   await tap(page, "Pause");
   await tap(page, "Menu");
+  await sure(page);
   await expect(card(page)).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.__faded)).toBe(true);
 });
@@ -293,6 +279,7 @@ test("reduce motion: the card simply appears", async ({ browser }) => {
   await race(page);
   await tap(page, "Pause");
   await tap(page, "Menu");
+  await sure(page);
   await expect(card(page)).toBeVisible();
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => window.__faded)).toBe(false);
@@ -307,9 +294,11 @@ test("the fade still plays when a slow frame holds the page up before the panel 
   await race(page);
   await page.evaluate(() => window.__game.step(null));
   await tap(page, "Pause");
-  // Menu is tapped and the page then stalls for longer than the fade's marker lasts.
+  await tap(page, "Menu");
+  await page.waitForFunction(() => !window.__game.guarded());
+  // The answer is tapped and the page then stalls for longer than the fade's marker lasts.
   await page.evaluate(() => {
-    const menu = [...document.querySelectorAll("#paused [data-to-menu]")][0];
+    const menu = document.getElementById("confirm-ok");
     menu.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
     const until = performance.now() + 400;
     while (performance.now() < until);

@@ -22,6 +22,16 @@
  *   gas: number }} buttons the driving and pause buttons (spec 07-04): steering keys and pause are
  *   glass with a rim and an icon, lit by `heldFill` and `iconHeld` when held; brake and gas are
  *   solid pedals with the same icon colour
+ * @property {{ lit: number, unlit: number, board: number, rim: number }} [startLights] the start
+ *   light board (spec 07-08): the lit lamp, the unlit lamp, the board and its rim; a world with none
+ *   gets red lamps on a dark board
+ * @property {{ colour: number, width: number }} [tableRim] the rim along the table's edge (spec
+ *   07-10): a band of this colour and width in tiles, inside the grid's border; a world with none
+ *   has no rim
+ * @property {{ red: number, cream: number }} [floorTiles] the floor's art (spec 07-10): diamonds of
+ *   `red` on `cream`, a tile across; a world with none has the plain tiled floor
+ * @property {number[]} [confetti] the colours of the finish confetti (spec 07-09); a world with
+ *   none gets white pieces
  * @property {{ edge: number }} track the width of the road's raised edges, in tiles
  * @property {{ road: Surface, offRoad: Surface }} surface
  * @property {{ onGrid: number, kinds: PropKind[] }} props how many props go on empty cells, and
@@ -62,6 +72,10 @@ export const BREAKFAST = {
     brake: 0xcd3a30,
     gas: 0x269655,
   },
+  startLights: { lit: 0xff2d20, unlit: 0x2a2f38, board: 0x1b1f27, rim: 0x3a404c },
+  tableRim: { colour: 0xedc388, width: 0.05 },
+  floorTiles: { red: 0xa3262a, cream: 0xd9cdb0 },
+  confetti: [0xd62828, 0x269655, 0xf2c230, 0x4aa3df, 0xf08a24, 0xffffff],
   track: { edge: 0.05 },
   // Off the road the top speed stays at 40% (A-002), so the driving of spec 02-02 is unchanged.
   surface: { road: { grip: 1, speed: 1 }, offRoad: { grip: 1, speed: 0.4 } },

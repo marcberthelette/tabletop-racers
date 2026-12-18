@@ -1,0 +1,1061 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tabletop Racers server",
+    "version": "1.7.0",
+    "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in. Limits (spec 09-01): 60 calls a minute per address (an IPv6 /64), 5 new players a day per address (an IPv6 /48) and 200 a day server-wide, 5 renames a day per player, about 2 MB and so many runs per player (413), and a 500 MB database past which every write is refused (507). Address limits are counted in memory only; the server's log, kept by Docker, names the address and the player ID of each call. Boards (spec 09-02): the top 10 of a built-in track and laps is public and cached for 10 seconds; with the player ID in `X-Player-ID` the answer also holds that player's own rank, never cached. A run on a built-in track is checked against the game's rules when it is sent (spec 09-02, part b): one that fails is kept off the boards and answered like any other. Tries and rules (spec 09-02, part c): every send carries the game's rules version; a different one from the server's is refused with 409 and nothing of it is counted. Each send may carry the tries counted since the last one, under a random send ID kept 30 days, so a resend is not counted twice. Publishing (spec 09-06, part b): `PUT /tracks/{track}` with the player's token sends a saved track's code once, the only call that ever carries one; the server reads it, checks it against the fingerprint, stores it, checks the runs it already holds and makes the first publisher the track's author. 10 publishes an hour per player (429), refused codes counted. Boards (spec 09-06, part c): a published track has a board like a built-in one, naming its author.",
+    "license": {
+      "name": "Proprietary",
+      "identifier": "LicenseRef-Proprietary"
+    },
+    "contact": {
+      "name": "The developer"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api-tabletop-racers.marcberthelette.com/api/v1",
+      "description": "Live"
+    }
+  ],
+  "tags": [
+    {
+      "name": "players",
+      "description": "Racer names and Opt out"
+    },
+    {
+      "name": "login",
+      "description": "Log in and out with the racer name and PIN"
+    },
+    {
+      "name": "runs",
+      "description": "Finished runs"
+    },
+    {
+      "name": "boards",
+      "description": "Public leaderboards and their ghosts"
+    },
+    {
+      "name": "tracks",
+      "description": "Publishing a saved track"
+    }
+  ],
+  "paths": {
+    "/players/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlayerId"
+        }
+      ],
+      "put": {
+        "operationId": "putPlayer",
+        "tags": ["players"],
+        "summary": "Claim a racer name for a new ID with a PIN, rename, or claim again after a lost reply",
+        "description": "A new ID claims the name with a PIN (6 digits, not one digit repeated or a straight run) and gets a token. An existing ID needs its token to rename (or swap the order); without a token, the same PIN claims again and gets a new token for the same player, counted toward the name's lock. A name held by another player, in either order, answers 409 with a free name.",
+        "security": [
+          {},
+          {
+            "token": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ClaimBody"
+                  },
+                  {
+                    "$ref": "#/components/schemas/NameBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Renamed, or claimed again with the PIN (then with a token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Renamed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Claimed"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Claimed: the player is new",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Claimed"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "409": {
+            "description": "The name is taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Taken"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "423": {
+            "$ref": "#/components/responses/Locked"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "503": {
+            "$ref": "#/components/responses/Busy"
+          },
+          "507": {
+            "$ref": "#/components/responses/Full"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "optOut",
+        "tags": ["players"],
+        "summary": "Opt out: delete the player, their entries and ghosts, and free the name",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/players/{id}/token": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlayerId"
+        }
+      ],
+      "delete": {
+        "operationId": "logOut",
+        "tags": ["login"],
+        "summary": "Log out this device: revoke the token the call carries",
+        "description": "Other devices of the player keep their tokens. A token already revoked answers 401: the log out is done.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Logged out"
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/players/{id}/runs": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlayerId"
+        }
+      ],
+      "delete": {
+        "operationId": "deleteRuns",
+        "tags": ["runs"],
+        "summary": "Delete my times: the player's entries and ghosts; the player stays",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "operationId": "login",
+        "tags": ["login"],
+        "summary": "Log in on another device with the racer name and PIN",
+        "description": "The name in either order. An unknown name and a wrong PIN get the same answer and both count toward the name's lock and the server-wide cap.",
+        "security": [{}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoggedIn"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "description": "Wrong name or PIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "423": {
+            "$ref": "#/components/responses/Locked"
+          },
+          "503": {
+            "$ref": "#/components/responses/Busy"
+          }
+        }
+      }
+    },
+    "/runs": {
+      "post": {
+        "operationId": "postRuns",
+        "tags": ["runs"],
+        "summary": "Send finished runs",
+        "description": "One entry per player, track, mode and laps: the faster time is kept, so sending twice changes nothing. One malformed run refuses the whole call. A run on a track the server has not seen makes an unpublished track (spec 09-06): stored with its fingerprint alone, never checked or shown. A fingerprint held with another mode is refused (400). A run on a built-in track is replayed against the game's rules before it counts; one that fails is flagged and kept off the boards, never replaces an honest entry, and the answer is the same, so a faked time cannot be told apart from an accepted one by the caller.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "409": {
+            "description": "The game's rules version is not the server's: nothing was stored or counted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesMismatch"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is over 256 KB, or this player already holds the most times and ghosts allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "507": {
+            "$ref": "#/components/responses/Full"
+          }
+        }
+      }
+    },
+    "/boards/{track}/{laps}": {
+      "get": {
+        "operationId": "getBoard",
+        "tags": ["boards"],
+        "summary": "The board of a built-in or published track: the top 10 and, with a player ID, that player's own row",
+        "description": "Equal times rank by who set them first. Only runs with a ghost that passed the check count. A fingerprint that is not a built-in track's or a published track's answers 404, as does an unpublished track (spec 09-06), so no one can probe for a private track. The top 10 is cached for 10 seconds; with `X-Player-ID` the answer is `private, no-store`.",
+        "parameters": [
+          {
+            "name": "track",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            },
+            "description": "The track's fingerprint, as in `Run.track`."
+          },
+          {
+            "name": "laps",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9
+            }
+          },
+          {
+            "name": "X-Player-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A player who has Sync on sends their ID to get their own rank. Without it nothing about the player is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The board",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "`public, max-age=10`, or `private, no-store` with an ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Board"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "404": {
+            "description": "No board for this track: unknown or not published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/ghosts/{entry}": {
+      "get": {
+        "operationId": "getGhost",
+        "tags": ["boards"],
+        "summary": "One board entry's ghost",
+        "description": "The entry ID is random and comes from a board row. Cached for 60 seconds.",
+        "parameters": [
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ghost",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardGhost"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/version": {
+      "get": {
+        "operationId": "getVersion",
+        "tags": ["runs"],
+        "summary": "The server's rules version",
+        "description": "No player data goes with the call. The game asks before it sends anything, so a race on other rules sends nothing at all.",
+        "responses": {
+          "200": {
+            "description": "The rules version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesVersion"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/tracks/{track}": {
+      "parameters": [
+        {
+          "name": "track",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "description": "The fingerprint of the code in the body."
+        }
+      ],
+      "put": {
+        "operationId": "publishTrack",
+        "tags": ["tracks"],
+        "summary": "Publish a track: its code goes up once, and the first publisher becomes its author",
+        "description": "The server reads the code with the game's own reader and refuses (400) one that does not read or whose fingerprint is not the address's. The first publish stores the code and makes the caller the author, then checks the runs stored on that fingerprint; publishing again changes nothing and answers the author. Times of every synced player on that layout then show on its board. A refused code counts toward the hourly limit.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Published now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Published"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already published: nothing changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Published"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "description": "Over 10 publishes an hour for this player, or the usual call limits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "507": {
+            "$ref": "#/components/responses/Full"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "32 random bytes in URL-safe base64, issued at claim or login."
+      }
+    },
+    "parameters": {
+      "PlayerId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The player's random ID, made on the phone: a lowercase UUID.",
+        "schema": {
+          "$ref": "#/components/schemas/PlayerId"
+        }
+      }
+    },
+    "schemas": {
+      "PlayerId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "RacerName": {
+        "type": "string",
+        "description": "One adjective and one noun from the lists in src/game/names.js, in either order, one space between.",
+        "pattern": "^[A-Z][a-z]+ [A-Z][a-z]+$",
+        "examples": ["Crunchy Toaster"]
+      },
+      "Pin": {
+        "type": "string",
+        "pattern": "^[0-9]{6}$",
+        "description": "6 digits; at claim, not one digit repeated or a straight run (123456, 987654)."
+      },
+      "NameBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/RacerName"
+          }
+        }
+      },
+      "ClaimBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "pin"],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/RacerName"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin"
+          }
+        }
+      },
+      "LoginBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "pin"],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/RacerName"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin"
+          }
+        }
+      },
+      "LoggedIn": {
+        "type": "object",
+        "required": ["id", "name", "token"],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PlayerId"
+          },
+          "name": {
+            "$ref": "#/components/schemas/RacerName"
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        }
+      },
+      "Claimed": {
+        "type": "object",
+        "required": ["name", "token"],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/RacerName"
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        }
+      },
+      "Renamed": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/RacerName"
+          }
+        }
+      },
+      "Taken": {
+        "type": "object",
+        "required": ["error", "suggestion"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "const": "taken"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/RacerName"
+          }
+        }
+      },
+      "Run": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["track", "mode", "laps", "time", "ghost"],
+        "properties": {
+          "track": {
+            "type": "string",
+            "description": "The track's fingerprint: the SHA-256 of its code (spec 10-03), in URL-safe base64. Never the code itself.",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["laps", "aToB"]
+          },
+          "laps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9,
+            "description": "1 for A to B."
+          },
+          "time": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 36000,
+            "description": "In steps of 1/60 s."
+          },
+          "ghost": {
+            "type": ["string", "null"],
+            "description": "The run's samples as the game packs them (base64), fitting its time; null when the run had none."
+          },
+          "at": {
+            "type": ["array", "null"],
+            "description": "Where the layout's top-left cell sat on the table, two whole numbers 0 to 99, so a board ghost can be moved onto another layout. Optional.",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 99
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "table": {
+            "type": ["array", "null"],
+            "description": "The size of the table the run was raced on, columns then rows (1 to 12 and 1 to 8). Sent with `at`; the server checks a fall against the table's edge on a published track. Optional.",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "RunsBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "runs"],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PlayerId"
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            }
+          },
+          "rules": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The game's rules version. If it differs from `GET /version`, the call answers 409 and nothing in it is stored or counted. A call without it is taken as the server's own version."
+          },
+          "send": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "A random ID for this send, kept by the phone and reused on every retry. A send ID already seen for the player (kept 30 days) adds no tries. Required with `tries`."
+          },
+          "tries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tries"
+            },
+            "description": "Races started on any track since the last send: finishes, quits and restarts. At most 50 in all, and no more than the time since the player's last send allows (one per 3 seconds, the first free); a send over either is not counted and is logged for the owner."
+          }
+        }
+      },
+      "Saved": {
+        "type": "object",
+        "required": ["saved"],
+        "properties": {
+          "saved": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "BoardRow": {
+        "type": "object",
+        "required": ["rank", "name", "time", "tries", "ghost"],
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "time": {
+            "type": "integer",
+            "description": "In steps of 1/60 s."
+          },
+          "ghost": {
+            "type": "string",
+            "description": "The entry ID to fetch with `GET /ghosts/{entry}`."
+          },
+          "tries": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "How many races this player started on this track and laps while Sync was on, or null when no count is on record (a best sent from before races were counted)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Board": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["top", "you", "author", "builtIn"],
+        "properties": {
+          "top": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/BoardRow"
+            }
+          },
+          "you": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoardRow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The player's own row, null without `X-Player-ID` or with no time on this board."
+          },
+          "author": {
+            "type": ["string", "null"],
+            "description": "The author's current racer name; null for a built-in track, or for an author who has left (the game shows \"a former racer\"). Never the author's ID."
+          },
+          "builtIn": {
+            "type": "boolean",
+            "description": "True for one of the game's own tracks, which the game shows \"by Tabletop Racers\"."
+          }
+        }
+      },
+      "BoardGhost": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["time", "ghost", "at"],
+        "properties": {
+          "time": {
+            "type": "integer"
+          },
+          "ghost": {
+            "type": "string",
+            "description": "The samples as the game packs them (base64)."
+          },
+          "at": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "Tries": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["track", "mode", "laps", "count"],
+        "properties": {
+          "track": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "The fingerprint of the track raced, built-in or the player's own. The server keeps a track it has not seen as unpublished, by its fingerprint alone, never shown."
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["laps", "aToB"]
+          },
+          "laps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "RulesVersion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rules"],
+        "properties": {
+          "rules": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "RulesMismatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error", "rules"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "const": "rules"
+          },
+          "rules": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The server's rules version."
+          }
+        }
+      },
+      "Published": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["already", "builtIn", "author"],
+        "properties": {
+          "already": {
+            "type": "boolean",
+            "description": "True when the track was published before this call: nothing changed."
+          },
+          "builtIn": {
+            "type": "boolean",
+            "description": "True for one of the game's own tracks, which has no author."
+          },
+          "author": {
+            "type": ["string", "null"],
+            "description": "The author's current racer name, or null for a built-in track or an author who has left (shown \"a former racer\"). Never the author's ID."
+          }
+        }
+      },
+      "PublishBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "code"],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PlayerId"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 39,
+            "description": "The track's code (spec 10-03). No track name is sent."
+          }
+        }
+      }
+    },
+    "responses": {
+      "Malformed": {
+        "description": "Malformed: a bad ID, name, PIN, token, mode, laps, time, ghost or fingerprint, or an easy PIN at claim",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorised": {
+        "description": "No token, or not this player's",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NoPlayer": {
+        "description": "No player with this ID: a retried delete counts as done",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "TooLarge": {
+        "description": "The body is over 256 KB",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "TooMany": {
+        "description": "Over 10 calls a minute for this ID, 60 for this address, 5 new players a day for this address, or 5 renames a day for this player",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Locked": {
+        "description": "Too many wrong PINs for this name: new logins and claims again are refused until the lock ends",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Busy": {
+        "description": "Refused for now: too many failed logins on the server this hour (new logins), or the server's 200 new players for today are taken (a claim). Try later",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Full": {
+        "description": "The server's database is at its size cap: new players, renames and runs are refused; deletes, log in and log out still work",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

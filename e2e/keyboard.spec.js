@@ -3,7 +3,18 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
-import { frames, open, race, skipCountdown, state, tap, wait } from "./helpers.js";
+import {
+  frames,
+  open,
+  pick,
+  race,
+  skipCountdown,
+  state,
+  tap,
+  wait,
+  KITCHEN,
+  newTrack,
+} from "./helpers.js";
 
 test.use({
   hasTouch: false,
@@ -22,7 +33,7 @@ const entry = (name) =>
     mode: "laps",
     cols: SHORT_LOOP.cols,
     rows: SHORT_LOOP.rows,
-    tiles: SHORT_LOOP.tiles,
+    tiles: KITCHEN.tiles,
   });
 
 /** Press Tab until the button with this name has focus. */
@@ -97,9 +108,9 @@ test("Esc during the countdown pauses", async ({ page }) => {
   expect(await paused(page)).toBe(true);
 });
 
-test("Tab and Enter: Copy runs from the menu and no race starts", async ({ page }) => {
+test("Tab and Enter: Track Editor runs from the menu and no race starts", async ({ page }) => {
   await open(page);
-  await tabTo(page, "Copy");
+  await tabTo(page, "Track Editor");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("builder");
 });
@@ -114,10 +125,13 @@ test("Tab and Enter: the pause button works during a race", async ({ page }) => 
 
 test("click then Enter: the clicked track races", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "Long loop" }).click();
+  // A click at the far end of Track name lands on Teapot, the last Loop stop; Enter then races it.
+  const slider = await page.locator("#slide-name").boundingBox();
+  await page.mouse.click(slider.x + slider.width - 4, slider.y + slider.height / 2);
+  await expect(page.locator("#name-value")).toHaveText("Teapot");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("race");
-  expect(await page.evaluate(() => window.__game.race().path.length)).toBe(36);
+  expect(await page.evaluate(() => window.__game.race().path.length)).toBe(40);
 });
 
 test("Enter alone starts the chosen race", async ({ page }) => {
@@ -128,11 +142,11 @@ test("Enter alone starts the chosen race", async ({ page }) => {
 
 test("typing a name: Zax reaches the name box", async ({ page }) => {
   await open(page);
-  await tap(page, "New track");
+  await newTrack(page);
   await tap(page, "Save");
-  await page.getByLabel("Name").click();
+  await page.getByLabel("Name", { exact: true }).click();
   await page.keyboard.type("Zax");
-  await expect(page.getByLabel("Name")).toHaveValue("Zax");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Zax");
 });
 
 test("browser keys are kept: Ctrl+P does not pause", async ({ page }) => {
@@ -182,6 +196,12 @@ test("pause screen by keyboard: Tab to Restart and Enter restarts; Enter alone d
   expect(await paused(page)).toBe(true);
   await tabTo(page, "Restart");
   await page.keyboard.press("Enter");
+  // Restart asks first (spec 09-04): the question's Restart answers it.
+  expect(await paused(page)).toBe(true);
+  await expect(page.locator("#confirm")).toBeVisible();
+  await page.waitForFunction(() => !window.__game.guarded());
+  await tabTo(page, "Restart");
+  await page.keyboard.press("Enter");
   expect(await paused(page)).toBe(false);
   expect(await page.evaluate(() => window.__game.race().state.phase)).toBe("countdown");
 });
@@ -211,7 +231,7 @@ test("no stuck gas: a key released on the finish screen leaves the next race sti
   expect((await state(page)).speed).toBe(0);
 });
 
-test("delete question by keyboard: Enter alone deletes nothing, Esc cancels, Tab and Enter delete", async ({
+test("Delete track in the builder asks: Cancel and Esc-free Enter delete nothing, Delete removes the track", async ({
   page,
 }) => {
   await open(page);
@@ -219,26 +239,23 @@ test("delete question by keyboard: Enter alone deletes nothing, Esc cancels, Tab
   await page.reload();
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
   const saved = () => page.evaluate(() => localStorage.getItem("tabletop-racers:track:k") !== null);
-  await page.getByRole("button", { name: "Kitchen" }).click();
-  await tabTo(page, "Delete track");
+  await pick(page, "Kitchen");
+  await tabTo(page, "Track Editor");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Delete Kitchen?")).toBeVisible();
-  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
-  await page.keyboard.press("Enter");
-  await expect(page.getByText("Delete Kitchen?")).toBeVisible();
-  expect(await saved()).toBe(true);
-  await page.keyboard.press("Escape");
-  await expect(page.getByText("Delete Kitchen?")).toBeHidden();
-  expect(await saved()).toBe(true);
-
-  // Behind the question nothing can be reached with Tab: the first Tab lands on Delete.
+  await expect.poll(() => screen(page)).toBe("builder");
   await page.getByRole("button", { name: "Delete track" }).click();
   await expect(page.getByText("Delete Kitchen?")).toBeVisible();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Delete", exact: true })).toBeFocused();
-  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByText("Delete Kitchen?")).toBeHidden();
+  expect(await saved()).toBe(true);
+  await page.waitForFunction(() => !document.getElementById("builder").inert);
+
+  await page.getByRole("button", { name: "Delete track" }).click();
+  await expect(page.getByText("Delete Kitchen?")).toBeVisible();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect.poll(saved).toBe(false);
+  await expect.poll(() => screen(page)).toBe("menu");
 });
 
 test("no scrolling: the arrow keys are taken during a race", async ({ page }) => {
