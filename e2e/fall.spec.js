@@ -66,7 +66,16 @@ test("the floor: past the table's edge the diner floor is drawn, red and cream o
   await faceTheEdge(page);
   const now = await scene(page);
   // The rim is part of the table's layer, so the layers are the same as before.
-  expect(now.layers).toEqual(["floor", "table", "track", "props", "rival", "ghost", "car"]);
+  expect(now.layers).toEqual([
+    "floor",
+    "table",
+    "track",
+    "props",
+    "rival",
+    "ghost",
+    "flames",
+    "car",
+  ]);
   expect(now.floorColour).toBe(BREAKFAST.colours.floor);
   // The camera shows 4 tiles from top to bottom round the car; its middle is at the middle of the
   // screen, and the table's bottom edge is 0.4 tile below the car.

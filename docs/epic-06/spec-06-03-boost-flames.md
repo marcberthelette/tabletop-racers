@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built — owed: CI's iPhone run and Gandalf's look on a phone
 epic: "06"
 updated: 2026-12-18
 ---
 # Spec 06-03: boost flames
 
-**Status:** Specified — 2026-12-18
+**Status:** Built — owed: CI's iPhone run and Gandalf's look on a phone — 2026-12-18
 **Epic:** [[epic-06]]
 **Pass:** later
 
@@ -62,7 +62,7 @@ While the car has a boost ([[spec-06-02-drift-boost]]), flames come out of its b
 - **Pausing freezes them.** Given a boost, when the race is paused, then the flames stay as they are and go on when it resumes.
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first, in `e2e/`
-- [ ] `docs/current/look.md` says what the flames look like
+- [x] each scenario passes as a test, written first, in `e2e/`
+- [x] `docs/current/look.md` says what the flames look like
 - [ ] `make check` passes
 - [ ] Gandalf has looked on a phone

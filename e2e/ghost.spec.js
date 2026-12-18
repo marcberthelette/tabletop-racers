@@ -75,6 +75,7 @@ test("seen on a phone: after a finish, the ghost is drawn and moves while the ca
     "props",
     "rival",
     "ghost",
+    "flames",
     "car",
   ]);
   // The player's car has not moved, and no time or lap changed because of the ghost.

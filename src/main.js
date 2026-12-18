@@ -1356,6 +1356,7 @@ const frame = (now) => {
     race ? { marks, time: race.state.time } : null,
     anchorNow(now),
     rivalPose,
+    race ? { boost: race.state.car.boost, time: race.state.time, still: !calm() } : null,
   );
   frames += 1;
   requestAnimationFrame(frame);
