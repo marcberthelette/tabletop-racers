@@ -6,6 +6,7 @@
 import { Application, Container, Graphics, GraphicsContext } from "pixi.js";
 import { view } from "../game/camera.js";
 import { POOL } from "../game/marks.js";
+import { strength } from "./flames.js";
 import { edges } from "../game/track.js";
 import { LANE } from "./tiles.js";
 
@@ -43,6 +44,8 @@ const TINT = 0xffd166;
 const DIM = 0x000000;
 /** A tyre mark: one short dash, in tiles, along the way the car pointed. */
 const DASH = { w: 0.025, h: 0.07, colour: 0x1a1a1a };
+/** A flame puff: its width and length as shares of the car's, and its two colours. */
+const FLAME = { w: 1 / 3, h: 1 / 4, outer: 0xff8c1a, inner: 0xffe066 };
 /** How see-through the ghost car is: 40% opaque. */
 const GHOST_ALPHA = 0.4;
 /** A board ghost to race against (spec 09-02): the same car in one flat light blue, a bit stronger. */
@@ -256,6 +259,8 @@ export async function createScene(host) {
   /** @type {Graphics[]} */
   let dashes = [];
   let dashesShown = 0;
+  // The flames: two puffs at the back of the car, made when the scene is built.
+  let flames = new Container();
   /** Where the car is on the screen and how long, in pixels: the menu keeps it beside its card. */
   let carOnScreen = { x: 0, y: 0, size: 0 };
   let carLength = 0;
@@ -342,7 +347,23 @@ export async function createScene(host) {
       rival.root.label = "rival";
       rival.root.addChild(drawParts(model.parts, RIVAL_ALPHA, RIVAL));
       rival.root.visible = false;
-      stage.addChild(floor, table, pieces, layer, rival.root, ghost.root, car.root);
+      // The flames: one puff each side of the rear, nose up, under the car, over the marks.
+      flames.destroy({ children: true });
+      flames = new Container();
+      flames.label = "flames";
+      for (const side of [-1, 1]) {
+        const w = width * FLAME.w;
+        const h = length * FLAME.h;
+        const puff = new Graphics()
+          .ellipse(0, 0, w / 2, h / 2)
+          .fill({ color: FLAME.outer })
+          .ellipse(0, -h * 0.1, w / 4, h / 4)
+          .fill({ color: FLAME.inner });
+        puff.position.set(side * width * 0.25, length / 2 + h / 2);
+        flames.addChild(puff);
+      }
+      flames.visible = false;
+      stage.addChild(floor, table, pieces, layer, rival.root, ghost.root, flames, car.root);
       drawn = null;
     },
 
@@ -357,8 +378,19 @@ export async function createScene(host) {
      * @param {number | null} [anchor] pixels from the left where the car is held, beside the
      *   menu; null keeps it in the middle
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [board] where the
-     *   board ghost is, if one is raced against */
-    render(pose, other = null, mark = null, trail = null, anchor = null, board = null) {
+     *   board ghost is, if one is raced against
+     * @param {{ boost: number, time: number, still: boolean } | null} [boost] the car's boost
+     *   steps left, the race's step count that flickers it, and whether motion is reduced */
+    render(
+      pose,
+      other = null,
+      mark = null,
+      trail = null,
+      anchor = null,
+      board = null,
+      boost = null,
+    ) {
+      const lit = boost !== null && boost.boost > 0;
       const { width, height } = app.screen;
       const scale = pose.scale ?? 1;
       const now = [
@@ -386,6 +418,8 @@ export async function createScene(host) {
         // Marks fading change the picture every step; once they are gone it stays still.
         trail?.marks.fading(trail.time) || dashesShown > 0 ? (trail?.time ?? -2) : -1,
         anchor ?? width / 2,
+        // The flames change every step while there is a boost, and are off otherwise.
+        lit ? strength(boost.time, boost.still) : -1,
       ];
       if (drawn && now.every((v, i) => v === drawn?.[i])) return;
       drawn = now;
@@ -426,6 +460,13 @@ export async function createScene(host) {
         rival.root.rotation = board.heading;
         rival.root.scale.set(board.scale);
       }
+      flames.visible = lit && scale > 0;
+      if (lit) {
+        flames.position.set(pose.x, pose.y);
+        flames.rotation = pose.heading;
+        flames.scale.set(scale);
+        flames.alpha = strength(boost.time, boost.still);
+      }
       car.shadow.rotation = pose.heading;
       car.body.rotation = pose.heading;
       app.render();
@@ -443,6 +484,14 @@ export async function createScene(host) {
         rivalVisible: rival.root.visible,
         marks: dashesShown,
         car: carOnScreen,
+        flames: {
+          shown: flames.visible,
+          count: flames.children.length,
+          strength: flames.alpha,
+          x: flames.x,
+          y: flames.y,
+          heading: flames.rotation,
+        },
         tint: tint.visible
           ? { x: tint.x, y: tint.y, alpha: tint.alpha, look: tint.tint === DIM ? "dim" : "tint" }
           : null,
