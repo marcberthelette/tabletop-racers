@@ -1,8 +1,9 @@
 // Written by scripts/build.mjs; never committed.
 export const VERSION = {
-  "ref": "49f39aa",
-  "built": "2026-12-18T12:56Z",
+  "ref": "c996fa5",
+  "built": "2026-12-18T19:23Z",
   "changelog": [
+    "Live multiplayer · 2026-12-18",
     "Car looks · 2026-12-18",
     "Generate a track · 2026-12-18",
     "A server, a leaderboard and sharing · 2026-12-18",

@@ -21,9 +21,9 @@
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css?v=49f39aa" />
+    <link rel="stylesheet" href="./src/style.css?v=c996fa5" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=49f39aa" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=c996fa5" } }
     </script>
   </head>
   <body data-screen="menu">
@@ -114,6 +114,7 @@
           <button type="button" id="share" hidden>Share</button>
           <button type="button" id="publish" hidden>Publish</button>
           <button type="button" id="track-editor">Track Editor</button>
+          <button type="button" id="multiplayer">Multiplayer</button>
           <button type="button" id="go" class="main">
             <span><span aria-hidden="true">▶ </span>Race</span
             ><span id="go-sub"
@@ -175,7 +176,7 @@
     </section>
     <section id="paused" class="screen">
       <div id="paused-card" class="card">
-        <h2>Paused</h2>
+        <h2 id="paused-title">Paused</h2>
         <div class="row">
           <button type="button" id="pause-board" hidden>Leaderboard</button>
           <button type="button" id="pause-ghost" hidden>Ghost: Best time</button>
@@ -216,8 +217,11 @@
           <h3>Leaderboard</h3>
           <ol id="finish-board-rows"></ol>
         </div>
+        <p id="live-wait" hidden>Waiting for others</p>
+        <ol id="live-results" hidden></ol>
         <div class="row">
           <button type="button" id="again" class="main">Race again</button>
+          <button type="button" id="back-to-lobby" class="main" hidden>Back to lobby</button>
           <button type="button" data-to-menu>Menu</button>
         </div>
       </div>
@@ -382,6 +386,58 @@
         </div>
       </div>
     </section>
+    <section id="lobby" class="screen" data-view="entry">
+      <div id="lobby-card" class="card">
+        <div id="lobby-entry" class="lobby-view">
+          <h2>Multiplayer</h2>
+          <p id="lobby-entry-line" role="status"></p>
+          <div class="row">
+            <button type="button" id="lobby-create" class="main">Create</button>
+            <button type="button" id="lobby-join">Join</button>
+            <button type="button" id="lobby-entry-back">Back</button>
+          </div>
+        </div>
+        <div id="lobby-join-view" class="lobby-view">
+          <h2>Join a lobby</h2>
+          <label for="lobby-code">Code</label>
+          <input
+            type="text"
+            id="lobby-code"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            inputmode="text"
+          />
+          <p id="lobby-join-line" role="status"></p>
+          <div class="row">
+            <button type="button" id="lobby-join-go" class="main">Join</button>
+            <button type="button" id="lobby-join-back">Back</button>
+          </div>
+        </div>
+        <div id="lobby-room" class="lobby-view">
+          <p id="lobby-code-label">Lobby code</p>
+          <p id="lobby-code-big" aria-label="Lobby code"></p>
+          <p id="lobby-track"></p>
+          <div id="lobby-host-row" class="row" hidden>
+            <button type="button" id="lobby-track-prev" aria-label="Previous track">‹ Track</button>
+            <button type="button" id="lobby-track-next" aria-label="Next track">Track ›</button>
+            <button type="button" id="lobby-laps-down" aria-label="Fewer laps">− Laps</button>
+            <button type="button" id="lobby-laps-up" aria-label="More laps">Laps +</button>
+          </div>
+          <ul id="lobby-members"></ul>
+          <p id="lobby-line" role="status"></p>
+          <div class="row">
+            <button type="button" id="lobby-ready" class="main" aria-pressed="false">Ready</button>
+            <button type="button" id="lobby-start" class="main" hidden>Start</button>
+            <button type="button" id="lobby-leave">Leave</button>
+          </div>
+        </div>
+        <div id="lobby-notice" class="lobby-view">
+          <h2 id="lobby-notice-text" role="status"></h2>
+          <button type="button" id="lobby-notice-menu" class="main">Menu</button>
+        </div>
+      </div>
+    </section>
     <section id="account" class="screen">
       <div id="account-card" class="card">
         <div class="card-head">
@@ -501,6 +557,6 @@
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js?v=49f39aa"></script>
+    <script type="module" src="./src/main.js?v=c996fa5"></script>
   </body>
 </html>

@@ -1,0 +1,163 @@
+// The live socket client (spec 14-03): the only file in the game that opens a socket. It speaks the
+// contract of docs/current/multiplayer.md: the `hello`, three `time` exchanges to learn the clock
+// offset, then the messages of the lobby rules. One client is open at a time; the screens and the
+// live race ask for it with `getClient`.
+import { PROTOCOL, offsetFrom } from "./game/lobby.js?v=c996fa5";
+
+/** The time exchanges are three in a round, and asked again up to this many rounds. */
+const SAMPLES = 3;
+const ROUNDS = 4;
+
+/**
+ * @typedef {{ type: string, [field: string]: unknown }} Message
+ * @typedef {{ sent: number, server: number, received: number }} Sample
+
+ * @typedef {{
+ *   offset: number | null,
+ *   on: (type: string, handler: (message: any) => void) => void,
+ *   create: (name: string, track: string, laps: number) => void,
+ *   join: (code: string, name: string) => void,
+ *   ready: (on: boolean) => void,
+ *   setTrack: (track: string, laps: number) => void,
+ *   start: () => void,
+ *   leave: () => void,
+ *   sendPosition: (pos: { x: number, y: number, h: number, f: number, n: number }) => void,
+ *   finish: (steps: number) => void,
+ *   close: () => void,
+ *   retime: () => void,
+ * }} Client
+ */
+
+/** What the screens and the race hang on: the room screen and the start of a live race. */
+export const hooks = {
+  /** @type {(state: Message) => void} */
+  showRoom: () => {},
+  /** Filled in by the live race ([[spec-14-04-live-race]]); null until then. @type {((start: Message, state: Message | null) => void) | null} */
+  onStart: null,
+};
+
+/** Show the lobby room again, with this state. @param {Message} state */
+export const showRoom = (state) => hooks.showRoom(state);
+
+/** @type {Client | null} */
+let current = null;
+/** The one open client, or null. */
+export const getClient = () => current;
+
+/**
+ * Open the socket and return at once. The client says `hello`, takes the clock samples and then
+ * tells its `ready` listeners; `offset` is `null` until they give a usable one.
+ * @param {string} url
+ * @param {{ Socket?: typeof WebSocket, now?: () => number }} [options]
+ * @returns {Client}
+ */
+export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
+  current?.close();
+  const socket = new Socket(url);
+  /** @type {Map<string, ((message: any) => void)[]>} */
+  const listeners = new Map();
+  /** @type {Sample[]} */
+  const samples = [];
+  /** @type {{ sent: number } | null} */
+  let asking = null;
+  let rounds = 0;
+  let asked = 0;
+  let ready = false;
+  let open = true;
+
+  /** @param {string} type @param {unknown} value */
+  const tell = (type, value) => {
+    for (const handler of listeners.get(type) ?? []) handler(value);
+  };
+  /** @param {Message} message */
+  const send = (message) => {
+    if (open && socket.readyState === 1) socket.send(JSON.stringify(message));
+  };
+  const ask = () => {
+    asking = { sent: now() };
+    asked++;
+    send({ type: "time", t: asking.sent });
+  };
+  const done = () => {
+    ready = true;
+    tell("ready", client);
+  };
+  /** @param {{ t?: unknown, s?: unknown }} reply */
+  const answer = (reply) => {
+    if (!asking || reply.t !== asking.sent || typeof reply.s !== "number") return;
+    samples.push({ sent: asking.sent, server: reply.s, received: now() });
+    asking = null;
+    if (asked % SAMPLES !== 0) return ask();
+    rounds++;
+    client.offset = offsetFrom(samples);
+    if (client.offset !== null || rounds >= ROUNDS) done();
+    else ask();
+  };
+
+  /** @type {Client} */
+  const client = {
+    /** The server's clock minus this phone's, in whole milliseconds; null until known. */
+    offset: null,
+    /** @param {string} type @param {(message: any) => void} handler */
+    on(type, handler) {
+      listeners.set(type, [...(listeners.get(type) ?? []), handler]);
+      if (type === "ready" && ready) handler(client);
+    },
+    /** @param {string} name @param {string} track @param {number} laps */
+    create: (name, track, laps) =>
+      send({ type: "create", name, track, laps: Math.min(5, Math.max(1, laps)), mode: "laps" }),
+    /** @param {string} code @param {string} name */
+    join: (code, name) => send({ type: "join", code, name }),
+    /** @param {boolean} on */
+    ready: (on) => send({ type: "ready", ready: on }),
+    /** @param {string} track @param {number} laps */
+    setTrack: (track, laps) => send({ type: "track", track, laps: Math.min(5, Math.max(1, laps)) }),
+    start: () => send({ type: "start" }),
+    leave: () => send({ type: "leave" }),
+    /** @param {{ x: number, y: number, h: number, f: number, n: number }} pos */
+    sendPosition: (pos) => send({ type: "pos", x: pos.x, y: pos.y, h: pos.h, f: pos.f, n: pos.n }),
+    /** @param {number} steps */
+    finish: (steps) => send({ type: "finish", steps }),
+    /** Measure the clock again, for a `start` that comes while the offset is not known; tells `ready` when done. */
+    retime() {
+      if (!open || socket.readyState !== 1) return;
+      samples.length = 0;
+      asking = null;
+      rounds = 0;
+      asked = 0;
+      ready = false;
+      ask();
+    },
+    /** End the socket now, with no `lost`. */
+    close() {
+      if (!open) return;
+      open = false;
+      if (current === client) current = null;
+      socket.close();
+    },
+  };
+
+  socket.addEventListener("open", () => send({ type: "hello", protocol: PROTOCOL }));
+  socket.addEventListener("message", (/** @type {MessageEvent} */ event) => {
+    /** @type {any} */
+    let message;
+    try {
+      message = JSON.parse(String(event.data));
+    } catch {
+      return;
+    }
+    if (message === null || typeof message !== "object" || typeof message.type !== "string") return;
+    if (message.type === "hello") return ask();
+    if (message.type === "time") return answer(message);
+    tell(message.type, message);
+  });
+  socket.addEventListener("error", () => {});
+  socket.addEventListener("close", (/** @type {CloseEvent} */ event) => {
+    const was = open;
+    open = false;
+    if (current === client) current = null;
+    if (was) tell("lost", event.code);
+  });
+  current = client;
+  return client;
+}

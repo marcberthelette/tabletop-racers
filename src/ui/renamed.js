@@ -1,6 +1,6 @@
 // The notice after tracks were given new names at load (spec 10-04): one line for each, "<old> →
 // <new>", five to a page with Previous and Next, and OK from any page. Names are set as plain text.
-import { onTap } from "../input/tap.js?v=49f39aa";
+import { onTap } from "../input/tap.js?v=c996fa5";
 
 /** How many lines fit the card on the narrowest phone. */
 export const PAGE_SIZE = 5;

@@ -1,0 +1,441 @@
+// The rules of a live lobby ([[spec-14-01-lobby-rules]]): who is in, who is host, who is ready,
+// when the host may start, how a race ends and what the results are, and how a phone turns the
+// server's start time into its own clock. Pure rules: no socket, clock or chance. The time and
+// random values come in as arguments, and every call takes the state and returns a new one.
+import { readCode } from "./code.js?v=c996fa5";
+import { readName } from "./names.js?v=c996fa5";
+
+/**
+ * @typedef {{ id: string, name: string, steps: number | null, order: number | null }} Racer
+ * @typedef {{
+ *   id: string, key: string, name: string, ready: boolean, seen: number,
+ *   finished: number | null, rate: number[],
+ * }} Member
+ * @typedef {{
+ *   code: string, track: string, laps: number, cols: number, rows: number,
+ *   phase: "room" | "countdown" | "race", host: string, members: Member[],
+ *   created: number, active: number, at: number | null, firstFinish: number | null,
+ *   racers: Racer[], finishes: number,
+ * }} Lobby
+ * @typedef {{ lobbies: Record<string, Lobby>, banned: Record<string, number> }} State
+ * @typedef {{ to: string, message: Record<string, unknown> }} Reply
+ * @typedef {{ state: State, replies: Reply[], closed: string[] }} Out
+ * @typedef {{ sent: number, server: number, received: number }} Sample
+ */
+
+export const PROTOCOL = 1;
+export const MAX_MEMBERS = 8;
+export const MAX_LOBBIES = 10;
+/** Four of these make a lobby code: no I, O or Q, so no lookalikes. */
+export const CODE_LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ";
+/** From the host's start to the lights going out, in milliseconds. */
+export const START_DELAY = 4000;
+
+const ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const SILENCE = 20 * SECOND;
+const FINISH_WAIT = 60 * SECOND;
+const ROOM_IDLE = 30 * MINUTE;
+const LIFE = 120 * MINUTE;
+const RACE_CAP = 60 * MINUTE;
+const BAN = 10 * MINUTE;
+const FRAME_BYTES = 256;
+const POSITION_BYTES = 128;
+const POSITIONS_A_SECOND = 15;
+const MAX_STEPS = 60 * 60 * 60;
+const MAX_LAPS = 5;
+const MARGIN = 300;
+const NAME_LENGTH = 24;
+const TRIES = 20;
+const MAX_ROUND_TRIP = 2 * SECOND;
+// Control characters, zero-width characters and direction overrides.
+const HIDDEN = /[\p{Cc}\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/gu;
+
+/** @returns {State} an empty state: no lobbies, no banned codes. */
+export const newLobby = () => ({ lobbies: {}, banned: {} });
+
+/** @param {unknown} n @param {number} low @param {number} high */
+const whole = (n, low, high) =>
+  Number.isInteger(n) && /** @type {number} */ (n) >= low && /** @type {number} */ (n) <= high;
+
+/** @param {Out} out @param {string} to @param {Record<string, unknown>} message */
+const say = (out, to, message) => out.replies.push({ to, message });
+
+/** @param {Lobby} lobby @param {Member} member @returns {Record<string, unknown>} */
+const stateFor = (lobby, member) => ({
+  type: "state",
+  code: lobby.code,
+  you: member.id,
+  host: lobby.host,
+  track: lobby.track,
+  laps: lobby.laps,
+  phase: lobby.phase,
+  members: lobby.members.map(({ id, name, ready }) => ({ id, name, ready })),
+});
+
+/** The whole lobby to every member. @param {Out} out @param {Lobby} lobby */
+function tellAll(out, lobby) {
+  for (const member of lobby.members) say(out, member.key, stateFor(lobby, member));
+}
+
+/** @param {unknown} name */
+function cleanName(name) {
+  const text =
+    typeof name === "string" ? name.replace(HIDDEN, "").trim().slice(0, NAME_LENGTH) : "";
+  return readName(text) ? text : "Racer";
+}
+
+/** @param {() => number} random @param {string} alphabet @param {number} length */
+const draw = (random, alphabet, length) =>
+  Array.from(
+    { length },
+    () => alphabet[Math.floor(random() * alphabet.length) % alphabet.length],
+  ).join("");
+
+/** A member ID, drawn again while it clashes inside the lobby. @param {() => number} random @param {string[]} taken */
+function memberId(random, taken) {
+  for (let i = 0; i < TRIES; i++) {
+    const id = draw(random, ID_CHARS, 8);
+    if (!taken.includes(id)) return id;
+  }
+  let n = 0;
+  while (taken.includes(`z${String(n).padStart(7, "0")}`)) n++;
+  return `z${String(n).padStart(7, "0")}`;
+}
+
+/** @param {State} state @param {string} key @returns {{ lobby: Lobby, member: Member } | null} */
+function locate(state, key) {
+  for (const lobby of Object.values(state.lobbies)) {
+    const member = lobby.members.find((m) => m.key === key);
+    if (member) return { lobby, member };
+  }
+  return null;
+}
+
+/** Read a track code and laps. @param {unknown} track @param {unknown} laps @param {unknown} mode */
+function readTrack(track, laps, mode) {
+  const read = typeof track === "string" ? readCode(track) : null;
+  if (!read || !read.ok || read.mode !== "laps" || mode !== "laps") return "bad_track";
+  if (!whole(laps, 1, MAX_LAPS)) return "bad_laps";
+  return {
+    track: /** @type {string} */ (track),
+    laps: /** @type {number} */ (laps),
+    cols: read.track.cols,
+    rows: read.track.rows,
+  };
+}
+
+/** Close a lobby and ban its code for a while. @param {State} state @param {Lobby} lobby @param {number} now @param {Out} out @param {string | null} reason */
+function close(state, lobby, now, out, reason) {
+  if (reason) for (const member of lobby.members) say(out, member.key, { type: "closed", reason });
+  delete state.lobbies[lobby.code];
+  state.banned[lobby.code] = now + BAN;
+  out.closed.push(lobby.code);
+}
+
+/** Back to the room: nobody ready, nothing running. @param {Lobby} lobby */
+function toRoom(lobby) {
+  lobby.phase = "room";
+  lobby.at = null;
+  lobby.firstFinish = null;
+  lobby.racers = [];
+  lobby.finishes = 0;
+  for (const member of lobby.members) {
+    member.ready = false;
+    member.finished = null;
+  }
+}
+
+/** End the race: the results to everyone left, then the room. @param {Lobby} lobby @param {number} now @param {Out} out */
+function endRace(lobby, now, out) {
+  const done = lobby.racers
+    .filter((r) => r.steps !== null)
+    .sort(
+      (a, b) =>
+        /** @type {number} */ (a.steps) - /** @type {number} */ (b.steps) ||
+        /** @type {number} */ (a.order) - /** @type {number} */ (b.order),
+    );
+  const rest = lobby.racers.filter((r) => r.steps === null);
+  const results = [...done, ...rest].map(({ id, name, steps }) => ({ id, name, steps }));
+  for (const member of lobby.members) say(out, member.key, { type: "results", results });
+  toRoom(lobby);
+  lobby.active = now;
+  tellAll(out, lobby);
+}
+
+/** Has everyone still in the race finished? @param {Lobby} lobby */
+const allFinished = (lobby) => lobby.members.every((m) => m.finished !== null);
+
+/** Take a member out (left or silent) and settle what that changes. @param {State} state @param {Lobby} lobby @param {Member} member @param {number} now @param {Out} out */
+function remove(state, lobby, member, now, out) {
+  lobby.members = lobby.members.filter((m) => m !== member);
+  if (lobby.members.length === 0) {
+    close(state, lobby, now, out, null);
+    return;
+  }
+  if (lobby.host === member.id) lobby.host = lobby.members[0].id;
+  if (lobby.phase === "countdown" && lobby.members.length < 2) {
+    toRoom(lobby);
+    tellAll(out, lobby);
+  } else if (lobby.phase === "race" && allFinished(lobby)) {
+    endRace(lobby, now, out);
+  } else {
+    tellAll(out, lobby);
+  }
+}
+
+/** @param {State} state @param {string} from @param {any} m @param {number} now @param {() => number} random @param {Out} out */
+function create(state, from, m, now, random, out) {
+  if (locate(state, from)) return say(out, from, { type: "refused", reason: "ignored" });
+  const read = readTrack(m.track, m.laps, m.mode);
+  if (typeof read === "string") return say(out, from, { type: "refused", reason: read });
+  if (Object.keys(state.lobbies).length >= MAX_LOBBIES) {
+    return say(out, from, { type: "refused", reason: "busy" });
+  }
+  let code = "";
+  for (let i = 0; i < TRIES && !code; i++) {
+    const tried = draw(random, CODE_LETTERS, 4);
+    if (!(tried in state.lobbies) && !((state.banned[tried] ?? 0) > now)) code = tried;
+  }
+  if (!code) return say(out, from, { type: "refused", reason: "busy" });
+  const id = memberId(random, []);
+  /** @type {Lobby} */
+  const lobby = {
+    code,
+    ...read,
+    phase: "room",
+    host: id,
+    members: [
+      { id, key: from, name: cleanName(m.name), ready: false, seen: now, finished: null, rate: [] },
+    ],
+    created: now,
+    active: now,
+    at: null,
+    firstFinish: null,
+    racers: [],
+    finishes: 0,
+  };
+  state.lobbies[code] = lobby;
+  tellAll(out, lobby);
+}
+
+/** @param {State} state @param {string} from @param {any} m @param {number} now @param {() => number} random @param {Out} out */
+function join(state, from, m, now, random, out) {
+  if (locate(state, from)) return say(out, from, { type: "refused", reason: "ignored" });
+  const lobby = typeof m.code === "string" ? state.lobbies[m.code] : undefined;
+  if (!lobby) return say(out, from, { type: "refused", reason: "none" });
+  if (lobby.phase !== "room") return say(out, from, { type: "refused", reason: "started" });
+  if (lobby.members.length >= MAX_MEMBERS)
+    return say(out, from, { type: "refused", reason: "full" });
+  const id = memberId(
+    random,
+    lobby.members.map((x) => x.id),
+  );
+  lobby.members.push({
+    id,
+    key: from,
+    name: cleanName(m.name),
+    ready: false,
+    seen: now,
+    finished: null,
+    rate: [],
+  });
+  tellAll(out, lobby);
+}
+
+/** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
+function setReady(lobby, member, m, now, out) {
+  if (lobby.phase !== "room" || typeof m.ready !== "boolean" || member.ready === m.ready) return;
+  member.ready = m.ready;
+  lobby.active = now;
+  tellAll(out, lobby);
+}
+
+/** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
+function setTrack(lobby, member, m, now, out) {
+  if (lobby.phase !== "room" || lobby.host !== member.id) return;
+  const read = readTrack(m.track, m.laps, "laps");
+  if (typeof read === "string") return;
+  Object.assign(lobby, read);
+  for (const other of lobby.members) other.ready = false;
+  lobby.active = now;
+  tellAll(out, lobby);
+}
+
+/** @param {Lobby} lobby @param {Member} member @param {number} now @param {Out} out */
+function start(lobby, member, now, out) {
+  const refuse = (/** @type {string} */ reason) =>
+    say(out, member.key, { type: "refused", reason });
+  if (lobby.phase !== "room") return refuse("ignored");
+  if (lobby.host !== member.id) return refuse("not_host");
+  if (lobby.members.length < 2) return refuse("alone");
+  if (lobby.members.some((m) => m.id !== lobby.host && !m.ready)) return refuse("not_ready");
+  lobby.phase = "countdown";
+  lobby.at = now + START_DELAY;
+  lobby.active = now;
+  lobby.racers = lobby.members.map(({ id, name }) => ({ id, name, steps: null, order: null }));
+  tellAll(out, lobby);
+  const members = lobby.members.map((m) => m.id);
+  for (const to of lobby.members) say(out, to.key, { type: "start", at: lobby.at, members });
+}
+
+/** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
+function position(lobby, member, m, now, out) {
+  if (lobby.phase === "room" || member.finished !== null) return;
+  if (JSON.stringify(m).length > POSITION_BYTES) return;
+  const { x, y, h, f, n } = m;
+  const inside =
+    whole(x, -MARGIN, lobby.cols * 100 + MARGIN) &&
+    whole(y, -MARGIN, lobby.rows * 100 + MARGIN) &&
+    whole(h, 0, 999) &&
+    whole(f, 0, 300) &&
+    whole(n, 0, MAX_STEPS);
+  if (!inside) return;
+  member.rate = member.rate.filter((t) => t > now - SECOND);
+  if (member.rate.length >= POSITIONS_A_SECOND) return;
+  member.rate.push(now);
+  for (const other of lobby.members) {
+    if (other !== member) say(out, other.key, { type: "pos", id: member.id, x, y, h, f, n });
+  }
+}
+
+/** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
+function finish(lobby, member, m, now, out) {
+  if (lobby.phase !== "race" || member.finished !== null || !whole(m.steps, 0, MAX_STEPS)) return;
+  member.finished = m.steps;
+  const racer = /** @type {Racer} */ (lobby.racers.find((r) => r.id === member.id));
+  racer.steps = m.steps;
+  racer.order = lobby.finishes++;
+  lobby.firstFinish ??= now;
+  lobby.active = now;
+  for (const to of lobby.members)
+    say(out, to.key, { type: "finished", id: member.id, steps: m.steps });
+  if (allFinished(lobby)) endRace(lobby, now, out);
+}
+
+/**
+ * One message from one sender. `from` is an opaque connection key made by the server: a socket
+ * has no member ID before its first `create` or `join`, and an ID inside a message is never
+ * trusted. Anything wrong or out of order changes nothing, and only a `create`, `join` or
+ * `start` that is ignored is answered.
+ * @param {State} state
+ * @param {string} from
+ * @param {unknown} message
+ * @param {number} now
+ * @param {() => number} random a number in [0, 1) each call
+ * @returns {Out}
+ */
+export function handle(state, from, message, now, random) {
+  /** @type {any} */
+  const m = message;
+  const readable = (() => {
+    try {
+      return (
+        m !== null &&
+        typeof m === "object" &&
+        typeof m.type === "string" &&
+        JSON.stringify(m).length <= FRAME_BYTES
+      );
+    } catch {
+      return false;
+    }
+  })();
+  if (!readable) return { state, replies: [], closed: [] };
+  const next = structuredClone(state);
+  /** @type {Out} */
+  const out = { state: next, replies: [], closed: [] };
+  const found = locate(next, from);
+  if (found) found.member.seen = now;
+  if (m.type === "create") create(next, from, m, now, random, out);
+  else if (m.type === "join") join(next, from, m, now, random, out);
+  else if (!found) {
+    if (m.type === "start") say(out, from, { type: "refused", reason: "ignored" });
+  } else {
+    const { lobby, member } = found;
+    if (m.type === "ready") setReady(lobby, member, m, now, out);
+    else if (m.type === "track") setTrack(lobby, member, m, now, out);
+    else if (m.type === "start") start(lobby, member, now, out);
+    else if (m.type === "pos") position(lobby, member, m, now, out);
+    else if (m.type === "finish") finish(lobby, member, m, now, out);
+    else if (m.type === "leave") remove(next, lobby, member, now, out);
+  }
+  return out;
+}
+
+/**
+ * Time passes: silent members go, the countdown turns into the race, a race that is waited on
+ * long enough ends, and rooms and lobbies that are idle or old close. Old banned codes go.
+ * @param {State} state
+ * @param {number} now
+ * @returns {Out}
+ */
+export function tick(state, now) {
+  const next = structuredClone(state);
+  /** @type {Out} */
+  const out = { state: next, replies: [], closed: [] };
+  for (const lobby of Object.values(next.lobbies)) {
+    for (const member of [...lobby.members]) {
+      if (now - member.seen >= SILENCE && next.lobbies[lobby.code])
+        remove(next, lobby, member, now, out);
+    }
+    if (!next.lobbies[lobby.code]) continue;
+    if (lobby.phase === "countdown" && now >= /** @type {number} */ (lobby.at))
+      lobby.phase = "race";
+    if (
+      lobby.phase === "race" &&
+      (now >= /** @type {number} */ (lobby.at) + RACE_CAP ||
+        (lobby.firstFinish !== null && now >= lobby.firstFinish + FINISH_WAIT))
+    ) {
+      endRace(lobby, now, out);
+    }
+    if (now - lobby.created >= LIFE) close(next, lobby, now, out, "expired");
+    else if (lobby.phase === "room" && now - lobby.active >= ROOM_IDLE)
+      close(next, lobby, now, out, "idle");
+  }
+  for (const [code, until] of Object.entries(next.banned))
+    if (until <= now) delete next.banned[code];
+  return out;
+}
+
+/**
+ * Record that a connection is alive: any message, and the server's pong.
+ * @param {State} state @param {string} from @param {number} now @returns {State}
+ */
+export function seen(state, from, now) {
+  const next = structuredClone(state);
+  const found = locate(next, from);
+  if (found) found.member.seen = now;
+  return next;
+}
+
+/**
+ * The clock offset (`server - local`, in whole milliseconds) from time samples: the middle of the
+ * sample with the shortest round trip, a tie taking the earlier. Replies that are negative, over
+ * 2 seconds or not whole numbers are ignored; with none usable it answers null, and the phone
+ * asks again, never starting a race on a guess.
+ * @param {Sample[]} samples
+ * @returns {number | null}
+ */
+export function offsetFrom(samples) {
+  if (!Array.isArray(samples)) return null;
+  /** @type {{ trip: number, offset: number } | null} */
+  let best = null;
+  for (const s of samples) {
+    if (
+      !s ||
+      !Number.isFinite(s.sent) ||
+      !Number.isFinite(s.server) ||
+      !Number.isFinite(s.received)
+    )
+      continue;
+    const trip = s.received - s.sent;
+    if (trip < 0 || trip > MAX_ROUND_TRIP) continue;
+    if (!best || trip < best.trip)
+      best = { trip, offset: Math.round(s.server - (s.sent + s.received) / 2) };
+  }
+  return best ? best.offset : null;
+}
+
+/** The server's time on the phone's own clock. @param {number} serverMs @param {number} offset */
+export const toLocal = (serverMs, offset) => serverMs - offset;

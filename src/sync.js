@@ -5,10 +5,10 @@
 // the code. Nothing is sent while Sync is off. Each call waits at most 5 seconds, and a failure is
 // retried at the next finished race or when the screen opens, never in a loop.
 
-import { strictLook } from "./game/cars.js?v=49f39aa";
-import { MAX_STEPS, readSamples } from "./game/ghost.js?v=49f39aa";
-import { randomName } from "./game/names.js?v=49f39aa";
-import { RULES_VERSION } from "./game/rules.js?v=49f39aa";
+import { strictLook } from "./game/cars.js?v=c996fa5";
+import { MAX_STEPS, readSamples } from "./game/ghost.js?v=c996fa5";
+import { randomName } from "./game/names.js?v=c996fa5";
+import { RULES_VERSION } from "./game/rules.js?v=c996fa5";
 
 /** The server's address, fixed at build. */
 export const API = "https://api-tabletop-racers.marcberthelette.com/api/v1";
@@ -47,8 +47,8 @@ export function newPlayerId() {
 }
 
 /**
- * @typedef {ReturnType<typeof import("./storage.js?v=49f39aa").createAccount>} AccountStore
- * @typedef {(typeof import("./storage.js?v=49f39aa").SYNC_CHOICES)[number]} Choice
+ * @typedef {ReturnType<typeof import("./storage.js?v=c996fa5").createAccount>} AccountStore
+ * @typedef {(typeof import("./storage.js?v=c996fa5").SYNC_CHOICES)[number]} Choice
  * @typedef {{ available: boolean | null, taken: string | null, loggedOut: boolean, needsPin: boolean, full: boolean, rules: Rules }} Status
  * @typedef {"ok" | "old-game" | "old-server" | null} Rules
  * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed
@@ -66,7 +66,7 @@ export function newPlayerId() {
  *   newName?: () => string,
  *   onChange?: () => void,
  *   look?: () => unknown,
- *   onLook?: (look: import("./game/cars.js?v=49f39aa").Look) => void,
+ *   onLook?: (look: import("./game/cars.js?v=c996fa5").Look) => void,
  * }} options `look` is the phone's look now; `onLook` takes the look an account holds (spec 13-02)
  */
 export function createSync({
