@@ -1,7 +1,13 @@
 // Best times and saved tracks, kept only in this browser and never sent anywhere. The one place
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
-import { cleanName, copyName, nameKey } from "./game/builder.js";
+import { nameKey } from "./game/builder.js";
+import {
+  BREAKFAST_NAMES,
+  MAX_NAME_LENGTH,
+  freeName as drawFreeName,
+  readTrackName,
+} from "./game/track-names.js";
 import { boxOf, readCode, writeCode } from "./game/code.js";
 import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js";
 import { VERSION, readTrack, writeTrack } from "./game/track.js";
@@ -101,7 +107,7 @@ export const FORMAT = 2;
  * @typedef {Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">} TrackStore
  * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null, from?: "link" }} SavedTrack
  * @typedef {"name" | "taken" | "full" | "newer" | "failed"} Refusal
- * @typedef {{ ok: true, id: string, code: string | null, same: boolean } | { ok: false, reason: Refusal } | { ok: false, reason: "exists", name: string }} SaveResult
+ * @typedef {{ ok: true, id: string, code: string | null, same: boolean, gone?: true } | { ok: false, reason: Refusal } | { ok: false, reason: "exists", name: string }} SaveResult
  */
 
 /** The built-in tracks with their codes, worked out once. */
@@ -139,8 +145,10 @@ function readEntry(text) {
   }
   if (typeof data !== "object" || data === null) return broken;
   if (typeof data.version === "number" && data.version > FORMAT) return { kind: "newer" };
-  const name = typeof data.name === "string" ? cleanName(data.name) : null;
-  if (name === null || !MODES.includes(data.mode)) return broken;
+  // Any text of 1 to 31 characters reads, a typed name an older version saved included: it is
+  // renamed at load (`renameOld`), never refused here.
+  const name = typeof data.name === "string" ? data.name.trim() : "";
+  if (name === "" || name.length > MAX_NAME_LENGTH || !MODES.includes(data.mode)) return broken;
   if (data.version === FORMAT && typeof data.code === "string") {
     const { cols, rows, x, y } = data;
     const read = [cols, rows, x, y].every(Number.isInteger)
@@ -316,20 +324,28 @@ export function createTracks(open, newId = randomId) {
       const code = writeCode(track, mode);
       const same = sameAs(tracks, id, code);
       if (same) return { ok: false, reason: "exists", name: same.name };
-      const clean = cleanName(name);
-      if (clean === null) return refuse("name");
+      if (readTrackName(name) === null) return refuse("name");
+      const clean = name.trim();
       const others = tracks.filter((t) => t.id !== id);
       const taken = [...builtInNames, ...others.map((t) => nameKey(t.name))];
       if (taken.includes(nameKey(clean))) return refuse("taken");
       const before = tracks.find((t) => t.id === id);
       if (!before && others.length >= MAX_TRACKS) return refuse("full");
-      const saved = id ?? newId();
+      // A track deleted in another tab is saved as a new one.
+      const gone = id !== undefined && !before;
+      const saved = id === undefined || gone ? newId() : id;
       const linked = before ? before.from === "link" && before.code === code : from === "link";
       store.setItem(
         TRACK + saved,
         entryText(clean, mode, track, code, linked ? "link" : undefined),
       );
-      return { ok: true, id: saved, code, same: before !== undefined && before.code === code };
+      return {
+        ok: true,
+        id: saved,
+        code,
+        same: before !== undefined && before.code === code,
+        ...(gone ? { gone: /** @type {const} */ (true) } : {}),
+      };
     } catch {
       return refuse("failed");
     }
@@ -374,18 +390,49 @@ export function createTracks(open, newId = randomId) {
       }
     },
 
-    /** The next free name for a track opened from a link: "Shared track", then "Shared track 2". */
-    sharedName() {
+    /**
+     * A random name, from the world's lists, that no built-in or saved track has. Nothing is saved.
+     * @param {() => number} random
+     * @param {import("./game/track-names.js").NameLists} [lists]
+     */
+    freeName(random, lists = BREAKFAST_NAMES) {
       const taken = [...builtInNames, ...this.list().tracks.map((t) => nameKey(t.name))];
-      for (let n = 1; ; n++) {
-        const name = n === 1 ? "Shared track" : `Shared track ${n}`;
-        if (!taken.includes(nameKey(name))) return name;
-      }
+      return drawFreeName(random, taken, lists);
     },
 
-    /** The next free name for a copy: "Short loop copy". @param {string} name */
-    copyName(name) {
-      return copyName(name, [...builtInNames, ...this.list().tracks.map((t) => nameKey(t.name))]);
+    /**
+     * Give every saved track whose name is not made from the lists a random free name, at load
+     * (spec 10-04): a typed name, or one with a word since taken out of a list. Each entry is read
+     * again just before it is written, so two tabs rename a track once, and each new name is
+     * written and read back before the next. Storage that fails stops the rename: what is not
+     * renamed keeps its old name and the next load goes on. The id, code, times and ghosts are
+     * not touched.
+     * @param {() => number} random
+     * @param {import("./game/track-names.js").NameLists} [lists]
+     * @returns {{ old: string, name: string }[]} each track renamed, for the notice
+     */
+    renameOld(random, lists = BREAKFAST_NAMES) {
+      /** @type {{ old: string, name: string }[]} */
+      const changes = [];
+      try {
+        const store = open();
+        const invalid = scan(store).tracks.filter((t) => readTrackName(t.name, lists) === null);
+        for (const { id } of invalid) {
+          const { tracks } = scan(store);
+          const t = tracks.find((o) => o.id === id);
+          if (!t || readTrackName(t.name, lists) !== null) continue;
+          const taken = [
+            ...builtInNames,
+            ...tracks.filter((o) => o.id !== id).map((o) => nameKey(o.name)),
+          ];
+          const name = drawFreeName(random, taken, lists);
+          writeSure(store, TRACK + id, entryText(name, t.mode, t.track, t.code, t.from));
+          changes.push({ old: t.name, name });
+        }
+      } catch {
+        // Storage failed: the names not yet changed stay, for the next load.
+      }
+      return changes;
     },
 
     /** Delete a track and the times under its code, unless another track has that code. @param {string} id */

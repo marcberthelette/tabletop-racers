@@ -14,6 +14,9 @@ import {
   pick,
   pickLaps,
   newTrack,
+  openSave,
+  saveAs,
+  confirmSave,
 } from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
@@ -78,8 +81,8 @@ test("live problems, then fix it: the cells beside a gap are marked until it is 
   page,
 }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:gap": entry("Gap", "laps", gapped) });
-  await edit(page, "Gap");
+  await seed(page, { "tabletop-racers:track:gap": entry("Soggy Spoon", "laps", gapped) });
+  await edit(page, "Soggy Spoon");
   await expect(marked(page)).toHaveCount(2);
   await expect(cell(page, 4, 0)).toHaveAttribute("data-problem", /leads nowhere/);
   await expect(page.getByRole("button", { name: "Race" })).toBeDisabled();
@@ -93,7 +96,7 @@ test("live problems, then fix it: the cells beside a gap are marked until it is 
 // Switched off with spec 07-07 (owner answer #66): A to B is not offered, and the builder is loops only.
 test.skip("mode matters: a valid A to B track shows problems as laps", async ({ page }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:ab": entry("Run", "aToB", RUN) });
+  await seed(page, { "tabletop-racers:track:ab": entry("Wobbly Jar", "aToB", RUN) });
   await edit(page, "Run");
   await expect(page.getByRole("button", { name: "Race" })).toBeEnabled();
   await tap(page, "Laps");
@@ -105,8 +108,8 @@ test("test drive: a race of unsaved tiles records no best and comes back to them
   page,
 }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN) });
-  await edit(page, "Kitchen");
+  await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN) });
+  await edit(page, "Sticky Toast");
   // Turn a straight twice: still valid, but changed.
   await touch(page, cell(page, 1, 4));
   await touch(page, cell(page, 1, 4));
@@ -121,21 +124,20 @@ test("test drive: a race of unsaved tiles records no best and comes back to them
   await expect(page.getByText("Discard changes?")).toBeVisible();
 });
 
-test("save and reopen: Kitchen comes back with the same tiles after a reload", async ({ page }) => {
+test("save and reopen: a saved track comes back with the same tiles after a reload", async ({
+  page,
+}) => {
   await open(page);
   await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Curve" }), cell(page, 2, 3));
   await touch(page, cell(page, 2, 3));
-  await tap(page, "Save");
-  await page.getByLabel("Name", { exact: true }).fill("Kitchen");
-  await tap(page, "Save track");
-  await expect(page.getByLabel("Name", { exact: true })).toBeHidden();
+  await saveAs(page, "Sticky Toast");
   await tap(page, "Menu");
   await expect(page.getByText("Discard changes?")).toBeHidden();
 
   await page.reload();
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
-  await edit(page, "Kitchen");
+  await edit(page, "Sticky Toast");
   await expect(cell(page, 2, 3)).toHaveAttribute("data-type", "curve");
   await expect(cell(page, 2, 3)).toHaveAttribute("data-rotation", "90");
 });
@@ -156,14 +158,15 @@ test("unsaved: leaving asks Discard changes? and nothing is saved without Save",
   expect(await keys(page, "tabletop-racers:track:")).toEqual([]);
 });
 
-test("name taken: saving as ' kitchen ' says so and saves nothing", async ({ page }) => {
+test("name taken: saving under another track's name says so and saves nothing", async ({
+  page,
+}) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN) });
+  await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN) });
   await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 1, 1));
-  await tap(page, "Save");
-  await page.getByLabel("Name", { exact: true }).fill(" kitchen ");
-  await tap(page, "Save track");
+  await openSave(page, "Sticky Toast");
+  await confirmSave(page);
   await expect(page.getByText("That name is taken")).toBeVisible();
   expect(await keys(page, "tabletop-racers:track:")).toEqual(["tabletop-racers:track:k"]);
 });
@@ -179,9 +182,8 @@ test("save fails: with storage refusing writes, the builder says so and keeps th
       throw new DOMException("full", "QuotaExceededError");
     };
   });
-  await tap(page, "Save");
-  await page.getByLabel("Name", { exact: true }).fill("Kitchen");
-  await tap(page, "Save track");
+  await openSave(page, "Sticky Toast");
+  await confirmSave(page);
   await expect(page.getByText("Could not save on this phone")).toBeVisible();
   await tap(page, "Cancel");
   await expect(cell(page, 4, 4)).toHaveAttribute("data-type", "curve");
@@ -197,11 +199,13 @@ test("copy built-in, change it, then race it: its best time is kept under its ow
   // Turned round, it is another track: Short loop raced the other way.
   await touch(page, cell(page, 3, 4));
   await touch(page, cell(page, 3, 4));
-  await tap(page, "Save");
-  await tap(page, "Save track");
+  // The copy is offered under a random name from the lists, never "Short loop copy".
+  const copy = (await page.locator("#problems").textContent()).split(":")[0];
+  expect(copy).not.toBe("Short loop copy");
+  await saveAs(page);
   await expect(page.locator("#problems")).toHaveText("New track: no best time yet");
   await tap(page, "Menu");
-  await pick(page, "Short loop copy");
+  await pick(page, copy);
   await pickLaps(page, 1);
   await tap(page, "Race");
   await finishRace(page);
@@ -222,12 +226,12 @@ test("broken save: the other tracks show, a notice offers Delete it, and the gam
 }) => {
   const problems = await open(page);
   await seed(page, {
-    "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN),
+    "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN),
     "tabletop-racers:track:bad": "{not a track",
   });
   // The readable track is a stop on Track name; the broken one is not.
-  await pick(page, "Kitchen");
-  await expect(page.locator("#name-value")).toHaveText("Kitchen");
+  await pick(page, "Sticky Toast");
+  await expect(page.locator("#name-value")).toHaveText("Sticky Toast");
   await expect(page.getByText("1 saved track could not be read")).toBeVisible();
   expect(await keys(page, "tabletop-racers:track:bad")).toHaveLength(1);
   await tap(page, "Delete it");
@@ -242,12 +246,12 @@ test("newer save: the notice says to reload, offers no Delete, and the entry sta
 }) => {
   await open(page);
   await seed(page, {
-    "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN),
+    "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN),
     "tabletop-racers:track:new": entry("Future", "laps", SHORT_LOOP, 3),
   });
   // The readable track is a stop on Track name; the broken one is not.
-  await pick(page, "Kitchen");
-  await expect(page.locator("#name-value")).toHaveText("Kitchen");
+  await pick(page, "Sticky Toast");
+  await expect(page.locator("#name-value")).toHaveText("Sticky Toast");
   await expect(page.getByText("Saved by a newer version: reload")).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete it" })).toBeHidden();
   expect(await keys(page, "tabletop-racers:track:new")).toHaveLength(1);

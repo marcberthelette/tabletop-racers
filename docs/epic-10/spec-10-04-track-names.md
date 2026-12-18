@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built — owner reads the word lists
 epic: "10"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Spec 10-04: track names from lists
 
-**Status:** Specified — 2026-12-17
+**Status:** Built — owner reads the word lists; iPhone browser tests run in CI — 2026-12-18
 **Epic:** [[epic-10]]
 **Pass:** later. It changes how shipped tracks are named and how Save works. The word lists are new.
 
@@ -105,6 +105,8 @@ A player never types a track name. A name is picked from drop-down boxes: one to
 - **"That name is taken"** shows on the card, which stays open with the edits kept.
 - **Name soundness** (list checks, 31 characters, no built-in name) is a unit test, not a runtime check.
 - **Docs:** `docs/current/builder.md` (Save, names) and `docs/current/tracks.md` (names, links) are updated when this is built.
+- **Built (2026-12-18), numbers and choices set while building:** the lists hold 70 prefix words, 69 nouns and 32 postfix words, drafted for the owner to read in the pull request (the build is `guarded`, owner answer #8); one prefix and one noun alone give 4,830 names, far past the 50 times 50 the spec asks for. A random name takes a second prefix a quarter of the time and a postfix half of it; after 20 draws that are all taken, the first free "prefix noun" in list order is used. A second prefix may repeat the first (the spec says nothing against it). A name is case-sensitive and spaced as the lists spell it. A saved entry is read as any text of 1 to 31 characters, so an old typed name loads and is renamed at load; only Save is strict.
+- **Built, the cards:** the card's main button reads "Save" (a new track or a rename) or "Replace <name>" (a change); the lines "Its best times stay with the old layout" and "Its board stays with the old layout" sit under the title; a new track's card offers the copy's own name when it is a list name, else a random one. The rename notice is a second card inside the saves notice's overlay and comes first; its Previous and Next are hidden when there is one page. Under `?test`, `names=<number>` seeds the random that draws track names.
 
 ## Acceptance scenarios
 - **Lists are sound.** Given the lists, when checked, then no list is empty, no word repeats or sits in two lists, each word is 1 to 7 letters, and the longest name is at most 31 characters; no built-in track's name can be made from them.
@@ -130,7 +132,7 @@ A player never types a track name. A name is picked from drop-down boxes: one to
 - **Narrow phone.** Given the longest possible name on the narrowest emulated phone, when the menu shows it, then it fits or is cut with an ellipsis without breaking the layout (browser test on both phones).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first: the rules in `tests/`, the Save cards, the notice and the link in `e2e/` on both phones.
-- [ ] `docs/current/builder.md` and `docs/current/tracks.md` describe the picker, the three Save cases and the rename at load.
+- [ ] Each scenario passes as a test, written first: the rules in `tests/`, the Save cards, the notice and the link in `e2e/` on both phones. (Rules and storage tests written first and seen to fail; the new browser tests `e2e/track-names.spec.js` and the changed ones pass on the Android project here; the iPhone project could not run in the cloud container, A-085.)
+- [x] `docs/current/builder.md` and `docs/current/tracks.md` describe the picker, the three Save cases and the rename at load.
 - [ ] The word lists were read by the owner (the pull request is `guarded` for this, owner answer #8).
 - [ ] `make check` passes.

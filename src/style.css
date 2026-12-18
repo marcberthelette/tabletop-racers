@@ -793,10 +793,90 @@ body[data-dialog="confirm"] #menu {
 #save-card {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: min(600px, calc(100vw - 48px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 14px 20px;
+  text-align: center;
+}
+
+#save-card h2,
+#save-card p {
+  margin: 0;
+}
+
+#save-card .row {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+#save-card .row button {
+  min-height: 44px;
+}
+
+#save-lead,
+#save-message {
+  font-size: 14px;
+}
+
+/* The name as it will be saved, under the four boxes. */
+#name-line {
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* The rename notice (spec 10-04): five lines a page, so the card fits the narrowest phone. */
+#renamed-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: min(560px, calc(100vw - 48px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 12px 20px;
+  text-align: left;
+}
+
+#renamed-card h2,
+#renamed-card p {
+  margin: 0;
+  text-align: center;
+}
+
+#renamed-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+#renamed-lines li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#renamed-order {
+  font-size: 13px;
+}
+
+#renamed-card .row {
   align-items: center;
-  gap: 12px;
-  max-width: min(420px, calc(100vw - 48px));
-  padding: 16px 20px;
+  justify-content: center;
+}
+
+#renamed-card .row button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+#renamed-card .row button:disabled {
+  opacity: 0.4;
 }
 
 .screen input {
@@ -949,6 +1029,10 @@ body[data-screen="builder"] #builder {
 }
 
 #saves-notice[hidden],
+#renamed-card[hidden],
+#saves-card[hidden],
+#save-lead[hidden],
+#save-new[hidden],
 #confirm-cancel[hidden],
 #ghost[hidden],
 #new-best[hidden],

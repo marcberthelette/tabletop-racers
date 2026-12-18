@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  cleanName,
-  copyName,
   emptyTrack,
   move,
   nameKey,
   place,
   remove,
+  saveCase,
   sameTiles,
   tileAt,
   turn,
@@ -84,20 +83,26 @@ test("tiles differ when any tile, turn or the grid differs", () => {
   assert.ok(!sameTiles(SHORT_LOOP, { ...SHORT_LOOP, cols: 9 }));
 });
 
-test("names: 1 to 30 characters once outer spaces go, the same ignoring case", () => {
-  assert.equal(cleanName("  Kitchen "), "Kitchen");
-  assert.equal(cleanName("   "), null);
-  assert.equal(cleanName("x".repeat(30)), "x".repeat(30));
-  assert.equal(cleanName("x".repeat(31)), null);
+test("names are the same ignoring case and outer spaces", () => {
   assert.equal(nameKey(" kitchen "), nameKey("Kitchen"));
 });
 
-test("a copy takes the next free name, cut to fit 30 characters", () => {
-  assert.equal(copyName("Short loop", []), "Short loop copy");
+test("the Save case: a new track, a rename of an untouched one, or a change", () => {
+  const opened = { id: "a", mode: /** @type {const} */ ("laps"), track: SHORT_LOOP };
+  const t = SHORT_LOOP.tiles[0];
+  // No id: never saved (a new grid, or an unsaved copy of a built-in track).
+  assert.equal(saveCase({ ...opened, id: undefined }, opened), "new");
+  assert.equal(saveCase({ ...opened, id: undefined }, { ...opened, id: undefined }), "new");
+  // The same tiles and mode, even in another order: only a rename.
   assert.equal(
-    copyName("Short loop", ["short loop copy", "short loop copy 2"]),
-    "Short loop copy 3",
+    saveCase(opened, {
+      ...opened,
+      track: { ...SHORT_LOOP, tiles: [...SHORT_LOOP.tiles].reverse() },
+    }),
+    "rename",
   );
-  const long = "x".repeat(30);
-  assert.equal(copyName(long, []), `${"x".repeat(25)} copy`);
+  // A tile turned or removed, or the mode switched: changed.
+  assert.equal(saveCase(opened, { ...opened, track: turn(SHORT_LOOP, t.x, t.y) }), "changed");
+  assert.equal(saveCase(opened, { ...opened, track: remove(SHORT_LOOP, t.x, t.y) }), "changed");
+  assert.equal(saveCase(opened, { ...opened, mode: "aToB" }), "changed");
 });
