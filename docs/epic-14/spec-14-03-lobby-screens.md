@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built — owed: CI's iPhone run
+status: Complete
 epic: "14"
 updated: 2026-12-18
 ---
 # Spec 14-03: the lobby screens
 
-**Status:** Built — owed: CI's iPhone run — 2026-12-18
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped.
 **Deliverable:** the socket client (`src/live.js`) and the Multiplayer, Create, Join and lobby screens.
@@ -79,4 +79,4 @@ A player taps Multiplayer on the menu, creates a lobby or joins one with a code,
 - [x] Each scenario passes as a test, written first (`e2e/lobby.spec.js` with two or three browser contexts against a local server on `?test&api=http://localhost:<port>`)
 - [x] `docs/current/multiplayer.md` describes the screens, and `docs/current/racing.md` links to it
 - [x] `public/privacy.html` says that a player's racer name goes to the players in the same lobby and is not kept, and `tests/unit/privacy.test.js` holds the line
-- [ ] `make check` passes
+- [x] `make check` passes
