@@ -44,6 +44,8 @@ A player taps Multiplayer on the menu, creates a lobby or joins one with a code,
 - Every screen is page elements in `src/ui/lobby.js`; remote cars are drawn by `src/render/` only; the socket code is `src/input/`-free and lives in `src/live.js`, which is the only file in the game that opens a socket.
 - Speed: remote cars add under 1 ms a frame with 7 of them on a mid phone in the Playwright pixel project (a check holds it); positions use no more than 10 messages a second.
 
+- From review round 1 (nothing open): racer names are set as text, never as HTML; the Multiplayer, Create, Join and Ready buttons are disabled while a request is pending, so a double tap sends one; Back to lobby and Menu do nothing on a second tap; when the host changes the track while a member shows "Update the game to race this", readability is checked again against the new code; a socket that drops between the results and Back to lobby shows "Connection lost" once, with no retry; messages from a member ID not in the lobby are ignored and a leaving car drops its smoothing buffer; the client's own finish time is trusted, which is harmless because no board, best time or ghost is touched (said in `docs/current/multiplayer.md`). A create message with the longest track code (39 characters, `MAX_CODE`), the longest name and the other fields stays under the 256-byte `maxPayload` of [[spec-13-02-lobby-server]].
+
 ## Acceptance scenarios
 - **Create and join.** Given two emulated phones, when the first creates a lobby and the second joins with the code, then both rooms list both names and the code.
 - **Bad codes.** Given a code that does not exist, a full lobby or a started race, when a player joins, then they see the matching line and stay on the Join screen.
