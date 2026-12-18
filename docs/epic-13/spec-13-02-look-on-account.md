@@ -11,7 +11,7 @@ updated: 2026-12-18
 **Pass:** first: it builds the account's look, which is not shipped; it uses the server of [[server]]. `guarded`: it adds to the server's API contract.
 
 ## Outcome
-A player logged in to an account sees the same car on every phone they log in on: the look chosen on the Car screen ([[spec-13-01-car-look]]) is kept with the account. Someone not logged in can still change it, and it stays on their phone only.
+A player logged in to an account sees the same car on every phone they log in on: the look chosen on the Car screen ([[spec-13-03-car-screen]], on the look of [[spec-13-01-car-look]]) is kept with the account. Someone not logged in can still change it, and it stays on their phone only.
 
 ## Out of scope
 - Other players seeing the look (owner answer #4): no board, ghost or run carries it.
