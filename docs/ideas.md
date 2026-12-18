@@ -35,6 +35,8 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Old-version popup: opening a shared link to an older version of a track asks "a newer version of this track is available, race that one instead?"; the race of the old version still records its stats to that version (needs the server and the version in the link, epic 09).
 - Renamed tracks stay separate: a track saved under a new name (Big Nasty Donut, from Nasty Donut) is a separate track with no link to the old one; only the name and author tie versions together (epic 12 rule).
 - Browsing published tracks: sort by popularity (how many players raced them) by default, and filter by the track's author; needs the server (epic 09); the phone's own saved list stays sorted by name (spec 10-04, owner answer #11).
+- Weather, two big kinds: one that affects driving (for example raining) and one that affects the visuals (for example fog and night).
+- Snowstorm: weather that is both, affecting driving and the visuals at once.
 
 ## Flaky tests to watch
 
