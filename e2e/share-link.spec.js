@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { emptyTrack } from "../src/game/builder.js";
 import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
-import { readTrackName } from "../src/game/track-names.js";
+import { BREAKFAST_NAMES, readTrackName } from "../src/game/track-names.js";
 import { A_TO_B, SHORT_LOOP } from "../src/game/tracks.js";
 import { hold, loops, newTrack, tap, tapId } from "./helpers.js";
 
@@ -150,13 +150,13 @@ test("with 50 saved tracks a new link is not saved and says the phone is full", 
   const many = loops(52);
   await openAt(page);
   await page.evaluate(
-    ([tracks, prefix]) => {
+    ([tracks, prefix, words]) => {
       tracks.slice(0, 50).forEach((track, i) => {
         localStorage.setItem(
           `${prefix}t${i}`,
           JSON.stringify({
             version: 1,
-            name: `Track ${i}`,
+            name: `${words[i]} Bowl`,
             mode: "laps",
             cols: track.cols,
             rows: track.rows,
@@ -165,7 +165,7 @@ test("with 50 saved tracks a new link is not saved and says the phone is full", 
         );
       });
     },
-    [many, SAVED],
+    [many, SAVED, BREAKFAST_NAMES.prefixes],
   );
   await page.goto(`/?test#t=${writeCode(many[51], "laps")}`);
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);

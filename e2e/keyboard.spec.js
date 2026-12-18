@@ -248,15 +248,15 @@ test("Delete track in the builder asks: Cancel and Esc-free Enter delete nothing
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("builder");
   await page.getByRole("button", { name: "Delete track" }).click();
-  await expect(page.getByText("Delete Kitchen?")).toBeVisible();
+  await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByText("Delete Kitchen?")).toBeHidden();
+  await expect(page.getByText("Delete Sticky Toast?")).toBeHidden();
   expect(await saved()).toBe(true);
   await page.waitForFunction(() => !document.getElementById("builder").inert);
 
   await page.getByRole("button", { name: "Delete track" }).click();
-  await expect(page.getByText("Delete Kitchen?")).toBeVisible();
+  await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect.poll(saved).toBe(false);
   await expect.poll(() => screen(page)).toBe("menu");

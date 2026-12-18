@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { open, race, sure, tap, touch, pick, KITCHEN } from "./helpers.js";
+import { open, race, sure, tap, touch, pick, KITCHEN, bowl } from "./helpers.js";
 
 const card = (page) => page.locator("#menu-card");
 const box = async (page, selector) => {
@@ -116,7 +116,7 @@ test("short phone: 20 saved tracks, nothing scrolls, buttons stay 44 pixels, Rac
   await seed(
     page,
     Object.fromEntries(
-      Array.from({ length: 20 }, (_, i) => [`tabletop-racers:track:t${i}`, entry(`Track ${i}`)]),
+      Array.from({ length: 20 }, (_, i) => [`tabletop-racers:track:t${i}`, entry(bowl(i))]),
     ),
   );
   await size(page, 640, 320);

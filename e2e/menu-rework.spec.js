@@ -205,7 +205,7 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
   await pick(page, "Sticky Toast");
   await tap(page, "Track Editor");
   await tap(page, "Delete track");
-  await expect(page.getByText("Delete Kitchen?")).toBeVisible();
+  await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
   await tap(page, "Cancel");
   expect(await page.evaluate(() => localStorage.getItem("tabletop-racers:track:k") !== null)).toBe(
     true,

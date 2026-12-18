@@ -82,7 +82,7 @@ test("live problems, then fix it: the cells beside a gap are marked until it is 
 }) => {
   await open(page);
   await seed(page, { "tabletop-racers:track:gap": entry("Soggy Spoon", "laps", gapped) });
-  await edit(page, "Gap");
+  await edit(page, "Soggy Spoon");
   await expect(marked(page)).toHaveCount(2);
   await expect(cell(page, 4, 0)).toHaveAttribute("data-problem", /leads nowhere/);
   await expect(page.getByRole("button", { name: "Race" })).toBeDisabled();
@@ -124,7 +124,9 @@ test("test drive: a race of unsaved tiles records no best and comes back to them
   await expect(page.getByText("Discard changes?")).toBeVisible();
 });
 
-test("save and reopen: Kitchen comes back with the same tiles after a reload", async ({ page }) => {
+test("save and reopen: a saved track comes back with the same tiles after a reload", async ({
+  page,
+}) => {
   await open(page);
   await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Curve" }), cell(page, 2, 3));

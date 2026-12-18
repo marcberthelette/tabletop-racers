@@ -62,7 +62,7 @@ test("follows the choice: Long loop with 1 lap, then 2", async ({ page }) => {
 
 test("long name: one line, cut with an ellipsis, and the laps always show", async ({ page }) => {
   await open(page);
-  const name = "W".repeat(30);
+  const name = "Wonky Wobbly Waffle Voyage";
   await seed(page, { "tabletop-racers:track:long": entry(name) });
   await pick(page, name);
   const sub = page.locator("#go-sub");
@@ -116,7 +116,7 @@ test("unfinished: the button is disabled and reads Unfinished track", async ({ p
   await open(page);
   const gapped = SHORT_LOOP.tiles.filter((t) => !(t.x === 5 && t.y === 0));
   await seed(page, { "tabletop-racers:track:gap": entry("Soggy Spoon", gapped) });
-  await pick(page, "Gap");
+  await pick(page, "Soggy Spoon");
   await expect(go(page)).toBeDisabled();
   await expect(page.locator("#go-sub")).toHaveText("Unfinished track");
   await expect(page.getByRole("button", { name: "Race, Unfinished track" })).toBeVisible();

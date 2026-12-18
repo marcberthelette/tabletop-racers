@@ -9,7 +9,7 @@ const API = "http://127.0.0.1:4174";
 // The server keeps what is published for the whole run: each test that publishes has a layout of its own.
 const [OWN, SECOND, THIRD, FOURTH, FIFTH, LINKED] = loops(6);
 
-/** Open the game on the test server with the saved track Kitchen. @param {import("@playwright/test").Page} page @param {typeof OWN} track */
+/** Open the game on the test server with the saved track Sticky Toast. @param {import("@playwright/test").Page} page @param {typeof OWN} track */
 async function open(page, track) {
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}`);
@@ -148,7 +148,7 @@ test("a friend opens the board of a published track, sees its author and races i
   await pick(page, "Sticky Toast");
   await pickLaps(page, 1);
   await tap(page, "Leaderboard");
-  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Kitchen - 1 lap");
+  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Sticky Toast - 1 lap");
   await expect(page.locator("#board-by")).toHaveText(`by ${author}`);
   await expect(page.locator("#board-rows li")).toHaveCount(1);
   await expect(page.locator("#board-rows li")).toContainText(author);

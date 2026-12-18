@@ -2,7 +2,7 @@
 // tracks only) and Laps.
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
-import { KITCHEN, RUN, loops, open, pick, slide, tap } from "./helpers.js";
+import { KITCHEN, RUN, bowl, loops, open, pick, slide, tap } from "./helpers.js";
 
 const entry = (name, mode, track) =>
   JSON.stringify({
@@ -53,7 +53,7 @@ test("A to B is off: a saved A to B track is not a stop, nothing is deleted, and
     "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN),
     "tabletop-racers:track:r": entry("Wobbly Jar", "aToB", RUN),
   });
-  // The eight built-in loops, then Kitchen: no A to B and no Route.
+  // The eight built-in loops, then Sticky Toast: no A to B and no Route.
   expect(await page.locator("#slide-name").getAttribute("max")).toBe("8");
   const seen = [];
   for (let i = 0; i <= 8; i++) {
@@ -77,9 +77,13 @@ test("track name: a saved loop shows on the right, Race names it, and Delete tra
   await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast Run", "laps", KITCHEN) });
   await pick(page, "Sticky Toast Run");
   expect(await names(page)).toBe("Sticky Toast Run");
-  await expect(page.getByRole("button", { name: /^Race, Kitchen run, 3 laps$/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Race, Sticky Toast Run, 3 laps$/ }),
+  ).toBeVisible();
   await slide(page, "slide-laps", 2);
-  await expect(page.getByRole("button", { name: /^Race, Kitchen run, 2 laps$/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Race, Sticky Toast Run, 2 laps$/ }),
+  ).toBeVisible();
   expect(await page.locator("#slide-name").getAttribute("aria-valuetext")).toBe("Sticky Toast Run");
   await tap(page, "Track Editor");
   await tap(page, "Delete track");
@@ -109,7 +113,7 @@ test("many tracks: 20 saved loops, no tick marks, and the slider still snaps to 
   const items = {};
   for (let i = 1; i <= 20; i++) {
     items[`tabletop-racers:track:t${String(i).padStart(2, "0")}`] = entry(
-      `Track ${i}`,
+      bowl(i),
       "laps",
       loops(20)[i - 1],
     );
@@ -138,14 +142,14 @@ test("unfinished track: last, with its note, and Race is disabled", async ({ pag
     "tabletop-racers:track:g": entry("Soggy Spoon", "laps", gapped),
     "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN),
   });
-  // The eight loops, Kitchen, Gap.
+  // The eight loops, Sticky Toast, Soggy Spoon.
   await slide(page, "slide-name", 9);
-  expect(await names(page)).toBe("Gap · unfinished");
+  expect(await names(page)).toBe("Soggy Spoon · unfinished");
   await expect(page.getByRole("button", { name: /^Race/ })).toBeDisabled();
   // Track Editor opens an unfinished track to edit.
   await expect(page.getByRole("button", { name: "Track Editor" })).toBeEnabled();
   await tap(page, "Track Editor");
-  await expect(page.locator("#problems")).toContainText("Gap");
+  await expect(page.locator("#problems")).toContainText("Soggy Spoon");
 });
 
 test("keyboard: arrows move a slider one stop, Enter on the menu starts the race", async ({
@@ -186,7 +190,7 @@ test("short phones: nothing scrolls, with many tracks too", async ({ page }) => 
   await open(page);
   const items = {};
   for (let i = 1; i <= 12; i++)
-    items[`tabletop-racers:track:t${i}`] = entry(`Track ${i}`, "laps", loops(12)[i - 1]);
+    items[`tabletop-racers:track:t${i}`] = entry(bowl(i), "laps", loops(12)[i - 1]);
   await seed(page, items);
   for (const [width, height] of [
     [640, 320],
@@ -221,7 +225,7 @@ test("dragging Track name across the stops keeps 60 frames a second on the Andro
   await open(page);
   const items = {};
   for (let i = 1; i <= 8; i++)
-    items[`tabletop-racers:track:t${i}`] = entry(`Track ${i}`, "laps", loops(12)[i - 1]);
+    items[`tabletop-racers:track:t${i}`] = entry(bowl(i), "laps", loops(12)[i - 1]);
   await seed(page, items);
   await settle(page);
   const cdp = await page.context().newCDPSession(page);
@@ -256,5 +260,7 @@ test("dragging Track name across the stops keeps 60 frames a second on the Andro
   expect(frames.length).toBeGreaterThan(30);
   expect(median).toBeLessThan(20);
   expect(slow).toBeLessThan(0.15);
-  expect(await names(page)).toBe("Track 8");
+  // The last stop is the last of the eight by name.
+  const eight = Array.from({ length: 8 }, (_, i) => bowl(i + 1)).sort((a, b) => a.localeCompare(b));
+  expect(await names(page)).toBe(eight[7]);
 });

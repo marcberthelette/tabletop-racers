@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 import { emptyTrack } from "../src/game/builder.js";
 import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
-import { readTrackName } from "../src/game/track-names.js";
+import { BREAKFAST_NAMES, readTrackName } from "../src/game/track-names.js";
 import { A_TO_B, SHORT_LOOP, TRACKS } from "../src/game/tracks.js";
 
 // Saved tracks for tests. A saved track with a built-in track's tiles is merged into it at load
@@ -273,3 +273,6 @@ export async function saveAs(page, name) {
   await confirmSave(page);
   await expect(page.locator("#save-dialog")).toBeHidden();
 }
+
+/** A list name for the i-th of many saved tracks, such as "Sticky Bowl": every one differs. */
+export const bowl = (i) => `${BREAKFAST_NAMES.prefixes[i]} Bowl`;
