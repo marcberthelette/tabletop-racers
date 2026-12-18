@@ -16,10 +16,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Warning at the first flag and the block after 3 for flagged runs (spec 09-02 only logs them).
 - Drift boost: a short burst of speed after a long drift, so drifting becomes a skill (epic 06 has no reward).
 - Track pictures in the menu: a small drawing of each track's layout beside its name, so choosing is easier.
-- F1 start lights: replace the 3, 2, 1 countdown with five red lights at the top centre that light up one by one and go out for "Go"; when designed, the look is approved as a picture in the spec, so the build is not `guarded` (as spec 07-04).
-- Finish celebration: confetti or similar when a race ends, and a bigger, nicer one when a best time is beaten; the owner is open to suggestions for the look (approve it as a picture in the spec).
 - Gap to the ghost at each lap: in a multi-lap race, when a lap is completed, show for a moment how many seconds (to a tenth or hundredth) the player is ahead of or behind the ghost, like an F1 timing checkpoint; needs a ghost, so it follows spec 04-01.
-- Table edge and floor art: the kitchen table has no visible edge, so the car just falls; draw a table edge and richer kitchen-floor art below it (today the floor is a plain dark tile pattern); approve the look as a picture in the spec.
 - Level-up choices, like Vampire Survivors: you level up and are offered 3 choices that give an ability or level up one you have; maybe tournament style, picking after every race, or after a lap in single player; the what and where need more thought, to explore once the game has more stuff.
 - Daily race challenge: a race to beat each day, which could have a limit of tries.
 - Multiplayer: players compete on the same track; peer to peer, updating each other's location, or centralized with the servers is to be researched and determined; comes after collision is in the game.
@@ -38,3 +35,11 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Old-version popup: opening a shared link to an older version of a track asks "a newer version of this track is available, race that one instead?"; the race of the old version still records its stats to that version (needs the server and the version in the link, epic 09).
 - Renamed tracks stay separate: a track saved under a new name (Big Nasty Donut, from Nasty Donut) is a separate track with no link to the old one; only the name and author tie versions together (epic 12 rule).
 - Browsing published tracks: sort by popularity (how many players raced them) by default, and filter by the track's author; needs the server (epic 09); the phone's own saved list stays sorted by name (spec 10-04, owner answer #11).
+
+## Flaky tests to watch
+
+Not bugs yet: the browser tests run on phone emulators on cloud machines we do not control, so a test that fails once and passes on retry or the next run is noted here. Open a bug only if one comes back often. Seen 2026-12-18:
+
+- `e2e/menu-panel.spec.js`: "the fade still plays when a slow frame holds the page up before the panel is drawn" (Android, failed once, passed on the next run).
+- `e2e/start-lights.spec.js`: "lights: a pause freezes them, and Restart starts over from none lit" (iPhone, flaky on retry).
+- `e2e/pause.spec.js`: "Restart asks: Cancel changes nothing and counts no try, Restart starts the race and counts one" (iPhone, failed twice, then fixed: it read the paused timer before the screen refreshed).
