@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "08"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 08-01: what's new and which version
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-08]]
+**Deliverable:** the "What's new" panel: `dist/src/version.js` and `dist/version.json` written by `scripts/build.mjs`, and the panel opened from the "?" in Settings in `src/ui/whatsnew.js`.
 **Pass:** first
 
 ## Outcome
@@ -15,6 +16,11 @@ A small "?" in Settings opens a "What's new" panel. At its top, the git ref and 
 
 ## Out of scope
 Reloading by itself, a hand-written changelog, a line per pull request or per spec, notes for operations epics, a version check anywhere but this panel, sending anything about the player.
+
+## Contract
+**Provides:** `VERSION` (`{ ref, built, changelog }`, in `src/version.d.ts`) and `version.json` on the site, which [[spec-08-02-update-notice]] reads to learn whether a newer version is live.
+
+**Needs:** the `**Status:**` lines of the specs, which become the changelog, and [[spec-03-02-settings]] for the screen the "?" sits in. Written after the build, from the code as shipped.
 
 ## Business rules
 - **A "?" in Settings** (owner answer #1): it opens the "What's new" panel on phone and PC alike, by tap, click or keyboard. On a PC, hovering it also shows the ref and the live answer as a tooltip; nothing depends on hovering.
