@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "04"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Epic 04: ghost of the best run
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-18
 **Kind:** Feature
 
 ## Goal
