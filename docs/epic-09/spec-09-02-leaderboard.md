@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-09]]
+**Deliverable:** the leaderboard: `POST /runs`, `GET /boards/{track}/{laps}` and `GET /ghosts/{entry}` in `server/`, the rules check in `src/game/rules.js` and `check.js`, and the board screen in `src/ui/board.js`.
 **Pass:** first
 
 ## Outcome
@@ -15,6 +16,11 @@ For every built-in track (nine today: Short loop, Long loop, the six loops of [[
 
 ## Out of scope
 Boards for players' own tracks until they are published (owner answer #41; publishing comes with sharing), the warning and blocking of cheaters (this pass only logs them), friends or rivals, weekly boards.
+
+## Contract
+**Provides:** a board of the 10 best times per built-in track, mode and laps, with a rules version (`src/game/rules.js`) that the phone asks before sending, and a ghost for each entry. [[spec-09-06-shared-boards]] widens it to published tracks.
+
+**Needs:** [[spec-09-01-server]] for the account, [[spec-04-01-ghost]] for the ghost format and [[spec-10-03-track-code]] for the track's address. Written after the build, from the code as shipped; the exact calls are in `api/openapi.json`.
 
 ## Business rules
 - **Every built-in track** (owner answers #2 and #40): one board per built-in track and laps (the code already says the mode), holding each player's best time; the top 10 are shown. A race started through Random counts for the track it picked.

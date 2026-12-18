@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "09"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Spec 09-03: the server in Docker
 
 **Status:** Complete — 2026-12-17
 **Epic:** [[epic-09]]
+**Deliverable:** running the server as a Docker service: `Dockerfile`, `compose.yaml`, `.dockerignore` and the `HOST` setting of `server/main.js`, started by `make server`.
 **Pass:** later
 
 ## Outcome
@@ -15,6 +16,11 @@ The owner runs the game's server with `make server` on the box, which now starts
 
 ## Out of scope
 A published image or a registry; the logging stack of `docs/ideas.md` (Prometheus, Loki, Grafana: it needs a new endpoint and a decision on the no-IP rule); more than one server; running the server in CI; anything players see.
+
+## Contract
+**Provides:** `make server` (build and start in the background, restart after a crash or a reboot), the data folder as a bind mount that must already exist, and `HOST` (default `127.0.0.1`; compose sets `0.0.0.0`). [[spec-14-02-lobby-server]] builds on it.
+
+**Needs:** [[spec-09-01-server]] for the server it runs. Written after the build, from the code as shipped; the exact calls are in `api/openapi.json`.
 
 ## Business rules
 - **`make server` now runs Docker Compose** (owner answer #51). The target keeps its name and runs `docker compose up -d --build`: the server starts in the background and the command returns. It no longer runs Node directly and no longer checks the Node version (the image holds Node 24). It stops with a message if `docker` is missing. Docker Compose is the one way to run the server on the box; the browser tests start the server from code, as they do today.

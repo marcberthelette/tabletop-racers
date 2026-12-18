@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Built — 2026-12-18 — owed: the game's email address on the privacy page, and `server/` and `src/game/` in `guard.py`
 **Epic:** [[epic-09]]
+**Deliverable:** the game's server and the account: `server/` (SQLite, racer names, PINs, sign-in and the Sync choice) and the phone side in `src/sync.js` and `src/storage.js`.
 **Pass:** first
 
 ## Outcome
@@ -15,6 +16,11 @@ The game can talk to its own server. Each player has a random racer name such as
 
 ## Out of scope
 The leaderboard and the cheat check ([[spec-09-02-leaderboard]]), sharing and publishing tracks, email, passwords other than the PIN, recovering a forgotten PIN (owner answer #23), changing the PIN (owner answer #30), handling deletion requests sent to the game's email address (owner answer #31), backups (owner answer #32), starting the server on its own after a reboot (owner answer #33), free-text names, any analytics.
+
+## Contract
+**Provides:** the REST calls under `/api/v1`: `PUT` and `DELETE /players/{id}`, `DELETE /players/{id}/token`, `DELETE /players/{id}/runs`, `POST /login` and `GET /version`; the account in `src/storage.js` (`createAccount`, with the choices `sync`, `pause` and `optout`, and `isGuest`); and `src/game/pin.js`. Nothing is sent until the player turns Sync on.
+
+**Needs:** [[spec-02-06-go-live]] for the address and [[spec-08-01-version]] for the version the server reports. Written after the build, from the code as shipped; the exact calls are in `api/openapi.json`.
 
 ## Business rules
 - **The server** (owner answers #3 and #9): a Node program in `server/` in this repository, run on the owner's machine with `make server` and reached through a Cloudflare Tunnel. It is deployed only by the owner: no agent, workflow or GitHub secret can start, update or reach it.
