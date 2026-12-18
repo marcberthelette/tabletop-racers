@@ -1,13 +1,14 @@
 ---
 type: spec
-status: Built — owed: CI's iPhone run and Gandalf's look on a phone
+status: Built — owed: Gandalf's look on a phone
 epic: "06"
 updated: 2026-12-18
 ---
 # Spec 06-03: boost flames
 
-**Status:** Built — owed: CI's iPhone run and Gandalf's look on a phone — 2026-12-18
+**Status:** Built — owed: Gandalf's look on a phone — 2026-12-18
 **Epic:** [[epic-06]]
+**Deliverable:** the flames that show the boost: two sprites in `src/render/flames.js`, drawn from `boost` of [[spec-06-02-drift-boost]].
 **Pass:** later
 
 ## Outcome
@@ -24,6 +25,11 @@ While the car has a boost ([[spec-06-02-drift-boost]]), flames come out of its b
 | --- | --- | --- |
 | 1 | Split the boost into two specs? | Yes: the rules first ([[spec-06-02-drift-boost]]), then the flames here |
 | 2 | Which first? | [[spec-06-02-drift-boost]], then this one |
+
+## Contract
+**Provides:** nothing to other specs; it only draws.
+
+**Needs:** `boost` from [[spec-06-02-drift-boost]] in the drive state. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Flames while boosted.** While the car's `boost` is above 0, two small orange and yellow puffs (one per side of the rear) are drawn at the back of the car, in the direction it points. They flicker. When `boost` reaches 0 they are gone in the same frame.
@@ -64,5 +70,5 @@ While the car has a boost ([[spec-06-02-drift-boost]]), flames come out of its b
 ## Definition of done
 - [x] each scenario passes as a test, written first, in `e2e/`
 - [x] `docs/current/look.md` says what the flames look like
-- [ ] `make check` passes
+- [x] `make check` passes (merged with `check`, `iphone` and `guard` green)
 - [ ] Gandalf has looked on a phone

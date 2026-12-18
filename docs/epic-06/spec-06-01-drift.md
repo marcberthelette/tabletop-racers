@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-06]]
+**Deliverable:** the drift: grip that falls in a hard turn at speed (`src/game/drive.js`, numbers in `src/game/cars.js`) and the fading tyre marks drawn in `src/render/`.
 **Pass:** later
 
 ## Outcome
@@ -15,6 +16,11 @@ Taking a turn hard at speed, the back of the car swings out and slides, leaving 
 
 ## Out of scope
 A drift button, a boost, score or reward for drifting, sound or smoke, a drift setting, changes to off-road speed, the fall or how tiles count.
+
+## Contract
+**Provides:** car data `driftGrip` (0.25 of normal grip) and `driftTurn`, and a drive state that says whether the car is sliding. [[spec-06-02-drift-boost]] reads the slide's length from it.
+
+**Needs:** [[spec-02-02-drive]] for the handling it changes. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Automatic** (owner answer #1): the drift comes from steering hard at speed; there is no new button or key. At low speed, or steering gently, the car handles as today.
