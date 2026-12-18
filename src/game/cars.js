@@ -14,7 +14,7 @@
  *   slide: sliding tyres scrub speed, so a drift is never a shortcut
  * @property {number} length from nose to tail, in tiles
  * @property {number} width side to side, in tiles
- * @property {import("./worlds.js?v=b156876").Part[]} parts its shape seen from above, nose up, in tiles
+ * @property {import("./worlds.js?v=0076a71").Part[]} parts its shape seen from above, nose up, in tiles
  */
 
 /** @type {Car} */

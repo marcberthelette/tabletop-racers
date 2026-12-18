@@ -4,17 +4,17 @@
 // opens; each frame only the car and the camera move, so drawing allocates nothing per frame.
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
 import { Application, Container, Graphics, GraphicsContext } from "pixi.js";
-import { view } from "../game/camera.js?v=b156876";
-import { POOL } from "../game/marks.js?v=b156876";
-import { edges } from "../game/track.js?v=b156876";
-import { LANE } from "./tiles.js?v=b156876";
+import { view } from "../game/camera.js?v=0076a71";
+import { POOL } from "../game/marks.js?v=0076a71";
+import { edges } from "../game/track.js?v=0076a71";
+import { LANE } from "./tiles.js?v=0076a71";
 
 /**
- * @typedef {import("../game/track.js?v=b156876").Track} Track
- * @typedef {import("../game/worlds.js?v=b156876").World} World
- * @typedef {import("../game/worlds.js?v=b156876").Part} Part
- * @typedef {import("../game/cars.js?v=b156876").Car} Car
- * @typedef {import("../game/props.js?v=b156876").Prop} Prop
+ * @typedef {import("../game/track.js?v=0076a71").Track} Track
+ * @typedef {import("../game/worlds.js?v=0076a71").World} World
+ * @typedef {import("../game/worlds.js?v=0076a71").Part} Part
+ * @typedef {import("../game/cars.js?v=0076a71").Car} Car
+ * @typedef {import("../game/props.js?v=0076a71").Prop} Prop
  */
 
 /** How far the floor reaches beyond the table, in tiles: further than the camera ever shows. */
@@ -160,7 +160,7 @@ function drawTable(track, world) {
 /**
  * One toy-track piece: a road with raised edges, a joint where it meets the next piece, and a
  * line where a race starts or ends.
- * @param {Graphics} g @param {import("../game/track.js?v=b156876").Tile} tile @param {World} world
+ * @param {Graphics} g @param {import("../game/track.js?v=0076a71").Tile} tile @param {World} world
  */
 function drawTile(g, tile, world) {
   const { road, edge, line, shadow } = world.colours;
@@ -349,7 +349,7 @@ export async function createScene(host) {
      *   ghost is, if there is one
      * @param {{ x: number, y: number, alpha: number, look: "tint" | "dim" } | null} [mark] the
      *   tile to mark, how strongly, and whether it is tinted or darkened
-     * @param {{ marks: ReturnType<typeof import("../game/marks.js?v=b156876").createMarks>, time: number } | null} [trail]
+     * @param {{ marks: ReturnType<typeof import("../game/marks.js?v=0076a71").createMarks>, time: number } | null} [trail]
      *   the tyre marks and the race's step count, which fades them
      * @param {number | null} [anchor] pixels from the left where the car is held, beside the
      *   menu; null keeps it in the middle
