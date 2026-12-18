@@ -24,7 +24,7 @@ When the host starts, everyone gets the start lights at the same moment, drives 
 **Provides:** nothing to other specs; it turns the Multiplayer button of [[spec-14-03-lobby-screens]] on for every player.
 
 **Needs:**
-- From [[spec-14-03-lobby-screens]]: `onStart(start, state)`, the hook this spec fills in, called with the server's `start` message and the last `state`; `getClient()` for the one open client and, on it, `on("pos" | "finished" | "results" | "closed" | "lost", handler)`, `sendPosition`, `finish`, `leave` and `client.offset`; and `showRoom(state)`, which Back to lobby calls with the last `state`.
+- From [[spec-14-03-lobby-screens]]: `onStart(start, state)`, the hook this spec fills in, called with the server's `start` message and the last `state`; `getClient()` for the one open client and, on it, `on("state" | "pos" | "finished" | "results" | "closed" | "lost", handler)`, `sendPosition`, `finish`, `leave` and `client.offset`; and `showRoom(state)`, which Back to lobby calls with the last `state`.
 - From [[spec-14-01-lobby-rules]]: `toLocal(serverMs, offset)` to turn `start.at` into the phone's clock, and the units of a position.
 - From the game: the race and the F1 start lights ([[spec-07-08-f1-start-lights]]), the finish panel and the pause panel ([[spec-07-02-pause-finish-settings]]); with the client mocked by recorded messages, the race and the other cars can be built alone.
 
@@ -49,13 +49,17 @@ When the host starts, everyone gets the start lights at the same moment, drives 
 
 - From review round 1 (nothing open): names are drawn as text by PixiJS, never HTML, cut to the 24-character limit with a dark outline so they read on any track; the lights come from the server's start time alone, so a phone that hears the start late starts the lights late and never skips them; a car appears at its first position, dimmed until a second message gives smoothing two points, and is never extrapolated past its last known point; "Race is live" uses the pause title's accent text style, and Esc and the pause button are one toggle, so panels never stack; the "Waiting for others" timer is cancelled when the results arrive and results after the player left are ignored; a server that cannot be reached when the player taps Multiplayer shows 14-03's "Not available right now", and "Connection lost" is only for a socket that drops after it was open (the server is updated before `make publish`, said in the pull request); positions go on a fixed 100 ms timer, not the frame rate, stopped at finish or leave.
 
+- From review round 1 of the contract rewrite (0 questions): `at` is when the lights go out and the race starts, so the lights begin at `toLocal(at, offset) - 3000` (spec 07-08's lights last 3 seconds); if `start` arrives before `client.offset` is known the game waits for the client's `ready` event and never guesses; a second `start` once the countdown or race runs is ignored, so the lights never run twice; Back to lobby uses the newest `state` seen (the room after the results, nobody ready), so the game listens to `state` all through the race; smoothing uses the phone's arrival time, not the `n` steps; members who left are listed as "Did not finish", as in [[spec-14-01-lobby-rules]].
+
 ## Acceptance scenarios
 - **Same start.** Given two phones in a lobby, when the host taps Start, then both show the lights and the race starts on both within 100 ms of each other.
 - **Live cars.** Given two phones racing, when one drives, then the other shows a see-through car with the name moving, and the first shows nothing of its own twice.
 - **The menu does not pause.** Given a live race, when a player taps the pause button, then the panel reads "Race is live", the other player's car keeps moving behind it, their own car gets no input, and Resume closes the panel with the race unbroken.
 - **Leave mid-race.** Given 3 racing, when one confirms "Leave the race?", then they are on the menu and the other two are told and keep racing.
-- **Results.** Given two finish and one leaves, then the panel lists the two times in order and the leaver is not listed; Back to lobby returns to the room with nobody ready.
+- **Results.** Given two finish and one leaves, then the panel lists the two times in order and the leaver as "Did not finish"; Back to lobby returns to the room with nobody ready.
 - **Nothing recorded.** Given a lobby race, when it is finished, then no best time, ghost or try is stored on the phone or sent to the server, and the 8th-race count is unchanged.
+- **Early start.** Given a `start` that arrives before the clock offset is known, then the lights wait for it and start at the right moment; given a second `start`, then nothing happens.
+- **Newest state.** Given a race that ended, when Back to lobby is tapped, then the room shows the state sent after the results, with nobody ready.
 - **Dropped.** Given a race in progress, when the connection drops, then the player sees "Connection lost" and a Menu button.
 - **On for everyone.** Given no `?test`, then the menu has a Multiplayer button.
 - **Solo unchanged.** Given the solo menu, pause menu and finish panel, then they look and work as before (the existing end-to-end tests pass unchanged).
