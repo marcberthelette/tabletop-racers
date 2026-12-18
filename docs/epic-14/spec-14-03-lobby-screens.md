@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "14"
 updated: 2026-12-18
 ---
 # Spec 14-03: the lobby screens
 
-**Status:** Specified — 2026-12-18
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped.
 **Deliverable:** the socket client (`src/live.js`) and the Multiplayer, Create, Join and lobby screens.
@@ -53,6 +53,8 @@ A player taps Multiplayer on the menu, creates a lobby or joins one with a code,
 
 - From review round 1 of the contract rewrite (0 questions): the socket opens only on tapping Multiplayer and closes on Leave or Menu (so a menu view costs no socket); close codes show 4000 "Update the game", 4003 and 4004 "The server is busy", and 4001 and 4002 "Not available right now"; a failed connect shows "Not available right now" (14-04's "Connection lost" is for a socket that drops after it was open); the client is a module singleton; a menu track that is A to B disables Create with "Pick a lap track"; under `?test` the `api=` override only points at this computer, so a socket address derived from it does too.
 
+- From the build (2026-12-18): the host changes the track with Track and Laps steppers over the menu's lap tracks (no picker of its own); the Ready button is labelled "Ready" and shown pressed when on; the code field has no `maxlength` (it is cut to four letters after the letters are filtered, so a long paste still works); the "Unreadable track", "Closed lobby" and close-code scenarios run against a fake server in `e2e/lobby.spec.js`, since the real one never sends them; the host's own Ready is not asked for; `window.__game.hooks` and `showRoom` are test hooks under `?test`; when the race takes the socket (`hooks.onStart`) the screens hide and keep the socket, and `showRoom` brings them back. The browser tests' server lifts the live limits through the `live` part of `TABLETOP_RACERS_LIMITS` (read only with `:memory:`).
+
 ## Acceptance scenarios
 - **Create and join.** Given two emulated phones, when the first creates a lobby and the second joins with the code, then both rooms list both names and the code.
 - **Bad codes.** Given a code that does not exist, a full lobby or a started race, when a player joins, then they see the matching line and stay on the Join screen.
@@ -74,7 +76,7 @@ A player taps Multiplayer on the menu, creates a lobby or joins one with a code,
 - **Code field.** Given a pasted code with lower-case letters, spaces and an I, then the field holds the upper-cased letters in the code set.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (`e2e/lobby.spec.js` with two or three browser contexts against a local server on `?test&api=http://localhost:<port>`)
-- [ ] `docs/current/multiplayer.md` describes the screens, and `docs/current/racing.md` links to it
-- [ ] `public/privacy.html` says that a player's racer name goes to the players in the same lobby and is not kept, and `tests/unit/privacy.test.js` holds the line
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first (`e2e/lobby.spec.js` with two or three browser contexts against a local server on `?test&api=http://localhost:<port>`)
+- [x] `docs/current/multiplayer.md` describes the screens, and `docs/current/racing.md` links to it
+- [x] `public/privacy.html` says that a player's racer name goes to the players in the same lobby and is not kept, and `tests/unit/privacy.test.js` holds the line
+- [x] `make check` passes

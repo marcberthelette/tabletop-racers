@@ -50,6 +50,8 @@ import { createCarScreen } from "./ui/car.js";
 import { createWhatsNew } from "./ui/whatsnew.js";
 import { createAccountScreen, labelAccountIcon } from "./ui/account.js";
 import { createBoardScreen, fillRows } from "./ui/board.js";
+import { createLobbyScreen } from "./ui/lobby.js";
+import { hooks as liveHooks, showRoom } from "./live.js";
 import { createSettingsScreen } from "./ui/settings.js";
 import { API, createSync, newPlayerId } from "./sync.js";
 import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js";
@@ -117,13 +119,14 @@ const account = createAccount(() => localStorage, {
 });
 account.get();
 const localApi = params.get("api") ?? "";
+const apiBase =
+  params.has("test") && /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(localApi)
+    ? `${localApi}/api/v1`
+    : API;
 const sync = createSync({
   account,
   fetch: (url, init) => fetch(url, init),
-  base:
-    params.has("test") && /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(localApi)
-      ? `${localApi}/api/v1`
-      : API,
+  base: apiBase,
   onChange: () => accountScreen.render(),
   // The look of spec 13-02: the phone's own, and the one an account gives it at login.
   look: () => settings.look,
@@ -1162,6 +1165,30 @@ const boardScreen = createBoardScreen({
   },
 });
 onTap($("#open-board"), () => openBoard("menu"));
+
+// Multiplayer (spec 14-03): the lobby screens over the menu. The button shows under ?test only,
+// until the live race (spec 14-04) is built; the socket opens when it is tapped.
+const lobbyScreen = createLobbyScreen({
+  url: () => `${apiBase.replace(/^http/, "ws")}/live`,
+  name: () => account.get().name,
+  current: () => choice(),
+  tracks: () => stops().filter((c) => c.valid && c.code !== null && c.mode === "laps"),
+  laps: () => laps,
+  say: (text) => write(menuMessage, text),
+  show: () => {
+    keys.releaseAll();
+    $("#menu").inert = true;
+    document.body.dataset.dialog = "lobby";
+    guardUntil = performance.now() + TAP_GUARD;
+  },
+  hide: () => {
+    if (document.body.dataset.dialog === "lobby") delete document.body.dataset.dialog;
+    $("#menu").inert = false;
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    guardUntil = performance.now() + TAP_GUARD;
+  },
+});
+$("#multiplayer").hidden = !params.has("test");
 onTap($("#pause-board"), () => openBoard("pause"));
 onTap($("#pause-settings"), () => openSettings("pause"));
 
@@ -1259,6 +1286,13 @@ const keyDown = (event) => {
     if (escape) {
       event.preventDefault();
       if (!event.repeat && !guarded()) press($("#board-back"));
+    }
+    return;
+  }
+  if (document.body.dataset.dialog === "lobby") {
+    if (escape) {
+      event.preventDefault();
+      if (!event.repeat && !guarded()) lobbyScreen.back();
     }
     return;
   }
@@ -1394,6 +1428,9 @@ if (params.has("test")) {
       /** One recorded step, as the game takes it. @param {import("./game/drive.js").Controls | null} input */
       step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),
       scene: () => ({ ...scene.info(), confetti: confetti.shown() }),
+      /** The lobby's two hooks, so a test can stand in for the live race (spec 14-03). */
+      hooks: liveHooks,
+      showRoom,
       /** @param {import("./game/worlds.js").World} test */
       useWorld: (test) => {
         world = test;

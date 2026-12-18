@@ -34,7 +34,7 @@ const HOUR = 3_600_000;
  *   allowOrigin: (origin: string) => boolean,
  *   log?: (line: Line) => void,
  *   production?: boolean,
- *   sockets?: number,
+ *   limits?: Partial<typeof LIVE>,
  *   tickMs?: number,
  *   pingMs?: number,
  *   handshakeMs?: number,
@@ -46,11 +46,12 @@ export function createLive({
   allowOrigin,
   log = () => {},
   production = process.env.NODE_ENV === "production",
-  sockets: maxSockets = LIVE.sockets,
+  limits = {},
   tickMs = LIVE.tickMs,
   pingMs = LIVE.pingMs,
   handshakeMs = LIVE.handshakeMs,
 }) {
+  const max = { ...LIVE, ...limits };
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME });
   let state = newLobby();
   /** @type {Map<string, Peer>} */
@@ -59,8 +60,8 @@ export function createLive({
   const perAddress = new Map();
   /** @type {Map<string, string>} lobby code -> the address that made it */
   const owners = new Map();
-  const created = createWindow(LIVE.lobbiesPerHour, HOUR);
-  const guard = createJoinGuard();
+  const created = createWindow(max.lobbiesPerHour, HOUR);
+  const guard = createJoinGuard(max);
   let serial = 0;
 
   /** Open sockets for an address, adjusting the count. @param {string} address @param {number} by */
@@ -137,7 +138,7 @@ export function createLive({
     const type = message.type;
     const mine = [...owners.values()].filter((a) => a === peer.address).length;
     if (type === "create" && !isMember(peer.key)) {
-      if (mine >= LIVE.openLobbies || !created.peek(peer.address, at)) {
+      if (mine >= max.openLobbies || !created.peek(peer.address, at)) {
         return send(peer, { type: "refused", reason: "limit" });
       }
     }
@@ -230,7 +231,7 @@ export function createLive({
       socket.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
       return;
     } else if (guard.locked(key, now())) refuse = [CLOSE.rate, "rate"];
-    else if (peers.size >= maxSockets || (perAddress.get(key) ?? 0) >= LIVE.perAddress)
+    else if (peers.size >= max.sockets || (perAddress.get(key) ?? 0) >= max.perAddress)
       refuse = [CLOSE.busy, "busy"];
     if (refuse) status = refuse[0] === CLOSE.origin ? 403 : 429;
     log({ id: null, address: address ?? undefined, route, status });

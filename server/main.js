@@ -45,9 +45,10 @@ try {
   console.error(/** @type {Error} */ (error).message);
   process.exit(1);
 }
-const limits = data === ":memory:" ? JSON.parse(process.env.TABLETOP_RACERS_LIMITS || "{}") : {};
+const { live: liveLimits, ...limits } =
+  data === ":memory:" ? JSON.parse(process.env.TABLETOP_RACERS_LIMITS || "{}") : {};
 const judge = createJudge(db);
-const app = createApp({ db, pepper, log, limits, judge, flagLog });
+const app = createApp({ db, pepper, log, limits, judge, flagLog, live: { limits: liveLimits } });
 
 // Forget what is due at start and then every hour: players gone for 12 months, claimed names with
 // no run after 7 days, old locks and send IDs.

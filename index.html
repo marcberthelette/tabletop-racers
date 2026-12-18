@@ -114,6 +114,7 @@
           <button type="button" id="share" hidden>Share</button>
           <button type="button" id="publish" hidden>Publish</button>
           <button type="button" id="track-editor">Track Editor</button>
+          <button type="button" id="multiplayer" hidden>Multiplayer</button>
           <button type="button" id="go" class="main">
             <span><span aria-hidden="true">▶ </span>Race</span
             ><span id="go-sub"
@@ -379,6 +380,58 @@
           <button type="button" id="board-race" class="main" disabled>Race its ghost</button>
           <button type="button" id="board-clear" hidden>Clear ghost</button>
           <button type="button" id="board-back">Back</button>
+        </div>
+      </div>
+    </section>
+    <section id="lobby" class="screen" data-view="entry">
+      <div id="lobby-card" class="card">
+        <div id="lobby-entry" class="lobby-view">
+          <h2>Multiplayer</h2>
+          <p id="lobby-entry-line" role="status"></p>
+          <div class="row">
+            <button type="button" id="lobby-create" class="main">Create</button>
+            <button type="button" id="lobby-join">Join</button>
+            <button type="button" id="lobby-entry-back">Back</button>
+          </div>
+        </div>
+        <div id="lobby-join-view" class="lobby-view">
+          <h2>Join a lobby</h2>
+          <label for="lobby-code">Code</label>
+          <input
+            type="text"
+            id="lobby-code"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            inputmode="text"
+          />
+          <p id="lobby-join-line" role="status"></p>
+          <div class="row">
+            <button type="button" id="lobby-join-go" class="main">Join</button>
+            <button type="button" id="lobby-join-back">Back</button>
+          </div>
+        </div>
+        <div id="lobby-room" class="lobby-view">
+          <p id="lobby-code-label">Lobby code</p>
+          <p id="lobby-code-big" aria-label="Lobby code"></p>
+          <p id="lobby-track"></p>
+          <div id="lobby-host-row" class="row" hidden>
+            <button type="button" id="lobby-track-prev" aria-label="Previous track">‹ Track</button>
+            <button type="button" id="lobby-track-next" aria-label="Next track">Track ›</button>
+            <button type="button" id="lobby-laps-down" aria-label="Fewer laps">− Laps</button>
+            <button type="button" id="lobby-laps-up" aria-label="More laps">Laps +</button>
+          </div>
+          <ul id="lobby-members"></ul>
+          <p id="lobby-line" role="status"></p>
+          <div class="row">
+            <button type="button" id="lobby-ready" class="main" aria-pressed="false">Ready</button>
+            <button type="button" id="lobby-start" class="main" hidden>Start</button>
+            <button type="button" id="lobby-leave">Leave</button>
+          </div>
+        </div>
+        <div id="lobby-notice" class="lobby-view">
+          <h2 id="lobby-notice-text" role="status"></h2>
+          <button type="button" id="lobby-notice-menu" class="main">Menu</button>
         </div>
       </div>
     </section>
