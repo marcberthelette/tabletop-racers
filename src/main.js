@@ -966,8 +966,8 @@ onTap(
   unguarded(() => openAccount("menu")),
 );
 onTap($("#account-back"), unguarded(closeAccount));
-// The icons move between the menu's screens: Settings and Account replace each other, and
-// Leaderboard goes back to the menu to open the board there.
+// The icons move between the menu's screens: Settings and Account replace each other, and the
+// Account screen's Leaderboard goes back to the menu to open the board there.
 onTap(
   $("#settings-account"),
   unguarded(() => (closeSettings(), openAccount("menu"))),
@@ -975,10 +975,6 @@ onTap(
 onTap(
   $("#account-settings"),
   unguarded(() => (closeAccount(), openSettings("menu"))),
-);
-onTap(
-  $("#settings-board"),
-  unguarded(() => (closeSettings(), openBoard("menu", true))),
 );
 onTap(
   $("#account-board"),

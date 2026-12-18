@@ -103,18 +103,6 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
   slider(sizeLine, "size", SIZES);
   slider(tintLine, "nextTile", NEXT_TILE_STEPS);
 
-  // While Button size is dragged the room kept for the preview stays as it was, so the sliders do
-  // not move under the finger as the preview grows; it follows once the handle is let go.
-  const hold = () => {
-    root.style.paddingBottom = getComputedStyle(root).paddingBottom;
-  };
-  const free = () => root.style.removeProperty("padding-bottom");
-  // Before the tap-anywhere handler, which can move the handle on the same touch.
-  sizeLine.addEventListener("pointerdown", hold, true);
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    sizeLine.addEventListener(type, free);
-  }
-
   onTap(/** @type {HTMLElement} */ (document.getElementById("settings-back")), onBack);
 
   // The preview buttons light up under a finger and do nothing else.
@@ -131,7 +119,6 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
     show(now) {
       current = now;
       kept = now;
-      free();
       mark();
     },
   };

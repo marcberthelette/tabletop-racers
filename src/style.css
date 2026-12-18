@@ -1168,11 +1168,19 @@ body[data-dialog="confirm"] #paused-card {
   display: none;
 }
 
-/* The room kept at the bottom for the preview follows the tallest button, gas. */
+/* The window goes over the gas and brake preview: nothing is kept free for them, and the card is
+   drawn above them. */
 #settings {
-  --reserved: calc(var(--pad-size) * 1.55 + 32px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
+}
 
-  padding-bottom: calc(env(safe-area-inset-bottom) + var(--reserved));
+#settings .pad {
+  z-index: 0;
+}
+
+#settings-card {
+  position: relative;
+  z-index: 1;
 }
 
 #settings-rows {
@@ -1261,17 +1269,14 @@ body[data-dialog="confirm"] #paused-card {
 }
 
 #open-version {
-  flex: none;
-  width: 48px;
-  padding: 0;
-  border-radius: 50%;
   font-weight: 700;
 }
 
+/* The ? is the first icon of the Settings title row, so its tip hangs under it, left of Account's. */
 #version-tip {
   position: absolute;
-  bottom: 100%;
-  left: 0;
+  top: 100%;
+  right: 104px;
   z-index: 3;
   padding: 6px 10px;
   border: 1px solid var(--panel-border);
@@ -1477,14 +1482,6 @@ body[data-dialog="confirm"] #paused-card {
   color: var(--panel-bg);
   font-size: 14px;
   white-space: nowrap;
-}
-
-.card-foot {
-  position: relative;
-  display: flex;
-  align-items: center;
-  padding-top: 8px;
-  border-top: 1px solid var(--panel-border);
 }
 
 #settings-card {
