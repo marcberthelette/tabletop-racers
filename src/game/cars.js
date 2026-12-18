@@ -12,6 +12,9 @@
  * @property {number} driftTurn how much faster it turns in a drift, as a multiple of turnRate
  * @property {number} driftDrag speed lost in a drift, in tiles per second per second at a 90 degree
  *   slide: sliding tyres scrub speed, so a drift is never a shortcut
+ * @property {number} boostAfter steps of sliding in a row that earn a boost when the slide ends
+ * @property {number} boostSteps how long a boost lasts, in steps; 0 turns it off
+ * @property {number} boostSpeed top speed while boosted, as a multiple of normal, on and off road
  * @property {number} length from nose to tail, in tiles
  * @property {number} width side to side, in tiles
  * @property {import("./worlds.js").Part[]} parts its shape seen from above, nose up, in tiles
@@ -28,6 +31,9 @@ export const TOY_CAR = {
   driftGrip: 0.25,
   driftTurn: 1,
   driftDrag: 2,
+  boostAfter: 36,
+  boostSteps: 60,
+  boostSpeed: 1.25,
   length: 0.32,
   width: 0.18,
   parts: [

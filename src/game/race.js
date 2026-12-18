@@ -112,6 +112,8 @@ export function createRace({ track, mode, laps, car, world }) {
       hold: 0,
       slide: 0,
       sliding: false,
+      slideSteps: 0,
+      boost: 0,
     });
     state.fall = 0;
     if (tile === line) away = false;
@@ -150,7 +152,11 @@ export function createRace({ track, mode, laps, car, world }) {
     state.time += 1;
     // Progress first: crossing the line in the step the car leaves the table still counts.
     const finished = progress(before);
-    if (!finished && offTable(track, state.car.x, state.car.y)) state.car.falling = true;
+    if (!finished && offTable(track, state.car.x, state.car.y)) {
+      state.car.falling = true;
+      state.car.boost = 0;
+      state.car.slideSteps = 0;
+    }
   }
 
   /**

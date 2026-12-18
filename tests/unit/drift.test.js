@@ -90,7 +90,7 @@ test("a flick keeps the held turn, and holding both counts as no steering", () =
   assert.equal(both.state.hold, 0);
 });
 
-test("no faster: a drift lap is never faster than a clean lap, on each built-in track", () => {
+test("no faster: without the boost, a drift lap is never faster than a clean lap, on each built-in track", () => {
   for (const t of TRACKS) {
     const time = (/** @type {import("../../src/game/cars.js").Car} */ car) => {
       const r = createRace({ track: t.track, mode: t.mode, laps: 1, car });
@@ -98,7 +98,7 @@ test("no faster: a drift lap is never faster than a clean lap, on each built-in 
       assert.equal(r.state.phase, "finished", `${t.name} finishes`);
       return r.state.time;
     };
-    assert.ok(time(TOY_CAR) >= time(CLEAN), t.name);
+    assert.ok(time({ ...TOY_CAR, boostSteps: 0 }) >= time({ ...CLEAN, boostSteps: 0 }), t.name);
   }
 });
 

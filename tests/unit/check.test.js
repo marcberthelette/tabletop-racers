@@ -9,7 +9,11 @@ import * as check from "../../src/game/check.js";
 import { checkRun } from "../../src/game/check.js";
 import { startPose } from "../../src/game/drive.js";
 import { EVERY, FIELDS } from "../../src/game/ghost.js";
+import { TOY_CAR } from "../../src/game/cars.js";
+import { createRecorder } from "../../src/game/ghost.js";
+import { createRace } from "../../src/game/race.js";
 import { TRACKS } from "../../src/game/tracks.js";
+import { drifter } from "../drifter.js";
 import { honest } from "../honest.js";
 
 const SHORT = TRACKS[0];
@@ -45,6 +49,25 @@ test("honest runs pass with no burst at all, and with many", () => {
   assert.deepEqual(checkRun(honest(SHORT, 3, 9, 0)), { ok: true });
   assert.deepEqual(checkRun(honest(SHORT, 1, 10, 60)), { ok: true });
   assert.deepEqual(checkRun(honest(A_TO_B, 1, 11, 80)), { ok: true });
+});
+
+test("a boosted run passes: the boost is speed, and speed is not tested", () => {
+  const built = TRACKS[2];
+  const race = createRace({ track: built.track, mode: built.mode, laps: 1, car: TOY_CAR });
+  const recorder = createRecorder();
+  const drive = drifter(race);
+  let boosted = 0;
+  for (let i = 0; i < 40000 && race.state.phase !== "finished"; i++) {
+    race.step(drive());
+    recorder.record(race.state);
+    if (race.state.car.boost > 0) boosted += 1;
+  }
+  assert.ok(boosted >= TOY_CAR.boostSteps, "the car was boosted");
+  const time = race.state.time;
+  const samples = /** @type {Int16Array} */ (recorder.samples(time));
+  assert.deepEqual(checkRun({ track: built.track, mode: built.mode, laps: 1, time, samples }), {
+    ok: true,
+  });
 });
 
 test("a ghost as long as its time passes; one step more or less in the time is refused", () => {
