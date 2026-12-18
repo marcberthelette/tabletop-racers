@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-07]]
+**Deliverable:** the builder's look: the palette, the action buttons, the messages and the save dialog in `index.html`, `src/style.css` and `src/render/tiles.js`.
 **Pass:** later
 
 ## Outcome
@@ -15,6 +16,11 @@ The builder's palette, buttons, messages and save dialog look like the menu's pa
 
 ## Out of scope
 Changes to how building works (drag, turn, check, save), a bigger or smaller grid, new pieces, track pictures.
+
+## Contract
+**Provides:** nothing to other specs; the builder works as before.
+
+**Needs:** `World.panel`, the shared panel and the dialog panel of [[spec-07-01-menu-panel]], and the builder of [[spec-02-04-builder]]. Written after the build, from the code as shipped.
 
 ## Business rules
 - **The same style** as [[spec-07-01-menu-panel]], from the world's panel data (owner answers #1, #6): the palette and the side buttons sit on world-themed panels beside the grid; the save dialog and "Discard changes?" are panels.

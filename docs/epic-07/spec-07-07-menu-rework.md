@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-07]]
+**Deliverable:** the simpler menu and the Account screen: one Track name slider for the loop tracks, Laps, Track Editor and Race, with Leaderboard, Account and Settings as icons, and `src/ui/account.js` for the racer name and Sync.
 **Pass:** later
 
 ## Outcome
@@ -19,6 +20,11 @@ The approved look (owner answer #58); the build matches it:
 
 ## Out of scope
 Playing or building A to B tracks (switched off, owner answer #66; the code stays), renaming a logged-in player (an idea), a Random track on the menu (an idea), changing a PIN or a forgotten PIN ([[spec-09-01-server]] answers #23 and #30), the server, its calls and limits, the leaderboard screen itself, the builder's palette, the pause menu, and what any slider or switch in Settings does.
+
+## Contract
+**Provides:** the Account screen (racer name, sign-in and the sync choice), the menu that [[spec-14-03-lobby-screens]] later adds a Multiplayer button to, and the rule that A to B tracks are switched off in play while the code stays.
+
+**Needs:** [[spec-07-05-sliders]] for the sliders, [[spec-09-01-server]] and [[spec-09-02-leaderboard]] for the account and the board, and `src/game/names.js` for racer names. Written after the build, from the code as shipped.
 
 ## Business rules
 - **The approved picture is the look** (owner answer #58): the build matches `spec-07-07-menu-rework.png`. The look needs no `guarded` label; the account screens (log in and PIN) are authentication, so the pull request is labelled `guarded` anyway (agent rules: when in doubt, label it).

@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "07"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 07-04: nicer driving buttons
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-07]]
+**Deliverable:** the look of the driving and pause buttons: SVG icons in `index.html`, and the world's `buttons` data (`glass`, `rim`, `icon`, `iconHeld`, `heldFill`, `brake`, `gas`) turned into CSS properties by `src/render/tiles.js`.
 **Pass:** later
 
 ## Outcome
@@ -19,6 +20,11 @@ The approved look (owner answer #7), at Normal size on a landscape phone, today 
 
 ## Out of scope
 What any button does, where the pads sit, the size steps and the On-screen controls setting ([[settings]]), phone vibration, the keyboard, the menus (specs 07-01 to 07-03), other worlds' button looks (they come with each world).
+
+## Contract
+**Provides:** `World.buttons`, so a later world brings its own buttons as data.
+
+**Needs:** [[spec-02-02-drive]] for the controls, [[spec-03-02-settings]] for their sizes and [[spec-07-01-menu-panel]] for the way a world's data becomes CSS. Written after the build, from the code as shipped.
 
 ## Business rules
 - **The approved picture is the look** (owner answer #7): the build matches `spec-07-04-controls.png` in shape, colour, size and pressed look. It is not `guarded` and does not wait for a look on a phone; how it feels under a thumb is a later pass.

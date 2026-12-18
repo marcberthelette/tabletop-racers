@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "07"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Spec 07-08: F1 start lights
 
 **Status:** Complete — 2026-12-17
 **Epic:** [[epic-07]]
+**Deliverable:** the start lights: the five lights in `src/game/race.js` (a 180-step countdown) and the light board drawn from its state in `index.html` and `src/main.js`.
 **Pass:** later: it replaces the 3, 2, 1 countdown that is shipped ([[racing]]).
 
 ## Outcome
@@ -22,6 +23,11 @@ The approved look (owner, 2026-12-17; the picture is the look, as spec 07-04's w
 - Any change to the timer, laps, best times or ghosts, except that the countdown is now the lights' length.
 - Other worlds' light boards: a later world brings its own look as data.
 - A reaction-time score.
+
+## Contract
+**Provides:** `COUNTDOWN = 180` and `LIGHT_STEP = 30`: five lights, one every 30 steps, then the board goes out and the race starts. [[spec-14-04-live-race]] holds the same countdown until a shared lights time.
+
+**Needs:** [[spec-02-03-race]] for the race's clock. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Answers of the owner (2026-12-17):** no 3, 2, 1 and no "Go", only the lights; one light every half second; all lights disappear together at the start; nothing stays on screen after the start (owner answers #1 and #2 of the review).
