@@ -140,13 +140,14 @@ test("Enter alone starts the chosen race", async ({ page }) => {
   await expect.poll(() => screen(page)).toBe("race");
 });
 
-test("typing a name: Zax reaches the name box", async ({ page }) => {
+test("the name boxes take the keyboard: typing Zippy picks that word", async ({ page }) => {
   await open(page);
   await newTrack(page);
   await tap(page, "Save");
-  await page.getByLabel("Name", { exact: true }).click();
-  await page.keyboard.type("Zax");
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Zax");
+  await page.locator("#name-prefix1").focus();
+  await page.keyboard.type("Zippy");
+  await expect(page.locator("#name-prefix1")).toHaveValue("Zippy");
+  await expect(page.locator("#name-line")).toContainText("Zippy");
 });
 
 test("browser keys are kept: Ctrl+P does not pause", async ({ page }) => {
@@ -235,11 +236,14 @@ test("Delete track in the builder asks: Cancel and Esc-free Enter delete nothing
   page,
 }) => {
   await open(page);
-  await page.evaluate((v) => localStorage.setItem("tabletop-racers:track:k", v), entry("Kitchen"));
+  await page.evaluate(
+    (v) => localStorage.setItem("tabletop-racers:track:k", v),
+    entry("Sticky Toast"),
+  );
   await page.reload();
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
   const saved = () => page.evaluate(() => localStorage.getItem("tabletop-racers:track:k") !== null);
-  await pick(page, "Kitchen");
+  await pick(page, "Sticky Toast");
   await tabTo(page, "Track Editor");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("builder");

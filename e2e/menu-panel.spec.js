@@ -171,8 +171,8 @@ test("steady height: the card keeps its height from one track to another, and La
 
 test("a dialog is a small card in the panel colours, with its own 30% dim", async ({ page }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen") });
-  await pick(page, "Kitchen");
+  await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast") });
+  await pick(page, "Sticky Toast");
   await settle(page);
   await tap(page, "Track Editor");
   await tap(page, "Delete track");
@@ -209,7 +209,7 @@ test("Discard changes? in the builder is the same card", async ({ page }) => {
 test("the saves notice blocks the menu until OK", async ({ page }) => {
   await open(page);
   await seed(page, {
-    "tabletop-racers:track:k": entry("Kitchen"),
+    "tabletop-racers:track:k": entry("Sticky Toast"),
     "tabletop-racers:track:bad": "{not a track",
   });
   const notice = page.locator("#saves-notice");
@@ -228,8 +228,8 @@ test("the saves notice blocks the menu until OK", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(notice).toBeHidden();
   expect(await page.locator("#menu-card").evaluate((el) => el.inert)).toBe(false);
-  await pick(page, "Kitchen");
-  await expect(page.locator("#name-value")).toHaveText("Kitchen");
+  await pick(page, "Sticky Toast");
+  await expect(page.locator("#name-value")).toHaveText("Sticky Toast");
 });
 
 test("Cancel on the delete question over the saves notice leaves the menu blocked", async ({

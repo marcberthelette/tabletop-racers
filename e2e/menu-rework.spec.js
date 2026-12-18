@@ -160,21 +160,23 @@ test("the label: the pointer resting on the Account icon says Guest, or the race
   await expect(tip).toHaveText("Silly Walrus");
 });
 
-test("Track Editor on a saved track opens it to edit; on Short loop it opens an unsaved copy, saved as 'Short loop copy'", async ({
+test("Track Editor on a saved track opens it to edit; on Short loop it opens an unsaved copy under a random name", async ({
   page,
 }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", loops(1)[0]) });
-  await pick(page, "Kitchen");
+  await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", loops(1)[0]) });
+  await pick(page, "Sticky Toast");
   await tap(page, "Track Editor");
-  await expect(page.locator("#problems")).toHaveText("Kitchen: ready to race");
+  await expect(page.locator("#problems")).toHaveText("Sticky Toast: ready to race");
   await expect(page.getByRole("button", { name: "Delete track" })).toBeVisible();
   await tap(page, "Menu");
   await expect(page.locator("#menu")).toBeVisible();
 
   await pick(page, "Short loop");
   await tap(page, "Track Editor");
-  await expect(page.locator("#problems")).toHaveText("Short loop copy: ready to race");
+  // The copy has a random name from the lists, never "Short loop copy".
+  const copy = (await page.locator("#problems").textContent()).split(":")[0];
+  expect(copy).not.toBe("Short loop copy");
   await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
   expect(
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(":track:"))),
@@ -182,14 +184,14 @@ test("Track Editor on a saved track opens it to edit; on Short loop it opens an 
   await touch(page, cell(page, 3, 4));
   await touch(page, cell(page, 3, 4));
   await tap(page, "Save");
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Short loop copy");
+  await expect(page.locator("#name-line")).toHaveText(copy);
 });
 
 test("New track opens an empty grid; Delete track deletes a saved track once confirmed, and is absent for a copy", async ({
   page,
 }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN) });
+  await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN) });
   await pick(page, "Short loop");
   await tap(page, "Track Editor");
   // An unsaved copy cannot be deleted.
@@ -200,7 +202,7 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
   await expect(page.getByRole("button", { name: "Delete track" })).toBeHidden();
   await tap(page, "Menu");
 
-  await pick(page, "Kitchen");
+  await pick(page, "Sticky Toast");
   await tap(page, "Track Editor");
   await tap(page, "Delete track");
   await expect(page.getByText("Delete Kitchen?")).toBeVisible();
@@ -235,7 +237,7 @@ test("the builder is loops only: no Laps or A to B row, and a saved A to B track
   page,
 }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:r": entry("Route", "aToB", RUN) });
+  await seed(page, { "tabletop-racers:track:r": entry("Wobbly Jar", "aToB", RUN) });
   await tap(page, "Track Editor");
   await expect(page.locator("#grid")).toBeVisible();
   await expect(page.getByRole("button", { name: "A to B", exact: true })).toBeHidden();
@@ -243,7 +245,7 @@ test("the builder is loops only: no Laps or A to B row, and a saved A to B track
   await expect(page.locator("#problems")).not.toContainText("Route");
   // Nothing was deleted, and nothing was changed.
   const kept = await page.evaluate(() => localStorage.getItem("tabletop-racers:track:r"));
-  expect(JSON.parse(kept)).toMatchObject({ name: "Route", mode: "aToB" });
+  expect(JSON.parse(kept)).toMatchObject({ name: "Wobbly Jar", mode: "aToB" });
 });
 
 for (const [width, height] of [

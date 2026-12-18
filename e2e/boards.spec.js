@@ -125,7 +125,7 @@ test("a custom track has no board", async ({ page }) => {
     );
     localStorage.setItem(
       "tabletop-racers:track:cu",
-      JSON.stringify({ version: 1, name: "Custom", mode: "laps", cols: 12, rows: 8, tiles }),
+      JSON.stringify({ version: 1, name: "Big Jam", mode: "laps", cols: 12, rows: 8, tiles }),
     );
   });
   await page.reload();
@@ -209,7 +209,7 @@ test("Tries count on a player's own track too, sent by its fingerprint (spec 09-
       "tabletop-racers:track:kitchen",
       JSON.stringify({
         version: 1,
-        name: "Kitchen",
+        name: "Sticky Toast",
         mode: "laps",
         cols: track.cols,
         rows: track.rows,
@@ -225,7 +225,7 @@ test("Tries count on a player's own track too, sent by its fingerprint (spec 09-
   page.on("request", (r) => {
     if (r.method() === "POST" && r.url().endsWith("/runs")) sent.push(r.postData() ?? "");
   });
-  await race(page, "Kitchen", 1);
+  await race(page, "Sticky Toast", 1);
   await reachGo(page);
   await tap(page, "Pause");
   await tap(page, "Restart");

@@ -115,7 +115,7 @@ test("no double tap through: two quick taps on Menu never start a race", async (
 test("unfinished: the button is disabled and reads Unfinished track", async ({ page }) => {
   await open(page);
   const gapped = SHORT_LOOP.tiles.filter((t) => !(t.x === 5 && t.y === 0));
-  await seed(page, { "tabletop-racers:track:gap": entry("Gap", gapped) });
+  await seed(page, { "tabletop-racers:track:gap": entry("Soggy Spoon", gapped) });
   await pick(page, "Gap");
   await expect(go(page)).toBeDisabled();
   await expect(page.locator("#go-sub")).toHaveText("Unfinished track");
@@ -145,9 +145,9 @@ test("the secondary button is plainer than Race: Track Editor is at least 44 tal
 
 test("builder matches: its Race has the menu's colour and label", async ({ page }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen") });
+  await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast") });
   const menuColour = await go(page).evaluate((el) => getComputedStyle(el).backgroundColor);
-  await pick(page, "Kitchen");
+  await pick(page, "Sticky Toast");
   await tap(page, "Track Editor");
   const build = page.locator("#build-race");
   await expect(build).toBeEnabled();

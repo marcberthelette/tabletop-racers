@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 import { emptyTrack } from "../src/game/builder.js";
 import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
+import { readTrackName } from "../src/game/track-names.js";
 import { A_TO_B, SHORT_LOOP, TRACKS } from "../src/game/tracks.js";
 
 // Saved tracks for tests. A saved track with a built-in track's tiles is merged into it at load
@@ -245,3 +246,30 @@ export async function drag(page, from, to) {
 
 /** A tap: down and up in the same place. */
 export const touch = (page, target) => drag(page, target, target);
+
+/** In the Save card, set the four boxes to a name made from the lists (spec 10-04). */
+export async function pickName(page, name) {
+  const parts = readTrackName(name);
+  expect(parts, `${name} is a name from the lists`).not.toBeNull();
+  await page.selectOption("#name-prefix1", parts.prefixes[0]);
+  await page.selectOption("#name-prefix2", parts.prefixes[1] ?? "");
+  await page.selectOption("#name-noun", parts.noun);
+  await page.selectOption("#name-postfix", parts.postfix ?? "");
+}
+
+/** In the builder, open the Save card and give it a name; the card stays open. */
+export async function openSave(page, name) {
+  await tap(page, "Save");
+  await expect(page.locator("#save-dialog")).toBeVisible();
+  if (name) await pickName(page, name);
+}
+
+/** Tap the Save card's main button (Save or Replace). */
+export const confirmSave = (page) => page.locator("#save-confirm").dispatchEvent("pointerdown");
+
+/** In the builder, save under a name and wait for the card to go. */
+export async function saveAs(page, name) {
+  await openSave(page, name);
+  await confirmSave(page);
+  await expect(page.locator("#save-dialog")).toBeHidden();
+}

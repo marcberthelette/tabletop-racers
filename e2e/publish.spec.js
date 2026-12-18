@@ -19,7 +19,7 @@ async function open(page, track) {
       "tabletop-racers:track:kitchen",
       JSON.stringify({
         version: 1,
-        name: "Kitchen",
+        name: "Sticky Toast",
         mode: "laps",
         cols: track.cols,
         rows: track.rows,
@@ -51,7 +51,7 @@ test("the first best time on a saved track asks once, and Not now leaves the Pub
   await open(page, OWN);
   await syncOn(page);
   await expect(page.locator("#publish")).toBeHidden();
-  await race(page, "Kitchen", 1);
+  await race(page, "Sticky Toast", 1);
   await drive(page);
   await expect(question(page)).toHaveText(
     "Publish this track? Anyone can then race it on its leaderboard",
@@ -75,7 +75,7 @@ test("the question's Publish puts the track on the server and says so", async ({
   page.on("response", (r) => {
     if (r.request().method() === "PUT" && r.url().includes("/tracks/")) answers.push(r.status());
   });
-  await race(page, "Kitchen", 1);
+  await race(page, "Sticky Toast", 1);
   await drive(page);
   await tapId(page, "#confirm-ok");
   await expect(question(page)).toHaveText("Published: anyone can now race it");
@@ -91,7 +91,7 @@ test("the menu's Publish button publishes, and a second phone is told it is alre
   test.setTimeout(60_000);
   await open(page, THIRD);
   await syncOn(page);
-  await race(page, "Kitchen", 1);
+  await race(page, "Sticky Toast", 1);
   await drive(page);
   await tapId(page, "#confirm-cancel");
   await tap(page, "Menu");
@@ -103,7 +103,7 @@ test("the menu's Publish button publishes, and a second phone is told it is alre
   await page.evaluate(() => localStorage.clear());
   await open(page, THIRD);
   await syncOn(page, "512093");
-  await race(page, "Kitchen", 1);
+  await race(page, "Sticky Toast", 1);
   await drive(page);
   await tapId(page, "#confirm-cancel");
   await tap(page, "Menu");
@@ -116,7 +116,7 @@ test("with Sync off Publish opens the Account screen: Turn Sync on to publish", 
   page,
 }) => {
   await open(page, OWN);
-  await race(page, "Kitchen", 1);
+  await race(page, "Sticky Toast", 1);
   await drive(page);
   // A guest is never asked.
   await expect(question(page)).toBeHidden();
@@ -134,7 +134,7 @@ test("a friend opens the board of a published track, sees its author and races i
   test.setTimeout(60_000);
   await open(page, FOURTH);
   await syncOn(page);
-  await race(page, "Kitchen", 1);
+  await race(page, "Sticky Toast", 1);
   await drive(page);
   await tapId(page, "#confirm-ok");
   await expect(question(page)).toHaveText("Published: anyone can now race it");
@@ -145,7 +145,7 @@ test("a friend opens the board of a published track, sees its author and races i
   await page.evaluate(() => localStorage.clear());
   await open(page, FOURTH);
   await syncOn(page, "512093");
-  await pick(page, "Kitchen");
+  await pick(page, "Sticky Toast");
   await pickLaps(page, 1);
   await tap(page, "Leaderboard");
   await expect(page.locator("#board-title")).toHaveText("Leaderboard - Kitchen - 1 lap");
@@ -165,7 +165,7 @@ test("an unpublished track says so on its board, and Publish there publishes it"
   test.setTimeout(60_000);
   await open(page, FIFTH);
   await syncOn(page);
-  await race(page, "Kitchen", 1);
+  await race(page, "Sticky Toast", 1);
   await drive(page);
   await tapId(page, "#confirm-cancel");
   await tap(page, "Menu");
@@ -196,8 +196,9 @@ test("a track opened from a link is never offered for publishing", async ({ page
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
   await tapId(page, "#confirm-ok");
   await syncOn(page);
-  await expect(page.locator("#name-value")).toHaveText("Shared track");
-  await race(page, "Shared track", 1);
+  const shared = String(await page.locator("#name-value").textContent());
+  expect(shared).toMatch(/^\w+( \w+){1,3}$/);
+  await race(page, shared, 1);
   await drive(page);
   // A best time on a track of the player's own would ask; this one came from a link.
   await page.waitForTimeout(500);

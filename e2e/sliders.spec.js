@@ -50,8 +50,8 @@ test("A to B is off: a saved A to B track is not a stop, nothing is deleted, and
 }) => {
   await open(page);
   await seed(page, {
-    "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN),
-    "tabletop-racers:track:r": entry("Route", "aToB", RUN),
+    "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN),
+    "tabletop-racers:track:r": entry("Wobbly Jar", "aToB", RUN),
   });
   // The eight built-in loops, then Kitchen: no A to B and no Route.
   expect(await page.locator("#slide-name").getAttribute("max")).toBe("8");
@@ -62,7 +62,7 @@ test("A to B is off: a saved A to B track is not a stop, nothing is deleted, and
   }
   expect(seen).not.toContain("A to B");
   expect(seen).not.toContain("Route");
-  expect(seen.at(-1)).toBe("Kitchen");
+  expect(seen.at(-1)).toBe("Sticky Toast");
   await expect(page.locator("#laps")).toBeVisible();
   // Nothing was deleted: the stored track is still there.
   expect(await page.evaluate(() => localStorage.getItem("tabletop-racers:track:r") !== null)).toBe(
@@ -74,13 +74,13 @@ test("track name: a saved loop shows on the right, Race names it, and Delete tra
   page,
 }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen run", "laps", KITCHEN) });
-  await pick(page, "Kitchen run");
-  expect(await names(page)).toBe("Kitchen run");
+  await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast Run", "laps", KITCHEN) });
+  await pick(page, "Sticky Toast Run");
+  expect(await names(page)).toBe("Sticky Toast Run");
   await expect(page.getByRole("button", { name: /^Race, Kitchen run, 3 laps$/ })).toBeVisible();
   await slide(page, "slide-laps", 2);
   await expect(page.getByRole("button", { name: /^Race, Kitchen run, 2 laps$/ })).toBeVisible();
-  expect(await page.locator("#slide-name").getAttribute("aria-valuetext")).toBe("Kitchen run");
+  expect(await page.locator("#slide-name").getAttribute("aria-valuetext")).toBe("Sticky Toast Run");
   await tap(page, "Track Editor");
   await tap(page, "Delete track");
   await settle(page);
@@ -91,7 +91,7 @@ test("track name: a saved loop shows on the right, Race names it, and Delete tra
 
 test("the table behind follows Track name, stop by stop", async ({ page }) => {
   await open(page);
-  await seed(page, { "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN) });
+  await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN) });
   const shown = () => page.evaluate(() => window.__game.shown());
   const first = await shown();
   await slide(page, "slide-name", 2);
@@ -135,8 +135,8 @@ test("few tracks: tick marks show while there are 10 stops or fewer", async ({ p
 test("unfinished track: last, with its note, and Race is disabled", async ({ page }) => {
   await open(page);
   await seed(page, {
-    "tabletop-racers:track:g": entry("Gap", "laps", gapped),
-    "tabletop-racers:track:k": entry("Kitchen", "laps", KITCHEN),
+    "tabletop-racers:track:g": entry("Soggy Spoon", "laps", gapped),
+    "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN),
   });
   // The eight loops, Kitchen, Gap.
   await slide(page, "slide-name", 9);

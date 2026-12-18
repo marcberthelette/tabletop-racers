@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { emptyTrack } from "../src/game/builder.js";
 import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
+import { readTrackName } from "../src/game/track-names.js";
 import { A_TO_B, SHORT_LOOP } from "../src/game/tracks.js";
 import { hold, loops, newTrack, tap, tapId } from "./helpers.js";
 
@@ -36,20 +37,28 @@ const menuLine = (/** @type {import("@playwright/test").Page} */ page) =>
 const question = (/** @type {import("@playwright/test").Page} */ page) =>
   page.locator("#confirm-text");
 
-test("a link to a new track asks, saves it as Shared track, chooses it and starts no race", async ({
+/** The name a link's card offers: "Add Sticky Toast?" gives "Sticky Toast". @param {import("@playwright/test").Page} page */
+async function offered(page) {
+  await expect(question(page)).toHaveText(/^Add .+\?$/);
+  const name = String(await question(page).textContent()).slice(4, -1);
+  expect(readTrackName(name), `${name} is made from the lists`).not.toBeNull();
+  return name;
+}
+
+test("a link to a new track asks under a list name, saves it, chooses it and starts no race", async ({
   page,
 }) => {
   await openAt(page, `#t=${CODE}`);
-  await expect(question(page)).toHaveText("Add this track?");
+  const shared = await offered(page);
   await tapId(page, "#confirm-ok");
-  await expect(menuLine(page)).toHaveText("New track from a link: Shared track");
-  await expect(page.locator("#name-value")).toHaveText("Shared track");
+  await expect(menuLine(page)).toHaveText(`New track from a link: ${shared}`);
+  await expect(page.locator("#name-value")).toHaveText(shared);
   expect(await page.evaluate(() => window.__game.screen())).toBe("menu");
   expect(await page.evaluate(() => window.__game.code())).toBe(CODE);
   expect(await hashNow(page)).toBe("");
   const saved = await stored(page);
   expect(saved).toHaveLength(1);
-  expect(saved[0]).toMatchObject({ name: "Shared track", mode: "laps", code: CODE, from: "link" });
+  expect(saved[0]).toMatchObject({ name: shared, mode: "laps", code: CODE, from: "link" });
   // The track sits in the middle of the full grid.
   expect([saved[0].cols, saved[0].rows]).toEqual([12, 8]);
 });
@@ -58,10 +67,11 @@ test("the same link twice saves one track, and the second says you already have 
   page,
 }) => {
   await openAt(page, `#t=${CODE}`);
+  const shared = await offered(page);
   await tapId(page, "#confirm-ok");
   await expect(menuLine(page)).toContainText("New track from a link");
   await page.goto(`/?test#t=${CODE}`);
-  await expect(menuLine(page)).toHaveText("You already have Shared track · no best time yet");
+  await expect(menuLine(page)).toHaveText(`You already have ${shared} · no best time yet`);
   await expect(question(page)).toBeHidden();
   expect(await stored(page)).toHaveLength(1);
 });
@@ -258,7 +268,7 @@ test("round trip: a track built and shared is raced from its link on a phone wit
   await friend.setViewportSize({ width: 844, height: 390 });
   await friend.goto(`/?test#t=${code}`);
   await friend.waitForFunction(() => window.__game && window.__game.frames() > 2);
-  await expect(friend.locator("#confirm-text")).toHaveText("Add this track?");
+  await expect(friend.locator("#confirm-text")).toHaveText(/^Add .+\?$/);
   await tapId(friend, "#confirm-ok");
   await expect(friend.locator("#menu-message")).toContainText("New track from a link");
   expect(await friend.evaluate(() => window.__game.code())).toBe(code);
@@ -274,5 +284,5 @@ test("a link that arrives in the builder waits for the menu", async ({ page }) =
   await page.waitForTimeout(300);
   await expect(question(page)).toBeHidden();
   await tap(page, "Menu");
-  await expect(question(page)).toHaveText("Add this track?");
+  await expect(question(page)).toHaveText(/^Add .+\?$/);
 });

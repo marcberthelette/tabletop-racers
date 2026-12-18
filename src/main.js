@@ -24,6 +24,7 @@ import { TRACKS } from "./game/tracks.js";
 import { BREAKFAST } from "./game/worlds.js";
 import { readControls } from "./input/controls.js";
 import { onTap, press } from "./input/tap.js";
+import { mulberry32 } from "./game/rng.js";
 import { createConfetti } from "./render/confetti.js";
 import { createScene } from "./render/scene.js";
 import { css, useWorldColours } from "./render/tiles.js";
@@ -41,6 +42,7 @@ import {
   isSyncing,
 } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
+import { createRenamedNotice } from "./ui/renamed.js";
 import { ask, tell } from "./ui/dialog.js";
 import { shareTrack } from "./ui/share.js";
 import { createUpdateNotice } from "./ui/update-notice.js";
@@ -59,6 +61,12 @@ import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js";
  */
 
 const params = new URLSearchParams(location.search);
+// Where track names come from (spec 10-04). Under ?test, `names=<number>` seeds it, so the browser
+// tests get the same names every time.
+const nameRandom =
+  /^\d+$/.test(params.get("names") ?? "") && params.has("test")
+    ? mulberry32(Number(params.get("names")))
+    : Math.random;
 /** @param {string} selector */
 const $ = (selector) => /** @type {HTMLElement} */ (document.querySelector(selector));
 const host = $("#app");
@@ -91,6 +99,8 @@ const tracks = createTracks(() => localStorage);
 const published = createPublished(() => localStorage);
 // What older versions saved moves to keys under each track's code, at every load (spec 10-03).
 const merged = tracks.move();
+// Tracks saved with a typed name, or one a list has lost, get a list name (spec 10-04).
+const renamed = tracks.renameOld(nameRandom);
 /** The built-in tracks' codes: their best times and ghosts are kept under them. */
 const CODES = new Map(TRACKS.map((t) => [t.id, writeCode(t.track, t.mode)]));
 const saved = createSettings(() => localStorage);
@@ -391,7 +401,32 @@ const showNotice = (/** @type {boolean} */ on) => {
   menuBox.toggleAttribute("data-notice", on);
   $("#menu-card").inert = on;
 };
-showNotice(lines.length > 0 || merged.length > 0);
+const hasSaves = lines.length > 0 || merged.length > 0;
+// The rename notice comes first, in the same overlay: pages of five lines, then the saves notice.
+const renamedCard = $("#renamed-card");
+const savesCard = $("#saves-card");
+const renamedNotice = createRenamedNotice({
+  card: renamedCard,
+  lines: $("#renamed-lines"),
+  page: $("#renamed-page"),
+  prev: $("#renamed-prev"),
+  next: $("#renamed-next"),
+  ok: $("#renamed-ok"),
+  onOk: () => {
+    renamedCard.hidden = true;
+    savesCard.hidden = !hasSaves;
+    if (!hasSaves) {
+      showNotice(false);
+      void openLink();
+    }
+  },
+});
+if (renamed.length > 0) {
+  renamedCard.hidden = false;
+  savesCard.hidden = true;
+  renamedNotice.show(renamed);
+}
+showNotice(renamed.length > 0 || hasSaves);
 onTap($("#saves-ok"), () => {
   showNotice(false);
   void openLink();
@@ -472,12 +507,14 @@ const openLink = async () => {
       await tell("Your phone is full of tracks: delete one first");
       return;
     }
-    if (!(await ask("Add this track?", "Add", "Cancel"))) {
+    // The card shows the name the track will have, a random one from the lists.
+    const sharedName = tracks.freeName(nameRandom);
+    if (!(await ask(`Add ${sharedName}?`, "Add", "Cancel"))) {
       clearLink();
       return;
     }
     const result = tracks.save({
-      name: tracks.sharedName(),
+      name: sharedName,
       mode: read.mode,
       track: read.track,
       from: "link",
@@ -528,6 +565,10 @@ const builder = createBuilder({
   },
   onShare: (code) => shareTrack(code),
   bestText,
+  hasTimes: (code, mode) =>
+    [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, mode, mode === "laps" ? n : 1)) !== null),
+  isPublished: (code) => published.published(code),
+  random: nameRandom,
 });
 /** @param {{ id?: string, name: string, mode: Mode, track: Track } | null} entry */
 const build = (entry) => {
@@ -538,10 +579,10 @@ const build = (entry) => {
   screen("builder");
 };
 // Track Editor opens the chosen track: a saved one to edit, a built-in one as an unsaved copy,
-// offered under the next free name (spec 10-03).
+// offered under a random free name (spec 10-04).
 onTap($("#track-editor"), () => {
   const c = choice();
-  build(c.saved ? c : { name: tracks.copyName(c.name), mode: c.mode, track: c.track });
+  build(c.saved ? c : { name: tracks.freeName(nameRandom), mode: c.mode, track: c.track });
 });
 
 // The race. A test drive from the builder saves no best time and goes back to the builder.
@@ -1184,7 +1225,7 @@ const keyDown = (event) => {
   }
   if (where === "menu" && escape && !savesNotice.hidden) {
     event.preventDefault();
-    if (!event.repeat && !guarded()) press($("#saves-ok"));
+    if (!event.repeat && !guarded()) press(renamedCard.hidden ? $("#saves-ok") : $("#renamed-ok"));
     return;
   }
   if (where === "menu" && event.key === "Enter") {
