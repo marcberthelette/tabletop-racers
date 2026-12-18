@@ -44,6 +44,16 @@ test("a send for other rules is refused whole: no time, no try", async (t) => {
   assert.equal(stored(s, me.id), undefined);
 });
 
+test("a phone still on rules 1 (before the drift boost) sends nothing that counts", async (t) => {
+  const s = await start(t);
+  const me = await s.claim("Goofy Taco");
+  const answer = await s.call("POST", "/runs", {
+    body: { id: me.id, rules: 1, send: SEND, runs: [best()], tries: tries(2) },
+    token: me.token,
+  });
+  assert.deepEqual([answer.status, answer.body], [409, { error: "rules", rules: 2 }]);
+});
+
 test("tries add up, and a resent send ID is not counted twice", async (t) => {
   const s = await start(t);
   const me = await s.claim("Goofy Taco");

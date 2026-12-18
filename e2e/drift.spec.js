@@ -82,3 +82,24 @@ test("a gentle drive leaves no marks", async ({ page }) => {
   });
   expect((await drift(page)).marks).toBe(0);
 });
+
+test("boost: a long slide earns a boost the test hook counts down from 60 to 0", async ({
+  page,
+}) => {
+  await atSpeed(page);
+  expect((await drift(page)).boost).toBe(0);
+  // Slide for a good second, then go straight: the slide ends at speed and pays a boost.
+  const held = await turn(page, 60);
+  expect(held.sliding).toBe(true);
+  // Read in the same call: a slow page runs its own idle steps between two calls.
+  const counted = await page.evaluate(() => {
+    const go = { left: false, right: false, gas: true, brake: false };
+    for (let i = 0; i < 200 && window.__game.drift().sliding; i++) window.__game.step(go);
+    const earned = window.__game.drift().boost;
+    for (let i = 0; i < 59; i++) window.__game.step(go);
+    return { earned, left: window.__game.drift().boost };
+  });
+  expect(counted).toEqual({ earned: 60, left: 1 });
+  await coast(page, 1);
+  expect((await drift(page)).boost).toBe(0);
+});

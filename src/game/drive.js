@@ -22,9 +22,11 @@ const LANE = 0.25;
  * @typedef {{ x: number, y: number, heading: number }} Pose heading in radians, 0 north, clockwise
  * @typedef {{ left: boolean, right: boolean, gas: boolean, brake: boolean }} Controls
  * @typedef {Pose & { tick: number, speed: number, vx: number, vy: number, falling: boolean,
- *   scale: number, hold: number, slide: number, sliding: boolean }} DriveState falling and scale:
+ *   scale: number, hold: number, slide: number, sliding: boolean, slideSteps: number,
+ *   boost: number }} DriveState falling and scale:
  *   off the table and how big it is drawn; hold: steps a turn has been held, up to 0.3 s; slide:
- *   the angle between where the car points and where it moves, in radians; sliding: past SLIDE
+ *   the angle between where the car points and where it moves, in radians; sliding: past SLIDE; slideSteps: steps
+ *   sliding in a row; boost: steps of boost left
  */
 
 // Edge midpoints of a tile, north, east, south, west, from its top-left corner.
@@ -108,6 +110,8 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
     hold: 0,
     slide: 0,
     sliding: false,
+    slideSteps: 0,
+    boost: 0,
   };
   const reverse = -car.topSpeed / 3;
   /** @param {number} value @param {number} target @param {number} by */
@@ -121,7 +125,9 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
       const dt = STEP;
       state.tick += 1;
       const surface = onRoad(track, state.x, state.y) ? world.surface.road : world.surface.offRoad;
-      const limit = surface.speed * car.topSpeed;
+      // A boost lifts the top speed on any ground; its steps count down as they are used.
+      const limit = surface.speed * car.topSpeed * (state.boost > 0 ? car.boostSpeed : 1);
+      if (state.boost > 0) state.boost -= 1;
 
       if (gas && !brake) state.speed = Math.min(limit, state.speed + car.acceleration * dt);
       else if (brake && !gas && state.speed > 0)
@@ -161,7 +167,21 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
           Math.atan2(state.vx, -state.vy) - state.heading - (state.speed < 0 ? Math.PI : 0);
         state.slide = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
       }
+      const wasSliding = state.sliding;
       state.sliding = state.slide > SLIDE;
+      // A slide held long enough, ended at speed, pays back a boost. Stopping or reversing
+      // cancels the count; a new boost refreshes the old one, it never adds.
+      if (state.sliding && state.speed > 0) state.slideSteps += 1;
+      else {
+        if (
+          wasSliding &&
+          state.speed > FAST * car.topSpeed &&
+          state.slideSteps >= car.boostAfter &&
+          car.boostSteps > 0
+        )
+          state.boost = car.boostSteps;
+        state.slideSteps = 0;
+      }
       if (state.speed > 0)
         state.speed = Math.max(0, state.speed - car.driftDrag * Math.sin(state.slide) * dt);
 

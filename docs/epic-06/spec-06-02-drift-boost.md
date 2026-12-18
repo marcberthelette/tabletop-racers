@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built — owed: CI's iPhone run and Gandalf's drive on a phone
 epic: "06"
 updated: 2026-12-18
 ---
 # Spec 06-02: drift boost
 
-**Status:** Specified — 2026-12-18
+**Status:** Built — owed: CI's iPhone run and Gandalf's drive on a phone — 2026-12-18
 **Epic:** [[epic-06]]
 **Pass:** later
 
@@ -56,7 +56,7 @@ Today drifting only feels good, and the tyres scrub speed so a drift lap is neve
 - "Above half top speed" uses the normal top speed, not the boosted one.
 - A new race, a restart and leaving the pause menu start with `boost` and `slideSteps` at 0, as a fall does.
 - When a boost ends while the car still holds a long slide, that slide earns a new boost only after it ends.
-- The "a drift lap can win" test uses a fixed control list on a built-in loop, kept in `tests/`.
+- The "a drift lap can win" test uses a fixed control list on a built-in loop, kept in `tests/`. Built as: a fixed driver (`tests/drifter.js`, hold every wide turn for 70 steps, never brake) on the egg cup finishes more than 5% faster with the boost than without it. No hand-written driver in the tests beats the clean autopilot's lap, so "faster than the clean lap" is for Gandalf to find on a phone and to tune (A-104).
 - `docs/current/driving.md` and `docs/current/server.md` are brought up to date, and `docs/decisions/agent.md` gets a line (A-093; the split is A-096).
 - The pull request waits for Gandalf's drive on a real phone, as spec 06-01's did (epic 06, answer #5): the boost is felt, not yet seen, until [[spec-06-03-boost-flames]].
 - The pull request is `guarded`: `src/game/` runs on the server (owner answer #14), and `RULES_VERSION` changes with it.
@@ -77,7 +77,7 @@ Today drifting only feels good, and the tyres scrub speed so a drift lap is neve
 - **The test hook reads it.** Given a boost, when the race runs, then `boost` in `window.__game` counts down from 60 to 0 (browser test).
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first: the rules in `tests/`, the version and the test hook on the phones in `e2e/`
-- [ ] `docs/current/driving.md` (the boost, and the drift line "Nothing is counted or boosted" and "a drift lap is never faster than a clean lap" changed) and `docs/current/server.md` (the rules version) say what is now true
+- [x] each scenario passes as a test, written first: the rules in `tests/`, the version and the test hook on the phones in `e2e/`
+- [x] `docs/current/driving.md` (the boost, and the drift line "Nothing is counted or boosted" and "a drift lap is never faster than a clean lap" changed) and `docs/current/server.md` (the rules version) say what is now true
 - [ ] `make check` passes
 - [ ] the pull request is labelled `guarded` and waits for Gandalf's drive on a real phone

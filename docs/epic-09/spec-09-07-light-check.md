@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built — owed: CI's iPhone run and Gandalf's merge
+status: Complete
 epic: "09"
 updated: 2026-12-18
 ---
 # Spec 09-07: a light check of runs
 
-**Status:** Built — owed: CI's iPhone run and Gandalf's merge — 2026-12-18
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-09]]
 **Pass:** later
 
@@ -78,5 +78,5 @@ This replaces the strict check of [[spec-09-02-leaderboard]] (owner answers #6 a
 ## Definition of done
 - [x] each scenario passes as a test, written first; the old check's tests for what is gone are deleted with it, and no other test is weakened
 - [x] `docs/current/server.md` and `docs/current/racing.md` say what is now true, and the privacy page matches
-- [ ] `make check` passes
+- [x] `make check` passes
 - [x] the pull request is labelled `guarded`

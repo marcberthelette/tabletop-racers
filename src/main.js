@@ -1384,6 +1384,7 @@ if (params.has("test")) {
         sliding: race?.state.car.sliding ?? false,
         slide: race?.state.car.slide ?? 0,
         hold: race?.state.car.hold ?? 0,
+        boost: race?.state.car.boost ?? 0,
         marks: race ? marks.count(race.state.time) : 0,
       }),
       nextTile: () => (tinted ? { x: tinted.x, y: tinted.y } : null),
