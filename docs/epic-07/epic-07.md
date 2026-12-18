@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "07"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Epic 07: screens that look finished
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-18
 **Kind:** Feature
 
 ## Goal

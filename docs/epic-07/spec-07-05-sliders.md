@@ -117,3 +117,6 @@ What a track or a lap does; Settings (spec 07-06); the builder; track pictures; 
 - [x] Each scenario passes as a test, written first
 - [x] [[racing]] in `docs/current/` describes the sliders
 - [x] `make check` passes
+
+## Status notes
+- 2026-12-18: the owner played the game and confirmed the manual checks are done, the frame rate on a real phone included.
