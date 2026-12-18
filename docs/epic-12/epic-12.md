@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "12"
 updated: 2026-12-18
 ---
 # Epic 12: track versions
 
-**Status:** Specified — 2026-12-17
+**Status:** Complete — 2026-12-18
 **Kind:** Feature
 
 ## Goal
