@@ -57,8 +57,10 @@ test("malformed runs are refused whole: mode, laps, time, ghost, fingerprint or 
     run({ mode: "aToB", laps: 2 }),
     run({ time: 0 }),
     run({ time: 36001 }),
-    run({ time: 7 }),
-    run({ ghost: "%%" }),
+    // A ghost that is not text, or longer than any race can make, is a malformed call; one of
+    // the wrong length or shape is not: the check refuses it quietly (spec 09-07).
+    run({ ghost: 7 }),
+    run({ ghost: "A".repeat(200_000) }),
     run({ track: "short-loop" }),
     run({ track: fingerprintOf("a").slice(1) }),
     run({ code: "T1abc" }),

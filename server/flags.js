@@ -1,7 +1,7 @@
 // The flag log (spec 09-02, part b): a plain file beside the database, one line a flagged run with
 // its time, the player's ID, the track, the reason and the run's size, never what was sent. It
 // follows the other logs' rules: kept 30 days and capped in size. A player's lines go when they
-// opt out. The flags themselves are rows in the database (`flags`), kept 30 days too.
+// opt out. A flagged run is only a line here: nothing else is kept (spec 09-07).
 import { appendFileSync, readFileSync, statSync, writeFileSync } from "node:fs";
 
 const DAY = 24 * 60 * 60 * 1000;

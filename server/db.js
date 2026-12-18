@@ -5,7 +5,7 @@
 import { DatabaseSync } from "node:sqlite";
 
 /** The format version of the database. A newer one is refused, never written over. */
-export const DB_VERSION = 7;
+export const DB_VERSION = 8;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
@@ -46,7 +46,6 @@ CREATE TABLE IF NOT EXISTS results (
   saved INTEGER,
   entry TEXT,
   place TEXT,
-  checked INTEGER,
   tries INTEGER,
   PRIMARY KEY (player, track, layer, laps)
 ) STRICT;
@@ -63,21 +62,6 @@ CREATE TABLE IF NOT EXISTS ghosts (
   FOREIGN KEY (player, track, layer, laps) REFERENCES results(player, track, layer, laps)
     ON DELETE CASCADE
 ) STRICT;
--- No foreign key: a flag outlives a name unused for 7 days, for its 30 days; Opt out deletes it.
-CREATE TABLE IF NOT EXISTS flags (
-  player TEXT NOT NULL,
-  track TEXT NOT NULL,
-  mode TEXT NOT NULL,
-  laps INTEGER NOT NULL,
-  time INTEGER NOT NULL,
-  ghost TEXT,
-  place TEXT,
-  reason TEXT NOT NULL,
-  version INTEGER NOT NULL,
-  at INTEGER NOT NULL,
-  PRIMARY KEY (player, track, mode, laps)
-) STRICT;
-CREATE INDEX IF NOT EXISTS flags_at ON flags(at);
 -- The send IDs seen for 30 days, so a resend is not counted twice. They go with the player.
 CREATE TABLE IF NOT EXISTS sends (
   player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
@@ -102,8 +86,7 @@ const MOVES = {
   2: `ALTER TABLE runs ADD COLUMN entry TEXT;
     ALTER TABLE runs ADD COLUMN place TEXT;
     UPDATE runs SET entry = lower(hex(randomblob(16)));`,
-  // The version of the check an entry passed, or null: not checked (yet). The flags table is made
-  // by the schema above.
+  // The version of the check an entry passed, or null: not checked (yet). Format 8 takes it away.
   3: "ALTER TABLE runs ADD COLUMN checked INTEGER;",
   // The tries table (the sends table is made by the schema above); format 6 moves it away again.
   4: `CREATE TABLE IF NOT EXISTS tries (
@@ -121,8 +104,8 @@ const MOVES = {
       SELECT track, min(mode), min(saved) FROM runs GROUP BY track;
     INSERT OR IGNORE INTO tracks (fingerprint, mode, seen)
       SELECT track, min(mode), 0 FROM tries GROUP BY track;
-    INSERT INTO results (player, track, layer, laps, time, saved, entry, place, checked, tries)
-      SELECT r.player, t.id, 0, r.laps, r.time, r.saved, r.entry, r.place, r.checked, x.count
+    INSERT INTO results (player, track, layer, laps, time, saved, entry, place, tries)
+      SELECT r.player, t.id, 0, r.laps, r.time, r.saved, r.entry, r.place, x.count
       FROM runs r JOIN tracks t ON t.fingerprint = r.track
       LEFT JOIN tries x ON x.player = r.player AND x.track = r.track AND x.mode = r.mode
         AND x.laps = r.laps;
@@ -138,6 +121,16 @@ const MOVES = {
     DROP TABLE tries;`,
   // The player's look (spec 13-02): the three words as one short JSON text, null for none.
   6: "ALTER TABLE players ADD COLUMN look TEXT;",
+  // The light check (spec 09-07): no table of flagged runs and no check version on a result. A
+  // database that never had them (one moved up from before format 5 through the schema above)
+  // has nothing to drop.
+  7: (/** @type {DatabaseSync} */ db) => {
+    db.exec("DROP TABLE IF EXISTS flags");
+    const columns = db.prepare("PRAGMA table_info(results)").all();
+    if (columns.some((c) => c.name === "checked")) {
+      db.exec("ALTER TABLE results DROP COLUMN checked");
+    }
+  },
 };
 
 /**
@@ -161,7 +154,9 @@ export function openDatabase(path) {
     // The schema first: a move up to format 6 copies into its new tables.
     db.exec(SCHEMA);
     for (let v = version ?? DB_VERSION; v < DB_VERSION; v++) {
-      db.exec(MOVES[/** @type {keyof typeof MOVES} */ (v)]);
+      const move = MOVES[/** @type {keyof typeof MOVES} */ (v)];
+      if (typeof move === "function") move(db);
+      else db.exec(move);
     }
     db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('version', ?)").run(
       String(DB_VERSION),

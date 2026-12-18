@@ -2,7 +2,7 @@
 // catches a slip without Docker: a port open to the network, a container that runs as root, a
 // secret or the data folder inside the image, or `make server` running anything but Compose.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 const read = (/** @type {string} */ name) =>
@@ -36,6 +36,17 @@ test("make server runs Docker Compose and never Node directly", () => {
   assert.doesNotMatch(recipe, /node /);
   assert.match(recipe, /docker/, "stops with a message when docker is missing");
   assert.match(recipe, /command -v docker/);
+});
+
+test("make reset-player runs inside the server's container, and CI never runs it (spec 09-07)", () => {
+  const reset = /^reset-player:\s*\n((?:\t.*\n?)*)/m.exec(makefile)?.[1] ?? "";
+  assert.match(reset, /docker compose exec -T server node server\/reset-player\.js "\$\(PLAYER\)"/);
+  assert.match(reset, /test -n "\$\(PLAYER\)"/, "stops with usage when no name is given");
+  assert.doesNotMatch(reset, /^\t(?!@|docker compose exec).*node /m);
+  const workflows = readdirSync(new URL("../../.github/workflows/", import.meta.url));
+  for (const name of workflows) {
+    assert.doesNotMatch(read(`.github/workflows/${name}`), /reset-player/, name);
+  }
 });
 
 test("no guide tells the owner to install Node for the server", () => {

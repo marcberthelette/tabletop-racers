@@ -1,24 +1,23 @@
-// The check of a run on the server (spec 09-02, part b). A run on a built-in track is replayed
-// against the game's rules by `src/game/check.js` before it counts; a run that fails is flagged,
-// kept off the boards and never replaces an honest entry. The player is told nothing different.
-// This file knows the built-in tracks, finds a ghost that copies another player's, and keeps the
-// flags; the rules are the game's.
-import { CHECK_VERSION, checkRun } from "../src/game/check.js";
+// The light check of a run on the server (spec 09-07). A run on a built-in or published track is
+// valid when its ghost passes every tile in order and is as long as its time (`src/game/check.js`);
+// one that is not is logged to the flag log, kept off the boards and never replaces an honest
+// entry. The player is told nothing different. This file knows the built-in tracks and reads a
+// published one from its code; the rules are the game's. Nothing else is tested: not speed,
+// turning, falls, nor copies of another player's ghost.
+import { checkRun } from "../src/game/check.js";
 import { boxOf, readCode } from "../src/game/code.js";
 import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
 import { readSamples, shiftSamples } from "../src/game/ghost.js";
 import { BUILT_IN } from "./boards.js";
 import { createResults } from "./results.js";
 
-/** Two ghosts this close, sample by sample, are one: the rounding, and a little. */
-const SAME = 2;
 const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, { ...b, at: boxOf(b.track) }]));
 
 /**
  * @typedef {{ track: string, mode: string, laps: number, time: number, ghost: string | null,
  *   at: [number, number] | null, table?: [number, number] | null }} Sent
  * @typedef {{ ok: true } | { ok: false, reason: string }} Verdict
- * @typedef {(run: Sent, player: string) => Verdict | null} Judge
+ * @typedef {(run: Sent) => Verdict | null} Judge
  */
 
 /**
@@ -31,33 +30,14 @@ function inPlace(samples, at, home) {
   return shiftSamples(samples, home.x - at[0], home.y - at[1]);
 }
 
-/** Whether two recordings of the same length are the same ghost, within the rounding. @param {Int16Array} a @param {Int16Array} b */
-function alike(a, b) {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    const d = Math.abs(a[i] - b[i]);
-    // A heading wraps round at a thousand.
-    if ((i % 4 === 2 ? Math.min(d, 1000 - d) : d) > SAME) return false;
-  }
-  return true;
-}
-
 /**
  * The judge of a run: null for a track that is neither built in nor published (nothing to check it
- * against), or the verdict of the game's rules and of a search for a copy among the other players'
- * entries. A published track is read from its code, as a built-in one is from the game's list.
+ * against), or the verdict of the game's light check. A published track is read from its code, as
+ * a built-in one is from the game's list. The reasons are `mode`, `tiles` and `length`, and `laps`.
  * @param {import("node:sqlite").DatabaseSync} db
  * @returns {Judge}
  */
 export function createJudge(db) {
-  const others = db.prepare(
-    `SELECT g.ghost, r.place FROM results r
-      JOIN tracks t ON t.id = r.track
-      JOIN ghosts g ON g.player = r.player AND g.track = r.track AND g.layer = r.layer
-        AND g.laps = r.laps
-      WHERE t.fingerprint = ? AND r.layer = 0 AND r.laps = ? AND r.player <> ?
-        AND r.checked IS NOT NULL AND r.time BETWEEN ? AND ?`,
-  );
   const code = db.prepare(
     "SELECT code FROM tracks WHERE fingerprint = ? AND code IS NOT NULL AND published IS NOT NULL",
   );
@@ -72,8 +52,7 @@ export function createJudge(db) {
    */
   const known = (run) => {
     const built = BY_FINGERPRINT.get(run.track);
-    if (built)
-      return { mode: built.mode, track: built.track, home: built.at, here: built.at, own: false };
+    if (built) return { mode: built.mode, track: built.track, home: built.at, own: false };
     let text = published.get(run.track);
     if (text === undefined) {
       const row = code.get(run.track);
@@ -96,138 +75,68 @@ export function createJudge(db) {
       mode: middle.mode,
       track: read.ok ? read.track : null,
       home: boxOf(middle.track),
-      here: read.ok ? boxOf(read.track) : boxOf(middle.track),
       own: true,
     };
   };
-  return (run, player) => {
+  return (run) => {
     const built = known(run);
     if (!built || run.ghost === null) return null;
     if (run.mode !== built.mode) return { ok: false, reason: "mode" };
-    // The layout does not fit the table the run says it was raced on.
-    if (!built.track) return { ok: false, reason: "table" };
+    // The layout does not fit the table the run says it was raced on: its tiles cannot be walked.
+    if (!built.track) return { ok: false, reason: "tiles" };
     const raw = readSamples(run.ghost, run.time);
-    if (!raw) return { ok: false, reason: "ghost" };
+    if (!raw) return { ok: false, reason: "length" };
     // A built-in track is checked in its own coordinates; a published one where it was raced.
-    const common = inPlace(raw, run.at, built.home);
-    const samples = built.own ? raw : common;
-    const verdict = checkRun({
+    const samples = built.own ? raw : inPlace(raw, run.at, built.home);
+    return checkRun({
       track: built.track,
       mode: built.mode,
       laps: run.laps,
       time: run.time,
       samples,
     });
-    if (!verdict.ok) return verdict;
-    for (const other of others.all(run.track, run.laps, player, run.time - 1, run.time + 1)) {
-      const theirs = readSamples(String(other.ghost), run.time);
-      const at = other.place
-        ? /** @type {[number, number]} */ (JSON.parse(String(other.place)).slice(0, 2))
-        : null;
-      if (theirs && alike(common, inPlace(theirs, at, built.home))) {
-        return { ok: false, reason: "copied" };
-      }
-    }
-    return { ok: true };
   };
 }
 
-/** The most flags one player's rows hold, as many as there are runs they may hold. */
-const MOST = 2000;
-
 /**
- * Keep a flagged run: a row in the database (the latest for that track, mode and laps) and a line
- * in the flag log. Never replaces an honest entry: it is not written to `runs`.
- * @param {import("node:sqlite").DatabaseSync} db
+ * Log a run that is not valid: one line in the flag log, nothing else. It is not an entry and never
+ * replaces one.
  * @param {import("./flags.js").FlagLog} flagLog
- * @param {string} player @param {Sent} run @param {string} reason @param {number} now
+ * @param {string} player @param {Sent} run @param {string} reason
  */
-export function flag(db, flagLog, player, run, reason, now) {
-  const held = db.prepare("SELECT count(*) AS n FROM flags WHERE player = ?").get(player);
-  const has = db
-    .prepare("SELECT 1 FROM flags WHERE player = ? AND track = ? AND mode = ? AND laps = ?")
-    .get(player, run.track, run.mode, run.laps);
-  if (has || Number(held?.n) < MOST) {
-    db.prepare(
-      `INSERT INTO flags (player, track, mode, laps, time, ghost, place, reason, version, at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT (player, track, mode, laps) DO UPDATE SET time = excluded.time,
-          ghost = excluded.ghost, place = excluded.place, reason = excluded.reason,
-          version = excluded.version, at = excluded.at`,
-    ).run(
-      player,
-      run.track,
-      run.mode,
-      run.laps,
-      run.time,
-      run.ghost,
-      run.at && JSON.stringify(run.table ? [...run.at, ...run.table] : run.at),
-      reason,
-      CHECK_VERSION,
-      now,
-    );
-  }
+export function refuse(flagLog, player, run, reason) {
   flagLog.add(`${player} ${run.track.slice(0, 8)} ${run.mode} ${run.laps} ${run.time} ${reason}`);
 }
 
 /**
- * At start: check each entry stored before the check, or by an older one, once; and check flags
- * of an older check again, so a wrong flag clears itself and the run is back on the board.
- * With a fingerprint, only that track's entries: what a publish does for the runs stored before.
+ * The runs of one track stored before it was published or known, checked once, when it is
+ * published: a valid one stays on the board, one that is not is taken away and logged.
  * @param {import("node:sqlite").DatabaseSync} db @param {Judge} judge
- * @param {import("./flags.js").FlagLog} flagLog @param {number} now
- * @param {string | null} [only]
- * @returns {{ checked: number, flagged: number, cleared: number }}
+ * @param {import("./flags.js").FlagLog} flagLog @param {string} fingerprint
+ * @returns {{ checked: number, refused: number }}
  */
-export function recheck(db, judge, flagLog, now, only = null) {
-  const done = { checked: 0, flagged: 0, cleared: 0 };
+export function checkStored(db, judge, flagLog, fingerprint) {
+  const done = { checked: 0, refused: 0 };
   const results = createResults(db);
-  const stale = db
+  const stored = db
     .prepare(
       `SELECT r.player, r.track AS id, t.fingerprint AS track, t.mode, r.laps, r.time, g.ghost, r.place
         FROM results r
         JOIN tracks t ON t.id = r.track
         JOIN ghosts g ON g.player = r.player AND g.track = r.track AND g.layer = r.layer
           AND g.laps = r.laps
-        WHERE r.layer = 0 AND r.time IS NOT NULL AND (r.checked IS NULL OR r.checked < ?)
-          AND (? IS NULL OR t.fingerprint = ?)`,
+        WHERE r.layer = 0 AND r.time IS NOT NULL AND t.fingerprint = ?`,
     )
-    .all(CHECK_VERSION, only, only);
-  for (const row of stale) {
+    .all(fingerprint);
+  for (const row of stored) {
     const run = asSent(row);
-    const verdict = judge(run, String(row.player));
+    const verdict = judge(run);
     if (!verdict) continue;
     done.checked++;
-    if (verdict.ok) results.pass(String(row.player), Number(row.id), run.laps, CHECK_VERSION);
-    else {
-      results.drop(String(row.player), Number(row.id), run.laps);
-      flag(db, flagLog, String(row.player), run, verdict.reason, now);
-      done.flagged++;
-    }
-  }
-  const old = only
-    ? []
-    : db
-        .prepare(
-          `SELECT player, track, mode, laps, time, ghost, place FROM flags WHERE version < ?`,
-        )
-        .all(CHECK_VERSION);
-  for (const row of old) {
-    const run = asSent(row);
-    const verdict = judge(run, String(row.player));
-    const key = [row.player, row.track, row.mode, row.laps];
-    if (verdict?.ok) {
-      db.prepare("DELETE FROM flags WHERE player = ? AND track = ? AND mode = ? AND laps = ?").run(
-        ...key,
-      );
-      const track = results.track(run.track, run.mode, now);
-      if (track !== null) results.store(String(row.player), track, run, now, CHECK_VERSION);
-      done.cleared++;
-    } else if (verdict) {
-      db.prepare(
-        "UPDATE flags SET version = ?, reason = ? WHERE player = ? AND track = ? AND mode = ? AND laps = ?",
-      ).run(CHECK_VERSION, verdict.reason, ...key);
-    }
+    if (verdict.ok) continue;
+    results.drop(String(row.player), Number(row.id), run.laps);
+    refuse(flagLog, String(row.player), run, verdict.reason);
+    done.refused++;
   }
   return done;
 }

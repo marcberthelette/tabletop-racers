@@ -265,7 +265,7 @@ test("Pause keeps entries on the boards: only deleting takes them off", async (t
   assert.equal((await board(server)).body.top.length, 1);
 });
 
-test("a database of format 2 is moved up to the current format: times get ghost IDs, and are unchecked", (t) => {
+test("a database of format 2 is moved up to the current format: times get ghost IDs", (t) => {
   const dir = `${process.env.TMPDIR ?? "/tmp"}/racers-${process.pid}-${Date.now()}.sqlite`;
   t.after(() => import("node:fs").then((fs) => fs.rmSync(dir, { force: true })));
   const old = new DatabaseSync(dir);
@@ -284,21 +284,21 @@ test("a database of format 2 is moved up to the current format: times get ghost 
   `);
   old.close();
   const db = openDatabase(dir);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "7");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "8");
   const rows = db.prepare("SELECT entry, place FROM results").all();
   assert.equal(rows.length, 2);
   assert.equal(new Set(rows.map((r) => r.entry)).size, 2);
   for (const row of rows) assert.match(String(row.entry), /^[0-9a-f]{32}$/);
   assert.equal(rows[0].place, null);
-  // Not checked yet, and the table of flags is there.
-  assert.deepEqual(
+  // No check version on a result and no table of flags (spec 09-07).
+  assert.equal(
     db
-      .prepare("SELECT checked FROM results")
+      .prepare("PRAGMA table_info(results)")
       .all()
-      .map((r) => r.checked),
-    [null, null],
+      .some((c) => c.name === "checked"),
+    false,
   );
-  assert.equal(db.prepare("SELECT count(*) AS n FROM flags").get()?.n, 0);
+  assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name = 'flags'").get(), undefined);
   db.close();
 });
 

@@ -1,21 +1,20 @@
-// The check of a run on the server (spec 09-02, part b): a run on a built-in track is replayed
-// against the game's rules before it counts. An honest one is on the board; a fake is flagged,
-// kept off it and never replaces an honest entry; the player is told nothing different.
+// The light check of a run on the server (spec 09-07): a run on a built-in or published track is a
+// valid time when its ghost passes every tile in order and is as long as its time. A valid one is on
+// the board; one that is not is logged, kept off it and never replaces an honest entry; the player
+// is told nothing different. Nothing else is tested.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fingerprintOfCode } from "../../server/boards.js";
-import { createJudge, recheck } from "../../server/check.js";
-import { CHECK_VERSION } from "../../src/game/check.js";
+import { createJudge } from "../../server/check.js";
 import { boxOf, writeCode } from "../../src/game/code.js";
 import { ADJECTIVES, NOUNS } from "../../src/game/names.js";
-import { shiftSamples, writeSamples } from "../../src/game/ghost.js";
+import { EVERY, FIELDS, shiftSamples, writeSamples } from "../../src/game/ghost.js";
 import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
 import { honest } from "../honest.js";
 import { CHEAP, PIN, newId } from "./helpers.js";
 
 const SHORT = fingerprintOfCode(writeCode(SHORT_LOOP, "laps"));
 const OPEN = { limits: { ipCalls: 100_000, ipNew: 1000, newPerDay: 1000 } };
-const DAY = 24 * 60 * 60 * 1000;
 const built = TRACKS[0];
 const FIRST = `${ADJECTIVES[0]} ${NOUNS[0]}`;
 const SECOND = `${ADJECTIVES[1]} ${NOUNS[1]}`;
@@ -110,74 +109,142 @@ test("an honest run is checked, counted and on the board", async (t) => {
     board.top.map((/** @type {{ name: string, time: number }} */ r) => [r.name, r.time]),
     [["Wacky Narwhal", run.time]],
   );
-  const row = s.db.prepare("SELECT checked FROM results WHERE time IS NOT NULL").get();
-  assert.equal(row?.checked, CHECK_VERSION);
   assert.equal(s.logged.length, 0);
 });
 
-test("a fake is flagged and kept off the board, and the answer is the same", async (t) => {
+test("results keep no check version and there is no table of flags", async (t) => {
+  const s = await real(t);
+  const columns = s.db.prepare("PRAGMA table_info(results)").all();
+  assert.equal(
+    columns.some((c) => c.name === "checked"),
+    false,
+  );
+  assert.equal(
+    s.db.prepare("SELECT name FROM sqlite_master WHERE name = 'flags'").get(),
+    undefined,
+  );
+});
+
+/** A ghost that skips a stretch of the track: from the middle on, the car is somewhere else. */
+const skipping = (/** @type {Int16Array} */ samples) => {
+  const fake = samples.slice();
+  for (let i = Math.floor(fake.length / FIELDS / 2); i < fake.length / FIELDS; i++) {
+    fake[i * FIELDS] += 150;
+  }
+  return fake;
+};
+
+test("a skipped tile is refused: the answer is the same, nothing is stored, the log has one line", async (t) => {
   const s = await real(t);
   const a = await s.claim("Wacky Narwhal");
   const run = honest(built, 1, 2);
-  // Every sample after the start moved a long way on: a jump.
-  const fake = run.samples.slice();
-  for (let i = 40; i < fake.length / 4; i++) fake[i * 4] += 120;
-  const answer = await s.send(a, [sent(run, { ghost: writeSamples(fake) })]);
+  const answer = await s.send(a, [sent(run, { ghost: writeSamples(skipping(run.samples)) })]);
   assert.deepEqual([answer.status, answer.body], [200, { saved: 1 }]);
   assert.deepEqual((await s.board()).top, []);
   assert.equal(
     s.db.prepare("SELECT count(*) AS n FROM results WHERE time IS NOT NULL").get()?.n,
     0,
   );
-  const flag = s.db.prepare("SELECT reason, version, time FROM flags").get();
-  assert.deepEqual({ ...flag }, { reason: "speed", version: CHECK_VERSION, time: run.time });
   assert.equal(s.logged.length, 1);
-  assert.match(s.logged[0], new RegExp(`${a.id} .*speed`));
+  assert.match(s.logged[0], new RegExp(`^${a.id} ${SHORT.slice(0, 8)} laps 1 ${run.time} tiles$`));
 });
 
-test("a flagged run never replaces an honest entry, and a player's other runs still count", async (t) => {
+test("tiles passed in the wrong order are refused", async (t) => {
   const s = await real(t);
   const a = await s.claim();
-  const slow = honest(built, 1, 3, 40);
+  const run = honest(built, 1, 3);
+  const n = run.samples.length / FIELDS;
+  const backwards = new Int16Array(run.samples.length);
+  for (let i = 0; i < n; i++) {
+    backwards.set(run.samples.slice((n - 1 - i) * FIELDS, (n - i) * FIELDS), i * FIELDS);
+  }
+  await s.send(a, [sent(run, { ghost: writeSamples(backwards) })]);
+  assert.deepEqual((await s.board()).top, []);
+  assert.match(s.logged[0], /tiles$/);
+});
+
+test("a ghost of the wrong length is refused, whatever the shape", async (t) => {
+  const s = await real(t);
+  const a = await s.claim();
+  const run = honest(built, 1, 4);
+  const twice = new Int16Array(run.samples.length * 2);
+  twice.set(run.samples);
+  twice.set(run.samples, run.samples.length);
+  const empty = writeSamples(new Int16Array(0));
+  for (const ghost of [writeSamples(twice), empty, "not a ghost at all"]) {
+    const answer = await s.send(a, [sent(run, { ghost })]);
+    assert.deepEqual([answer.status, answer.body], [200, { saved: 1 }]);
+  }
+  assert.deepEqual((await s.board()).top, []);
+  assert.equal(s.logged.length, 3);
+  for (const line of s.logged) assert.match(line, /length$/);
+});
+
+test("speed is not tested: the same tiles at three times the top speed are on the board", async (t) => {
+  const s = await real(t);
+  const a = await s.claim();
+  const run = honest(built, 2, 5, 0);
+  const n = run.samples.length / FIELDS;
+  const keep = [];
+  for (let i = 0; i < n; i += 3) keep.push(i);
+  if (keep[keep.length - 1] !== n - 1) keep.push(n - 1);
+  const fast = new Int16Array(keep.length * FIELDS);
+  keep.forEach((from, to) =>
+    fast.set(run.samples.slice(from * FIELDS, (from + 1) * FIELDS), to * FIELDS),
+  );
+  const time = (keep.length - 1) * EVERY;
+  await s.send(a, [sent(run, { laps: 2, time, ghost: writeSamples(fast) })]);
+  assert.equal((await s.board(2)).top.length, 1);
+  assert.equal(s.logged.length, 0);
+});
+
+test("turning and falls are not tested: a car that spins and shrinks anywhere is on the board", async (t) => {
+  const s = await real(t);
+  const a = await s.claim();
+  const run = honest(built, 1, 6, 0);
+  const odd = run.samples.slice();
+  for (let i = 20; i < 40; i++) odd[i * FIELDS + 2] = (odd[i * FIELDS + 2] + (i - 19) * 40) % 1000;
+  odd[3 * FIELDS + 3] = 60;
+  odd[4 * FIELDS + 3] = 30;
+  await s.send(a, [sent(run, { ghost: writeSamples(odd) })]);
+  assert.equal((await s.board()).top.length, 1);
+  assert.equal(s.logged.length, 0);
+});
+
+test("a copied ghost from another player is stored: the check does not look for copies", async (t) => {
+  const s = await real(t);
+  const a = await s.claim(FIRST);
+  const b = await s.claim(SECOND);
+  const run = honest(built, 1, 7);
+  await s.send(a, [sent(run)]);
+  await s.send(b, [sent(run)]);
+  assert.equal(s.logged.length, 0);
+  assert.deepEqual(
+    (await s.board()).top.map((/** @type {{ name: string }} */ r) => r.name).sort(),
+    [FIRST, SECOND].sort(),
+  );
+});
+
+test("a refused run never replaces an honest entry, and a player's other runs still count", async (t) => {
+  const s = await real(t);
+  const a = await s.claim();
+  const slow = honest(built, 1, 8, 40);
   await s.send(a, [sent(slow)]);
-  // A "faster" claim: the same ghost with a shorter time cannot fit, so drop the last second.
-  const fake = honest(built, 1, 4, 0);
-  const jumped = fake.samples.slice();
-  for (let i = 30; i < jumped.length / 4; i++) jumped[i * 4 + 1] -= 90;
-  await s.send(a, [
-    sent(fake, { time: Math.min(fake.time, slow.time - 1), ghost: writeSamples(jumped) }),
-  ]);
+  // A "faster" claim whose ghost skips tiles: refused.
+  const fake = honest(built, 1, 9, 0);
+  await s.send(a, [sent(fake, { time: fake.time, ghost: writeSamples(skipping(fake.samples)) })]);
   const rows = s.db.prepare("SELECT time FROM results WHERE time IS NOT NULL").all();
   assert.deepEqual(
     rows.map((r) => r.time),
     [slow.time],
   );
-});
-
-test("a copied ghost from another player is flagged; the player's own resend is not", async (t) => {
-  const s = await real(t);
-  const a = await s.claim(FIRST);
-  const b = await s.claim(SECOND);
-  const run = honest(built, 1, 5);
-  await s.send(a, [sent(run)]);
-  // The same ghost again from the same player: nothing is faster, nothing is flagged.
-  await s.send(a, [sent(run)]);
-  assert.equal(s.logged.length, 0);
-  // From another player, even shifted by a rounding step: copied.
-  const nudged = run.samples.slice();
-  for (let i = 0; i < nudged.length; i += 4) nudged[i] += 1;
-  await s.send(b, [sent(run, { ghost: writeSamples(nudged) })]);
-  assert.deepEqual(
-    (await s.board()).top.map((/** @type {{ name: string }} */ r) => r.name),
-    [FIRST],
-  );
-  assert.equal(s.db.prepare("SELECT reason FROM flags").get()?.reason, "copied");
+  assert.equal(s.logged.length, 1);
 });
 
 test("a run from a layout placed elsewhere is checked where the track is", async (t) => {
   const s = await real(t);
   const a = await s.claim();
-  const run = honest(built, 1, 6);
+  const run = honest(built, 1, 10);
   // Recorded with the layout two cells to the right and one down, as a phone sends it.
   const home = boxOf(SHORT_LOOP);
   const moved = shiftSamples(run.samples, 2, 1);
@@ -192,97 +259,27 @@ test("a run from a layout placed elsewhere is checked where the track is", async
 test("a run on a track that is not built in is kept and never checked or shown", async (t) => {
   const s = await real(t);
   const a = await s.claim();
-  const run = honest(built, 1, 7);
+  const run = honest(built, 1, 11);
   await s.send(a, [sent(run, { track: "0".repeat(43) })]);
-  const row = s.db.prepare("SELECT checked FROM results WHERE time IS NOT NULL").get();
-  assert.equal(row?.checked, null);
+  assert.equal(
+    s.db.prepare("SELECT count(*) AS n FROM results WHERE time IS NOT NULL").get()?.n,
+    1,
+  );
   assert.equal(s.logged.length, 0);
 });
 
-test("Delete my times keeps the flags; Opt out clears them and their log lines", async (t) => {
+test("Opt out clears a player's lines in the log; Delete my times leaves it", async (t) => {
   const s = await real(t);
   const a = await s.claim();
-  const run = honest(built, 1, 8);
-  const fake = run.samples.slice();
-  for (let i = 40; i < fake.length / 4; i++) fake[i * 4] += 120;
-  await s.send(a, [sent(run, { ghost: writeSamples(fake) })]);
-  assert.equal(s.db.prepare("SELECT count(*) AS n FROM flags").get()?.n, 1);
+  const run = honest(built, 1, 12);
+  await s.send(a, [sent(run, { ghost: writeSamples(skipping(run.samples)) })]);
   await s.call("DELETE", `/players/${a.id}/runs`, { token: a.token });
-  assert.equal(s.db.prepare("SELECT count(*) AS n FROM flags").get()?.n, 1);
   assert.deepEqual(s.forgotten, []);
   await s.call("DELETE", `/players/${a.id}`, { token: a.token });
-  assert.equal(s.db.prepare("SELECT count(*) AS n FROM flags").get()?.n, 0);
   assert.deepEqual(s.forgotten, [a.id]);
 });
 
-test("flags are kept 30 days", async (t) => {
-  const s = await real(t);
-  const a = await s.claim();
-  const run = honest(built, 1, 9);
-  const fake = run.samples.slice();
-  for (let i = 40; i < fake.length / 4; i++) fake[i * 4] += 120;
-  await s.send(a, [sent(run, { ghost: writeSamples(fake) })]);
-  const { cleanup } = await import("../../server/cleanup.js");
-  cleanup(s.db, s.now() + 29 * DAY);
-  assert.equal(s.db.prepare("SELECT count(*) AS n FROM flags").get()?.n, 1);
-  cleanup(s.db, s.now() + 31 * DAY);
-  assert.equal(s.db.prepare("SELECT count(*) AS n FROM flags").get()?.n, 0);
-});
-
-test("at start, entries stored before the check are checked once, and flagged ones checked again", async (t) => {
-  const s = await real(t);
-  const a = await s.claim(FIRST);
-  const b = await s.claim(SECOND);
-  const good = honest(built, 1, 10);
-  const bad = honest(built, 1, 11);
-  const fake = bad.samples.slice();
-  for (let i = 40; i < fake.length / 4; i++) fake[i * 4] += 120;
-  // As part (a) stored them: no check.
-  const track = Number(s.db.prepare("SELECT id FROM tracks WHERE fingerprint = ?").get(SHORT)?.id);
-  const put = s.db.prepare(
-    `INSERT INTO results (player, track, layer, laps, time, saved, entry, place)
-      VALUES (?, ?, 0, 1, ?, 1, lower(hex(randomblob(16))), NULL)`,
-  );
-  const gho = s.db.prepare("INSERT INTO ghosts VALUES (?, ?, 0, 1, ?)");
-  put.run(a.id, track, good.time);
-  gho.run(a.id, track, writeSamples(good.samples));
-  put.run(b.id, track, bad.time);
-  gho.run(b.id, track, writeSamples(fake));
-  assert.deepEqual((await s.board()).top, []);
-  const judge = createJudge(s.db);
-  const flags = { add: () => {}, forget: () => {}, prune: () => {} };
-  const done = recheck(s.db, judge, flags, s.now());
-  assert.deepEqual(done, { checked: 2, flagged: 1, cleared: 0 });
-  // The board's top 10 is held for ten seconds.
-  s.wait(11_000);
-  assert.deepEqual(
-    (await s.board()).top.map((/** @type {{ name: string }} */ r) => r.name),
-    [FIRST],
-  );
-  assert.equal(s.db.prepare("SELECT reason FROM flags").get()?.reason, "speed");
-  // Run again: nothing is checked twice.
-  assert.deepEqual(recheck(s.db, judge, flags, s.now()), { checked: 0, flagged: 0, cleared: 0 });
-  // A flag from an older check that the check now passes clears itself and the run is back.
-  s.db
-    .prepare("UPDATE flags SET version = 0, ghost = ?, time = ?")
-    .run(writeSamples(bad.samples), bad.time);
-  assert.deepEqual(recheck(s.db, judge, flags, s.now()), { checked: 0, flagged: 0, cleared: 1 });
-  assert.equal(s.db.prepare("SELECT count(*) AS n FROM flags").get()?.n, 0);
-  s.wait(11_000);
-  assert.equal((await s.board()).top.length, 2);
-});
-
-test("a ghost the check refuses for its shape is flagged too", async (t) => {
-  const s = await real(t);
-  const a = await s.claim();
-  // The right length, but all zeros: not a drive.
-  const zeros = new Int16Array((Math.floor(900 / 2) + 1) * 4);
-  await s.send(a, [{ track: SHORT, mode: "laps", laps: 1, time: 900, ghost: writeSamples(zeros) }]);
-  assert.equal(s.db.prepare("SELECT reason FROM flags").get()?.reason, "start");
-  assert.deepEqual((await s.board()).top, []);
-});
-
-test("a run with no ghost stays off the board and is not flagged", async (t) => {
+test("a run with no ghost stays off the board and is not logged", async (t) => {
   const s = await real(t);
   const a = await s.claim();
   await s.send(a, [{ track: SHORT, mode: "laps", laps: 1, time: 5000, ghost: null }]);
@@ -290,25 +287,24 @@ test("a run with no ghost stays off the board and is not flagged", async (t) => 
   assert.deepEqual((await s.board()).top, []);
 });
 
-test("every built-in track has a judge, A to B included", async (t) => {
+test("every built-in track has a judge, A to B included; a wrong mode is refused", async (t) => {
   const s = await real(t);
   const judge = createJudge(s.db);
   for (const b of TRACKS) {
-    const run = honest(b, b.mode === "laps" ? 1 : 1, 12);
+    const run = honest(b, 1, 13);
     const code = writeCode(b.track, b.mode);
     assert.ok(code);
-    const verdict = judge(
-      {
-        track: fingerprintOfCode(/** @type {string} */ (code)),
-        mode: b.mode,
-        laps: 1,
-        time: run.time,
-        ghost: writeSamples(run.samples),
-        at: null,
-      },
-      newId(),
-    );
-    assert.deepEqual(verdict, { ok: true }, b.id);
+    const sentRun = {
+      track: fingerprintOfCode(/** @type {string} */ (code)),
+      mode: b.mode,
+      laps: 1,
+      time: run.time,
+      ghost: writeSamples(run.samples),
+      at: null,
+    };
+    assert.deepEqual(judge(sentRun, newId()), { ok: true }, b.id);
+    const other = b.mode === "laps" ? "aToB" : "laps";
+    assert.deepEqual(judge({ ...sentRun, mode: other }, newId()), { ok: false, reason: "mode" });
   }
   assert.equal(
     judge(
