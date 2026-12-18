@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-13]]
+**Deliverable:** the Car screen opened from Settings: `src/ui/car.js` and `src/ui/car-svg.js`, with a large car, swatches for the two colours and four pictured patterns.
 **Pass:** first: it builds a screen that is not shipped; it only sets the look of [[spec-13-01-car-look]], which must be built first.
 
 ## Outcome
@@ -17,6 +18,11 @@ A player opens a **Car** screen from Settings, sees their car large, and picks t
 - The 48 looks, how they are drawn and stored: [[spec-13-01-car-look]].
 - Keeping the look on the server with the account: [[spec-13-02-look-on-account]], which sends the look when this screen's choice changes.
 - Unlocks, more colours, more patterns, other car shapes.
+
+## Contract
+**Provides:** the player's choice of look, shown at once and kept on the phone; [[spec-13-02-look-on-account]] sends it when it changes.
+
+**Needs:** [[spec-13-01-car-look]] for the lists and the storage, and [[spec-03-02-settings]] for the screen it opens from. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Three rows:** Primary (red, green, blue, violet), Secondary (black, white, yellow) and Pattern (none, single, double, cross); one choice marked in each.

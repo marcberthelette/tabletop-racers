@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-13]]
+**Deliverable:** the car's look: `PRIMARIES`, `SECONDARIES`, `PATTERNS`, `makeCar(look)` and `strictLook` in `src/game/cars.js`, the `look` entry in `src/storage.js`, and the car drawn from it in `src/render/`.
 **Pass:** later: it changes the car, which is shipped as a red toy with a white stripe ([[look]]); the changes are optional and that look stays the default.
 
 ## Outcome
@@ -24,6 +25,11 @@ The look is kept on the phone and is still there after a reload, guest or not. T
 - Other players seeing it: a board ghost stays the flat light blue ([[racing]]).
 - Unlocks, more colours, more patterns, other car shapes.
 - Wheels and windscreen change nothing.
+
+## Contract
+**Provides:** the look as three words, `{ primary, secondary, pattern }` (four primaries, three secondaries, four patterns, `DEFAULT_LOOK`), `makeCar(look)`, `strictLook(value)`, and a `look` entry on the phone. [[spec-13-02-look-on-account]] sends it to the server and [[spec-13-03-car-screen]] picks it.
+
+**Needs:** [[spec-02-05-breakfast-table]] for the car as data and [[spec-04-01-ghost]] for the player's own ghost. Written after the build, from the code as shipped.
 
 ## Business rules
 - **48 looks, all free:** 4 primary × 3 secondary × 4 patterns, each from the start (owner answer #3).
