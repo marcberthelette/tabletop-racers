@@ -31,7 +31,7 @@ test("a database of format 5 moves to format 6 and loses no time, ghost, try or 
     INSERT INTO meta VALUES ('version', '5');
     CREATE TABLE players (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE,
       created INTEGER NOT NULL, active INTEGER NOT NULL, pin TEXT) STRICT;
-    INSERT INTO players VALUES ('${id}', 'Crunchy Toaster', 'crunchy toaster', 1, 1, NULL);
+    INSERT INTO players VALUES ('${id}', 'Goofy Taco', 'goofy taco', 1, 1, NULL);
     CREATE TABLE runs (player TEXT NOT NULL, track TEXT NOT NULL, mode TEXT NOT NULL,
       laps INTEGER NOT NULL, time INTEGER NOT NULL, ghost TEXT, saved INTEGER NOT NULL,
       entry TEXT, place TEXT, checked INTEGER, PRIMARY KEY (player, track, mode, laps)) STRICT;
@@ -128,7 +128,7 @@ test("the built-in tracks are rows of their own: published, with their code and 
 
 test("a run on a track the server has not seen makes an unpublished track: fingerprint only", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   const answer = await s.call("POST", "/runs", {
     body: { id: me.id, runs: [own()] },
     token: me.token,
@@ -146,7 +146,7 @@ test("a run on a track the server has not seen makes an unpublished track: finge
 
 test("a run on a known track with another mode is refused, and stores nothing", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   await s.call("POST", "/runs", { body: { id: me.id, runs: [own()] }, token: me.token });
   const answer = await s.call("POST", "/runs", {
     body: { id: me.id, runs: [own({ mode: "aToB", laps: 1 })] },
@@ -158,7 +158,7 @@ test("a run on a known track with another mode is refused, and stores nothing", 
 
 test("tries are counted on any track, and a track with only tries has no time on a board", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   s.wait(60_000);
   const answer = await s.call("POST", "/runs", {
     body: {
@@ -182,7 +182,7 @@ test("tries are counted on any track, and a track with only tries has no time on
 
 test("Delete my times removes results and ghosts; an unpublished track left empty is cleaned up", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   await s.call("POST", "/runs", { body: { id: me.id, runs: [own()] }, token: me.token });
   assert.equal(s.db.prepare("SELECT count(*) AS n FROM ghosts").get()?.n, 1);
   const gone = await s.call("DELETE", `/players/${me.id}/runs`, { token: me.token });
@@ -200,7 +200,7 @@ test("Delete my times removes results and ghosts; an unpublished track left empt
 
 test("a name with only tries still counts as unused after 7 days", async (t) => {
   const s = await start(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   s.wait(60_000);
   await s.call("POST", "/runs", {
     body: {

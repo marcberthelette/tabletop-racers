@@ -43,16 +43,16 @@ test("menu: Track name holds the eight loops and no A to B; a lap track asks for
   expect(problems).toEqual([]);
 });
 
-test("countdown: held gas does nothing until Go", async ({ page }) => {
+test("countdown: held gas does nothing until the start", async ({ page }) => {
   await open(page);
   await race(page);
-  await expect(page.locator("#banner")).toHaveText(/^[321]$/);
+  await expect(page.locator("#lights")).toBeVisible();
   const before = await state(page);
   await press(page, "Gas", 1);
   await wait(page);
   expect(await state(page)).toEqual(before);
   expect(await timer(page)).toBe("0:00.00");
-  // Run the countdown on to its last step; the next frames bring Go.
+  // Run the countdown on to its last step; the next frames bring the start.
   await page.evaluate(() => {
     const r = window.__game.race();
     while (r.state.countdown > 1) r.step({ left: false, right: false, gas: true, brake: false });
@@ -147,7 +147,7 @@ test("restart: pause then Restart starts the countdown again with the timer at z
   await sure(page);
   await expect(page.getByRole("button", { name: "Resume" })).toBeHidden();
   await expect(page.locator("#timer")).toHaveText("0:00.00");
-  await expect(page.locator("#banner")).toHaveText(/^[321]$/);
+  await expect(page.locator("#lights")).toBeVisible();
   expect(await page.evaluate(() => window.__game.race().state.phase)).toBe("countdown");
 });
 
@@ -173,6 +173,6 @@ test("phone: pick a track, finish a one-lap race, and the finish screen shows th
 
   await tap(page, "Race again");
   await expect(finish).toBeHidden();
-  await expect(page.locator("#banner")).toHaveText(/^[321]$/);
+  await expect(page.locator("#lights")).toBeVisible();
   expect(problems).toEqual([]);
 });

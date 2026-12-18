@@ -49,11 +49,11 @@ const run = (seed) => {
 
 test("publishing stores the code, marks the track published and makes the publisher its author", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   const answer = await publish(s, me);
   assert.deepEqual(
     [answer.status, answer.body],
-    [201, { already: false, builtIn: false, author: "Crunchy Toaster" }],
+    [201, { already: false, builtIn: false, author: "Goofy Taco" }],
   );
   const r = row(s);
   assert.equal(r?.code, CODE);
@@ -64,32 +64,32 @@ test("publishing stores the code, marks the track published and makes the publis
 
 test("the author survives a rename and the board's by-line follows the new name", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   await publish(s, me);
-  await s.call("PUT", `/players/${me.id}`, { body: { name: "Zesty Kettle" }, token: me.token });
-  const other = await s.claim("Sticky Waffle");
+  await s.call("PUT", `/players/${me.id}`, { body: { name: "Wacky Narwhal" }, token: me.token });
+  const other = await s.claim("Silly Walrus");
   const answer = await publish(s, other);
   assert.deepEqual(
     [answer.status, answer.body?.author, answer.body?.already],
-    [200, "Zesty Kettle", true],
+    [200, "Wacky Narwhal", true],
   );
 });
 
 test("the first to publish is the author; a second publish, or another player's, changes nothing", async (t) => {
   const s = await real(t);
-  const first = await s.claim("Crunchy Toaster");
-  const second = await s.claim("Sticky Waffle");
+  const first = await s.claim("Goofy Taco");
+  const second = await s.claim("Silly Walrus");
   await publish(s, first);
   const published = row(s)?.published;
   const again = await publish(s, first);
   assert.deepEqual(
     [again.status, again.body],
-    [200, { already: true, builtIn: false, author: "Crunchy Toaster" }],
+    [200, { already: true, builtIn: false, author: "Goofy Taco" }],
   );
   const other = await publish(s, second);
   assert.deepEqual(
     [other.status, other.body?.already, other.body?.author],
-    [200, true, "Crunchy Toaster"],
+    [200, true, "Goofy Taco"],
   );
   assert.equal(row(s)?.author, first.id);
   assert.equal(row(s)?.published, published);
@@ -97,7 +97,7 @@ test("the first to publish is the author; a second publish, or another player's,
 
 test("a built-in track is already published: no author, nothing changes", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   const before = row(s, fingerprintOfCode(SHORT));
   const answer = await publish(s, me, SHORT, fingerprintOfCode(SHORT));
   assert.deepEqual(
@@ -109,8 +109,8 @@ test("a built-in track is already published: no author, nothing changes", async 
 
 test("a publish needs the player's own token", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
-  const other = await s.claim("Sticky Waffle");
+  const me = await s.claim("Goofy Taco");
+  const other = await s.claim("Silly Walrus");
   assert.equal(
     (await s.call("PUT", `/tracks/${FP}`, { body: { id: me.id, code: CODE } })).status,
     401,
@@ -121,7 +121,7 @@ test("a publish needs the player's own token", async (t) => {
 
 test("a code that does not read, does not match its address or is too long is refused", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   for (const code of [
     "",
     "T1",
@@ -144,7 +144,7 @@ test("a code that does not read, does not match its address or is too long is re
 
 test("10 publishes an hour for a player, refused ones counted too", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   for (let i = 0; i < 10; i++) {
     assert.equal((await publish(s, me, "bad")).status, 400);
     // The calls an ID may make a minute are another limit.
@@ -157,7 +157,7 @@ test("10 publishes an hour for a player, refused ones counted too", async (t) =>
 
 test("publishing again, as after a lost reply, is not counted toward the hour", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   assert.equal((await publish(s, me)).status, 201);
   for (let i = 0; i < 12; i++) {
     assert.equal((await publish(s, me)).status, 200);
@@ -173,8 +173,8 @@ test("publishing again, as after a lost reply, is not counted toward the hour", 
 
 test("the runs stored before are checked at publish: the honest one is checked, a fake is flagged", async (t) => {
   const s = await real(t);
-  const a = await s.claim("Crunchy Toaster");
-  const b = await s.claim("Sticky Waffle");
+  const a = await s.claim("Goofy Taco");
+  const b = await s.claim("Silly Walrus");
   const good = run(1);
   const fake = run(2);
   // A fake: the same run with a stretch of it jumped ahead.
@@ -201,7 +201,7 @@ test("the runs stored before are checked at publish: the honest one is checked, 
 
 test("a run sent after the publish is checked like a built-in track's", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   await publish(s, me);
   await s.call("POST", "/runs", { body: { id: me.id, runs: [run(3)] }, token: me.token });
   assert.equal(
@@ -212,8 +212,8 @@ test("a run sent after the publish is checked like a built-in track's", async (t
 
 test("Opt out empties the author and the track stays published; Delete my times keeps the author", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
-  const you = await s.claim("Sticky Waffle");
+  const me = await s.claim("Goofy Taco");
+  const you = await s.claim("Silly Walrus");
   await publish(s, me);
   assert.equal((await s.call("DELETE", `/players/${me.id}/runs`, { token: me.token })).status, 204);
   assert.equal(row(s)?.author, me.id, "Delete my times keeps authorship");
@@ -227,7 +227,7 @@ test("Opt out empties the author and the track stays published; Delete my times 
 
 test("a track seen only by its fingerprint with another mode is refused at publish", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   await s.call("POST", "/runs", {
     body: { id: me.id, runs: [{ ...run(4), mode: "aToB", laps: 1 }] },
     token: me.token,
@@ -238,7 +238,7 @@ test("a track seen only by its fingerprint with another mode is refused at publi
 
 test("a run says the table it was raced on; one that does not fit the layout is flagged, one on a bigger table cannot fall", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   await publish(s, me);
   // A table too small for the layout where it says it sat: refused as a fake, not stored.
   const small = { ...run(5), table: [1, 1] };
@@ -266,7 +266,7 @@ test("a run says the table it was raced on; one that does not fit the layout is 
 
 test("the table raced on is kept with the result and goes back with a re-check", async (t) => {
   const s = await real(t);
-  const me = await s.claim("Crunchy Toaster");
+  const me = await s.claim("Goofy Taco");
   await s.call("POST", "/runs", { body: { id: me.id, runs: [run(7)] }, token: me.token });
   assert.equal(
     s.db.prepare("SELECT place FROM results WHERE time IS NOT NULL").get()?.place,

@@ -154,10 +154,10 @@ test("the label: the pointer resting on the Account icon says Guest, or the race
   await page.evaluate(() => {
     const key = "tabletop-racers:account";
     const now = JSON.parse(localStorage.getItem(key));
-    localStorage.setItem(key, JSON.stringify({ ...now, name: "Sticky Toast", token: "t" }));
+    localStorage.setItem(key, JSON.stringify({ ...now, name: "Silly Walrus", token: "t" }));
   });
   await icon.hover();
-  await expect(tip).toHaveText("Sticky Toast");
+  await expect(tip).toHaveText("Silly Walrus");
 });
 
 test("Track Editor on a saved track opens it to edit; on Short loop it opens an unsaved copy, saved as 'Short loop copy'", async ({

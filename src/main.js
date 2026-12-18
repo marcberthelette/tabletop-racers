@@ -3,6 +3,7 @@
 import { TILES_HIGH, menuLayout } from "./game/camera.js";
 import { RACE_BUTTON, TOY_CAR } from "./game/cars.js";
 import { boxOf, writeCode } from "./game/code.js";
+import { makeBurst } from "./game/confetti.js";
 import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
 import {
@@ -23,6 +24,7 @@ import { TRACKS } from "./game/tracks.js";
 import { BREAKFAST } from "./game/worlds.js";
 import { readControls } from "./input/controls.js";
 import { onTap, press } from "./input/tap.js";
+import { createConfetti } from "./render/confetti.js";
 import { createScene } from "./render/scene.js";
 import { css, useWorldColours } from "./render/tiles.js";
 import {
@@ -61,13 +63,19 @@ const params = new URLSearchParams(location.search);
 const $ = (selector) => /** @type {HTMLElement} */ (document.querySelector(selector));
 const host = $("#app");
 const notice = $("#notice");
-const shown = { timer: $("#timer"), lap: $("#lap"), banner: $("#banner"), hint: $("#hint") };
-/** What the banner says from the countdown to "Go", when the keyboard hint shows. */
-const COUNT = ["3", "2", "1", "Go"];
+const shown = {
+  timer: $("#timer"),
+  lap: $("#lap"),
+  banner: $("#banner"),
+  hint: $("#hint"),
+  lights: $("#lights"),
+};
+const lamps = [...shown.lights.querySelectorAll(".lamp")];
 
 const keys = readControls(document);
 const controls = keys.controls;
 const scene = await createScene(host);
+const confetti = createConfetti(host);
 // The world and car for now; the browser tests may swap in test-only ones under ?test.
 let world = BREAKFAST;
 let car = TOY_CAR;
@@ -116,9 +124,20 @@ document.body.dataset.size = settings.size;
 const TAP_GUARD = 300;
 let guardUntil = 0;
 const guarded = () => performance.now() < guardUntil;
+// The finish confetti (spec 07-09): the burst being drawn and when it began, or none.
+/** @type {ReturnType<typeof makeBurst> | null} */
+let burst = null;
+let burstStart = 0;
+const stopConfetti = () => {
+  if (burst === null) return;
+  burst = null;
+  confetti.draw(null, null);
+};
 /** @param {"menu" | "builder" | "race" | "finish"} name */
 const screen = (name) => {
   document.body.dataset.screen = name;
+  // The finish confetti never carries into another screen or the next race.
+  if (name !== "finish") stopConfetti();
   if (name === "menu" || name === "finish") guardUntil = performance.now() + TAP_GUARD;
   // Every screen starts with nothing focused.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -659,6 +678,12 @@ const finish = (done) => {
   finishRules.hidden = true;
   screen("finish");
   fadeIn("finish");
+  // Confetti behind the panel, bigger for a new best; none after a test drive or with "reduce motion".
+  if (!setup?.fromBuilder && calm()) {
+    burst = makeBurst(isNew, Math.floor(performance.now()), world.confetti ?? []);
+    burstStart = performance.now();
+    confetti.draw(burst.pieces, 0);
+  }
   // Update reloads the page, which would lose the builder's unsaved tiles: no notice after a test drive.
   const noticeShown = setup?.fromBuilder ? Promise.resolve(false) : updateNotice.show("finish");
   if (setup?.fromBuilder) return;
@@ -1201,7 +1226,12 @@ const frame = (now) => {
     write(shown.timer, text.time);
     write(shown.lap, text.lap);
     write(shown.banner, text.message);
-    shown.hint.hidden = !(document.body.dataset.pad === "keys" && COUNT.includes(text.message));
+    // The start lights: one more lit every half second, the whole board gone at the start (spec 07-08).
+    shown.lights.hidden = text.lights === null;
+    lamps.forEach((lamp, i) =>
+      lamp.classList.toggle("on", text.lights !== null && i < text.lights),
+    );
+    shown.hint.hidden = !(document.body.dataset.pad === "keys" && text.lights !== null);
   }
   // The ghost plays from "Go" until its own finish, and is gone when this race is over.
   // One ghost at most: the board ghost picked, else the player's own best run, or none when off.
@@ -1219,6 +1249,12 @@ const frame = (now) => {
     look: settings.nextTile < 0 ? "dim" : "tint",
   };
   if (glide && glide.at < 0) glide.at = now;
+  // The finish burst falls until its last piece is down, drawn apart from the scene.
+  if (burst !== null) {
+    const seconds = Math.max(0, (now - burstStart) / 1000);
+    if (seconds > burst.seconds) stopConfetti();
+    else confetti.draw(null, seconds);
+  }
   scene.render(
     race ? race.state.car : pose,
     ghostPose,
@@ -1261,7 +1297,7 @@ if (params.has("test")) {
       generate: (seed) => builder.generate(seed >>> 0),
       /** One recorded step, as the game takes it. @param {import("./game/drive.js").Controls | null} input */
       step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),
-      scene: () => scene.info(),
+      scene: () => ({ ...scene.info(), confetti: confetti.shown() }),
       /** @param {import("./game/worlds.js").World} test */
       useWorld: (test) => {
         world = test;

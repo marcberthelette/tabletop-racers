@@ -275,7 +275,7 @@ test("a database of format 2 is moved up to the current format: times get ghost 
     INSERT INTO meta VALUES ('version', '2');
     CREATE TABLE players (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE,
       created INTEGER NOT NULL, active INTEGER NOT NULL, pin TEXT) STRICT;
-    INSERT INTO players VALUES ('${id}', 'Crunchy Toaster', 'crunchy toaster', 1, 1, NULL);
+    INSERT INTO players VALUES ('${id}', 'Goofy Taco', 'goofy taco', 1, 1, NULL);
     CREATE TABLE runs (player TEXT NOT NULL, track TEXT NOT NULL, mode TEXT NOT NULL,
       laps INTEGER NOT NULL, time INTEGER NOT NULL, ghost TEXT, saved INTEGER NOT NULL,
       PRIMARY KEY (player, track, mode, laps)) STRICT;
@@ -310,4 +310,39 @@ test("CORS: a board and a ghost can be read from the game with the player's ID i
   assert.match(pre.headers.get("access-control-allow-methods") ?? "", /GET/);
   assert.match(pre.headers.get("access-control-allow-headers") ?? "", /X-Player-ID/i);
   void PIN;
+});
+
+test("a renamed player's time and ghost show the new name on the board (issue 163)", async (t) => {
+  const server = await start(t, OPEN);
+  const me = await racer(server, 0, 100);
+  await racer(server, 1, 120);
+  const before = (await board(server, SHORT, 3, me.id)).body;
+  assert.equal(before.you.name, name(0));
+  const rename = await server.call("PUT", `/players/${me.id}`, {
+    body: { name: "Funky Pickle" },
+    token: me.token,
+  });
+  assert.equal(rename.status, 200);
+  // The player's own row is never cached: the new name shows at once, with the same time and entry.
+  const mine = (await board(server, SHORT, 3, me.id)).body.you;
+  assert.deepEqual(mine, { ...before.you, name: "Funky Pickle" });
+  // The top 10 is cached for 10 seconds, so once they are up it shows the new name too.
+  server.wait(11_000);
+  const { top } = (await board(server)).body;
+  assert.deepEqual(
+    top.map((r) => [r.rank, r.name, r.time, r.ghost]),
+    [
+      [1, "Funky Pickle", 100, before.you.ghost],
+      [2, name(1), 120, top[1].ghost],
+    ],
+    "the same time and entry, under the new name",
+  );
+  // The ghost carries no name: it is the same samples under the same entry.
+  const ghost = await server.call("GET", `/ghosts/${top[0].ghost}`);
+  assert.deepEqual(ghost.body, { time: 100, ghost: ghostFor(100), at: null });
+  assert.equal(
+    top.some((r) => r.name === name(0)),
+    false,
+    "the old name is gone",
+  );
 });

@@ -10,10 +10,12 @@ import {
 } from "../../src/game/names.js";
 import { mulberry32 } from "../../src/game/rng.js";
 
-test("two lists of about 300 single words each, with no word in both", () => {
+test("two lists of 26 single words, one for each letter A to Z, with no word in both", () => {
   for (const list of [ADJECTIVES, NOUNS]) {
-    assert.ok(list.length >= 250, `${list.length} words`);
-    assert.equal(new Set(list.map((w) => w.toLowerCase())).size, list.length, "no repeats");
+    assert.deepEqual(
+      list.map((w) => w[0]),
+      [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"],
+    );
     for (const word of list) assert.match(word, /^[A-Z][a-z]+$/, word);
   }
   const nouns = new Set(NOUNS);
@@ -24,14 +26,14 @@ test("two lists of about 300 single words each, with no word in both", () => {
 });
 
 test("names from the lists: an adjective and a noun, in either order", () => {
-  assert.deepEqual(readName("Crunchy Toaster"), {
-    adjective: "Crunchy",
-    noun: "Toaster",
+  assert.deepEqual(readName("Goofy Taco"), {
+    adjective: "Goofy",
+    noun: "Taco",
     swapped: false,
   });
-  assert.deepEqual(readName("Toaster Crunchy"), {
-    adjective: "Crunchy",
-    noun: "Toaster",
+  assert.deepEqual(readName("Taco Goofy"), {
+    adjective: "Goofy",
+    noun: "Taco",
     swapped: true,
   });
 });
@@ -39,16 +41,16 @@ test("names from the lists: an adjective and a noun, in either order", () => {
 test("anything else is not a racer name", () => {
   for (const name of [
     "",
-    "Crunchy",
-    "Crunchy Crunchy",
-    "Toaster Toaster",
+    "Goofy",
+    "Goofy Goofy",
+    "Taco Taco",
     "crunchy toaster",
-    "Crunchy  Toaster",
-    " Crunchy Toaster",
-    "Crunchy Toaster Teapot",
-    "Crunchy Idiot",
-    "Rude Toaster",
-    "Crunchy\tToaster",
+    "Goofy  Taco",
+    " Goofy Taco",
+    "Goofy Taco Pickle",
+    "Goofy Idiot",
+    "Rude Taco",
+    "Goofy\tTaco",
     42,
     null,
   ]) {
@@ -56,14 +58,14 @@ test("anything else is not a racer name", () => {
   }
 });
 
-test("swap the order: Crunchy Toaster becomes Toaster Crunchy and back", () => {
-  assert.equal(swapName("Crunchy Toaster"), "Toaster Crunchy");
-  assert.equal(swapName("Toaster Crunchy"), "Crunchy Toaster");
+test("swap the order: Goofy Taco becomes Taco Goofy and back", () => {
+  assert.equal(swapName("Goofy Taco"), "Taco Goofy");
+  assert.equal(swapName("Taco Goofy"), "Goofy Taco");
 });
 
 test("one name in both orders: the same key, whatever the order", () => {
-  assert.equal(racerKey("Crunchy Toaster"), racerKey("Toaster Crunchy"));
-  assert.notEqual(racerKey("Crunchy Toaster"), racerKey("Crunchy Teapot"));
+  assert.equal(racerKey("Goofy Taco"), racerKey("Taco Goofy"));
+  assert.notEqual(racerKey("Goofy Taco"), racerKey("Goofy Pickle"));
 });
 
 test("a random name is a valid adjective-first name, the same for the same numbers", () => {
@@ -73,7 +75,7 @@ test("a random name is a valid adjective-first name, the same for the same numbe
   const seen = new Set();
   const random = mulberry32(1);
   for (let i = 0; i < 200; i++) seen.add(randomName(random));
-  assert.ok(seen.size > 190, "names spread over the lists");
+  assert.ok(seen.size > 150, "names spread over the lists");
   assert.equal(
     randomName(() => 0),
     `${ADJECTIVES[0]} ${NOUNS[0]}`,
