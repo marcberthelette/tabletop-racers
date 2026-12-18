@@ -37,6 +37,22 @@ A player logged in to an account sees the same car on every phone they log in on
 - A failed send is retried on the next Account screen open or race end, like the owed times.
 - No cache or board change: the look is not in any board answer.
 - Privacy page: one line, "your car's look is kept with your account"; no new data about the player beyond three words.
+- Last write wins: the look is the last one the server receives; a phone that comes back online late can replace a look set on another phone, accepted since a look is cosmetic.
+- The look write counts under the existing per-player and per-address limits; a PUT with the same look answers 200 and changes nothing, so a retry, a double tap or a replayed owed send leaves one value.
+- Two phones logging in to an account with no look at once both upload and the later wins; the phone then reads the account's look back.
+- The token must belong to the `<id>` in the path; another player's or a logged-out token gets 401. Order of answers: token (401), unknown player (404), bad words (400); a refusal never echoes the body.
+- The server stores the three known words in a fixed order and ignores extra fields; a stored look that no longer validates reads as none.
+- The database format goes from 6 to 7 with the `look` column added at start in one transaction, held by a migration test that starts from a format 6 database.
+- The 12-month cleanup and Opt out remove the look with the player row; the log shows the route as `/players/:id/look` and the status, never the look.
+- A phone that does not send a look leaves the account's look as it is; `RULES_VERSION` does not change. A logged-out phone is a guest: it keeps its look and sends nothing.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Where is the look kept? | At the account level on the server; someone not logged in keeps it on the phone only ([[epic-13]], answer 2). |
+| 2 | Who sees it? | Only the player; nothing public carries it (answer 4). |
+
+Review round 1 (2026-12-18): nothing open.
 
 ## Acceptance scenarios
 - **Guest.** Given a guest who picks green, when the phone is online, then no call carries the look.
