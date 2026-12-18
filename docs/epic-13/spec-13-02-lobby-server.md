@@ -25,7 +25,7 @@ A client can open a socket to the server, create a lobby and get a code, others 
 - **A socket is checked.** The upgrade is refused for an `Origin` outside the CORS allow-list. The client address is `CF-Connecting-IP`, as the REST calls take it (`ipKeys`, IPv6 grouped by /64); an upgrade without it is refused when the server runs in Docker, and falls back to the socket address outside it.
 - **Limits.** At most 200 sockets open on the server, 8 per address, 10 lobbies at once (more answers "the server is busy"), 2 open lobbies per address, 5 lobbies created an hour from one address, and one lobby per connection.
 - **Joining is guarded.** A failed join (unknown, closed or full code, or a started race) counts against the address with its own counter in `server/abuse.js`: 30 in 10 minutes, then joins from that address are refused for 10 minutes; PIN calls are not affected. An unknown and a closed code get the same answer, so a code cannot be searched for. Names are unverified labels: they carry no account and prove nothing.
-- **Timers.** The server calls the rules' tick with the clock each second, so the finish timer, the 20-second silence, the 30-minute room timeout and the 2-hour life run from the rules' own numbers. A ping frame every 25 seconds keeps a quiet room open through the Cloudflare Tunnel, and a pong counts as not silent.
+- **Timers.** The server calls the rules' tick with the clock each second, so the finish timer, the 20-second silence, the 30-minute room timeout and the 2-hour life run from the rules' own numbers. A ping frame every 10 seconds keeps a quiet room open through the Cloudflare Tunnel; a pong, like any message, refreshes the member's last seen for the 20-second silence, and does not count for the 30-minute room timeout.
 - **Relay.** Positions go to the other members in the order received, as the rules say; the relay of 8 members at 10 messages a second each takes under 50 ms a message on the owner's box.
 - **Closing.** When a lobby closes, or the server stops, every member is sent "closed" and then its socket ends; a restart or deploy loses every lobby, and nothing is kept across it.
 - **Nothing is stored.** No lobby, position or result is written to the database or the log. The log keeps its one line a call (address, route, status) for the upgrade, as [[spec-09-03-docker]] answer #56. A message is never logged.
@@ -35,9 +35,11 @@ A client can open a socket to the server, create a lobby and get a code, others 
 ## Decided by the agent
 - `/api/v1/live` and JSON text messages: simple to test and to read in a trace.
 - A time reply of the clock offset is sent on `hello` and on request, so the phone can take its 3 samples ([[spec-13-01-lobby-rules]]).
-- The numbers (200, 8, 10, 2, 5, 30 in 10 minutes, 25 s ping, 10 s handshake) are guesses for the owner's small box: raise them with a measurement.
+- The numbers (200, 8, 10, 2, 5, 30 in 10 minutes, 10 s ping, 10 s handshake) are guesses for the owner's small box: raise them with a measurement.
 - The failed-join lockout is 10 minutes, matching the code's reuse delay.
 - Cloudflare's free rate-limit rule is checked against long connections before publishing; if it cuts one, the answer is a rule exception, not a code change.
+
+- From review round 3 (nothing open): `maxPayload` on `ws` is 256 bytes and the rate is counted per member before the rules see a message; a missing `Origin` is accepted (it stops other websites, not scripts; said in `multiplayer.md`); the order on an upgrade is Origin, address, socket cap, then 101; outside Docker `CF-Connecting-IP` is ignored so a local run cannot forge it; the per-address counters live in memory, reset at restart, decrement on every close path (error, timeout, shutdown) and release a lobby slot when it closes; the deploy stops the old container before starting the new one (two instances would split lobbies); the time reply is whole milliseconds; close codes and reasons come from one small table; the log holds only the upgrade line; tests use an injected clock and random source, so 30-minute and 2-hour cases need no wait.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -59,6 +61,7 @@ A client can open a socket to the server, create a lobby and get a code, others 
 - **Silent.** Given a member whose socket is silent for 20 seconds in a race, then it is removed and the others are told; a pong counts as a message.
 - **Timers.** Given a lobby in the room with no `ready`, `start`, `finish` or track-change message for 30 minutes, then it closes (a test passes the clock in).
 - **Shutdown.** Given open lobbies, when the server stops, then every member is sent "closed" before its socket ends.
+- **Counters.** Given sockets that close by error, timeout and shutdown, and a lobby that closes, then the open-socket and open-lobby counters return to zero.
 - **Nothing kept.** Given a finished lobby, when the database and log are read, then they hold no lobby, position or result, and a message is never logged.
 - **Through the tunnel.** Given the Docker run, then a socket opened through the Cloudflare Tunnel's address upgrades and relays as locally.
 
