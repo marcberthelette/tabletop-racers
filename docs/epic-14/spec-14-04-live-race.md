@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built — owed: CI's iPhone run
 epic: "14"
 updated: 2026-12-18
 ---
 # Spec 14-04: the live race
 
-**Status:** Specified — 2026-12-18
+**Status:** Built — owed: CI's iPhone run — 2026-12-18
 **Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped. (The pause menu it changes is shipped; the change is inside a live race only, so no solo player sees anything different.)
 **Deliverable:** the live race: the lights, other players' cars, the live-race menu and the results.
@@ -51,6 +51,8 @@ When the host starts, everyone gets the start lights at the same moment, drives 
 
 - From review round 1 of the contract rewrite (0 questions): `at` is when the lights go out and the race starts, so the lights begin at `toLocal(at, offset) - 3000` (spec 07-08's lights last 3 seconds); if `start` arrives before `client.offset` is known the game waits for the client's `ready` event and never guesses; a second `start` once the countdown or race runs is ignored, so the lights never run twice; Back to lobby uses the newest `state` seen (the room after the results, nobody ready), so the game listens to `state` all through the race; smoothing uses the phone's arrival time, not the `n` steps; members who left are listed as "Did not finish", as in [[spec-14-01-lobby-rules]].
 
+- From the build (2026-12-18): the race is made at once on the `start` and held until the lights time (the lights board shows dark meanwhile); a live race ignores a turned phone and a hidden tab (the panel opens, the race goes on); the place is worked out from the tile each car is on (its lap counted when it crosses the line, in either direction) since a position carries no lap; other cars show 150 ms late (a number kept in `liverace.js`); a countdown cut short because a member left returns to the room; the speed check is a unit test of the smoothing (under 1 ms a frame for 7 cars) and the drawing is a pool of 7 cars made when the scene is built, so a frame allocates nothing; the 8th-race count and storage are untouched because `finish` is never called for a live race.
+
 ## Acceptance scenarios
 - **Same start.** Given two phones in a lobby, when the host taps Start, then both show the lights and the race starts on both within 100 ms of each other.
 - **Live cars.** Given two phones racing, when one drives, then the other shows a see-through car with the name moving, and the first shows nothing of its own twice.
@@ -69,7 +71,7 @@ When the host starts, everyone gets the start lights at the same moment, drives 
 - **Stalled sender.** Given a car with no message for 2 seconds, then it freezes at its last point and dims; when a message arrives it moves again.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (`e2e/live-race.spec.js` with two or three browser contexts against a local server on `?test&api=http://localhost:<port>`)
-- [ ] `docs/current/multiplayer.md` describes the race, and `docs/current/racing.md` links to it
-- [ ] `public/privacy.html` also says that a player's live position goes to the players in the same lobby and is not kept, and `tests/unit/privacy.test.js` holds the line
+- [x] Each scenario passes as a test, written first (`e2e/live-race.spec.js` with two or three browser contexts against a local server on `?test&api=http://localhost:<port>`)
+- [x] `docs/current/multiplayer.md` describes the race, and `docs/current/racing.md` links to it
+- [x] `public/privacy.html` also says that a player's live position goes to the players in the same lobby and is not kept, and `tests/unit/privacy.test.js` holds the line
 - [ ] `make check` passes

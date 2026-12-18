@@ -50,8 +50,9 @@ import { createCarScreen } from "./ui/car.js";
 import { createWhatsNew } from "./ui/whatsnew.js";
 import { createAccountScreen, labelAccountIcon } from "./ui/account.js";
 import { createBoardScreen, fillRows } from "./ui/board.js";
-import { createLobbyScreen } from "./ui/lobby.js";
-import { hooks as liveHooks, showRoom } from "./live.js";
+import { createLobbyScreen, lostLine } from "./ui/lobby.js";
+import { createLiveRace } from "./live-race.js";
+import { getClient, hooks as liveHooks, showRoom } from "./live.js";
 import { createSettingsScreen } from "./ui/settings.js";
 import { API, createSync, newPlayerId } from "./sync.js";
 import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js";
@@ -60,7 +61,7 @@ import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js";
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
  * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null, from?: "link" }} Choice
- * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean }} RaceSetup
+ * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean, live?: boolean }} RaceSetup
  */
 
 const params = new URLSearchParams(location.search);
@@ -650,6 +651,8 @@ let rivalName = null;
  * @type {import("./game/ghost.js").GhostChoice}
  */
 let ghostChoice = settings.ghost ? "own" : "off";
+/** No buttons held: what a live race's car is given while its menu is open. */
+const IDLE = { left: false, right: false, gas: false, brake: false };
 /** The pause panel's Leaderboard and Ghost buttons: only where the race has a board and a ghost. */
 const showPauseButtons = () => {
   $("#pause-board").hidden = !setup?.board;
@@ -709,6 +712,13 @@ const start = (next) => {
   screen("race");
 };
 const leave = () => {
+  if (liveRace.active()) {
+    liveRace.leave();
+    toMenu();
+    return;
+  }
+  // A second tap on Menu, after a live race has been left, does nothing.
+  if (setup?.live && document.body.dataset.screen === "menu") return;
   // Quitting a race from the pause menu is a try; Menu on the finish panel is not, it was counted.
   if (document.body.dataset.screen === "race" && race?.state.phase !== "finished") countTry();
   if (setup?.fromBuilder) {
@@ -1166,8 +1176,8 @@ const boardScreen = createBoardScreen({
 });
 onTap($("#open-board"), () => openBoard("menu"));
 
-// Multiplayer (spec 14-03): the lobby screens over the menu. The button shows under ?test only,
-// until the live race (spec 14-04) is built; the socket opens when it is tapped.
+// Multiplayer (specs 14-03 and 14-04): the lobby screens over the menu; the socket opens when the
+// button is tapped. The live race starts from the server's `start` message.
 const lobbyScreen = createLobbyScreen({
   url: () => `${apiBase.replace(/^http/, "ws")}/live`,
   name: () => account.get().name,
@@ -1182,13 +1192,37 @@ const lobbyScreen = createLobbyScreen({
     guardUntil = performance.now() + TAP_GUARD;
   },
   hide: () => {
+    // A live race that ends on its panel (the lobby closed, the connection lost) goes to the menu.
+    if (liveRace.active()) {
+      liveRace.abandon();
+      toMenu();
+    }
     if (document.body.dataset.dialog === "lobby") delete document.body.dataset.dialog;
     $("#menu").inert = false;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     guardUntil = performance.now() + TAP_GUARD;
   },
 });
-$("#multiplayer").hidden = !params.has("test");
+
+// The live race (spec 14-04): started by the server's `start`, it is the solo race with the lights on
+// the server's clock, the other cars drawn, and the results on the finish panel.
+const liveRace = createLiveRace({
+  scene,
+  getRace: () => race,
+  start: (next) => start(next),
+  toMenu: () => toMenu(),
+  unpause: () => setPaused(false),
+  showFinish: () => {
+    screen("finish");
+    fadeIn("finish");
+  },
+  isFinishShown: () => document.body.dataset.screen === "finish",
+  trackName: (code) => stops().find((c) => c.code === code)?.name ?? "Shared track",
+  notice: (text) => lobbyScreen.notice(text),
+  lostLine,
+});
+liveHooks.onStart = (message, state) => liveRace.begin(message, state);
+onTap($("#back-to-lobby"), () => liveRace.backToLobby());
 onTap($("#pause-board"), () => openBoard("pause"));
 onTap($("#pause-settings"), () => openSettings("pause"));
 
@@ -1340,19 +1374,27 @@ let owed = 0;
 let frames = 0;
 /** @param {number} now */
 const frame = (now) => {
-  const running = race && document.body.dataset.screen === "race" && !paused && !portrait();
+  const liveNow = liveRace.frame(now);
+  // A live race never waits for a menu or a turned phone: it runs from the lights time on.
+  const running =
+    race &&
+    document.body.dataset.screen === "race" &&
+    (liveNow ? liveNow.go : !paused && !portrait());
   // Nothing is owed for time spent paused, nor on the first frame after it.
   owed += last && running ? Math.min((now - last) / 1000, 0.1) : 0;
   last = running ? now : 0;
   if (race) {
-    for (; owed >= STEP && race.state.phase !== "finished"; owed -= STEP) advance(controls);
+    // Behind the live-race menu the car gets no input.
+    const input = liveNow && paused ? IDLE : controls;
+    for (; owed >= STEP && race.state.phase !== "finished"; owed -= STEP) advance(input);
     if (race.state.phase === "finished" && document.body.dataset.screen === "race") {
       owed = 0;
-      finish(race);
+      if (liveNow) liveRace.finished();
+      else finish(race);
     }
     const text = hud(race.state);
     write(shown.timer, text.time);
-    write(shown.lap, text.lap);
+    write(shown.lap, liveNow ? `${text.lap} · ${liveNow.place} / ${liveNow.total}` : text.lap);
     write(shown.banner, text.message);
     // The start lights: one more lit every half second, the whole board gone at the start (spec 07-08).
     shown.lights.hidden = text.lights === null;
@@ -1391,6 +1433,7 @@ const frame = (now) => {
     anchorNow(now),
     rivalPose,
     race ? { boost: race.state.car.boost, time: race.state.time, still: !calm() } : null,
+    liveNow?.others ?? null,
   );
   frames += 1;
   requestAnimationFrame(frame);
@@ -1428,8 +1471,11 @@ if (params.has("test")) {
       /** One recorded step, as the game takes it. @param {import("./game/drive.js").Controls | null} input */
       step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),
       scene: () => ({ ...scene.info(), confetti: confetti.shown() }),
+      /** The live race: whether it may run, the other cars drawn now and the player's place. */
+      live: () => liveRace.frame(performance.now()),
       /** The lobby's two hooks, so a test can stand in for the live race (spec 14-03). */
       hooks: liveHooks,
+      client: getClient,
       showRoom,
       /** @param {import("./game/worlds.js").World} test */
       useWorld: (test) => {

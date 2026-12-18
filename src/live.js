@@ -24,6 +24,7 @@ const ROUNDS = 4;
  *   sendPosition: (pos: { x: number, y: number, h: number, f: number, n: number }) => void,
  *   finish: (steps: number) => void,
  *   close: () => void,
+ *   retime: () => void,
  * }} Client
  */
 
@@ -117,6 +118,16 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     sendPosition: (pos) => send({ type: "pos", x: pos.x, y: pos.y, h: pos.h, f: pos.f, n: pos.n }),
     /** @param {number} steps */
     finish: (steps) => send({ type: "finish", steps }),
+    /** Measure the clock again, for a `start` that comes while the offset is not known; tells `ready` when done. */
+    retime() {
+      if (!open || socket.readyState !== 1) return;
+      samples.length = 0;
+      asking = null;
+      rounds = 0;
+      asked = 0;
+      ready = false;
+      ask();
+    },
     /** End the socket now, with no `lost`. */
     close() {
       if (!open) return;

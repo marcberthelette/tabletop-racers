@@ -114,7 +114,7 @@
           <button type="button" id="share" hidden>Share</button>
           <button type="button" id="publish" hidden>Publish</button>
           <button type="button" id="track-editor">Track Editor</button>
-          <button type="button" id="multiplayer" hidden>Multiplayer</button>
+          <button type="button" id="multiplayer">Multiplayer</button>
           <button type="button" id="go" class="main">
             <span><span aria-hidden="true">▶ </span>Race</span
             ><span id="go-sub"
@@ -176,7 +176,7 @@
     </section>
     <section id="paused" class="screen">
       <div id="paused-card" class="card">
-        <h2>Paused</h2>
+        <h2 id="paused-title">Paused</h2>
         <div class="row">
           <button type="button" id="pause-board" hidden>Leaderboard</button>
           <button type="button" id="pause-ghost" hidden>Ghost: Best time</button>
@@ -217,8 +217,11 @@
           <h3>Leaderboard</h3>
           <ol id="finish-board-rows"></ol>
         </div>
+        <p id="live-wait" hidden>Waiting for others</p>
+        <ol id="live-results" hidden></ol>
         <div class="row">
           <button type="button" id="again" class="main">Race again</button>
+          <button type="button" id="back-to-lobby" class="main" hidden>Back to lobby</button>
           <button type="button" data-to-menu>Menu</button>
         </div>
       </div>

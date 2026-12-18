@@ -99,3 +99,8 @@ test("a lobby's racer name goes to the players in the same lobby and is not kept
   assert.match(text, /and is not kept/);
   assert.match(text, /only in its memory/);
 });
+
+test("a live position goes to the players in the same lobby and is not kept (spec 14-04)", () => {
+  assert.match(text, /your live position and your finish time go to the players in the same lobby/);
+  assert.match(text, /same way, and are not kept/);
+});
