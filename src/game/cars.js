@@ -12,9 +12,12 @@
  * @property {number} driftTurn how much faster it turns in a drift, as a multiple of turnRate
  * @property {number} driftDrag speed lost in a drift, in tiles per second per second at a 90 degree
  *   slide: sliding tyres scrub speed, so a drift is never a shortcut
+ * @property {number} boostAfter steps of sliding in a row that earn a boost when the slide ends
+ * @property {number} boostSteps how long a boost lasts, in steps; 0 turns it off
+ * @property {number} boostSpeed top speed while boosted, as a multiple of normal, on and off road
  * @property {number} length from nose to tail, in tiles
  * @property {number} width side to side, in tiles
- * @property {import("./worlds.js?v=72347ac").Part[]} parts its shape seen from above, nose up, in tiles
+ * @property {import("./worlds.js?v=84d4741").Part[]} parts its shape seen from above, nose up, in tiles
  */
 
 /** @type {Car} */
@@ -28,6 +31,9 @@ export const TOY_CAR = {
   driftGrip: 0.25,
   driftTurn: 1,
   driftDrag: 2,
+  boostAfter: 36,
+  boostSteps: 60,
+  boostSpeed: 1.25,
   length: 0.32,
   width: 0.18,
   parts: [
@@ -84,10 +90,10 @@ export function strictLook(value) {
     : null;
 }
 
-/** The pattern's parts on the body, nose up, in tiles, for one colour. @param {Look["pattern"]} pattern @param {number} colour @returns {import("./worlds.js?v=72347ac").Part[]} */
+/** The pattern's parts on the body, nose up, in tiles, for one colour. @param {Look["pattern"]} pattern @param {number} colour @returns {import("./worlds.js?v=84d4741").Part[]} */
 function patternParts(pattern, colour) {
   const stripe = (/** @type {number} */ x, /** @type {number} */ w) =>
-    /** @type {import("./worlds.js?v=72347ac").Part} */ ({ shape: "rect", x, y: 0, w, h: 0.3, colour });
+    /** @type {import("./worlds.js?v=84d4741").Part} */ ({ shape: "rect", x, y: 0, w, h: 0.3, colour });
   if (pattern === "single") return [stripe(0, 0.04)];
   if (pattern === "double") return [stripe(-0.04, 0.03), stripe(0.04, 0.03)];
   if (pattern === "cross")

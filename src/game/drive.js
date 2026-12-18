@@ -1,7 +1,7 @@
 // Driving one car on a tile track: arcade handling on a fixed clock. Pure rules: no browser,
 // clock or chance, so the same inputs always give the same drive.
-import { checkTrack, edges } from "./track.js?v=72347ac";
-import { BREAKFAST } from "./worlds.js?v=72347ac";
+import { checkTrack, edges } from "./track.js?v=84d4741";
+import { BREAKFAST } from "./worlds.js?v=84d4741";
 
 export const STEP = 1 / 60;
 /** Off the road on the breakfast table, the top speed is this share of normal (A-002). */
@@ -16,15 +16,17 @@ const FAST = 0.5;
 const LANE = 0.25;
 
 /**
- * @typedef {import("./track.js?v=72347ac").Track} Track
- * @typedef {import("./track.js?v=72347ac").Mode} Mode
- * @typedef {import("./cars.js?v=72347ac").Car} Car
+ * @typedef {import("./track.js?v=84d4741").Track} Track
+ * @typedef {import("./track.js?v=84d4741").Mode} Mode
+ * @typedef {import("./cars.js?v=84d4741").Car} Car
  * @typedef {{ x: number, y: number, heading: number }} Pose heading in radians, 0 north, clockwise
  * @typedef {{ left: boolean, right: boolean, gas: boolean, brake: boolean }} Controls
  * @typedef {Pose & { tick: number, speed: number, vx: number, vy: number, falling: boolean,
- *   scale: number, hold: number, slide: number, sliding: boolean }} DriveState falling and scale:
+ *   scale: number, hold: number, slide: number, sliding: boolean, slideSteps: number,
+ *   boost: number }} DriveState falling and scale:
  *   off the table and how big it is drawn; hold: steps a turn has been held, up to 0.3 s; slide:
- *   the angle between where the car points and where it moves, in radians; sliding: past SLIDE
+ *   the angle between where the car points and where it moves, in radians; sliding: past SLIDE; slideSteps: steps
+ *   sliding in a row; boost: steps of boost left
  */
 
 // Edge midpoints of a tile, north, east, south, west, from its top-left corner.
@@ -91,7 +93,7 @@ export function startPose(track, mode) {
 }
 
 /**
- * @param {{ track: Track, car: Car, start: Pose, world?: import("./worlds.js?v=72347ac").World }} setup the
+ * @param {{ track: Track, car: Car, start: Pose, world?: import("./worlds.js?v=84d4741").World }} setup the
  *   world's surfaces set grip and top speed on and off the road; the breakfast table by default
  * @returns {{ state: DriveState, step: (controls: Controls) => void }}
  */
@@ -108,6 +110,8 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
     hold: 0,
     slide: 0,
     sliding: false,
+    slideSteps: 0,
+    boost: 0,
   };
   const reverse = -car.topSpeed / 3;
   /** @param {number} value @param {number} target @param {number} by */
@@ -121,7 +125,9 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
       const dt = STEP;
       state.tick += 1;
       const surface = onRoad(track, state.x, state.y) ? world.surface.road : world.surface.offRoad;
-      const limit = surface.speed * car.topSpeed;
+      // A boost lifts the top speed on any ground; its steps count down as they are used.
+      const limit = surface.speed * car.topSpeed * (state.boost > 0 ? car.boostSpeed : 1);
+      if (state.boost > 0) state.boost -= 1;
 
       if (gas && !brake) state.speed = Math.min(limit, state.speed + car.acceleration * dt);
       else if (brake && !gas && state.speed > 0)
@@ -161,7 +167,21 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
           Math.atan2(state.vx, -state.vy) - state.heading - (state.speed < 0 ? Math.PI : 0);
         state.slide = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
       }
+      const wasSliding = state.sliding;
       state.sliding = state.slide > SLIDE;
+      // A slide held long enough, ended at speed, pays back a boost. Stopping or reversing
+      // cancels the count; a new boost refreshes the old one, it never adds.
+      if (state.sliding && state.speed > 0) state.slideSteps += 1;
+      else {
+        if (
+          wasSliding &&
+          state.speed > FAST * car.topSpeed &&
+          state.slideSteps >= car.boostAfter &&
+          car.boostSteps > 0
+        )
+          state.boost = car.boostSteps;
+        state.slideSteps = 0;
+      }
       if (state.speed > 0)
         state.speed = Math.max(0, state.speed - car.driftDrag * Math.sin(state.slide) * dt);
 

@@ -1,27 +1,27 @@
 // Best times and saved tracks, kept only in this browser and never sent anywhere. The one place
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
-import { nameKey } from "./game/builder.js?v=72347ac";
+import { nameKey } from "./game/builder.js?v=84d4741";
 import {
   BREAKFAST_NAMES,
   MAX_NAME_LENGTH,
   freeName as drawFreeName,
   readTrackName,
-} from "./game/track-names.js?v=72347ac";
-import { boxOf, readCode, writeCode } from "./game/code.js?v=72347ac";
-import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js?v=72347ac";
-import { VERSION, readTrack, writeTrack } from "./game/track.js?v=72347ac";
-import { TRACKS } from "./game/tracks.js?v=72347ac";
-import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES } from "./game/cars.js?v=72347ac";
+} from "./game/track-names.js?v=84d4741";
+import { boxOf, readCode, writeCode } from "./game/code.js?v=84d4741";
+import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js?v=84d4741";
+import { VERSION, readTrack, writeTrack } from "./game/track.js?v=84d4741";
+import { TRACKS } from "./game/tracks.js?v=84d4741";
+import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES } from "./game/cars.js?v=84d4741";
 
-/** @typedef {import("./game/track.js?v=72347ac").Track} Track */
-/** @typedef {import("./game/track.js?v=72347ac").Mode} Mode */
+/** @typedef {import("./game/track.js?v=84d4741").Track} Track */
+/** @typedef {import("./game/track.js?v=84d4741").Mode} Mode */
 
 const PREFIX = "tabletop-racers:";
 
 /**
  * @param {string} track the track's code (spec 10-03)
- * @param {import("./game/track.js?v=72347ac").Mode} mode
+ * @param {import("./game/track.js?v=84d4741").Mode} mode
  * @param {number} laps
  */
 export const bestKey = (track, mode, laps) => `${PREFIX}best:${track}:${mode}:${laps}`;
@@ -394,7 +394,7 @@ export function createTracks(open, newId = randomId) {
     /**
      * A random name, from the world's lists, that no built-in or saved track has. Nothing is saved.
      * @param {() => number} random
-     * @param {import("./game/track-names.js?v=72347ac").NameLists} [lists]
+     * @param {import("./game/track-names.js?v=84d4741").NameLists} [lists]
      */
     freeName(random, lists = BREAKFAST_NAMES) {
       const taken = [...builtInNames, ...this.list().tracks.map((t) => nameKey(t.name))];
@@ -409,7 +409,7 @@ export function createTracks(open, newId = randomId) {
      * renamed keeps its old name and the next load goes on. The id, code, times and ghosts are
      * not touched.
      * @param {() => number} random
-     * @param {import("./game/track-names.js?v=72347ac").NameLists} [lists]
+     * @param {import("./game/track-names.js?v=84d4741").NameLists} [lists]
      * @returns {{ old: string, name: string }[]} each track renamed, for the notice
      */
     renameOld(random, lists = BREAKFAST_NAMES) {
@@ -553,7 +553,7 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
      * where the track's layout sits now, if it was raced with the layout elsewhere.
      * @param {string} key
      * @param {{ x: number, y: number }} at the top-left cell of the track's box now
-     * @returns {import("./game/ghost.js?v=72347ac").Ghost | null}
+     * @returns {import("./game/ghost.js?v=84d4741").Ghost | null}
      */
     start(key, at) {
       try {
@@ -638,18 +638,18 @@ export const CONTROL_MODES = /** @type {const} */ (["auto", "always", "never"]);
 export const NEXT_TILE_STEPS = /** @type {const} */ ([
   -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60,
 ]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js?v=72347ac").Look }} Settings */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js?v=84d4741").Look }} Settings */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
 const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0, ghost: true, look: DEFAULT_LOOK };
 
-/** A stored look: only the known words match, each part on its own, so anything else reads as today's. @param {any} stored @returns {import("./game/cars.js?v=72347ac").Look} */
+/** A stored look: only the known words match, each part on its own, so anything else reads as today's. @param {any} stored @returns {import("./game/cars.js?v=84d4741").Look} */
 const readLook = (stored) => ({
   primary: PRIMARIES.find((w) => w === stored?.primary) ?? DEFAULT_LOOK.primary,
   secondary: SECONDARIES.find((w) => w === stored?.secondary) ?? DEFAULT_LOOK.secondary,
   pattern: PATTERNS.find((w) => w === stored?.pattern) ?? DEFAULT_LOOK.pattern,
 });
-/** @param {import("./game/cars.js?v=72347ac").Look} a @param {import("./game/cars.js?v=72347ac").Look} b */
+/** @param {import("./game/cars.js?v=84d4741").Look} a @param {import("./game/cars.js?v=84d4741").Look} b */
 const sameLook = (a, b) =>
   a.primary === b.primary && a.secondary === b.secondary && a.pattern === b.pattern;
 

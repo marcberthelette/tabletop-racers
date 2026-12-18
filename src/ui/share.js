@@ -1,7 +1,7 @@
 // Sharing a track's link (spec 09-05): the phone's share sheet when the browser has one, else the
 // clipboard, else the link is shown to copy by hand.
-import { makeLink } from "../game/link.js?v=72347ac";
-import { tell } from "./dialog.js?v=72347ac";
+import { makeLink } from "../game/link.js?v=84d4741";
+import { tell } from "./dialog.js?v=84d4741";
 
 const TEXT = "Race my track in Tabletop Racers";
 /** A second tap while the share sheet is open does nothing. */
