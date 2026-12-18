@@ -2,18 +2,25 @@
 type: spec
 status: Complete
 epic: "02"
-updated: 2026-12-12
+updated: 2026-12-18
 ---
 # Spec 02-02: drive the car
 
 **Status:** Complete — 2026-12-12
 **Epic:** [[epic-02]]
+**Pass:** first: it built something not yet shipped.
+**Deliverable:** driving the one toy car on a built-in track: the handling in `src/game/drive.js` and `cars.js`, the touch and keyboard controls in `src/input/controls.js`, the camera and the landscape rule.
 
 ## Outcome
 On a phone held in landscape, the player drives one toy car around a built-in track with left, right, gas and brake, seen from close above. This replaces the starter game.
 
 ## Out of scope
 Timing, laps, finishing ([[spec-02-03-race]]). The builder. The final look: plain shapes are enough ([[spec-02-05-breakfast-table]]).
+
+## Contract
+**Provides:** `createDrive({ track, car, start, world })` (one fixed step of 1/60 s a call; the same inputs give the same drive), `startPose(track, mode)`, `onRoad` and `offTable`, and the car as data (`TOY_CAR` in `src/game/cars.js`). [[spec-02-03-race]] builds the race on it.
+
+**Needs:** [[spec-02-01-tile-track]] for the track and its path. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Screen:** landscape only. In portrait the game pauses and shows "Turn your phone"; a hidden tab pauses it too. Coming back never resumes by itself: the game stays paused until the player taps to go on. In a race, that is the pause menu of [[spec-02-03-race]].

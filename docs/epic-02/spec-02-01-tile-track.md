@@ -2,18 +2,25 @@
 type: spec
 status: Complete
 epic: "02"
-updated: 2026-12-12
+updated: 2026-12-18
 ---
 # Spec 02-01: tile track model
 
 **Status:** Complete — 2026-12-12
 **Epic:** [[epic-02]]
+**Pass:** first: it built something not yet shipped.
+**Deliverable:** the track model in `src/game/track.js`: the tile grid, its check and its JSON, as pure rules with unit tests.
 
 ## Outcome
 A track is a grid of tiles that the game can check: whether it can be raced as laps or from A to B, what is wrong if not, and the order in which a car must pass its tiles.
 
 ## Out of scope
 Drawing the track, driving, the builder screen, saving to the phone. Crossings, junctions and bridges.
+
+## Contract
+**Provides** (to [[spec-02-02-drive]], [[spec-02-03-race]] and [[spec-02-04-builder]]): `checkTrack(track, "laps" | "aToB")` returning the path or every problem with its cell, `writeTrack(track)` and `readTrack(text)` (the JSON of "Decided by the agent"), the limits `MAX_COLS = 12` and `MAX_ROWS = 8`, and `edges(tile)`.
+
+**Needs:** nothing. Written after the build, from the code as shipped.
 
 ## Business rules
 - A grid is 1 to 12 columns by 1 to 8 rows. Each cell is empty or holds one tile: a type and a rotation of 0, 90, 180 or 270 degrees clockwise.

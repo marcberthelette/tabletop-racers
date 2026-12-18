@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "02"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 02-06: go live on tabletop-racers.marcberthelette.com
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-02]]
+**Deliverable:** the permanent address `tabletop-racers.marcberthelette.com`: `public/CNAME`, the `make publish` guard and the HTTPS switch in `index.html`.
 **Pass:** first
 
 ## Outcome
@@ -15,6 +16,11 @@ Players open `https://tabletop-racers.marcberthelette.com` and play. Their saved
 
 ## Out of scope
 Choosing the game's final name: the project name stands for now. Other hosting, a paid plan, analytics, or anything that sends player data. Publishing on merge. The game itself ([[spec-02-03-race]] and the rest of the epic).
+
+## Contract
+**Provides:** the address every later spec's links and saved data live under, and `make publish`, which only publishes merged code and refuses to run without `public/CNAME`.
+
+**Needs:** [[spec-02-03-race]], whose saved times the stable address protects. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Address:** `tabletop-racers.marcberthelette.com`, on the owner's domain. HTTPS only: browsers keep `http://` and `https://` saves apart, so `http://` must redirect before any player saves a time.

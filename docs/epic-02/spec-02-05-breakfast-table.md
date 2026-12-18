@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "02"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 02-05: the breakfast table
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-02]]
+**Deliverable:** the look of the game as data: the breakfast world and the toy car in `src/game/worlds.js` and `src/game/cars.js`, and their drawing in `src/render/`.
 **Pass:** first
 
 ## Outcome
@@ -15,6 +16,11 @@ Races and the builder look like a toy car racing across a breakfast table (the b
 
 ## Out of scope
 Other worlds and cars, sound, props that the car can hit, animations beyond the car itself.
+
+## Contract
+**Provides:** a world as plain data (colours, track style, off-road speed, props and where they may appear: `BREAKFAST` in `src/game/worlds.js`) and a car as plain data, so a new world or car is data alone. Props are placed by `src/game/rng.js`, seeded from the track's tiles.
+
+**Needs:** [[spec-02-02-drive]] for the car's handling data and [[spec-02-04-builder]] for the builder it draws. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Drawn in code:** shapes only, no image files.

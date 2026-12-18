@@ -2,18 +2,25 @@
 type: spec
 status: Complete
 epic: "02"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 02-03: race against the clock
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-02]]
+**Pass:** first: it built something not yet shipped.
+**Deliverable:** racing against the clock: `createRace` in `src/game/race.js`, the three built-in tracks in `src/game/tracks.js`, the menu, the pause menu and the finish screen, and best times in `src/storage.js`.
 
 ## Outcome
 The player picks a built-in track and a mode, races it against the clock after a countdown, and sees their time and whether it beat their best, which the phone remembers.
 
 ## Out of scope
 Opponents and ghosts. Racing the player's own tracks ([[spec-02-04-builder]]). Sharing times.
+
+## Contract
+**Provides:** `createRace({ track, mode, laps, car, world })` (countdown, timer in steps, lap and tile progress), `formatTime(steps)`, `hud(state)`, `TRACKS`, and `createBests(open)` with the key `tabletop-racers:best:<track>:<mode>:<laps>`. Every later spec that saves something uses the `tabletop-racers:` prefix and this storage module.
+
+**Needs:** [[spec-02-01-tile-track]] and [[spec-02-02-drive]]. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Built-in tracks:** three, all valid by [[spec-02-01-tile-track]]: two lap tracks of different difficulty, one A to B track. The agent designs them, with plain menu names ("Short loop", "Long loop", "A to B"); the owner can change names and layouts in the pull request.
