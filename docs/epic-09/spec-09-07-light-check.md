@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built — owed: CI's iPhone run and Gandalf's merge
 epic: "09"
 updated: 2026-12-18
 ---
 # Spec 09-07: a light check of runs
 
-**Status:** Specified — 2026-12-18
+**Status:** Built — owed: CI's iPhone run and Gandalf's merge — 2026-12-18
 **Epic:** [[epic-09]]
 **Pass:** later
 
@@ -53,6 +53,10 @@ This replaces the strict check of [[spec-09-02-leaderboard]] (owner answers #6 a
 - The ghost's length may differ from the time by the rounding the ghost already has (the existing constant); a unit test holds the edges: exact, one step over, one step under.
 - `laps` means a lap count the track and mode do not allow, and `mode` an unknown mode; both are tested before the tiles are walked. An empty, mistyped or oversized ghost is refused in the same silent way, logged as `length`, and the existing size and 10-minute limits stay.
 - A reset leaves `flags.log` as it is; its 30-day and 5 MB limits already cover it. Running the move or the reset twice is safe.
+- The database goes from format 7 to 8, not 6 to 7: `look` (spec 13-02) took 7 (A-094). The move is a function that skips what is not there, so every older format still moves up.
+- Reasons (A-095): `tiles` also covers a finish not in the step the time says and a layout that does not fit the table; `length` also covers an empty ghost or one that is not text of a ghost; a ghost of the wrong length is a quiet refusal, never a 400, while a ghost that is not text or is longer than any race can make (`MAX_GHOST`) is still a malformed call.
+- With an odd time the car may be up to 0.25 tile short of the line: a number that does not depend on the car, so the check never reads its speed.
+- The runs stored before a track is published are checked inside the publish transaction (`checkStored`), since no check version marks them any more.
 - The pull request is `guarded`: server code, the anti-cheat rules and the privacy page; it is merged by Gandalf. The first thing a test of the new database move checks is that every entry stored before it is still on its board.
 
 ## Acceptance scenarios
@@ -72,7 +76,7 @@ This replaces the strict check of [[spec-09-02-leaderboard]] (owner answers #6 a
 - **Opt out still clears the log.** Given a player with lines in `flags.log`, when they Opt out, then their lines are gone.
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first; the old check's tests for what is gone are deleted with it, and no other test is weakened
-- [ ] `docs/current/server.md` and `docs/current/racing.md` say what is now true, and the privacy page matches
+- [x] each scenario passes as a test, written first; the old check's tests for what is gone are deleted with it, and no other test is weakened
+- [x] `docs/current/server.md` and `docs/current/racing.md` say what is now true, and the privacy page matches
 - [ ] `make check` passes
-- [ ] the pull request is labelled `guarded`
+- [x] the pull request is labelled `guarded`

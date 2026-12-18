@@ -349,7 +349,7 @@
         "operationId": "postRuns",
         "tags": ["runs"],
         "summary": "Send finished runs",
-        "description": "One entry per player, track, mode and laps: the faster time is kept, so sending twice changes nothing. One malformed run refuses the whole call. A run on a track the server has not seen makes an unpublished track (spec 09-06): stored with its fingerprint alone, never checked or shown. A fingerprint held with another mode is refused (400). A run on a built-in track is replayed against the game's rules before it counts; one that fails is flagged and kept off the boards, never replaces an honest entry, and the answer is the same, so a faked time cannot be told apart from an accepted one by the caller.",
+        "description": "One entry per player, track, mode and laps: the faster time is kept, so sending twice changes nothing. One malformed run refuses the whole call. A run on a track the server has not seen makes an unpublished track (spec 09-06): stored with its fingerprint alone, never checked or shown. A fingerprint held with another mode is refused (400). A run on a built-in or published track is valid when its ghost goes through every tile of the track in order and is as long as its time (spec 09-07); one that is not is logged and kept off the boards, never replaces an honest entry, and the answer is the same, so a refused time cannot be told apart from an accepted one by the caller. A ghost that is not text, or is longer than any race can make, refuses the whole call (400).",
         "security": [
           {
             "token": []
@@ -419,7 +419,7 @@
         "operationId": "getBoard",
         "tags": ["boards"],
         "summary": "The board of a built-in or published track: the top 10 and, with a player ID, that player's own row",
-        "description": "Equal times rank by who set them first. Only runs with a ghost that passed the check count. A fingerprint that is not a built-in track's or a published track's answers 404, as does an unpublished track (spec 09-06), so no one can probe for a private track. The top 10 is cached for 10 seconds; with `X-Player-ID` the answer is `private, no-store`.",
+        "description": "Equal times rank by who set them first. Only valid runs with a ghost count. A fingerprint that is not a built-in track's or a published track's answers 404, as does an unpublished track (spec 09-06), so no one can probe for a private track. The top 10 is cached for 10 seconds; with `X-Player-ID` the answer is `private, no-store`.",
         "parameters": [
           {
             "name": "track",

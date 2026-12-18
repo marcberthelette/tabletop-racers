@@ -1,91 +1,46 @@
-// The check of a run (spec 09-02, part b): is this ghost a drive the game's rules allow, on this
-// track, finishing at the time claimed? Pure, and used by the server; it never re-runs the race
-// (the ghost holds positions, not buttons), it tests the recording against the car's own data.
+// The light check of a run (spec 09-07): is this a valid time? Two tests and nothing more. The ghost
+// is as long as the time says, and the car went through every tile of the track, in order, for
+// the laps asked, ending at the line in the step the time says. Pure, and used by the server.
+// Speed, turning, the grass, falls, the start and copied ghosts are not tested, so a change to how
+// the car drives never means a change here.
 //
-// The ghost is the car every second step, rounded: a position to 0.01 tile, the heading to a
-// thousandth of a turn, the size to 0.01. Every test below allows the rounding and nothing more.
-// A bound that handling can pass in an honest run, a drift for one, is not tested: speeding up is
-// tested from a standing start (the start, and after each fall), where the car's acceleration
-// limits how far it can have gone, and nowhere a drift could look like speeding up.
-//
-// A careful fake can still pass: one that drives the track by the rules, at the limits.
-import { TOY_CAR } from "./cars.js";
-import { STEP, offTable, onRoad, startPose } from "./drive.js";
-import { EVERY, FIELDS, TURN } from "./ghost.js";
-import { FALL_STEPS, GONE_STEPS, respawnPose } from "./race.js";
+// The ghost is the car every second step, rounded to 0.01 tile, so progress is known only to
+// within the rounding: a car a hair from a tile's edge may or may not have passed it. A careful
+// fake can still pass: that is the accepted cost of the light check, and cheating is handled by
+// people (`make reset-player`).
+import { EVERY, FIELDS } from "./ghost.js";
 import { checkTrack } from "./track.js";
-import { BREAKFAST } from "./worlds.js";
-
-/** Changed when this check changes what it accepts: entries record the version they passed. */
-export const CHECK_VERSION = 1;
 
 /** Half a rounding step, in tiles: positions are kept to 0.01. */
 const HALF = 0.005;
 /** The most two rounded positions can differ from the true distance between them. */
 const POSITION = 2 * HALF * Math.SQRT2 + 0.0005;
-/** A position against a computed one: the rounding, and a step of a car just set down. */
-const PLACE = 0.02;
-/** Rounding of a heading, in thousandths of a turn, for two samples. */
-const TURNING = 1.5;
-/** How many samples a fall shrinks the car over, and how long it then is gone. */
-const SHRINK = FALL_STEPS;
-const RESPAWN = FALL_STEPS + GONE_STEPS;
-
-/** @param {number} a @param {number} b the shorter way round, in thousandths of a turn */
-const turnBetween = (a, b) => ((((a - b + TURN / 2) % TURN) + TURN) % TURN) - TURN / 2;
+/** What a car can have moved in the last step of an odd time, in tiles: far more than any car does. */
+const ONE_STEP = 0.25;
 
 /**
  * @typedef {{ ok: true } | { ok: false, reason: string }} Verdict
  * @param {{ track: import("./track.js").Track, mode: import("./track.js").Mode, laps: number,
- *   time: number, samples: Int16Array, car?: import("./cars.js").Car,
- *   world?: import("./worlds.js").World }} run the samples in the track's own coordinates
+ *   time: number, samples: Int16Array }} run the samples in the track's own coordinates
  * @returns {Verdict}
  */
-export function checkRun({ track, mode, laps, time, samples, car = TOY_CAR, world = BREAKFAST }) {
+export function checkRun({ track, mode, laps, time, samples }) {
   /** @param {string} reason @returns {Verdict} */
   const refuse = (reason) => ({ ok: false, reason });
   const n = samples.length / FIELDS;
   if (!Number.isInteger(n) || n !== Math.floor(time / EVERY) + 1) return refuse("length");
+  if (!Number.isInteger(laps) || laps < 1 || (mode === "aToB" && laps !== 1)) {
+    return refuse("laps");
+  }
   const result = checkTrack(track, mode);
-  if (!result.ok) return refuse("track");
+  if (!result.ok) return refuse("tiles");
   const { path } = result;
   const last = path.length - 1;
   const target = mode === "laps" ? laps : 1;
 
   const x = (/** @type {number} */ i) => samples[i * FIELDS] / 100;
   const y = (/** @type {number} */ i) => samples[i * FIELDS + 1] / 100;
-  const heading = (/** @type {number} */ i) => samples[i * FIELDS + 2];
   const scale = (/** @type {number} */ i) => samples[i * FIELDS + 3];
-  const gap = (/** @type {number} */ a, /** @type {number} */ b) =>
-    Math.hypot(x(a) - x(b), y(a) - y(b));
-  const clock = (/** @type {number} */ i) => i * EVERY;
-
-  const top = car.topSpeed * world.surface.road.speed;
-  const slow = car.topSpeed * world.surface.offRoad.speed;
-  const reach = (/** @type {number} */ steps) => top * steps * STEP;
-  /** The most the heading changes in this many steps, in thousandths of a turn. */
-  const swing = (/** @type {number} */ steps) =>
-    ((car.turnRate * Math.max(1, car.driftTurn) * steps * STEP) / (2 * Math.PI)) * TURN;
-  /** The most a car can have gone from standing in this many steps. */
-  const sprint = (/** @type {number} */ steps) => {
-    const t = steps * STEP;
-    const to = top / car.acceleration;
-    return t <= to ? (car.acceleration * t * t) / 2 : (top * to) / 2 + top * (t - to);
-  };
-  // The slowest the car's movement catches up with its speed, per step (a drift is the slowest).
-  const catching = car.grip * world.surface.offRoad.grip * car.driftGrip * STEP;
-
-  // The start: the car is where the race puts it, standing, at its size.
-  const start = startPose(track, mode);
-  const startTurn = Math.round(((((start.heading / (2 * Math.PI)) % 1) + 1) % 1) * TURN) % TURN;
-  if (
-    Math.abs(x(0) - start.x) > PLACE ||
-    Math.abs(y(0) - start.y) > PLACE ||
-    Math.abs(turnBetween(heading(0), startTurn)) > TURNING ||
-    scale(0) !== 100
-  ) {
-    return refuse("start");
-  }
 
   // Progress, as the race counts it, on the samples and the middle of each pair of them.
   const MARGIN = HALF + 0.001;
@@ -99,9 +54,8 @@ export function checkRun({ track, mode, laps, time, samples, car = TOY_CAR, worl
     /** @type {number} */ py,
     /** @type {number} */ m,
   ) => px >= tile.x - m && px < tile.x + 1 + m && py >= tile.y - m && py < tile.y + 1 + m;
-  // What the race has counted is known only to within the rounding: a car a hair from a tile's
-  // edge may or may not have passed it. So there are possible states, each the next tile to pass
-  // and the laps done, and a point that is close to an edge splits one into two.
+  // There are possible states, each the next tile to pass and the laps done, and a point that is
+  // close to an edge splits one into two.
   /** @typedef {{ next: number, laps: number }} Progress */
   /** @type {Map<number, Progress>} */
   let states = new Map([[1, { next: 1, laps: 0 }]]);
@@ -117,7 +71,7 @@ export function checkRun({ track, mode, laps, time, samples, car = TOY_CAR, worl
     const now = along(px, py);
     /** @type {Progress[]} */
     const found = [];
-    for (const { next, laps } of states.values()) {
+    for (const { next, laps: done } of states.values()) {
       /** @type {number[]} */
       let options = [next];
       if (next <= last) {
@@ -128,128 +82,36 @@ export function checkRun({ track, mode, laps, time, samples, car = TOY_CAR, worl
         const sure = nx > last && inside(line, px, py, -MARGIN) && before < -MARGIN && now > MARGIN;
         const maybe =
           nx > last && inside(line, px, py, MARGIN) && before <= MARGIN && now >= -MARGIN;
-        if (!sure) found.push({ next: nx, laps });
-        if (maybe) found.push({ next: 1, laps: laps + 1 });
+        if (!sure) found.push({ next: nx, laps: done });
+        if (maybe) found.push({ next: 1, laps: done + 1 });
       }
     }
     states = keyed(found);
     before = now;
   };
 
-  /** Drive state: samples from `base` on belong to one stretch of driving from a standstill. */
-  let falling = false;
-  let base = 0;
-  let baseSteps = 0;
-  let fallStart = 0;
-  /** @type {Progress[]} */
-  let atFall = [];
-  let off = 0;
-  /** The index of the sample the car first fell at, or the one before it. */
-  let fellAt = 0;
-
+  // A sample of a car that is not full size is a fall: nothing is counted there, and where the car
+  // comes back it is counted afresh, never from the other side of a jump.
+  let lost = scale(0) !== 100;
+  if (!lost) visit(x(0), y(0));
   for (let i = 1; i < n; i++) {
-    const t = clock(i);
-    const size = scale(i);
-    if (!falling && size === 100) {
-      // Driving. The car cannot have gone further than its top speed allows, in one pair of
-      // samples or in any run of them; nor turned faster than it turns.
-      if (gap(i - 1, i) > reach(EVERY) + POSITION) return refuse("speed");
-      for (const k of [2, 4, 8, 16]) {
-        if (i - k >= base && gap(i - k, i) > reach(k * EVERY) + POSITION) return refuse("speed");
-      }
-      if (Math.abs(turnBetween(heading(i), heading(i - 1))) > swing(EVERY) + TURNING) {
-        return refuse("turn");
-      }
-      for (const k of [4, 8]) {
-        if (
-          i - k >= base &&
-          Math.abs(turnBetween(heading(i), heading(i - k))) > swing(k * EVERY) + TURNING
-        ) {
-          return refuse("turn");
-        }
-      }
-      // Speeding up: from a standstill the car goes only so far in so long.
-      if (gap(base, i) > sprint(t - baseSteps + 2) + POSITION) return refuse("sprint");
-      // Off the road the top speed is lower: the car slows to it over the next second or two.
-      const clearly = [
-        [0, 0],
-        [0.02, 0],
-        [-0.02, 0],
-        [0, 0.02],
-        [0, -0.02],
-      ].every(([dx, dy]) => !onRoad(track, x(i) + dx, y(i) + dy));
-      off = clearly ? off + 1 : 0;
-      if (off >= 9 && i - 8 >= base) {
-        const aged = 2 * (off - 9);
-        const allowed = slow + (top - slow) * (1 - catching) ** aged;
-        if (gap(i - 8, i) > allowed * 8 * EVERY * STEP + POSITION) return refuse("grass");
-      }
-      const midX = (x(i - 1) + x(i)) / 2;
-      const midY = (y(i - 1) + y(i)) / 2;
-      // Before the last pair of samples the race must not be over.
-      if (i === n - 1) {
-        states = keyed([...states.values()].filter((p) => p.laps < target));
-        if (states.size === 0) return refuse("time");
-      }
-      visit(midX, midY);
-      visit(x(i), y(i));
-    } else if (!falling) {
-      // The first sample of a fall: the car has left the table and shrinks, and spins.
-      const f = Math.round((100 - size) * (SHRINK / 100));
-      const began = t - f;
-      if (f < 1 || f > SHRINK || began < clock(i - 1) - EVERY) return refuse("fall");
-      if (gap(i - 1, i) > reach(EVERY) + POSITION) return refuse("speed");
-      const out = (/** @type {number} */ k) =>
-        offTable(track, x(k) - 0.011, y(k) - 0.011) || offTable(track, x(k) + 0.011, y(k) + 0.011);
-      if (!out(i) && !out(i - 1)) return refuse("fall");
-      falling = true;
-      fallStart = began;
-      visit((x(i - 1) + x(i)) / 2, (y(i - 1) + y(i)) / 2);
-      atFall = [...states.values()];
-      fellAt = i;
-    } else {
-      // Falling: shrinking and spinning for a second, then gone for half of one, then back.
-      const f = t - fallStart;
-      if (size === 100) {
-        if (f < RESPAWN - 2 || f > RESPAWN + 3) return refuse("fall");
-        /** @type {Progress[]} */
-        const placed = [];
-        for (const { next, laps } of atFall) {
-          const pose = respawnPose(path, mode, next);
-          const turned = Math.round(((((pose.heading / (2 * Math.PI)) % 1) + 1) % 1) * TURN) % TURN;
-          if (
-            Math.abs(x(i) - pose.x) <= PLACE &&
-            Math.abs(y(i) - pose.y) <= PLACE &&
-            Math.abs(turnBetween(heading(i), turned)) <= TURNING + 1
-          ) {
-            placed.push({ next: pose.next, laps });
-          }
-        }
-        if (placed.length === 0) return refuse("respawn");
-        states = keyed(placed);
-        falling = false;
-        base = i;
-        baseSteps = t - 1;
-        off = 0;
-        before = along(x(i), y(i));
-      } else {
-        if (f > RESPAWN + 3) return refuse("fall");
-        if (gap(i - 1, i) > reach(EVERY) + POSITION) return refuse("speed");
-        if (f <= SHRINK) {
-          const want = 100 * (1 - f / SHRINK);
-          if (Math.abs(size - want) > 3.5) return refuse("fall");
-          if (i - 1 > fellAt) {
-            const spin = turnBetween(heading(i), heading(i - 1));
-            if (Math.abs(spin - (EVERY * TURN) / SHRINK) > 3) return refuse("fall");
-          }
-        } else {
-          if (size > 1) return refuse("fall");
-          if (scale(i - 1) <= 1 && gap(i - 1, i) > PLACE) return refuse("fall");
-        }
-      }
+    // Before the last pair of samples the race must not be over.
+    if (i === n - 1) {
+      states = keyed([...states.values()].filter((p) => p.laps < target));
+      if (states.size === 0) return refuse("tiles");
     }
+    if (scale(i) !== 100) {
+      lost = true;
+      continue;
+    }
+    if (lost) {
+      before = along(x(i), y(i));
+      lost = false;
+    } else {
+      visit((x(i - 1) + x(i)) / 2, (y(i - 1) + y(i)) / 2);
+    }
+    visit(x(i), y(i));
   }
-  if (falling) return refuse("fall");
 
   // The finish: the race ends in the step the car crosses the line the last time. With an even
   // time that is the last sample; with an odd one it is the step after it, so the car must be at
@@ -257,16 +119,15 @@ export function checkRun({ track, mode, laps, time, samples, car = TOY_CAR, worl
   const k = n - 1;
   const now = along(x(k), y(k));
   const odd = time % EVERY === 1;
-  const lowest = odd ? -(reach(1) + POSITION) : -MARGIN;
-  const highest = odd ? MARGIN : reach(1) + POSITION;
+  const lowest = odd ? -(ONE_STEP + POSITION) : -MARGIN;
+  const highest = odd ? MARGIN : ONE_STEP + POSITION;
   // With an odd time the car is still a step short of the line's tile as well.
-  const room = odd ? reach(1) + POSITION : MARGIN;
-  const atLine = inside(line, x(k), y(k), room) && now >= lowest && now <= highest;
-  let nearest = 0;
-  for (const { next, laps } of states.values()) {
-    if (laps === target) return { ok: true };
-    if (laps === target - 1 && next > last && atLine) return { ok: true };
-    nearest = Math.max(nearest, laps);
+  const room = odd ? ONE_STEP + POSITION : MARGIN;
+  const atLine =
+    scale(k) === 100 && inside(line, x(k), y(k), room) && now >= lowest && now <= highest;
+  for (const { next, laps: done } of states.values()) {
+    if (done === target) return { ok: true };
+    if (done === target - 1 && next > last && atLine) return { ok: true };
   }
-  return refuse(nearest < target ? "laps" : "time");
+  return refuse("tiles");
 }

@@ -20,7 +20,7 @@ const ghost = Buffer.from(new Int16Array(12).buffer).toString("base64");
 const tracksOf = (s) =>
   s.db.prepare("SELECT fingerprint, code, mode, published, author FROM tracks").all();
 
-test("a database of format 5 moves up to the current format and loses no time, ghost, try or flag", (t) => {
+test("a database of format 5 moves up to the current format and loses no time, ghost or try", (t) => {
   const file = `${process.env.TMPDIR ?? "/tmp"}/racers-tracks-${process.pid}-${Date.now()}.sqlite`;
   t.after(() => rmSync(file, { force: true }));
   const old = new DatabaseSync(file);
@@ -48,10 +48,10 @@ test("a database of format 5 moves up to the current format and loses no time, g
   `);
   old.close();
   const db = openDatabase(file);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "7");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "8");
   const results = db
     .prepare(
-      `SELECT t.fingerprint, r.laps, r.layer, r.time, r.saved, r.entry, r.place, r.checked, r.tries
+      `SELECT t.fingerprint, r.laps, r.layer, r.time, r.saved, r.entry, r.place, r.tries
         FROM results r JOIN tracks t ON t.id = r.track WHERE r.player = ? ORDER BY t.fingerprint, r.laps`,
     )
     .all(id);
@@ -66,7 +66,6 @@ test("a database of format 5 moves up to the current format and loses no time, g
         saved: null,
         entry: null,
         place: null,
-        checked: null,
         tries: 2,
       },
       {
@@ -77,7 +76,6 @@ test("a database of format 5 moves up to the current format and loses no time, g
         saved: 6,
         entry: "bbbb",
         place: null,
-        checked: null,
         tries: null,
       },
       {
@@ -88,7 +86,6 @@ test("a database of format 5 moves up to the current format and loses no time, g
         saved: 5,
         entry: "aaaa",
         place: "[1,2]",
-        checked: 2,
         tries: 7,
       },
     ],
@@ -100,7 +97,8 @@ test("a database of format 5 moves up to the current format and loses no time, g
   assert.deepEqual(tracks.map((r) => r.fingerprint).sort(), [other, OWN].sort());
   for (const row of tracks)
     assert.deepEqual([row.code, row.published, row.author], [null, null, null]);
-  assert.equal(db.prepare("SELECT count(*) AS n FROM flags").get()?.n, 1);
+  // The table of flagged runs is gone (spec 09-07).
+  assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name = 'flags'").get(), undefined);
   assert.equal(
     db.prepare("SELECT name FROM sqlite_master WHERE name IN ('runs', 'tries')").get(),
     undefined,

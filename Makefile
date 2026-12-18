@@ -68,4 +68,12 @@ server:
 	@command -v docker >/dev/null || { echo "Docker is not installed: see docs/current/server.md" >&2; exit 1; }
 	docker compose up -d --build
 
-.PHONY: setup-tools setup lint format types unit build budget e2e e2e-android e2e-iphone deps-scan quality check start server publish
+# The owner's command (spec 09-07): delete all the times, ghosts and tries of one player, found by
+# racer name, from the server's database. Runs inside the server's container, on the machine that
+# runs it (docs/current/server.md). Never run by CI or an agent.
+reset-player:
+	@test -n "$(PLAYER)" || { echo "Usage: make reset-player PLAYER=<racer name>" >&2; exit 1; }
+	@command -v docker >/dev/null || { echo "Docker is not installed: see docs/current/server.md" >&2; exit 1; }
+	docker compose exec -T server node server/reset-player.js "$(PLAYER)"
+
+.PHONY: setup-tools setup lint format types unit build budget e2e e2e-android e2e-iphone deps-scan quality check start server publish reset-player

@@ -231,7 +231,7 @@ test("the look is in no board, no ghost and no log line; the log names the route
   );
 });
 
-test("a database of format 6 moves up to 7 with a look column, keeping its players", (t) => {
+test("a database of format 6 moves up with a look column, keeping its players", (t) => {
   const file = `${process.env.TMPDIR ?? "/tmp"}/racers-look-${process.pid}-${Date.now()}.sqlite`;
   t.after(() => import("node:fs").then((fs) => fs.rmSync(file, { force: true })));
   const fresh = openDatabase(file);
@@ -246,11 +246,11 @@ test("a database of format 6 moves up to 7 with a look column, keeping its playe
   fresh.prepare("UPDATE meta SET value = '6' WHERE key = 'version'").run();
   fresh.close();
   const db = openDatabase(file);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "7");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "8");
   const row = db.prepare("SELECT id, name, look FROM players").get();
   assert.deepEqual({ ...row }, { id, name: "Goofy Taco", look: null });
   db.close();
-  // A format 7 database opens again unchanged.
+  // A database of the current format opens again unchanged.
   const again = openDatabase(file);
   assert.equal(again.prepare("SELECT count(*) AS n FROM players").get()?.n, 1);
   again.close();

@@ -4,7 +4,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fingerprintOfCode } from "../../server/boards.js";
-import { CHECK_VERSION } from "../../src/game/check.js";
 import { boxOf, writeCode } from "../../src/game/code.js";
 import { writeSamples } from "../../src/game/ghost.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
@@ -24,6 +23,18 @@ const home = boxOf(OWN);
 
 /** A server with the real check. @param {import("node:test").TestContext} t */
 const real = (t) => start(t, { judge: undefined, ...OPEN });
+
+/** A server with the real check and a flag log kept in memory. @param {import("node:test").TestContext} t */
+async function withLog(t) {
+  /** @type {string[]} */
+  const logged = [];
+  const flagLog = {
+    add: (/** @type {string} */ l) => void logged.push(l),
+    forget() {},
+    prune() {},
+  };
+  return Object.assign(await start(t, { judge: undefined, flagLog, ...OPEN }), { logged });
+}
 
 /** @param {Awaited<ReturnType<typeof start>>} s @param {{ id: string, token: string }} who @param {string} [code] @param {string} [fp] */
 const publish = (s, who, code = CODE, fp = FP) =>
@@ -171,8 +182,8 @@ test("publishing again, as after a lost reply, is not counted toward the hour", 
   assert.equal((await publish(s, me, "bad")).status, 429);
 });
 
-test("the runs stored before are checked at publish: the honest one is checked, a fake is flagged", async (t) => {
-  const s = await real(t);
+test("the runs stored before are checked at publish: the honest one stays, a fake is taken away and logged", async (t) => {
+  const s = await withLog(t);
   const a = await s.claim("Goofy Taco");
   const b = await s.claim("Silly Walrus");
   const good = run(1);
@@ -184,29 +195,40 @@ test("the runs stored before are checked at publish: the honest one is checked, 
   fake.ghost = writeSamples(samples);
   await s.call("POST", "/runs", { body: { id: a.id, runs: [good] }, token: a.token });
   await s.call("POST", "/runs", { body: { id: b.id, runs: [fake] }, token: b.token });
-  const unchecked = s.db.prepare("SELECT checked FROM results WHERE time IS NOT NULL").all();
-  assert.deepEqual(
-    unchecked.map((r) => r.checked),
-    [null, null],
-    "never checked before",
+  assert.equal(
+    s.db.prepare("SELECT count(*) AS n FROM results WHERE time IS NOT NULL").get()?.n,
+    2,
+    "both kept before: nothing to check them against",
   );
+  assert.equal(s.logged.length, 0);
   await publish(s, a);
-  const left = s.db.prepare("SELECT player, checked FROM results WHERE time IS NOT NULL").all();
+  const left = s.db.prepare("SELECT player FROM results WHERE time IS NOT NULL").all();
   assert.deepEqual(
     left.map((r) => ({ ...r })),
-    [{ player: a.id, checked: CHECK_VERSION }],
+    [{ player: a.id }],
   );
-  assert.equal(s.db.prepare("SELECT count(*) AS n FROM flags WHERE player = ?").get(b.id)?.n, 1);
+  assert.equal(s.logged.length, 1);
+  assert.match(s.logged[0], new RegExp(`^${b.id} .* tiles$`));
 });
 
 test("a run sent after the publish is checked like a built-in track's", async (t) => {
-  const s = await real(t);
+  const s = await withLog(t);
   const me = await s.claim("Goofy Taco");
   await publish(s, me);
   await s.call("POST", "/runs", { body: { id: me.id, runs: [run(3)] }, token: me.token });
   assert.equal(
-    s.db.prepare("SELECT checked FROM results WHERE time IS NOT NULL").get()?.checked,
-    CHECK_VERSION,
+    s.db.prepare("SELECT count(*) AS n FROM results WHERE time IS NOT NULL").get()?.n,
+    1,
+  );
+  // A faster time whose ghost is not as long as the time says is refused and logged.
+  const bad = run(3);
+  bad.time = bad.time - 4;
+  await s.call("POST", "/runs", { body: { id: me.id, runs: [bad] }, token: me.token });
+  assert.equal(s.logged.length, 1);
+  assert.match(s.logged[0], /length$/);
+  assert.equal(
+    s.db.prepare("SELECT time FROM results WHERE time IS NOT NULL").get()?.time,
+    run(3).time,
   );
 });
 
@@ -236,14 +258,14 @@ test("a track seen only by its fingerprint with another mode is refused at publi
   assert.equal(row(s)?.code, null);
 });
 
-test("a run says the table it was raced on; one that does not fit the layout is flagged, one on a bigger table cannot fall", async (t) => {
-  const s = await real(t);
+test("a run says the table it was raced on; one that does not fit the layout is refused, one on a bigger table cannot fall", async (t) => {
+  const s = await withLog(t);
   const me = await s.claim("Goofy Taco");
   await publish(s, me);
   // A table too small for the layout where it says it sat: refused as a fake, not stored.
   const small = { ...run(5), table: [1, 1] };
   await s.call("POST", "/runs", { body: { id: me.id, runs: [small] }, token: me.token });
-  assert.equal(s.db.prepare("SELECT reason FROM flags").get()?.reason, "table");
+  assert.match(s.logged[0], /tiles$/);
   assert.equal(
     s.db.prepare("SELECT count(*) AS n FROM results WHERE time IS NOT NULL").get()?.n,
     0,

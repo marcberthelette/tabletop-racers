@@ -4,17 +4,16 @@
 // Limits by address are counted in memory only; the log names the address of each call.
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
-import { MAX_STEPS, readSamples } from "../src/game/ghost.js";
+import { EVERY, FIELDS, MAX_STEPS } from "../src/game/ghost.js";
 import { racerKey, randomName, readName } from "../src/game/names.js";
 import { strictLook } from "../src/game/cars.js";
 import { isPin, isStrongPin } from "../src/game/pin.js";
 import { LIMITS, createWindow, ipKeys } from "./abuse.js";
 import { BUILT_IN, createBoards, fingerprintOfCode } from "./boards.js";
-import { createJudge, flag, recheck } from "./check.js";
+import { checkStored, createJudge, refuse } from "./check.js";
 import { MAX_CODE, readCode } from "../src/game/code.js";
 import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
 import { createResults } from "./results.js";
-import { CHECK_VERSION } from "../src/game/check.js";
 import { RULES_VERSION } from "../src/game/rules.js";
 import { NO_FLAGS } from "./flags.js";
 import { failed, isLocked } from "./locks.js";
@@ -28,6 +27,8 @@ export const CALLS_PER_MINUTE = 10;
 const MAX_TOKENS = 10;
 /** The most laps a run may have. */
 const MAX_LAPS = 9;
+/** The longest packed ghost a run may carry: the samples of the longest race, in base64. */
+const MAX_GHOST = Math.ceil(((Math.floor(MAX_STEPS / EVERY) + 1) * FIELDS * 2) / 3) * 4;
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -86,7 +87,9 @@ function readRun(run) {
   if (!Number.isInteger(laps) || Number(laps) < 1 || Number(laps) > MAX_LAPS) return null;
   if (mode === "aToB" && laps !== 1) return null;
   if (!Number.isInteger(time) || Number(time) < 1 || Number(time) > MAX_STEPS) return null;
-  if (ghost !== null && readSamples(ghost, Number(time)) === null) return null;
+  // A ghost of the wrong length is a run that is not valid, not a bad call: the judge refuses it
+  // quietly (spec 09-07). Only its type and size are checked here.
+  if (ghost !== null && (typeof ghost !== "string" || ghost.length > MAX_GHOST)) return null;
   return {
     track,
     mode,
@@ -192,14 +195,11 @@ export function createApp({
         (SELECT hash FROM tokens WHERE player = ? ORDER BY created DESC, rowid DESC LIMIT ?)`,
     ),
     remove: db.prepare("DELETE FROM players WHERE id = ?"),
-    // The ghosts go with their results (foreign key), and the tries are part of a result.
-    clear: db.prepare("DELETE FROM results WHERE player = ?"),
     lastSend: db.prepare(
       "SELECT coalesce((SELECT max(at) FROM sends WHERE player = ?), (SELECT created FROM players WHERE id = ?)) AS at",
     ),
     seen: db.prepare("SELECT 1 FROM sends WHERE player = ? AND send = ?"),
     sent: db.prepare("INSERT INTO sends (player, send, at) VALUES (?, ?, ?)"),
-    unflag: db.prepare("DELETE FROM flags WHERE player = ?"),
     track: db.prepare(
       `SELECT t.published, t.author, p.name FROM tracks t LEFT JOIN players p ON p.id = t.author
         WHERE t.fingerprint = ?`,
@@ -519,16 +519,17 @@ export function createApp({
         // A time that is not faster changes nothing, so it is not worth checking.
         const held = sql.held.get(id, r.track, r.laps);
         if (held && Number(held.time) <= r.time) continue;
-        // A run on a built-in track is checked: one that fails is flagged and kept off the
-        // boards, and the answer is the same. Any other track has nothing to check it against.
-        const verdict = judge(r, id);
+        // A run on a built-in or published track is checked: one that is not valid is logged and
+        // kept off the boards, and the answer is the same. Any other track has nothing to check
+        // it against.
+        const verdict = judge(r);
         if (verdict && !verdict.ok) {
-          flag(db, flagLog, id, r, verdict.reason, at);
+          refuse(flagLog, id, r, verdict.reason);
           continue;
         }
         const track = results.track(r.track, r.mode, at);
         if (track === null) throw new Refusal(400, "bad run");
-        results.store(id, track, r, at, verdict ? CHECK_VERSION : null);
+        results.store(id, track, r, at);
       }
       db.exec("COMMIT");
     } catch (error) {
@@ -541,7 +542,7 @@ export function createApp({
   /**
    * PUT /tracks/<fingerprint>: publish the track whose code comes in the body (spec 09-06, part b).
    * The server reads the code itself and takes the fingerprint from it. The first publish makes the
-   * player the author, for good; the runs stored before are checked then.
+   * player the author, for good; the runs stored before are checked then, in the same write.
    * @param {import("node:http").IncomingMessage} req @param {string} fingerprint
    * @param {unknown} body @param {{ id: string | null }} ctx
    */
@@ -572,13 +573,14 @@ export function createApp({
       const made = results.track(fingerprint, read.mode, at);
       if (made === null) throw new Refusal(400, "bad code");
       const already = sql.track.get(fingerprint)?.published != null;
-      if (!already) sql.publish.run(code, at, id, fingerprint);
-      db.exec("COMMIT");
       if (!already) {
-        // The runs stored before are checked now, outside the write above, each in its own step.
-        recheck(db, judge, flagLog, at, fingerprint);
-        boards.clear();
+        sql.publish.run(code, at, id, fingerprint);
+        // The runs stored before are checked now, in the same write: a board never shows one that
+        // is not valid.
+        checkStored(db, judge, flagLog, fingerprint);
       }
+      db.exec("COMMIT");
+      if (!already) boards.clear();
       const author = sql.track.get(fingerprint);
       return {
         status: already ? 200 : 201,
@@ -618,10 +620,10 @@ export function createApp({
         const tokenHash = authorise(req, id);
         if (part === "/token") sql.revoke.run(tokenHash);
         else {
-          (part ? sql.clear : sql.remove).run(id);
-          // Opt out takes the flags with the player, and their lines out of the flag log.
-          if (!part) {
-            sql.unflag.run(id);
+          if (part) results.reset(id);
+          else {
+            sql.remove.run(id);
+            // Opt out takes their lines out of the flag log too.
             flagLog.forget(id);
           }
           boards.clear();
