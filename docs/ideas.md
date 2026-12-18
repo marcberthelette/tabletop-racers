@@ -45,3 +45,26 @@ Not bugs yet: the browser tests run on phone emulators on cloud machines we do n
 - `e2e/menu-panel.spec.js`: "the fade still plays when a slow frame holds the page up before the panel is drawn" (Android, failed once, passed on the next run).
 - `e2e/start-lights.spec.js`: "lights: a pause freezes them, and Restart starts over from none lit" (iPhone, flaky on retry).
 - `e2e/pause.spec.js`: "Restart asks: Cancel changes nothing and counts no try, Restart starts the race and counts one" (iPhone, failed twice, then fixed: it read the paused timer before the screen refreshed).
+
+## Priority scores
+
+Scored by the owner's son, 2026-12-18 (out of 10). Highest first; ties keep the order they were given.
+
+| # | Idea | Score |
+|---|------|-------|
+| 1 | Multiplayer | 10 |
+| 2 | Drift boost | 9 |
+| 3 | All the online tracks & search | 8 |
+| 4 | New tile kinds | 8 |
+| 5 | CPU (computer opponents) | 7 |
+| 6 | Tile surface stuff | 7 |
+| 7 | Collision | 6 |
+| 8 | Gap to the ghost at each lap | 6 |
+| 9 | Weather | 6 |
+| 10 | Waypoint layer | 6 |
+| 11 | Rank track menu | 5 |
+| 12 | Sound stuff | 4 |
+| 13 | More worlds | 4 |
+| 14 | Menu | 3 |
+| 15 | Car editor | 3 |
+| 16 | Mirror/reverse | 3 |
