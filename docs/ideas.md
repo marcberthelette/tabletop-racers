@@ -17,7 +17,6 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Gap to the ghost at each lap: in a multi-lap race, when a lap is completed, show for a moment how many seconds (to a tenth or hundredth) the player is ahead of or behind the ghost, like an F1 timing checkpoint; needs a ghost, so it follows spec 04-01.
 - Level-up choices, like Vampire Survivors: you level up and are offered 3 choices that give an ability or level up one you have; maybe tournament style, picking after every race, or after a lap in single player; the what and where need more thought, to explore once the game has more stuff.
 - Daily race challenge: a race to beat each day, which could have a limit of tries.
-- Multiplayer: players compete on the same track; peer to peer, updating each other's location, or centralized with the servers is to be researched and determined; comes after collision is in the game.
 - Collision between racers: an option the player can turn on and off; if collision is on with no other car, no impact will be seen.
 - Weapons on cars: the owner plans guns; when designed, revisit the privacy page's line that the game is not aimed at children under 13 (spec 09-01, owner answer #39).
 - Waypoint layer: right now every track tile is a waypoint, so players must pass every tile; make waypoints their own layer, on by default for every tile, so the builder can remove some, e.g. the 4 corner waypoints of the 2 loops track, letting players cut a corner to save time; needed anyway for Y tiles and similar.
