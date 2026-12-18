@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "13"
 updated: 2026-12-18
 ---
 # Epic 13: car looks
 
-**Status:** Specified — 2026-12-18
+**Status:** Complete — 2026-12-18
 **Kind:** Feature
 
 ## Goal
