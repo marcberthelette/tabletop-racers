@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "03"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 03-01: play with the keyboard
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-03]]
+**Deliverable:** keyboard play in `src/input/controls.js`: WASD and arrows, Esc or P to pause, Enter to start, and no driving buttons when the main pointer is not a touch screen.
 **Pass:** later
 
 ## Outcome
@@ -15,6 +16,11 @@ On a PC, a player drives with WASD or the arrows, pauses with Esc or P, starts t
 
 ## Out of scope
 Remapping keys, gamepads, keyboard control of the builder or of its dialogs (only the delete question is in scope), the setting that overrides when the buttons show ([[spec-03-02-settings]]).
+
+## Contract
+**Provides:** the keys read by position (`KeyboardEvent.code`) and the rule that the driving buttons show only when `(pointer: coarse)` matches, read when a race starts. [[spec-03-02-settings]] can override that rule.
+
+**Needs:** [[spec-02-02-drive]] for the controls and [[spec-02-03-race]] for the pause menu. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Driving keys** (owner answer #2): W or ↑ is gas, S or ↓ is brake, A or ← is left, D or → is right. Z (gas) and X (brake) keep working. Keys are matched by where they sit on the keyboard, not by their letter, so the same four keys work on any layout (ZQSD on a French keyboard).
