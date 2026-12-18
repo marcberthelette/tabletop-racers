@@ -14,7 +14,7 @@ Cornering feels like a toy racer: the car slides through hard turns at speed, an
 
 ## Specs, in build order
 1. [[spec-06-01-drift]]: automatic drift in hard turns at speed, with fading tyre marks.
-2. [[spec-06-02-drift-boost]]: a burst of speed after a long drift (a later pass).
+2. [[spec-06-02-drift-boost]]: a burst of speed after a long drift (a later pass; after [[spec-09-07-light-check]]).
 
 ## Answered by the owner (2026-12-13)
 All as the agent recommended.
@@ -35,7 +35,8 @@ For [[spec-06-02-drift-boost]], all as the agent recommended.
 | 6 | Which epic? | This one, as spec 06-02 |
 | 7 | Can the boost take the car above its top speed? | Yes: 25% above, for a second, so a drift lap can beat a clean one |
 | 8 | A button or automatic? | Automatic after a long slide; no button; flames show it |
-| 9 | A looser check of leaderboard runs? | Yes: the check allows the boosted top speed; `RULES_VERSION` and `CHECK_VERSION` go up to 2 |
+| 9 | A looser check of leaderboard runs? | Yes, and then more: spec 09-07 ([[spec-09-07-light-check]]) drops the speed tests, so the boost needs no change to the check; only `RULES_VERSION` goes to 2 |
+| 10 | Which first, the boost or the light check? | The light check (spec 09-07), then the boost |
 
 ## Out of scope
 A drift button, a drift score, sound, smoke, changes to the off-road speed or the fall. (A boost was out of scope for spec 06-01 and is spec 06-02.)
