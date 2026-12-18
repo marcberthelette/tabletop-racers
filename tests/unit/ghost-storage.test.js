@@ -1,3 +1,4 @@
+import { BREAKFAST_NAMES } from "../../src/game/track-names.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readGhost } from "../../src/game/ghost.js";
@@ -191,7 +192,7 @@ test("deleted with the track: a delete removes the ghosts under its code, only i
     () => `id${++n}`,
   );
   const loop = generateLap(1, emptyTrack());
-  const saved = tracks.save({ name: "A", mode: "laps", track: loop });
+  const saved = tracks.save({ name: "Big Jam", mode: "laps", track: loop });
   assert.ok(saved.ok && saved.code);
   const g = ghosts(store);
   const mine = ghostKey(saved.code, "laps", 3);
@@ -217,11 +218,15 @@ test("tracks still save: with ghosts at their limit, 50 tracks save", () => {
   // Fifty different tracks: generated loops (an unfinished one where a seed repeats a track).
   for (let i = 0; i < MAX_TRACKS; i++) {
     const loop = generateLap(i + 1000, emptyTrack());
-    let result = tracks.save({ name: `Track ${i}`, mode: "laps", track: loop });
+    let result = tracks.save({
+      name: `${BREAKFAST_NAMES.prefixes[i]} Bowl`,
+      mode: "laps",
+      track: loop,
+    });
     if (!result.ok && result.reason === "exists") {
       const tile = loop.tiles[0];
       result = tracks.save({
-        name: `Track ${i}`,
+        name: `${BREAKFAST_NAMES.prefixes[i]} Bowl`,
         mode: "laps",
         track: remove(loop, tile.x, tile.y),
       });
