@@ -259,6 +259,8 @@ export async function createScene(host) {
   /** Where the car is on the screen and how long, in pixels: the menu keeps it beside its card. */
   let carOnScreen = { x: 0, y: 0, size: 0 };
   let carLength = 0;
+  /** The parts the car, the ghost and the board ghost were drawn from, for the browser tests. @type {Part[]} */
+  let carParts = [];
   // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
   /** @type {number[] | null} */
   let drawn = null;
@@ -329,6 +331,7 @@ export async function createScene(host) {
         { shape: "roundRect", x: 0, y: 0, w: width, h: length, r: 0.05, colour: shade, alpha: 0.2 },
       ]);
       car.shadow.position.set(SHADOW.x, SHADOW.y);
+      carParts = model.parts;
       car.body = drawParts(model.parts);
       car.root.addChild(car.shadow, car.body);
       ghost.root = new Container();
@@ -433,6 +436,9 @@ export async function createScene(host) {
       return {
         layers: stage.children.map((c) => c.label),
         props,
+        carParts,
+        ghostAlpha: GHOST_ALPHA,
+        rivalColour: RIVAL,
         ghostVisible: ghost.root.visible,
         rivalVisible: rival.root.visible,
         marks: dashesShown,
