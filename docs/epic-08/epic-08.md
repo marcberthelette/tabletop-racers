@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "08"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Epic 08: which version is running
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-18
 **Kind:** Operations
 
 ## Goal
