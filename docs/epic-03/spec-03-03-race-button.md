@@ -76,3 +76,6 @@ A restyle of the rest of the menu or of other screens, tapping a track to start 
 - [x] Each scenario passes as a test, written first
 - [x] [[racing]] and [[builder]] in `docs/current/` describe the new Race button
 - [x] `make check` passes
+
+## Status notes
+- 2026-12-18: the owner played the game on real devices and confirmed the manual checks of this spec are done: the Race button reads well; the contrast ratio itself is held by the unit test.
