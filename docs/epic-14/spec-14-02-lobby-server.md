@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built — owed: the Docker run through the tunnel
 epic: "14"
 updated: 2026-12-18
 ---
 # Spec 14-02: the live server
 
-**Status:** Specified — 2026-12-18
+**Status:** Built — owed: the Docker run through the tunnel — 2026-12-18
 **Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped.
 **Deliverable:** the live server: the socket channel, its limits and timers, built on [[spec-14-01-lobby-rules]].
@@ -63,6 +63,8 @@ A client can open a socket to the server, create a lobby and get a code, others 
 | 2 | A new live contract, `/api/v1/live`, holding lobbies in memory, with a protocol number and lobbies lost at a restart (2026-12-18) | Yes |
 | 3 | Who may join: guests with unverified names, failed joins rate-limited per address (2026-12-18) | Yes |
 
+- From the build (2026-12-18): a refused socket (origin, lockout, caps) is upgraded and then closed with its code, so a browser can read it; only a missing address in Docker gets plain HTTP 400. A socket that sends a valid `hello` is no longer on the 10 second handshake clock (a room screen may sit idle before a code is typed); a hello-only socket still counts toward the 8 per address. A member silent for 20 seconds has its socket ended (1001). A lobby counts against the address that created it until it closes. The image installs `ws` with `npm install --omit=dev --ignore-scripts --no-package-lock` from the pinned `package.json` (the game's own PixiJS comes along unused), so no lockfile or gate change was needed. The numbers live in `LIVE` (`server/abuse.js`).
+
 ## Acceptance scenarios
 - **Create and join.** Given a real socket, when a client creates a lobby and a second joins by code, then both are told the members and the code.
 - **Protocol.** Given a `hello` with a protocol number the server does not know, then the client is told "update the game" and the socket closes; given no valid first message for 10 seconds, then the socket closes.
@@ -81,7 +83,7 @@ A client can open a socket to the server, create a lobby and get a code, others 
 - **Through the tunnel.** Given the Docker run, then a socket opened through the Cloudflare Tunnel's address upgrades and relays as locally.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (`tests/server/live.test.js` with real sockets against `server/live.js`)
+- [x] Each scenario passes (the "Through the tunnel" scenario is the one owed, below) as a test, written first (`tests/server/live.test.js` with real sockets against `server/live.js`)
 - [ ] `ws` is pinned in `package.json`, installed in the image, and the Docker run works through the tunnel's upgrade
-- [ ] `docs/current/multiplayer.md` holds the live contract and `docs/current/server.md` links to it
-- [ ] `make check` passes
+- [x] `docs/current/multiplayer.md` holds the live contract and `docs/current/server.md` links to it
+- [x] `make check` passes

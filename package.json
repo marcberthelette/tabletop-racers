@@ -7,12 +7,14 @@
     "start": "node scripts/build.mjs && node scripts/serve.mjs dist 8080"
   },
   "dependencies": {
-    "pixi.js": "8.23.0"
+    "pixi.js": "8.23.0",
+    "ws": "8.23.3"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.0",
     "@types/node": "24.19.5",
+    "@types/ws": "8.18.2",
     "eslint": "10.17.0",
     "globals": "17.15.0",
     "prettier": "3.10.2",

@@ -18,6 +18,7 @@ import { RULES_VERSION } from "../src/game/rules.js";
 import { NO_FLAGS } from "./flags.js";
 import { failed, isLocked } from "./locks.js";
 import { COST, checkPin, createLimit, hashPin } from "./pin.js";
+import { LIVE_PATH, createLive } from "./live.js";
 
 /** The largest body taken: anything over gets 413. */
 export const MAX_BODY = 256 * 1024;
@@ -155,6 +156,8 @@ const isPlace = (at) =>
  *   log?: (call: { id: string | null, address?: string, route: string, status: number }) => void,
  *   judge?: import("./check.js").Judge,
  *   flagLog?: import("./flags.js").FlagLog,
+ *   random?: () => number,
+ *   live?: Partial<Parameters<typeof createLive>[0]>,
  * }} options
  */
 export function createApp({
@@ -167,6 +170,8 @@ export function createApp({
   log = () => {},
   judge = createJudge(db),
   flagLog = NO_FLAGS,
+  random = Math.random,
+  live: liveOptions = {},
 }) {
   const max = { ...LIMITS, ...limits };
   const boards = createBoards(db, now);
@@ -717,8 +722,22 @@ export function createApp({
       res.end(JSON.stringify(answer.body));
     }
   });
+  const live = createLive({
+    now,
+    random,
+    log,
+    allowOrigin: (origin) => origin === GAME_ORIGIN || LOCAL.test(origin),
+    ...liveOptions,
+  });
+  server.on("upgrade", (req, socket, head) => {
+    if ((req.url ?? "").split("?")[0] === LIVE_PATH) live.upgrade(req, socket, head);
+    else socket.end("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
+  });
+  // An open socket keeps `close` waiting, so stopping the server first ends every live one.
+  const stop = server.close.bind(server);
+  server.close = (done) => (live.close(), stop(done));
   server.on("close", () => clearInterval(sweep));
-  return server;
+  return Object.assign(server, { live });
 }
 
 /**

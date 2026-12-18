@@ -98,3 +98,55 @@ export function createWindow(max, span) {
     size: () => times.size,
   };
 }
+
+const MINUTE = 60_000;
+
+/** The numbers for live play (spec 14-02), in one place so they are easy to change. */
+export const LIVE = Object.freeze({
+  /** Sockets open on the server. */
+  sockets: 200,
+  /** Sockets open from one address (IPv6 by /64). */
+  perAddress: 8,
+  /** Lobbies one address may have open at once. */
+  openLobbies: 2,
+  /** Lobbies one address may create an hour. */
+  lobbiesPerHour: 5,
+  /** Failed joins from one address in `failSpan`, past which it is locked out. */
+  failedJoins: 30,
+  failSpan: 10 * MINUTE,
+  /** How long a locked-out address is refused. */
+  ban: 10 * MINUTE,
+  /** A WebSocket ping this often keeps a quiet room open through the tunnel. */
+  pingMs: 10_000,
+  /** A socket with no valid first message in this long is closed. */
+  handshakeMs: 10_000,
+  /** The rules' tick. */
+  tickMs: 1000,
+});
+
+/**
+ * The failed-join counter: its own, apart from the PIN calls'. `fail` counts one and says whether
+ * the address is now locked out; `locked` says whether it still is.
+ * @param {{ failedJoins: number, failSpan: number, ban: number }} [max]
+ */
+export function createJoinGuard(max = LIVE) {
+  const fails = createWindow(max.failedJoins, max.failSpan);
+  /** @type {Map<string, number>} */
+  const until = new Map();
+  return {
+    /** @param {string} key @param {number} at */
+    fail(key, at) {
+      fails.hit(key, at);
+      if (fails.peek(key, at)) return false;
+      until.set(key, at + max.ban);
+      return true;
+    },
+    /** @param {string} key @param {number} at */
+    locked: (key, at) => (until.get(key) ?? 0) > at,
+    /** @param {number} at */
+    sweep(at) {
+      fails.sweep(at);
+      for (const [key, end] of until) if (end <= at) until.delete(key);
+    },
+  };
+}
