@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built — owed: CI's iPhone run
+status: Complete
 epic: "14"
 updated: 2026-12-18
 ---
 # Spec 14-04: the live race
 
-**Status:** Built — owed: CI's iPhone run — 2026-12-18
+**Status:** Complete — 2026-12-18
 **Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped. (The pause menu it changes is shipped; the change is inside a live race only, so no solo player sees anything different.)
 **Deliverable:** the live race: the lights, other players' cars, the live-race menu and the results.
@@ -74,4 +74,4 @@ When the host starts, everyone gets the start lights at the same moment, drives 
 - [x] Each scenario passes as a test, written first (`e2e/live-race.spec.js` with two or three browser contexts against a local server on `?test&api=http://localhost:<port>`)
 - [x] `docs/current/multiplayer.md` describes the race, and `docs/current/racing.md` links to it
 - [x] `public/privacy.html` also says that a player's live position goes to the players in the same lobby and is not kept, and `tests/unit/privacy.test.js` holds the line
-- [ ] `make check` passes
+- [x] `make check` passes
