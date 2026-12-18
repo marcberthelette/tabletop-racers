@@ -21,9 +21,9 @@
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css?v=d7e8a44" />
+    <link rel="stylesheet" href="./src/style.css?v=72347ac" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=d7e8a44" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=72347ac" } }
     </script>
   </head>
   <body data-screen="menu">
@@ -300,12 +300,6 @@
             </div>
             <output id="tint-value" for="slide-tint">Off</output>
           </div>
-          <div class="setting" id="car-row">
-            <span class="setting-name" aria-hidden="true">Car</span>
-            <button type="button" id="open-car" aria-label="Car">
-              <span id="car-mini"></span>
-            </button>
-          </div>
         </div>
       </div>
       <div class="pad pad-left" aria-hidden="true">
@@ -406,6 +400,10 @@
           <span class="setting-name">Racer name</span>
           <strong id="account-name">Guest</strong>
         </div>
+        <div class="field" id="account-car">
+          <span class="setting-name">Car</span>
+          <button type="button" id="open-car" aria-label="Car"><span id="car-mini"></span></button>
+        </div>
         <div id="account-guest">
           <p id="account-ask" hidden>Send your best times to the game's leaderboards?</p>
           <div class="row">
@@ -503,6 +501,6 @@
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js?v=d7e8a44"></script>
+    <script type="module" src="./src/main.js?v=72347ac"></script>
   </body>
 </html>

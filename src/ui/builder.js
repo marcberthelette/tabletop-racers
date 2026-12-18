@@ -10,19 +10,19 @@ import {
   saveCase,
   tileAt,
   turn,
-} from "../game/builder.js?v=d7e8a44";
-import { writeCode } from "../game/code.js?v=d7e8a44";
-import { generateLap } from "../game/generate.js?v=d7e8a44";
-import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js?v=d7e8a44";
-import { checkTrack } from "../game/track.js?v=d7e8a44";
-import { tileSvg } from "../render/tiles.js?v=d7e8a44";
-import { ask, tell } from "./dialog.js?v=d7e8a44";
+} from "../game/builder.js?v=72347ac";
+import { writeCode } from "../game/code.js?v=72347ac";
+import { generateLap } from "../game/generate.js?v=72347ac";
+import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js?v=72347ac";
+import { checkTrack } from "../game/track.js?v=72347ac";
+import { tileSvg } from "../render/tiles.js?v=72347ac";
+import { ask, tell } from "./dialog.js?v=72347ac";
 
 /**
- * @typedef {import("../game/track.js?v=d7e8a44").Track} Track
- * @typedef {import("../game/track.js?v=d7e8a44").Mode} Mode
- * @typedef {import("../game/track.js?v=d7e8a44").TileType} TileType
- * @typedef {import("../storage.js?v=d7e8a44").SavedTrack} SavedTrack
+ * @typedef {import("../game/track.js?v=72347ac").Track} Track
+ * @typedef {import("../game/track.js?v=72347ac").Mode} Mode
+ * @typedef {import("../game/track.js?v=72347ac").TileType} TileType
+ * @typedef {import("../storage.js?v=72347ac").SavedTrack} SavedTrack
  */
 
 /** How far a finger may move, in CSS pixels, and still be a tap that turns a tile. */
@@ -42,8 +42,8 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 /**
  * @param {{
- *   tracks: ReturnType<typeof import("../storage.js?v=d7e8a44").createTracks>,
- *   world: import("../game/worlds.js?v=d7e8a44").World,
+ *   tracks: ReturnType<typeof import("../storage.js?v=72347ac").createTracks>,
+ *   world: import("../game/worlds.js?v=72347ac").World,
  *   onRace: (track: Track, mode: Mode) => void,
  *   onSaved: (id: string) => void,
  *   onLeave: () => void,

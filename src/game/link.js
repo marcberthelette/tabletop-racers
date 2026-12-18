@@ -1,7 +1,7 @@
 // The link to a track (spec 09-05): the game's address, `#t=` and the track's code. Pure: no
 // browser. The code sits in the fragment, which is never sent to a host. Reading is strict: the
 // fragment must be exactly `#t=` and one valid code, and nothing in it is ever run or shown.
-import { readCode } from "./code.js?v=d7e8a44";
+import { readCode } from "./code.js?v=72347ac";
 
 /** A fragment longer than this is refused before the code reader runs. */
 const MAX_FRAGMENT = 2048;
@@ -16,7 +16,7 @@ export const makeLink = (origin, code) => `${origin}/#t=${code}`;
  * does not work: "bad" for anything but exactly one valid code, "newer" for a code of a version of
  * the game this one does not know.
  * @param {string} hash `location.hash`
- * @returns {{ ok: true, code: string, mode: import("./track.js?v=d7e8a44").Mode, track: import("./track.js?v=d7e8a44").Track } | { ok: false, reason: "bad" | "newer" } | null}
+ * @returns {{ ok: true, code: string, mode: import("./track.js?v=72347ac").Mode, track: import("./track.js?v=72347ac").Track } | { ok: false, reason: "bad" | "newer" } | null}
  */
 export function readLink(hash) {
   if (!hash.startsWith("#t=")) return null;

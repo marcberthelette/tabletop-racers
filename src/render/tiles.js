@@ -8,7 +8,7 @@ export const LANE = 0.5;
 /** @param {number} colour */
 export const css = (colour) => `#${colour.toString(16).padStart(6, "0")}`;
 
-/** @type {Record<import("../game/track.js?v=d7e8a44").TileType, string>} */
+/** @type {Record<import("../game/track.js?v=72347ac").TileType, string>} */
 const ROADS = {
   straight: "M.5 0V1",
   curve: "M.5 1A.5 .5 0 0 1 1 .5",
@@ -18,8 +18,8 @@ const ROADS = {
 };
 
 /**
- * @param {import("../game/track.js?v=d7e8a44").TileType} type
- * @param {import("../game/worlds.js?v=d7e8a44").World} world
+ * @param {import("../game/track.js?v=72347ac").TileType} type
+ * @param {import("../game/worlds.js?v=72347ac").World} world
  */
 export function tileSvg(type, world) {
   const { road, edge, line } = world.colours;
@@ -33,7 +33,7 @@ export function tileSvg(type, world) {
   return `<svg viewBox="0 0 1 1" aria-hidden="true">${path(edge, LANE + 2 * world.track.edge)}${path(road, LANE)}${mark}</svg>`;
 }
 
-/** Give the page the world's table, for the builder's grid, and its menu panel (spec 07-01). @param {import("../game/worlds.js?v=d7e8a44").World} world */
+/** Give the page the world's table, for the builder's grid, and its menu panel (spec 07-01). @param {import("../game/worlds.js?v=72347ac").World} world */
 export function useWorldColours(world) {
   const root = document.documentElement.style;
   root.setProperty("--table", css(world.colours.table));

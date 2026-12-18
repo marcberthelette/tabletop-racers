@@ -1,14 +1,14 @@
 // The Car screen (spec 13-03): the large car and three rows to pick its look. A tap sets the look at
 // once (no Save); the screen only chooses, and the rules never read the look.
-import { PATTERNS, PRIMARIES, SECONDARIES, SHADES, makeCar } from "../game/cars.js?v=d7e8a44";
-import { onTap } from "../input/tap.js?v=d7e8a44";
-import { carSvg } from "./car-svg.js?v=d7e8a44";
+import { PATTERNS, PRIMARIES, SECONDARIES, SHADES, makeCar } from "../game/cars.js?v=72347ac";
+import { onTap } from "../input/tap.js?v=72347ac";
+import { carSvg } from "./car-svg.js?v=72347ac";
 
 /** What a colour or pattern is called, for a screen reader and for the tests. @param {string} word */
 const named = (word) => word[0].toUpperCase() + word.slice(1);
 
 /**
- * @typedef {import("../game/cars.js?v=d7e8a44").Look} Look
+ * @typedef {import("../game/cars.js?v=72347ac").Look} Look
  * @param {{ look: Look, onChange: (look: Look) => void, onBack: () => void }} options
  * @returns {{ show: (look: Look) => void }}
  */

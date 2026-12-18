@@ -11,7 +11,7 @@ const num = (n) => String(Math.round(n * 10000) / 10000);
 const hex = (colour) => `#${colour.toString(16).padStart(6, "0")}`;
 
 /**
- * @param {import("../game/worlds.js?v=d7e8a44").Part[]} parts
+ * @param {import("../game/worlds.js?v=72347ac").Part[]} parts
  * @param {string} [label] what a screen reader says; none leaves the picture to its button's name
  * @returns {string}
  */
