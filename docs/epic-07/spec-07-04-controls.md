@@ -88,3 +88,6 @@ What any button does, where the pads sit, the size steps and the On-screen contr
 - [x] Each scenario passes as a test, written first
 - [x] [[driving]], [[settings]] and [[look]] in `docs/current/` describe the new buttons
 - [x] `make check` passes
+
+## Status notes
+- 2026-12-18: the owner accepted that how the buttons feel under a thumb stays a later pass, a new spec if they are ever retuned; the owner played the game and confirmed the manual checks are done.
