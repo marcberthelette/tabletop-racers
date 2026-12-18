@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-07]]
+**Deliverable:** the pause, finish and Settings panels in the same world-themed style: `index.html` and `src/style.css`, over the race lightly dimmed.
 **Pass:** later
 
 ## Outcome
@@ -15,6 +16,11 @@ Pausing, finishing and opening Settings show the same world-themed panel as the 
 
 ## Out of scope
 New buttons or results, a lap-by-lap table, track pictures, the builder (spec 07-03), changes to what any button does.
+
+## Contract
+**Provides:** the finish panel (the time 44 pixels bold, a "New best!" badge) that [[spec-07-09-finish-celebration]] draws confetti behind.
+
+**Needs:** `World.panel` and the shared panel style of [[spec-07-01-menu-panel]]; no new world data. Written after the build, from the code as shipped.
 
 ## Business rules
 - **The same panel** as [[spec-07-01-menu-panel]]: the world's panel, sized to its content, centred, with the race dimmed about 30% behind it (owner answers #1, #2, #6).

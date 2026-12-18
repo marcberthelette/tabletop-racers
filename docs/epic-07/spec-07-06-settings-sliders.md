@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "07"
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 # Spec 07-06: sliders in Settings
 
 **Status:** Complete — 2026-12-15
 **Epic:** [[epic-07]]
+**Deliverable:** the Settings sliders for Button size and Next tile: `src/ui/slider.js`, `src/ui/settings.js` and the settings entry in `src/storage.js`.
 **Pass:** later
 
 ## Outcome
@@ -19,6 +20,11 @@ The approved look (owner answer #5 of [[spec-07-05-sliders]]); only the bottom h
 
 ## Out of scope
 What a size or a tint does, the On-screen controls switch's choices, the button preview's look (spec 07-04), the menu (spec 07-05).
+
+## Contract
+**Provides:** `src/ui/slider.js`, which [[spec-05-02-dim-next-tile]] extends to the left half; storage is written only when the handle is released.
+
+**Needs:** [[spec-03-02-settings]] for the settings, [[spec-05-01-next-tile]] for the tint, [[spec-07-02-pause-finish-settings]] for the panel and [[spec-07-05-sliders]] for the style. Written after the build, from the code as shipped.
 
 ## Business rules
 - **The approved picture is the look:** the build matches the Settings half of `spec-07-06-settings.png`. It is not `guarded`.

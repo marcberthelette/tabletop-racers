@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "07"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Spec 07-10: table edge and floor art
 
 **Status:** Complete — 2026-12-17
 **Epic:** [[epic-07]]
+**Deliverable:** the table's rim and the diner floor below it, drawn in `src/render/tiles.js` and `src/render/scene.js` from the world's colours.
 **Pass:** later: it changes how the shipped table looks ([[look]]).
 
 ## Outcome
@@ -22,6 +23,11 @@ The approved look (owner, 2026-12-17): the diner floor, red and cream tiles on t
 - Walls or barriers: the table still has no wall.
 - The menu panel, the buttons and the race look (specs 07-01 to 07-04).
 - Other worlds' floors: a later world brings its own floor as data.
+
+## Contract
+**Provides:** a visible rim and a floor, both read from the world's data; where and how long a fall is does not change.
+
+**Needs:** [[spec-03-04-fall-off]] for the fall and [[spec-02-05-breakfast-table]] for the world's data. Written after the build, from the code as shipped.
 
 ## Business rules
 - **The edge is drawn, not a wall:** the rim is a line at the grid's border, drawn only. The car still falls when its middle goes past the edge, as today.

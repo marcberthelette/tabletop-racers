@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "07"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Spec 07-09: finish celebration
 
 **Status:** Complete — 2026-12-17
 **Epic:** [[epic-07]]
+**Deliverable:** the finish confetti: the pieces in `src/game/confetti.js` and their drawing in `src/render/confetti.js`.
 **Pass:** first: nothing like it is shipped.
 
 ## Outcome
@@ -22,6 +23,11 @@ The approved look (owner, 2026-12-17; the picture is the look, so the build is n
 - Sharing the celebration or a picture of it.
 - Any change to the time, the best time, the ghost or the leaderboard.
 - A celebration on a quit, a restart or the builder's test drive: only a finished race counts.
+
+## Contract
+**Provides:** a burst of about 40 pieces for 1.5 s on a finish, about 150 for 3 s on a new best, removed when the player leaves the panel.
+
+**Needs:** [[spec-07-02-pause-finish-settings]] for the finish panel and the best-time result of [[spec-02-03-race]]. Written after the build, from the code as shipped.
 
 ## Business rules
 - **Once per finish:** the burst plays once when the finish panel appears. Race again or Menu does not replay it.

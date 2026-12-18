@@ -8,6 +8,7 @@ updated: 2026-12-18
 
 **Status:** Complete — 2026-12-18
 **Epic:** [[epic-07]]
+**Deliverable:** the menu as a cream panel: the world's `panel` data in `src/game/worlds.js`, turned into CSS custom properties by `src/render/tiles.js`, and the menu's layout in `index.html` and `src/style.css`.
 **Pass:** later
 
 ## Outcome
@@ -15,6 +16,11 @@ The menu is a cream card, sized to what it holds and centred over the breakfast 
 
 ## Out of scope
 Track pictures, other worlds' panels, the pause, finish, settings and builder screens (specs 07-02 and 07-03), a new font, sound, any change to what a button does.
+
+## Contract
+**Provides:** `World.panel` (`background`, `text`, `muted`, `border`, `accent`, `radius`, `shadow`) as CSS custom properties, the shared panel and dialog styles that [[spec-07-02-pause-finish-settings]] and [[spec-07-03-builder-style]] reuse, and a contrast test on the panel's text.
+
+**Needs:** [[spec-02-05-breakfast-table]] for the world as data and [[spec-02-03-race]] for the menu. Written after the build, from the code as shipped.
 
 ## Business rules
 - **A panel, not a cover** (owner answers #1 and #2): the menu is one rounded card sized to its content, centred, with a soft shadow. The race scene behind it is dimmed by about 30% only, so the table and car show clearly around it. Behind the menu the view shifts so the car sits in the open space beside the card, not under it (owner answer #13). The card is centred where that leaves room for the car; where it does not (a phone held sideways, such as 664 by 390 or 640 by 320), the card moves to the left and the car sits on its right (owner answer #14). The car is always on the card's right. When Race is pressed the view jumps back to the car; it glides instead only when "reduce motion" is off and the glide fits inside the countdown (owner answer #15).

@@ -2,12 +2,13 @@
 type: spec
 status: Complete
 epic: "07"
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 # Spec 07-05: sliders for the track and laps
 
 **Status:** Complete — 2026-12-13
 **Epic:** [[epic-07]]
+**Deliverable:** the menu's three sliders (Track type, Track name, Laps) as native range inputs, styled in `src/style.css`, with the choice kept in `src/storage.js`.
 **Pass:** later
 
 ## Outcome
@@ -19,6 +20,11 @@ The approved look of the menu (owner answer #5):
 
 ## Out of scope
 What a track or a lap does; Settings (spec 07-06); the builder; track pictures; changing the order of saved tracks.
+
+## Contract
+**Provides:** the slider style that [[spec-07-06-settings-sliders]] reuses, and a menu that shows the type and name of the track just made, copied or saved.
+
+**Needs:** [[spec-02-03-race]] for the tracks and laps and [[spec-02-04-builder]] for saved tracks. Written after the build, from the code as shipped.
 
 ## Business rules
 - **The approved pictures are the look** (owner answer #5): the build matches `spec-07-05-menu.png`. It is not `guarded`.
