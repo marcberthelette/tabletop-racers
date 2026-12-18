@@ -718,7 +718,7 @@ export const SYNC_CHOICES = /** @type {const} */ (["sync", "pause", "optout"]);
  * @typedef {{
  *   id: string, name: string, token: string | null, choice: (typeof SYNC_CHOICES)[number],
  *   races: number, panel: boolean, pending: Pending[],
- *   owed: Record<string, number>, batch: Batch | null,
+ *   owed: Record<string, number>, batch: Batch | null, lookOwed: boolean,
  * }} Account
  * @typedef {{ send: string, tries: { key: string, count: number }[] }} Batch
  * @typedef {{ key: string, code: string, mode: Mode, laps: number, time: number, ghost: string | null, at: [number, number] | null, table: [number, number] | null }} UnsentRun
@@ -789,6 +789,7 @@ export function createAccount(open, { newId, newName, isName }) {
     pending: [],
     owed: {},
     batch: null,
+    lookOwed: false,
   });
   /** @param {TrackStore} store @returns {Account | null} */
   const read = (store) => {
@@ -809,6 +810,8 @@ export function createAccount(open, { newId, newName, isName }) {
       pending: Array.isArray(data.pending) ? data.pending.filter(isPending) : [],
       owed: readOwed(data.owed),
       batch: readBatch(data.batch),
+      // A look change not yet confirmed by the server (spec 13-02); an older entry has none.
+      lookOwed: data.lookOwed === true,
     };
   };
   /** @param {TrackStore} store @param {Account} account */

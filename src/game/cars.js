@@ -65,6 +65,25 @@ export const SHADES = {
  */
 export const DEFAULT_LOOK = { primary: "red", secondary: "white", pattern: "single" };
 
+/**
+ * A look that is exactly three known words, or null: for what comes from outside (the server's
+ * answer, a call to the server). Only the known words match, whatever else the value holds.
+ * @param {unknown} value
+ * @returns {Look | null}
+ */
+export function strictLook(value) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const { primary, secondary, pattern } = /** @type {Record<string, unknown>} */ (value);
+  const found = {
+    primary: PRIMARIES.find((w) => w === primary),
+    secondary: SECONDARIES.find((w) => w === secondary),
+    pattern: PATTERNS.find((w) => w === pattern),
+  };
+  return found.primary && found.secondary && found.pattern
+    ? { primary: found.primary, secondary: found.secondary, pattern: found.pattern }
+    : null;
+}
+
 /** The pattern's parts on the body, nose up, in tiles, for one colour. @param {Look["pattern"]} pattern @param {number} colour @returns {import("./worlds.js").Part[]} */
 function patternParts(pattern, colour) {
   const stripe = (/** @type {number} */ x, /** @type {number} */ w) =>

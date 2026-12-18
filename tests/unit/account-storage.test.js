@@ -60,6 +60,7 @@ test("the first time: a random ID and name, Sync off (Pause), no token, kept at 
       pending: [],
       owed: {},
       batch: null,
+      lookOwed: false,
     },
   );
   assert.equal(account.get().id, first.id, "the same ID next time");
@@ -256,4 +257,16 @@ test("a slower time is not a best: another player's slower race records and send
     [2300],
     "the faster time goes up under whoever is logged in",
   );
+});
+
+test("a look owed to the account is kept; an entry from before has none owed", () => {
+  const store = memory();
+  const account = make(store);
+  assert.equal(account.get().lookOwed, false);
+  account.set({ lookOwed: true });
+  assert.equal(make(store).get().lookOwed, true);
+  const old = memory({ [KEY]: JSON.stringify({ v: 1, id: "x", name: "Goofy Taco", token: null }) });
+  assert.equal(make(old).get().lookOwed, false);
+  const odd = memory({ [KEY]: JSON.stringify({ v: 1, id: "x", lookOwed: "yes" }) });
+  assert.equal(make(odd).get().lookOwed, false);
 });

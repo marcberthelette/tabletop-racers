@@ -737,3 +737,163 @@ test("the board of a published track names its author, and an unpublished one an
   assert.equal(board.ok && board.builtIn, false);
   assert.equal(board.ok && board.top.length, 1, "the time sent before is on it");
 });
+
+// The look on the account (spec 13-02).
+const VIOLET = { primary: "violet", secondary: "yellow", pattern: "cross" };
+const GREEN = { primary: "green", secondary: "black", pattern: "double" };
+const RED = { primary: "red", secondary: "white", pattern: "single" };
+/** A phone whose look is `current.look`, and the looks the account gave it. */
+function lookPhone(
+  /** @type {Awaited<ReturnType<typeof start>>} */ server,
+  /** @type {any} */ look,
+  name = "Goofy Taco",
+  store = memory(),
+) {
+  const held = { look, taken: /** @type {any[]} */ ([]) };
+  const me = phone(server, name, store, null, {
+    look: () => held.look,
+    onLook: (/** @type {any} */ next) => {
+      held.look = next;
+      held.taken.push(next);
+    },
+  });
+  return { ...me, held };
+}
+const lookCalls = (/** @type {{ path: string }[]} */ calls) =>
+  calls.filter((c) => c.path.endsWith("/look"));
+const accountLook = (
+  /** @type {Awaited<ReturnType<typeof start>>} */ server,
+  /** @type {string} */ id,
+) => {
+  const text = server.db.prepare("SELECT look FROM players WHERE id = ?").get(id)?.look;
+  return text ? JSON.parse(String(text)) : null;
+};
+
+test("look: a guest's look never leaves the phone", async (t) => {
+  const server = await start(t);
+  const me = lookPhone(server, VIOLET);
+  me.sync.lookChanged();
+  await me.sync.pump();
+  assert.deepEqual(me.calls, []);
+  assert.equal(me.account.get().lookOwed, false);
+});
+
+test("look: a new account sends the phone's look as its first, in the same call", async (t) => {
+  const server = await start(t);
+  const me = lookPhone(server, VIOLET);
+  await me.sync.choose("sync", PIN);
+  const { id, token } = me.account.get();
+  assert.ok(token);
+  assert.deepEqual(me.calls[0].body.look, VIOLET);
+  assert.deepEqual(accountLook(server, id), VIOLET);
+  assert.deepEqual(lookCalls(me.calls), [], "no second call for it");
+  assert.equal(me.account.get().lookOwed, false);
+});
+
+test("look: a change by a logged-in player goes up once, however many taps came first", async (t) => {
+  const server = await start(t);
+  const me = lookPhone(server, VIOLET);
+  await me.sync.choose("sync", PIN);
+  me.held.look = RED;
+  me.sync.lookChanged();
+  me.held.look = GREEN;
+  me.sync.lookChanged();
+  await me.sync.pump();
+  const sent = lookCalls(me.calls);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].method, "PUT");
+  assert.deepEqual(sent[0].body, GREEN);
+  assert.match(String(sent[0].headers.Authorization), /^Bearer /);
+  assert.deepEqual(accountLook(server, me.account.get().id), GREEN);
+  await me.sync.pump();
+  assert.equal(lookCalls(me.calls).length, 1, "nothing more is owed");
+});
+
+test("look: it is sent whatever Sync is set to, but not once logged out", async (t) => {
+  const server = await start(t);
+  const me = lookPhone(server, VIOLET);
+  await me.sync.choose("sync", PIN);
+  await me.sync.choose("pause");
+  me.held.look = GREEN;
+  me.sync.lookChanged();
+  await me.sync.pump();
+  assert.deepEqual(accountLook(server, me.account.get().id), GREEN);
+  await me.sync.logout();
+  me.calls.length = 0;
+  me.held.look = RED;
+  me.sync.lookChanged();
+  await me.sync.pump();
+  assert.deepEqual(lookCalls(me.calls), []);
+});
+
+test("look: another phone that logs in takes the account's look", async (t) => {
+  const server = await start(t);
+  const first = lookPhone(server, VIOLET);
+  await first.sync.choose("sync", PIN);
+  const second = lookPhone(server, GREEN, "Funky Pickle");
+  assert.deepEqual(await second.sync.login(first.account.get().name, PIN), { ok: true });
+  assert.deepEqual(second.held.taken, [VIOLET]);
+  assert.deepEqual(second.held.look, VIOLET);
+  assert.deepEqual(lookCalls(second.calls), [], "nothing is sent back");
+  assert.equal(second.account.get().lookOwed, false);
+});
+
+test("look: an account with none takes the phone's look, once", async (t) => {
+  const server = await start(t);
+  const first = lookPhone(server, VIOLET);
+  await first.sync.choose("sync", PIN);
+  server.db.prepare("UPDATE players SET look = NULL WHERE id = ?").run(first.account.get().id);
+  const second = lookPhone(server, GREEN, "Funky Pickle");
+  await second.sync.login(first.account.get().name, PIN);
+  assert.deepEqual(second.held.taken, []);
+  assert.equal(lookCalls(second.calls).length, 1);
+  assert.deepEqual(accountLook(server, first.account.get().id), GREEN);
+  await second.sync.pump();
+  assert.equal(lookCalls(second.calls).length, 1);
+});
+
+test("look: a change made offline stays owed, survives a reload, and goes up with the next call", async (t) => {
+  const server = await start(t);
+  const store = memory();
+  const me = lookPhone(server, VIOLET, "Goofy Taco", store);
+  await me.sync.choose("sync", PIN);
+  me.online(false);
+  me.held.look = GREEN;
+  me.sync.lookChanged();
+  await me.sync.pump();
+  assert.equal(me.account.get().lookOwed, true);
+  assert.deepEqual(accountLook(server, me.account.get().id), VIOLET);
+  // A new page load: the same storage, the owed look still there.
+  const again = lookPhone(server, GREEN, "Goofy Taco", store);
+  assert.equal(again.account.get().lookOwed, true);
+  await again.sync.pump();
+  assert.deepEqual(accountLook(server, again.account.get().id), GREEN);
+  assert.equal(again.account.get().lookOwed, false);
+});
+
+test("look: a refused look is dropped, a lost token logs the phone out", async (t) => {
+  const server = await start(t);
+  const me = lookPhone(server, VIOLET);
+  await me.sync.choose("sync", PIN);
+  me.held.look = { primary: "pink" };
+  me.sync.lookChanged();
+  await me.sync.pump();
+  assert.equal(me.account.get().lookOwed, false, "a 400 is never retried");
+  me.held.look = GREEN;
+  me.sync.lookChanged();
+  server.db.prepare("DELETE FROM tokens").run();
+  await me.sync.pump();
+  assert.equal(me.account.get().token, null);
+  assert.equal(me.account.get().choice, "pause");
+});
+
+test("look: Opt out leaves the phone its look and the server none", async (t) => {
+  const server = await start(t);
+  const me = lookPhone(server, VIOLET);
+  await me.sync.choose("sync", PIN);
+  const { id } = me.account.get();
+  await me.sync.choose("optout");
+  assert.equal(server.db.prepare("SELECT 1 FROM players WHERE id = ?").get(id), undefined);
+  assert.deepEqual(me.held.look, VIOLET);
+  assert.equal(me.account.get().lookOwed, false);
+});
