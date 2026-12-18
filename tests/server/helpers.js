@@ -77,6 +77,7 @@ export async function start(t, options = {}) {
   }
 
   return {
+    app,
     db,
     base,
     call,
