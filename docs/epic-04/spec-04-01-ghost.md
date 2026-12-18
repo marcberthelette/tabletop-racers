@@ -94,3 +94,6 @@ Leaderboards and other players' ghosts, sharing or exporting a ghost, several gh
 - [x] Each scenario passes as a test, written first
 - [x] [[racing]] and [[look]] in `docs/current/` describe the ghost
 - [x] `make check` passes
+
+## Status notes
+- 2026-12-18: the 1 MB limit on ghosts stays as decided (A-022). The note "to be looked at again when leaderboards are worked on" is taken up by issue #235 (the limit deletes a ghost the server still holds), the owner's choice instead of a named epic.
