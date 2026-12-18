@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built — owner reads the word lists
 epic: "10"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Spec 10-04: track names from lists
 
-**Status:** Specified — 2026-12-17
+**Status:** Built — owner reads the word lists; iPhone browser tests run in CI — 2026-12-18
 **Epic:** [[epic-10]]
 **Pass:** later. It changes how shipped tracks are named and how Save works. The word lists are new.
 
@@ -132,7 +132,7 @@ A player never types a track name. A name is picked from drop-down boxes: one to
 - **Narrow phone.** Given the longest possible name on the narrowest emulated phone, when the menu shows it, then it fits or is cut with an ellipsis without breaking the layout (browser test on both phones).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first: the rules in `tests/`, the Save cards, the notice and the link in `e2e/` on both phones.
-- [ ] `docs/current/builder.md` and `docs/current/tracks.md` describe the picker, the three Save cases and the rename at load.
+- [ ] Each scenario passes as a test, written first: the rules in `tests/`, the Save cards, the notice and the link in `e2e/` on both phones. (Rules and storage tests written first and seen to fail; the new browser tests `e2e/track-names.spec.js` and the changed ones pass on the Android project here; the iPhone project could not run in the cloud container, A-084.)
+- [x] `docs/current/builder.md` and `docs/current/tracks.md` describe the picker, the three Save cases and the rename at load.
 - [ ] The word lists were read by the owner (the pull request is `guarded` for this, owner answer #8).
 - [ ] `make check` passes.
