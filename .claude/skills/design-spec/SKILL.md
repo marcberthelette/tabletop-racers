@@ -1,8 +1,7 @@
 ---
 name: design-spec
-description: "Design session for an idea or an epic: ask only what meets the decision rule, in one table, and end with the spec and decisions written to files. Builds and files nothing. Manual only; run with /design-spec [idea, epic or spec]; with none it takes the next unfinished design."
+description: "Design session for an idea or an epic: ask only what meets the decision rule, in one table, and end with the spec and decisions written to files. Builds and files nothing. Run with /design-spec [idea, epic or spec], or ask for a design in words; with none it takes the next unfinished design."
 argument-hint: "[the idea in a sentence, an epic number or a spec path]"
-disable-model-invocation: true
 ---
 
 # Design spec
