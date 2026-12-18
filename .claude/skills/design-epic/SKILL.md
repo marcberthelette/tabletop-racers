@@ -1,12 +1,12 @@
 ---
-name: design-spec
-description: "Design session for an idea or an epic: ask only what meets the decision rule, in one table, and end with the spec and decisions written to files. Builds and files nothing. Run with /design-spec [idea, epic or spec], or ask for a design in words; with none it takes the next unfinished design."
+name: design-epic
+description: "Design session for an epic: a goal plus an ordered chain of specs that together deliver one piece of software. The epic file holds the shared goal, build order, owner answers and out of scope; the specs hold the buildable units. Ask only what meets the decision rule, in one table, and end with the epic file, the specs and the decisions written to files. Builds and files nothing. Run with /design-epic [idea, epic or spec], or ask for a design in words; with none it takes the next unfinished design."
 argument-hint: "[the idea in a sentence, an epic number or a spec path]"
 ---
 
-# Design spec
+# Design epic
 
-The rules in `docs/shared/agent-rules.md` apply, the decision rule first. `$ARGUMENTS` is an idea, an epic number, a spec path, or empty. One session per epic. Split by deliverable up front, never because a spec grew.
+The rules in `docs/shared/agent-rules.md` apply, the decision rule first. `$ARGUMENTS` is an idea, an epic number, a spec path, or empty. One session writes the epic file and its chain of specs; if it grows, split at a spec boundary. Split by deliverable up front, never because a spec grew.
 
 ## 0. Pick
 A design is unfinished while its epic is `Planned` or its build order names a spec with no file yet. Sessions do not remember each other: resume from the files (the epic, spec drafts, `Answered by the owner`, `Decided by the agent`, `docs/decisions/`) and say where it left off.

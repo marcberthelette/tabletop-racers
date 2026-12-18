@@ -8,7 +8,7 @@ updated: 2026-12-11
 
 **Status:** Planned
 **Kind:** Operations
-<!-- Optional fields. Add them under **Kind:** when they apply (a line that starts with **Field:** outside this comment is read by /project-status):
+<!-- Optional fields. Add them under **Kind:** when they apply:
 - `**Milestone:** N` groups the epic into milestone N's tab in the status report; without it the epic is listed under "Unassigned". Needs a `docs/codenames.md` row only if the project names its milestones.
 -->
 

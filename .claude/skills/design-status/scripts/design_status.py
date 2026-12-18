@@ -3,7 +3,7 @@
 
   design_status.py [--repo-root PATH] [--no-github]
 
-Unfinished is what `/design-spec` and `/design-review` would pick up: an epic still `Planned`, a spec
+Unfinished is what `/design-epic` and `/design-review` would pick up: an epic still `Planned`, a spec
 named in an epic's build order that has no file, a spec drafted (`Planned` or `Specified`) that no issue or
 pull request mentions yet, and a `design/` branch, which is a review left halfway. Epic 00 is a fixed
 bucket and is skipped.
