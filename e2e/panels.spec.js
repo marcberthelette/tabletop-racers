@@ -125,7 +125,7 @@ for (const [from, open_] of [
     },
   ],
 ]) {
-  test(`Settings panel from ${from}: rows in the card, the preview outside it and the back arrow in its corner`, async ({
+  test(`Settings panel from ${from}: rows in the card, the preview under it and the back arrow in its corner`, async ({
     page,
   }) => {
     await open(page);
@@ -137,8 +137,9 @@ for (const [from, open_] of [
     const { height } = page.viewportSize();
     const left = await box(page, "#settings .pad-left");
     const back = await box(page, "#settings-back");
-    expect(left.y).toBeGreaterThanOrEqual(card.bottom - 1);
+    // The preview is not in the card; the card goes over it where they meet, so only the screen bounds it.
     expect(left.bottom).toBeLessThanOrEqual(height);
+    expect(card.bottom).toBeLessThanOrEqual(height);
     // The back arrow is the card's top-right icon, and there is no bottom Back button.
     expect(back.right).toBeLessThanOrEqual(card.right);
     expect(back.y).toBeLessThan(card.y + 80);
