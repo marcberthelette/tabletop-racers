@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built — owed: Gandalf's drive on a phone
+status: Complete
 epic: "06"
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 # Spec 06-02: drift boost
 
-**Status:** Built — owed: Gandalf's drive on a phone — 2026-12-18
+**Status:** Complete — 2026-12-19
 **Epic:** [[epic-06]]
 **Deliverable:** the boost: the rules in `src/game/drive.js` and car data in `src/game/cars.js`, the `boost` field of the test hook, and the rules version.
 **Pass:** later
@@ -86,4 +86,7 @@ Today drifting only feels good, and the tyres scrub speed so a drift lap is neve
 - [x] each scenario passes as a test, written first: the rules in `tests/`, the version and the test hook on the phones in `e2e/`
 - [x] `docs/current/driving.md` (the boost, and the drift line "Nothing is counted or boosted" and "a drift lap is never faster than a clean lap" changed) and `docs/current/server.md` (the rules version) say what is now true
 - [x] `make check` passes (merged with `check`, `iphone` and `guard` green)
-- [ ] the pull request is labelled `guarded` and waits for Gandalf's drive on a real phone
+- [x] the pull request is labelled `guarded` and waits for Gandalf's drive on a real phone (it was `guarded`, #200; the drive is done)
+
+## Status notes
+- 2026-12-19: the owner confirmed the boost drives well on a phone. CI's iPhone run passed when #200 merged.

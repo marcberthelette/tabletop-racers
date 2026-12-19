@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built — owed: Gandalf's look on a phone
+status: Complete
 epic: "06"
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 # Spec 06-03: boost flames
 
-**Status:** Built — owed: Gandalf's look on a phone — 2026-12-18
+**Status:** Complete — 2026-12-19
 **Epic:** [[epic-06]]
 **Deliverable:** the flames that show the boost: two sprites in `src/render/flames.js`, drawn from `boost` of [[spec-06-02-drift-boost]].
 **Pass:** later
@@ -71,4 +71,7 @@ While the car has a boost ([[spec-06-02-drift-boost]]), flames come out of its b
 - [x] each scenario passes as a test, written first, in `e2e/`
 - [x] `docs/current/look.md` says what the flames look like
 - [x] `make check` passes (merged with `check`, `iphone` and `guard` green)
-- [ ] Gandalf has looked on a phone
+- [x] Gandalf has looked on a phone
+
+## Status notes
+- 2026-12-19: the owner confirmed the flames look right on a phone. CI's iPhone run passed when #203 merged.
