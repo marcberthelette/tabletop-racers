@@ -192,6 +192,7 @@ test("leave mid-race: the player is on the menu, and the others keep racing", as
   await expect(b.locator("#confirm")).toBeVisible();
   await tapId(b, "#confirm-ok");
   await expect(b.locator("#menu")).toBeVisible();
+  await expect(b.locator("#multiplayer")).toBeEnabled();
   expect(await phase(a)).toBe("racing");
   await expect.poll(async () => (await a.evaluate(() => window.__game.live())).total).toBe(2);
   third.socket.close();

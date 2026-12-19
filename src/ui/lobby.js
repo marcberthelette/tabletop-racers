@@ -330,6 +330,15 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
       shown = true;
       notice(text);
     },
+    /** The player left the race and its socket is closed: Multiplayer can be tapped again. */
+    release() {
+      client = null;
+      last = null;
+      starting = false;
+      waiting = false;
+      handed = false;
+      enter.disabled = false;
+    },
     /** Whether the lobby screen is over the menu. */
     isOpen: () => shown,
     /** Esc and the browser's Back: the same as the button that goes back from this view. */
