@@ -714,6 +714,7 @@ const start = (next) => {
 const leave = () => {
   if (liveRace.active()) {
     liveRace.leave();
+    lobbyScreen.release();
     toMenu();
     return;
   }
