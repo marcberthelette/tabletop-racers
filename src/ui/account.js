@@ -2,12 +2,12 @@
 // their racer name, one Sync slider (Sync, Pause, Opt out), Delete my times, Log out and Privacy.
 // Log in and New are pop-ups over it. Opened from the menu or Settings, and once as the guest
 // screen after the 8th finished race, where Back returns to the finish panel.
-import { ADJECTIVES, NOUNS, makeName, readName } from "../game/names.js?v=c996fa5";
-import { isPin, newPin } from "../game/pin.js?v=c996fa5";
-import { onTap } from "../input/tap.js?v=c996fa5";
-import { SYNC_CHOICES, isGuest } from "../storage.js?v=c996fa5";
-import { ask } from "./dialog.js?v=c996fa5";
-import { makeTicks, setSlider, tapAnywhere } from "./slider.js?v=c996fa5";
+import { ADJECTIVES, NOUNS, makeName, readName } from "../game/names.js?v=2fd47a4";
+import { isPin, newPin } from "../game/pin.js?v=2fd47a4";
+import { onTap } from "../input/tap.js?v=2fd47a4";
+import { SYNC_CHOICES, isGuest } from "../storage.js?v=2fd47a4";
+import { ask } from "./dialog.js?v=2fd47a4";
+import { makeTicks, setSlider, tapAnywhere } from "./slider.js?v=2fd47a4";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -22,7 +22,7 @@ const FULL = "The server is full right now: your times stay on this phone";
  * 0.4 s or when keyboard focus reaches it. A touch screen has no hover: the screen it opens shows it.
  * The text comes from the name stored on the phone, never from a server reply.
  * @param {HTMLElement} button @param {HTMLElement} tip
- * @param {import("../sync.js?v=c996fa5").AccountStore} account
+ * @param {import("../sync.js?v=2fd47a4").AccountStore} account
  */
 export function labelAccountIcon(button, tip, account) {
   let timer = 0;
@@ -48,8 +48,8 @@ export function labelAccountIcon(button, tip, account) {
 
 /**
  * @param {{
- *   account: import("../sync.js?v=c996fa5").AccountStore,
- *   sync: ReturnType<typeof import("../sync.js?v=c996fa5").createSync>,
+ *   account: import("../sync.js?v=2fd47a4").AccountStore,
+ *   sync: ReturnType<typeof import("../sync.js?v=2fd47a4").createSync>,
  *   guarded: () => boolean,
  *   arm: () => void,
  * }} options `arm` starts the tap guard a screen change gives

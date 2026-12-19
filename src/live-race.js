@@ -3,7 +3,7 @@
 // position goes out every 100 ms, the other cars are drawn from the positions that come in, and
 // the results fill the finish panel. The race itself is the solo race, started by `deps.start`;
 // nothing here touches a best time, a ghost, a try or Sync.
-import { boxOf, readCode } from "./game/code.js?v=c996fa5";
+import { boxOf, readCode } from "./game/code.js?v=2fd47a4";
 import {
   SEND_EVERY,
   createRemotes,
@@ -11,18 +11,18 @@ import {
   placeOf,
   positionOf,
   progressOf,
-} from "./game/liverace.js?v=c996fa5";
-import { formatTime } from "./game/race.js?v=c996fa5";
-import { getClient, showRoom } from "./live.js?v=c996fa5";
+} from "./game/liverace.js?v=2fd47a4";
+import { formatTime } from "./game/race.js?v=2fd47a4";
+import { getClient, showRoom } from "./live.js?v=2fd47a4";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 /**
- * @typedef {import("./live.js?v=c996fa5").Message} Message
+ * @typedef {import("./live.js?v=2fd47a4").Message} Message
  * @param {{
  *   scene: { setNames: (names: string[]) => void },
- *   getRace: () => ReturnType<typeof import("./game/race.js?v=c996fa5").createRace> | null,
+ *   getRace: () => ReturnType<typeof import("./game/race.js?v=2fd47a4").createRace> | null,
  *   start: (setup: any) => void,
  *   toMenu: () => void,
  *   unpause: () => void,
@@ -37,7 +37,7 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 export function createLiveRace(deps) {
   /**
    * @type {{
-   *   client: import("./live.js?v=c996fa5").Client, remotes: ReturnType<typeof createRemotes> | null,
+   *   client: import("./live.js?v=2fd47a4").Client, remotes: ReturnType<typeof createRemotes> | null,
    *   you: string, ids: Set<string>, names: Map<string, string>, trackName: string,
    *   holdUntil: number, go: boolean, pending: boolean, timer: ReturnType<typeof setInterval> | null,
    *   lastState: Message | null, results: Message | null, finished: boolean, steps: number | null,
@@ -126,7 +126,7 @@ export function createLiveRace(deps) {
     panel();
   }
 
-  /** @param {import("./live.js?v=c996fa5").Client} client */
+  /** @param {import("./live.js?v=2fd47a4").Client} client */
   function wire(client) {
     if (wired.has(client)) return;
     wired.add(client);

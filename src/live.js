@@ -2,7 +2,7 @@
 // contract of docs/current/multiplayer.md: the `hello`, three `time` exchanges to learn the clock
 // offset, then the messages of the lobby rules. One client is open at a time; the screens and the
 // live race ask for it with `getClient`.
-import { PROTOCOL, offsetFrom } from "./game/lobby.js?v=c996fa5";
+import { PROTOCOL, offsetFrom } from "./game/lobby.js?v=2fd47a4";
 
 /** The time exchanges are three in a round, and asked again up to this many rounds. */
 const SAMPLES = 3;

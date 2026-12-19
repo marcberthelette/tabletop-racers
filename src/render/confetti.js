@@ -1,7 +1,7 @@
 // The finish confetti (spec 07-09): spinning rectangles on a canvas of their own, over the table
 // and under the page's panels. A second small canvas, not the scene's: the scene is drawn only
 // when it changes, and falling pieces must not make it redraw every frame.
-import { piecePose } from "../game/confetti.js?v=c996fa5";
+import { piecePose } from "../game/confetti.js?v=2fd47a4";
 
 /** @param {HTMLElement} host the element the scene's canvas is in */
 export function createConfetti(host) {
@@ -10,7 +10,7 @@ export function createConfetti(host) {
   let canvas = null;
   /** @type {CanvasRenderingContext2D | null} */
   let context = null;
-  /** @type {import("../game/confetti.js?v=c996fa5").Piece[]} */
+  /** @type {import("../game/confetti.js?v=2fd47a4").Piece[]} */
   let pieces = [];
   let shown = 0;
   let drawnSize = "";
@@ -18,7 +18,7 @@ export function createConfetti(host) {
   return {
     /**
      * Draw the burst `seconds` into its fall, or nothing for null.
-     * @param {import("../game/confetti.js?v=c996fa5").Piece[] | null} burst the pieces, when they change
+     * @param {import("../game/confetti.js?v=2fd47a4").Piece[] | null} burst the pieces, when they change
      * @param {number | null} seconds
      */
     draw(burst, seconds) {

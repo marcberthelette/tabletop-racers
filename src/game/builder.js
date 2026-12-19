@@ -1,9 +1,9 @@
 // Editing a tile track. Pure: every edit returns a new track.
-import { MAX_COLS, MAX_ROWS } from "./track.js?v=c996fa5";
+import { MAX_COLS, MAX_ROWS } from "./track.js?v=2fd47a4";
 
-/** @typedef {import("./track.js?v=c996fa5").Track} Track */
-/** @typedef {import("./track.js?v=c996fa5").Tile} Tile */
-/** @typedef {import("./track.js?v=c996fa5").TileType} TileType */
+/** @typedef {import("./track.js?v=2fd47a4").Track} Track */
+/** @typedef {import("./track.js?v=2fd47a4").Tile} Tile */
+/** @typedef {import("./track.js?v=2fd47a4").TileType} TileType */
 
 /** @returns {Track} the whole grid, with no tiles */
 export const emptyTrack = () => ({ cols: MAX_COLS, rows: MAX_ROWS, tiles: [] });

@@ -8,8 +8,8 @@
 // within the rounding: a car a hair from a tile's edge may or may not have passed it. A careful
 // fake can still pass: that is the accepted cost of the light check, and cheating is handled by
 // people (`make reset-player`).
-import { EVERY, FIELDS } from "./ghost.js?v=c996fa5";
-import { checkTrack } from "./track.js?v=c996fa5";
+import { EVERY, FIELDS } from "./ghost.js?v=2fd47a4";
+import { checkTrack } from "./track.js?v=2fd47a4";
 
 /** Half a rounding step, in tiles: positions are kept to 0.01. */
 const HALF = 0.005;
@@ -20,7 +20,7 @@ const ONE_STEP = 0.25;
 
 /**
  * @typedef {{ ok: true } | { ok: false, reason: string }} Verdict
- * @param {{ track: import("./track.js?v=c996fa5").Track, mode: import("./track.js?v=c996fa5").Mode, laps: number,
+ * @param {{ track: import("./track.js?v=2fd47a4").Track, mode: import("./track.js?v=2fd47a4").Mode, laps: number,
  *   time: number, samples: Int16Array }} run the samples in the track's own coordinates
  * @returns {Verdict}
  */

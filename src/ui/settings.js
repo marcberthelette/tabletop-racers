@@ -1,9 +1,9 @@
 // The settings screen: sliders for Button size and Next tile, a switch for On-screen controls, and a
 // preview of the four driving buttons so a size can be judged. Buttons react on pointerdown, as the
 // game does, and the keyboard can press them too.
-import { NEXT_TILE_STEPS, SIZES } from "../storage.js?v=c996fa5";
-import { onTap } from "../input/tap.js?v=c996fa5";
-import { makeTicks, setSlider, tapAnywhere } from "./slider.js?v=c996fa5";
+import { NEXT_TILE_STEPS, SIZES } from "../storage.js?v=2fd47a4";
+import { onTap } from "../input/tap.js?v=2fd47a4";
+import { makeTicks, setSlider, tapAnywhere } from "./slider.js?v=2fd47a4";
 
 /** What each size is called beside its slider. @type {Record<(typeof SIZES)[number], string>} */
 const SIZE_WORDS = { small: "Small", normal: "Normal", large: "Large", xlarge: "Extra large" };
@@ -17,7 +17,7 @@ const tintSpoken = (percent) =>
 /**
  * A change applies while a slider is dragged (`onChange`); it is saved when the handle is let go
  * (`onCommit`), so what another tab saved in between is read first and not undone.
- * @typedef {import("../storage.js?v=c996fa5").Settings} Settings
+ * @typedef {import("../storage.js?v=2fd47a4").Settings} Settings
  * @param {{
  *   settings: Settings,
  *   guarded: () => boolean,

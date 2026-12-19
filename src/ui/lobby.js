@@ -2,11 +2,11 @@
 // the notice that ends a lobby. Page elements over the menu, one card with four views. The socket
 // is `src/live.js`; this file opens it when Multiplayer is tapped and closes it when the player
 // leaves. Names come from other players and are only ever set as text.
-import { readCode } from "../game/code.js?v=c996fa5";
-import { CODE_LETTERS } from "../game/lobby.js?v=c996fa5";
-import { onTap, press } from "../input/tap.js?v=c996fa5";
-import { connect, getClient, hooks } from "../live.js?v=c996fa5";
-import { ask } from "./dialog.js?v=c996fa5";
+import { readCode } from "../game/code.js?v=2fd47a4";
+import { CODE_LETTERS } from "../game/lobby.js?v=2fd47a4";
+import { onTap, press } from "../input/tap.js?v=2fd47a4";
+import { connect, getClient, hooks } from "../live.js?v=2fd47a4";
+import { ask } from "./dialog.js?v=2fd47a4";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -43,7 +43,7 @@ export const lostLine = (code) =>
         : "Connection lost";
 
 /**
- * @typedef {import("../live.js?v=c996fa5").Message} Message
+ * @typedef {import("../live.js?v=2fd47a4").Message} Message
  * @typedef {{ key: string, name: string, code: string | null, valid: boolean, mode: string }} Pick
  * @param {{
  *   url: () => string,
@@ -329,6 +329,15 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
       if (!shown) show();
       shown = true;
       notice(text);
+    },
+    /** The player left the race and its socket is closed: Multiplayer can be tapped again. */
+    release() {
+      client = null;
+      last = null;
+      starting = false;
+      waiting = false;
+      handed = false;
+      enter.disabled = false;
     },
     /** Whether the lobby screen is over the menu. */
     isOpen: () => shown,

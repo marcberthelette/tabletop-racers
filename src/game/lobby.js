@@ -2,8 +2,8 @@
 // when the host may start, how a race ends and what the results are, and how a phone turns the
 // server's start time into its own clock. Pure rules: no socket, clock or chance. The time and
 // random values come in as arguments, and every call takes the state and returns a new one.
-import { readCode } from "./code.js?v=c996fa5";
-import { readName } from "./names.js?v=c996fa5";
+import { readCode } from "./code.js?v=2fd47a4";
+import { readName } from "./names.js?v=2fd47a4";
 
 /**
  * @typedef {{ id: string, name: string, steps: number | null, order: number | null }} Racer

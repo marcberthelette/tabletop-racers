@@ -1,7 +1,7 @@
 // The rules of a live race that the phone decides alone ([[spec-14-04-live-race]]): when the lights
 // begin, what a position says in the ghost's units, how the other cars are drawn between the
 // messages that reach us, and who is ahead. Pure: the clock and the messages come in as arguments.
-import { toLocal } from "./lobby.js?v=c996fa5";
+import { toLocal } from "./lobby.js?v=2fd47a4";
 
 /** The start lights last this long; the race starts when they go out. */
 export const LIGHTS_MS = 3000;
