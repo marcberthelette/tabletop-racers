@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "06"
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 # Epic 06: drifting
 
-**Status:** Specified — 2026-12-18
+**Status:** Complete — 2026-12-19
 **Kind:** Feature
 
 ## Goal
