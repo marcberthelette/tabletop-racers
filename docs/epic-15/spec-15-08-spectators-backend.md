@@ -21,6 +21,7 @@ A member can choose to spectate instead of race. A spectator needs no ready tap,
 ## Contract
 Client to server (new):
 - `spectate` { `on` (true or false) }: from any member, in the room only. `on` true makes the sender a spectator; `on` false makes them a racer again.
+- `join` gains an optional `spectate` (true or false, default false). A `join` with `spectate` true joins as a spectator: it is never ready and needs no racer name. `name` may be an empty string for a spectator.
 
 Server to all members (changed):
 - `state.members` items gain `spectating` (true or false). A spectator's `ready` is always false.
@@ -35,6 +36,8 @@ Ignored (no reply, nothing changes): `spectate` outside the room; `spectate` wit
 
 ## Business rules
 - A spectator is a member: it counts toward the 8-member limit and appears in `state.members` in join order.
+- A spectator who joined with an empty name is shown as "Spectator". Any other name is kept as sent.
+- Joining as a spectator is allowed only in the room phase, like any join. A join with `spectate` true during a countdown or race is refused with `started`, as a racer's join is.
 - A spectator cannot be ready. Setting `spectate` on clears the member's ready; a spectator's ready is never set by `ready`.
 - The host may spectate. The host still starts the race with `start`.
 - `start` is allowed only when every racing member is ready and at least two members are racing. Spectators do not count toward either check. The existing refusals apply: `not_ready` when a racer is not ready, `alone` when fewer than two members are racing.
@@ -46,6 +49,7 @@ Ignored (no reply, nothing changes): `spectate` outside the room; `spectate` wit
 - Spectators count toward the 8-member limit, since the lobby has one member list.
 - `alone` now means fewer than two racing members, so a host with only spectators cannot start.
 - A spectator can become a racer again in the room; a racer can spectate in the room. Both are one message.
+- A spectator with an empty name is shown as "Spectator", so a living-room TV needs no typing beyond the code.
 
 ## Acceptance scenarios
 - **Spectator needs no ready.** Given Ana is host, Ben is racing and ready, and Cleo spectates without ready, when Ana starts, then the race starts and `start` lists Ana and Ben only.
@@ -56,6 +60,8 @@ Ignored (no reply, nothing changes): `spectate` outside the room; `spectate` wit
 - **Spectator cannot move.** Given Cleo is spectating during a race, when Cleo sends `pos` or `finish`, then nothing changes and no reply is sent.
 - **Spectating in the countdown is ignored.** Given the countdown has begun, when Cleo sends `spectate`, then her spectating does not change.
 - **Back to racing.** Given Cleo spectates, when she sends `spectate` with `on` false, then `state` shows her as racing, not ready.
+- **Living room joins to watch.** Given Ana hosts a lobby, when a TV joins with the code, `spectate` true and an empty name, then `state` lists it as "Spectator", spectating, not ready, and the TV receives `state`.
+- **Watching a lobby in the room.** Given the TV is a spectator in the room, when no one has pressed anything for 20 seconds but the socket answers pings, then the TV stays in the lobby.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first (`tests/unit/lobby.test.js`, `tests/server/live.test.js`).
