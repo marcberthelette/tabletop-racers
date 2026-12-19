@@ -64,18 +64,16 @@ test("the page says the game is not aimed at children under 13, has no age check
   assert.match(text, /A parent can delete a child's data/);
 });
 
-test("the page never names the owner", () => {
+test("the page never names the owner, except in the game's contact address (owner answer #36 keeps the domain)", () => {
+  const page = html.replace(/<span id="contact-address">[^<]*<\/span>/, "");
   for (const name of ["Berthelette", "Marc", "marcberthelette", "@gmail"]) {
-    assert.ok(!html.toLowerCase().includes(name.toLowerCase()), name);
+    assert.ok(!page.toLowerCase().includes(name.toLowerCase()), name);
   }
 });
 
-test("the contact is the game's own address, or says plainly that it is not set up yet", () => {
+test("the contact is the game's own address, on the owner's domain", () => {
   const address = /<span id="contact-address">([^<]*)<\/span>/.exec(html)?.[1] ?? "";
-  assert.ok(
-    /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(address) || /not set up yet/.test(address),
-    address,
-  );
+  assert.equal(address, "contact@marcberthelette.com");
 });
 
 test("consent is logging in or creating an account, and the page says whose the times set before it are (spec 07-07, owner answers #68 and #71)", () => {
