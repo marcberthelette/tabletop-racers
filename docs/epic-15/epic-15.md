@@ -23,8 +23,10 @@ A later pass. It changes what players see in the shipped live race and lobby ([[
 5. [[spec-15-05-map-suggestions-backend]]: a guest suggests a map; the server shows it to the host only; the host accepts or declines. Backend, guarded.
 6. [[spec-15-06-suggestion-screens]]: the host's badge and Accept or Decline; the guest's result line. Frontend.
 7. [[spec-15-07-room-buttons-leave]]: Settings and Account buttons in the room; the leave question shows over the room. Frontend.
+8. [[spec-15-08-spectators-backend]]: a member can spectate: no ready needed, the host can start without them, and they receive every car's position. Backend, guarded.
+9. [[spec-15-09-spectator-screens]]: the Spectate button, the "Spectating" row, and the spectator's race view: no buttons, the whole track in view. Frontend.
 
-Order: specs 4 and 7 both change the room, so 7 comes after 4. Spec 6 needs 4 and 5. Spec 3 needs 2.
+Order: specs 4 and 7 both change the room, so 7 comes after 4. Spec 6 needs 4 and 5. Spec 3 needs 2. Spec 8 comes before spec 9, and spec 9 after spec 7, since both change the room.
 
 ## Answered by the owner (2026-12-19)
 | # | Question | Answer |
@@ -33,6 +35,9 @@ Order: specs 4 and 7 both change the room, so 7 comes after 4. Spec 6 needs 4 an
 | 2 | Default size of other racers' names? | Yes: Big, the size in the game today. |
 | 3 | Is a look changed by a clash in a lobby saved to the account? | Yes, read as: no. Each join starts from the player's account colours; a clash changes the car for that lobby only and the account is never changed. |
 | 4 | How does the host learn of a map suggestion? | Yes: a badge on the Map button plus the suggestion in the Map window, no pop-up. Validated during design with the [mockup](https://claude.ai/artifact/8ciDVfauh1EpGLekk6fEfu). Later, the owner chose the game's default design for the map window (not the mockup's layout); see [[spec-15-04-map-window]]. |
+
+## Added by the owner (2026-12-19)
+Spectators: a member can tap Spectate instead of racing. A spectator needs no ready tap, so the host can start without them. During the race a spectator has no buttons and sees the whole track. Specs 8 and 9.
 
 ## Out of scope
 - Collision between cars, computer opponents, chat, and a list of lobbies (as in [[epic-14]]).
