@@ -51,21 +51,19 @@ Scored by the owner's son, 2026-12-18 (out of 10). Highest first; ties keep the 
 
 | # | Idea | Score |
 |---|------|-------|
-| 1 | Multiplayer | 10 |
-| 2 | Drift boost | 9 |
-| 3 | All the online tracks & search | 8 |
-| 4 | New tile kinds | 8 |
-| 5 | CPU (computer opponents) | 7 |
-| 6 | Tile surface stuff | 7 |
-| 7 | Collision | 6 |
-| 8 | Gap to the ghost at each lap | 6 |
-| 9 | Weather | 6 |
-| 10 | Waypoint layer | 6 |
-| 11 | Rank track menu | 5 |
-| 12 | Sound stuff | 4 |
-| 13 | More worlds | 4 |
-| 14 | Menu | 3 |
-| 15 | Car editor | 3 |
-| 16 | Mirror/reverse | 3 |
+| 1 | All the online tracks & search | 8 |
+| 2 | New tile kinds | 8 |
+| 3 | CPU (computer opponents) | 7 |
+| 4 | Tile surface stuff | 7 |
+| 5 | Collision | 6 |
+| 6 | Gap to the ghost at each lap | 6 |
+| 7 | Weather | 6 |
+| 8 | Waypoint layer | 6 |
+| 9 | Rank track menu | 5 |
+| 10 | Sound stuff | 4 |
+| 11 | More worlds | 4 |
+| 12 | Menu | 3 |
+| 13 | Car editor | 3 |
+| 14 | Mirror/reverse | 3 |
 - Overwrite only your own tracks: once saved tracks follow an account across devices, only the track's author may replace it, and another player's copy offers Save as new track only (spec 12-01, replaced by 10-04, did not build it).
 - Merged tracks keep the name of the one saved first (spec 10-03): let the player choose which name a merge keeps, or keep both.
