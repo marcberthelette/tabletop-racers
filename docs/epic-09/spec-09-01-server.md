@@ -2,11 +2,11 @@
 type: spec
 status: Built
 epic: "09"
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 # Spec 09-01: the server, your racer name and sync
 
-**Status:** Built — 2026-12-18 — owed: the game's email address on the privacy page, and `server/` and `src/game/` in `guard.py`
+**Status:** Built — 2026-12-19 — owed: `server/` and `src/game/` in `guard.py`
 **Epic:** [[epic-09]]
 **Deliverable:** the game's server and the account: `server/` (SQLite, racer names, PINs, sign-in and the Sync choice) and the phone side in `src/sync.js` and `src/storage.js`.
 **Pass:** first
@@ -195,3 +195,6 @@ Design review: 7 rounds (2026-12-13 and 2026-12-15); the owner ended it with no 
 - [x] The API contract and how to run the server are in `docs/current/`
 - [x] The owner has reviewed the two name lists
 - [x] `make check` passes
+
+## Status notes
+- 2026-12-19: the game's email address is `contact@marcberthelette.com`, set on the privacy page (`contact-address`). The test that the page never names the owner now allows that one address, since owner answer #36 keeps the domain.
