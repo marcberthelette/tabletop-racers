@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built — owed: the Docker run through the tunnel
+status: Complete
 epic: "14"
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 # Spec 14-02: the live server
 
-**Status:** Built — owed: the Docker run through the tunnel — 2026-12-18
+**Status:** Complete — 2026-12-19
 **Epic:** [[epic-14]]
 **Pass:** first: nothing like it is shipped.
 **Deliverable:** the live server: the socket channel, its limits and timers, built on [[spec-14-01-lobby-rules]].
@@ -83,7 +83,10 @@ A client can open a socket to the server, create a lobby and get a code, others 
 - **Through the tunnel.** Given the Docker run, then a socket opened through the Cloudflare Tunnel's address upgrades and relays as locally.
 
 ## Definition of done
-- [x] Each scenario passes (the "Through the tunnel" scenario is the one owed, below) as a test, written first (`tests/server/live.test.js` with real sockets against `server/live.js`)
-- [ ] `ws` is pinned in `package.json`, installed in the image, and the Docker run works through the tunnel's upgrade
+- [x] Each scenario passes (including "Through the tunnel", run by the owner) as a test, written first (`tests/server/live.test.js` with real sockets against `server/live.js`)
+- [x] `ws` is pinned in `package.json`, installed in the image, and the Docker run works through the tunnel's upgrade
 - [x] `docs/current/multiplayer.md` holds the live contract and `docs/current/server.md` links to it
 - [x] `make check` passes
+
+## Status notes
+- 2026-12-19: the owner ran the new image with docker compose, the server and the Cloudflare Tunnel together, and confirmed that a socket works through the tunnel. The server could not be run in Docker in the container where this spec was built, so this was the one step owed.
