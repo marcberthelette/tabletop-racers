@@ -39,6 +39,8 @@ Order: specs 4 and 7 both change the room, so 7 comes after 4. Spec 6 needs 4 an
 ## Added by the owner (2026-12-19)
 Spectators: a member can tap Spectate instead of racing. A spectator needs no ready tap, so the host can start without them. During the race a spectator has no buttons and sees the whole track. Specs 8 and 9.
 
+Later the owner added: a family member can join from a phone or a browser as a spectator with only the code. The TV remote is not designed for now. A spectator has no idle timeout and cannot host; a lobby with no racers closes at once, and its spectators are sent out.
+
 ## Out of scope
 - Collision between cars, computer opponents, chat, and a list of lobbies (as in [[epic-14]]).
 - A car picture in the room's member list.
