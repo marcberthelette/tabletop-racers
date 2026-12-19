@@ -32,7 +32,7 @@ Order: specs 4 and 7 both change the room, so 7 comes after 4. Spec 6 needs 4 an
 | 1 | Which epic? | Yes: a new epic, 15. |
 | 2 | Default size of other racers' names? | Yes: Big, the size in the game today. |
 | 3 | Is a look changed by a clash in a lobby saved to the account? | Yes, read as: no. Each join starts from the player's account colours; a clash changes the car for that lobby only and the account is never changed. |
-| 4 | How does the host learn of a map suggestion? | Yes: a badge on the Map button plus the suggestion in the Map window, no pop-up. To be validated during design: [mockup of the room, the host's Map window and the guest's Map window](https://claude.ai/artifact/8ciDVfauh1EpGLekk6fEfu). |
+| 4 | How does the host learn of a map suggestion? | Yes: a badge on the Map button plus the suggestion in the Map window, no pop-up. Validated during design with the [mockup](https://claude.ai/artifact/8ciDVfauh1EpGLekk6fEfu). Later, the owner chose the game's default design for the map window (not the mockup's layout); see [[spec-15-04-map-window]]. |
 
 ## Out of scope
 - Collision between cars, computer opponents, chat, and a list of lobbies (as in [[epic-14]]).

@@ -9,7 +9,7 @@ updated: 2026-12-19
 **Status:** Specified — 2026-12-19
 **Epic:** [[epic-15]]
 **Pass:** later (changes the shipped lobby room)
-**Deliverable:** frontend: the host's badge, the suggestion card with Accept and Decline, and the guest's result line. Validated during design with a mockup: [the room with the badge and the host's Map window](https://claude.ai/artifact/8ciDVfauh1EpGLekk6fEfu).
+**Deliverable:** frontend: the host's badge, the suggestion card with Accept and Decline, and the guest's result line. The badge was validated during design with a mockup: [the room with the badge](https://claude.ai/artifact/8ciDVfauh1EpGLekk6fEfu).
 
 ## Outcome
 The host sees a waiting suggestion without being interrupted and can accept or decline it. A guest sees what happened to their suggestion.
