@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "09"
 updated: 2026-12-19
 ---
 # Spec 09-01: the server, your racer name and sync
 
-**Status:** Built — 2026-12-19 — owed: `server/` and `src/game/` in `guard.py`
+**Status:** Complete — 2026-12-19
 **Epic:** [[epic-09]]
 **Deliverable:** the game's server and the account: `server/` (SQLite, racer names, PINs, sign-in and the Sync choice) and the phone side in `src/sync.js` and `src/storage.js`.
 **Pass:** first
@@ -198,3 +198,4 @@ Design review: 7 rounds (2026-12-13 and 2026-12-15); the owner ended it with no 
 
 ## Status notes
 - 2026-12-19: the game's email address is `contact@marcberthelette.com`, set on the privacy page (`contact-address`). The test that the page never names the owner now allows that one address, since owner answer #36 keeps the domain.
+- 2026-12-19: the owner dropped owner answer #14 (code the server runs is `guarded` by path): the server runs as a non-root user in a read-only container with only its data folder writable, so a change there is judged case by case like any other, and labelled `guarded` only when it meets the agent rules (authentication, secrets, personal data, the API contract, money, the guardrails). `.github/guard.py` stays as the template has it. The business rule and the guard note above describe the earlier rule.

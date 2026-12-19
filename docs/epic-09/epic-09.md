@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "09"
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 # Epic 09: a server, a leaderboard and sharing
 
-**Status:** Specified — 2026-12-13
+**Status:** Complete — 2026-12-19
 **Kind:** Feature
 
 ## Goal
@@ -20,7 +20,7 @@ The game gets its own server, on the owner's machine behind a Cloudflare Tunnel,
 5. [[spec-09-05-share-link]]: share a track by a link: the code in the address, no server.
 6. [[spec-09-06-shared-boards]]: the server stores tracks and each player's results on them; a Publish button gives a track a board naming its author, so friends can challenge each other.
 7. [[spec-09-07-light-check]]: the server only checks that a run passed every tile in order and that its ghost is as long as its time, and Gandalf resets a player's times by a command (a later pass).
-8. Sharing ghosts: not designed yet (see `docs/ideas.md`).
+8. Sharing ghosts: covered today through the leaderboard, whose ghosts a player picks on the pause menu; a UX pass on it is a line in `docs/ideas.md`.
 
 A first pass: nothing like it is shipped. Every pull request in this epic is `guarded`: a new service, player data, and a new owner command.
 

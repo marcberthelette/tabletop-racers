@@ -1,6 +1,6 @@
 ---
 type: ideas
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 # Ideas
 
@@ -10,6 +10,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - More worlds and cars (car colours and patterns are epic 13): boats in a bath, a pool table, a sandpit; worlds are already data, but saved tracks would need to remember their world; each world brings its own menu panel (a bar of soap, a sandcastle mould: epic 07).
 - Computer opponents: cars that drive themselves and race you; the biggest of these, since they must steer, pass and stay fair. First version: basic AI only (one level), no collisions at first, and the player chooses how many opponents to race against.
 - Sharing ghosts and multiple ghosts: a player sets a good time and shares it with a friend; opening the link imports the ghost beside the friend's own. Today a race draws one ghost at most (the leaderboard ghost picked on the pause menu, else your own best); this lets several ghosts run at once, so each needs its own colour and visibility, and no two ghosts share one. A ghost section in Settings sets each ghost's colour and visibility and deletes imported ghosts; your own ghost can be hidden but never deleted. Picking one leaderboard ghost already ships (spec 09-04). Through the server (epic 09, owner answer #1).
+- A UX pass on racing other players' ghosts: today it happens only through the leaderboard (a ghost picked on the pause menu), and it is not easy to find or follow; it needs its own design.
 - New tile kinds: crossings, junctions, wide or chicane pieces, for more varied tracks; the track check must learn paths that cross.
 - Surfaces and objects on the track, in a second editing layer: first the tile layer as today, then a layer of "crap" placed on top of the base tiles. Surfaces: honey slows you down, milk or juice makes the car stickier or more slippery, crumbs slow it. Objects: an orange juice cup that cannot be moved, cereal pieces that are pushed away when touched and slow you down a bit. For tracks that need more than steering. The layer gets its own code; a race is on the track code and the layer code together, so the track keeps its code (spec 10-03, owner answer #16).
 - Mirrored and reversed tracks as options of one track: race any track forward or backward, and mirrored or not, from the menu; one saved track gives four races (forward, backward, mirrored forward, mirrored backward), with best times and later leaderboard kept per option, so a single update to a track is four races for players and no extra work in the editor. Owner's preference (2026-12-17), which replaces answers #12 and #15 of spec 10-03 (one code and one track per variant) once that spec is changed; until then the spec stands. Good: one entry in search and the menu. Bad: the menu needs a choice of option, and the best-time list shows up to four bests per track.
