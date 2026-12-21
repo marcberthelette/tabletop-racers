@@ -20,7 +20,7 @@ A player in a lobby reaches Settings and Account from the room, in the same plac
 
 ## Contract
 - **Needs:** the Settings screen ([[settings]]), the Account screen ([[server]]) and their Back paths (today they lead only to the menu, pause or finish screens, so this spec adds the way back to the room); the room from [[spec-14-03-lobby-screens]]; the Map button from [[spec-15-04-map-window]] (this spec is built after it).
-- **Provides:** none.
+- **Provides:** the room's title-row buttons, to [[spec-15-09-spectator-screens]].
 
 ## Business rules
 - The room's title row has the Account and Settings buttons in the same place and order as the menu's title row.

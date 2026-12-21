@@ -36,7 +36,7 @@ Existing messages are unchanged. `state` does not carry suggestions. `PROTOCOL` 
 
 Ignored (no reply, nothing changes): `suggest` from the host, outside the room, or with a track that fails the track check or laps outside 1 to 5; `accept` or `decline` from anyone but the host, with nothing pending, or with an `id` that is not the pending one; a `suggest` less than 2 seconds after the same member's last one that was taken.
 
-- **Needs:** [[spec-14-01-lobby-rules]] (members, the track check `readCode`, the `track` message's rules) and [[spec-14-02-lobby-server]].
+- **Needs:** [[spec-14-01-lobby-rules]] (members, the track check of the `track` message (`readTrack` with laps mode; `readCode` alone also accepts A-to-B codes), the `track` message's rules) and [[spec-14-02-lobby-server]].
 
 ## Business rules
 - A lobby has at most one pending suggestion.

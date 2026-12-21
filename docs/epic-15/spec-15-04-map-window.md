@@ -22,6 +22,7 @@ The room no longer shows Track and Laps steppers. It shows one Map button with t
 ## Contract
 - **Uses, as built:** `track {track, laps}` from [[spec-14-01-lobby-rules]] (host only; clears everyone's ready).
 - **Uses:** `suggest {track, laps}` from [[spec-15-05-map-suggestions-backend]] for a guest. That spec is built before this one, so the button works from the start.
+- **Provides:** the Map button and window, to [[spec-15-06-suggestion-screens]], [[spec-15-07-room-buttons-leave]] and [[spec-15-09-spectator-screens]]; this spec adds `client.suggest` to `src/live.js`.
 - **Track list:** the menu's list of tracks (built-in loops and the player's own tracks), read the same way the menu reads it.
 
 ## Business rules

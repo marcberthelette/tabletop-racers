@@ -37,6 +37,7 @@ In a live race every car has its own look, the same on every phone. A player's o
 - The look sent is `settings.look`, which a log-in overwrites with the account's; `create` and `join` in `src/live.js` gain a `look` argument.
 - The lobby's look is never written to `settings.look`, or Sync would upload it to the account.
 - Other cars stay 60% see-through and your own stays solid; a rematch redraws them from the new race's looks.
+- [[server]] in `docs/current/` and the opening line of the privacy page, which say a guest sends nothing, are corrected in the same pull request.
 - The server is updated before `make publish`: an old server sends no looks, so every other car would be the default.
 - The seven-colours test in `tests/unit/liverace.test.js` is replaced, `look` joins the frame-size test in `tests/unit/live.test.js`, and [[multiplayer]] and [[look]] are updated.
 - Players with the default look are all red, told apart mainly by a stripe about 4 px wide on a phone (estimated from the code, not checked on screen); this follows the clash order of [[spec-15-02-looks-in-lobby]].

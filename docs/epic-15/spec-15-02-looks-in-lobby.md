@@ -12,7 +12,7 @@ updated: 2026-12-21
 **Deliverable:** backend: the lobby rules and the socket's `create`, `join` and `state` messages. Guarded: it changes the live socket contract.
 
 ## Outcome
-No two cars in a lobby look the same. A player who joins a lobby where their look is taken gets a car that differs in one part. Everyone in the lobby learns each member's look.
+No two cars in a lobby look the same. A player who joins a lobby where their look is taken gets a car that looks different. Everyone in the lobby learns each member's look.
 
 ## Out of scope
 - Drawing the cars (see [[spec-15-03-looks-in-race]]).
@@ -22,7 +22,7 @@ No two cars in a lobby look the same. A player who joins a lobby where their loo
 
 ## Contract
 - **Provides to [[spec-15-03-looks-in-race]]:**
-  - `create` and `join` gain `look`: `{ primary, secondary, pattern }`, with the words of `src/game/cars.js` (`PRIMARIES`, `SECONDARIES`, `PATTERNS`). It is the account look the phone sends, or `DEFAULT_LOOK` when it is missing or not a valid look.
+  - `create` and `join` gain `look`: `{ primary, secondary, pattern }`, with the words of `src/game/cars.js` (`PRIMARIES`, `SECONDARIES`, `PATTERNS`). It is the look the phone sends, or `DEFAULT_LOOK` when it is missing or not a valid look.
   - Each `state.members` item gains `look`: the look the lobby gave that member, after the clash rule below.
   - No new message types. `PROTOCOL` stays `1`; old clients ignore `look`.
 - **Needs:** the look words and validator in `src/game/cars.js` ([[spec-13-01-car-look]]); [[spec-14-01-lobby-rules]] (members, `handle`, `PROTOCOL`); [[spec-14-02-lobby-server]] (the socket).
