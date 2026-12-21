@@ -1,6 +1,6 @@
 ---
 type: ideas
-updated: 2026-12-19
+updated: 2026-12-21
 ---
 # Ideas
 
@@ -36,6 +36,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Weather, two big kinds: one that affects driving (for example raining) and one that affects the visuals (for example fog and night).
 - Snowstorm: weather that is both, affecting driving and the visuals at once.
 - Car editor: allow the player to design their own car; a review process would be required before a design can be published.
+- A new game name: "Tabletop Racers" fits less well as the game grows toward bath and outdoor racing. Candidates: Splash Racers, Anywhere Racers, Curbside Racers, Ramp Rally, Dash & Splash, Hot Lap Club. "Pocket Racers" is already on Google Play (com.hitica.pocketracers) and has a close US trademark (POCKET RACING, class 28), so avoid it. Before choosing, check each name on Google Play and in the trademark databases, then decide on a trademark filing (about $350 per class in the US). A rename touches the domain, the package and env names, the storage prefix (needs a migration), and the repo name, so it is an owner decision.
 
 ## Flaky tests to watch
 
