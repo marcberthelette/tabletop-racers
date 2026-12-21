@@ -1,6 +1,6 @@
 ---
 type: decisions
-updated: 2026-12-13
+updated: 2026-12-21
 ---
 # Agent decisions
 
@@ -134,3 +134,4 @@ One entry per line: `A-N`, date, what, why, how to undo.
 - A-123 (2026-12-19): [[spec-15-08-spectators-backend]] a spectator cannot host and the host cannot spectate; the host role passes to the racer who joined first (spectators skipped); a lobby with no racers closes at once with `empty`, and a spectator has no 20-second silence timeout. Why: owner's rules for spectators. Undo: change `src/game/lobby.js`.
 - A-124 (2026-12-19): computer opponents are a new epic, [[epic-16]], with one spec ([[spec-16-01-opponents]]), not a part of epic 04 (ghost): they share nothing with it but the finish panel. The choice of opponents and level is two sliders in Settings, not on the menu, and the default is None. Why: the menu card is full and its Race line is cut for long names; None leaves the game as it is for everyone until they try it. Undo: move the two sliders to the menu, and change the default in the spec. (Numbered 13 when first written; epics 13 to 15 were taken meanwhile.)
 - A-125 (2026-12-20): find a track is a new epic, [[epic-17]], in two specs: [[spec-17-01-find-backend]] (the list call, `guarded` as an API contract) and [[spec-17-02-find-screen]] (the screen, built on the mocked call). The owner's answer 2 was read as sorting by total tries; name search is left out because names are not sent to the server. Why: epic 09 is closed, and the list needs the server's tables before the screen can use them. Undo: drop the list call and the screen; the tables are unchanged.
+- A-126 (2026-12-21): the [[epic-15]] design reviews land in one pull request, and the owner's answers in the specs amend A-111 (two plain cars of one colour clash), A-116 (a suggestion has an `id`, follows a host change and is limited to one per 2 seconds), A-119 (a tap also asks to leave) and A-120 (a spectator's name follows the racer-name rule). Why: the specs share contracts, so reviewing them on separate branches would show each reviewer its neighbours' old text. Undo: split the pull request by spec.

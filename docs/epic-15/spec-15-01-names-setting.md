@@ -2,7 +2,7 @@
 type: spec
 status: Specified
 epic: "15"
-updated: 2026-12-19
+updated: 2026-12-21
 ---
 # Spec 15-01: other racers' names setting
 
@@ -21,13 +21,13 @@ A player chooses how the other racers' names show in a live race: Small, Big or 
 - Solo races and ghosts have no names and get no setting.
 
 ## Contract
-- **Provides:** none.
-- **Needs:** the settings entry `tabletop-racers:settings` from [[spec-03-02-settings]], with a new field `names`, one of `small`, `big`, `off`. Name labels in the race come from [[spec-14-04-live-race]].
+- **Provides:** the `names` setting, to [[spec-15-09-spectator-screens]].
+- **Needs:** the settings entry `tabletop-racers:settings` (first built by [[spec-03-02-settings]]; today `{ v: 1, size, controls, nextTile, ghost, look }`, the `Settings` type in `src/storage.js`), with a new field `names`, one of `small`, `big`, `off`. The name labels of [[spec-14-04-live-race]] are `setNames` and `TAG` in `src/render/scene.js`.
 - **Needs from the server:** nothing.
 
 ## Business rules
 - The default is `big`. A missing or unknown value reads as `big`, like the other settings.
-- `big` draws the label at its current size. `small` draws it at 60% of that. `off` draws no label.
+- `big` draws the label at its current size (`TAG.size`). `small` draws it at 60% of that. `off` draws no label.
 - The choice applies at once in a live race, including while the pause panel is open.
 - It changes only the labels of other members.
 - It is saved in the same entry through `src/storage.js`, written on each tap, like On-screen controls.
@@ -36,6 +36,18 @@ A player chooses how the other racers' names show in a live race: Small, Big or 
 - Small is 60% of the Big label.
 - The row, "Other racers' names", sits between "Next tile" and "On-screen controls", as a joined switch of three (Small, Big, Off).
 - On a short phone the rows scroll inside the panel, as now.
+- The row shows on every Settings screen, including from a solo pause menu; solo races have no names, so nothing changes in them.
+- The whole label, text and outline, scales to 60% and keeps its place above the car.
+- `names` is added to the "unchanged" comparison in `createSettings.set`; the Saved test starts from an existing entry.
+- The saved value applies when a race or a new scene starts, as well as on a tap.
+- The switch behaves as the others do: `aria-pressed`, Tab and Enter, and the 300 ms tap guard.
+- An older cached tab that saves settings drops the field, which then reads as Big.
+- [[settings]] in `docs/current/` describes the new row.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Small names at 60% of Big, with the row between Next tile and On-screen controls? | Yes, keep both. |
 
 ## Acceptance scenarios
 - **Default is Big.** Given a player with no saved setting, when another racer is in a live race, then their name shows at the Big size.
