@@ -33,6 +33,7 @@ A member taps Spectate in the room and is no longer asked to be ready. When the 
 - Race, for a spectator: a tap anywhere, or Esc, opens the "Leave the race?" question, as the racer's Menu does, and Leave returns to the menu.
 - Race, for a spectator: names keep the on-screen size a racer sees; they do not shrink with the whole-track view.
 - Race, for a spectator: the screen is kept awake, with the browser's wake lock where it exists.
+- A `start` that arrives while a spectator is still on the results closes them and shows the new race.
 - Room: when only spectators have joined the host, it reads "Waiting for someone to race".
 - Race, for a spectator: no finish is sent; the race ends for them with `results`.
 - After `results`, a spectator sees the results as a racer does, with Back to lobby and Menu. These are the only buttons shown to a spectator, and only once the race has ended.
@@ -51,6 +52,15 @@ A member taps Spectate in the room and is no longer asked to be ready. When the 
 - The view fits the track's bounds, refits on resize, and shows "Turn your phone" in portrait.
 - With a track the phone cannot read, spectating is allowed, and the start shows "Update the game" as now.
 - "Watch only" is off again each time Join opens.
+- A spectator is a member whose ID is not in `start.members`; `src/live.js` gets `spectate(on)`, and `join` gets a `spectate` argument.
+- Portrait or a hidden tab never opens the pause panel for a spectator, since it has buttons.
+- Taps are ignored for 300 ms after "Leave the race?" opens, so a double tap cannot also confirm it.
+- A tap and Esc also work during the start lights.
+- The wake lock is taken at the start, taken again when the tab becomes visible, and released at the results or on leaving.
+- A countdown cancelled for too few racers returns a spectator to the room, as it does a racer.
+- The spectator's results hide the own-time line.
+- "The lobby closed" and "Connection lost" keep their Menu button, even mid-race.
+- The server is updated before `make publish`: an old server would treat a watch-only join as a racer.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -61,6 +71,7 @@ A member taps Spectate in the room and is no longer asked to be ready. When the 
 | 4 | What name does a watch-only join send? | The phone's racer name. |
 | 5 | Is a spectator's screen kept awake? | Yes, where the browser allows. |
 | 6 | What does the host see when only spectators have joined? | "Waiting for someone to race". |
+| 7 | The host starts again while a spectator is on the results. What happens? | The results close and they watch the new race. |
 
 ## Acceptance scenarios
 - **Spectate from the room.** Given Cleo is in the room not ready, when she taps Spectate, then her row shows "Spectating", she is not required to be ready, and Start for the host is allowed once the racers are ready.
@@ -74,6 +85,7 @@ A member taps Spectate in the room and is no longer asked to be ready. When the 
 - **Leave by tapping.** Given Cleo spectates on a phone, when she taps the screen during the race, then "Leave the race?" shows.
 - **Start lights.** Given Cleo spectates, when the race starts, then she sees the start lights and no other HUD.
 - **Only spectators.** Given Ana hosts and everyone else spectates, then Ana reads "Waiting for someone to race".
+- **The next race.** Given Cleo is still on the results, when the host starts again, then the results close and Cleo sees the new race.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first (`e2e/lobby.spec.js`, `e2e/live-race.spec.js`).
