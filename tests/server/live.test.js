@@ -463,3 +463,22 @@ test("looks: create and join carry a look, and every member of the state has one
     [red, { ...red, secondary: "yellow" }, { ...red, secondary: "black" }],
   );
 });
+
+test("suggestions: over the socket, each message reaches only the member it is for", async (t) => {
+  const s = await setup(t);
+  const { host, guest, code } = await pair(s);
+  const third = await s.connect();
+  third.send({ type: "join", code, name: "Wacky Narwhal" });
+  await third.until("state");
+  await host.until("state");
+  await guest.until("state");
+  guest.send({ type: "suggest", track: CODE, laps: 2 });
+  assert.deepEqual(await guest.next(), { type: "suggested", result: "pending" });
+  const offer = await host.next();
+  // "Slow Owl" is not a racer name of the word lists, so the lobby calls them Racer.
+  assert.deepEqual(offer, { type: "suggestion", id: 1, name: "Racer", track: CODE, laps: 2 });
+  assert.equal(await third.quiet(), true);
+  host.send({ type: "accept", id: offer.id });
+  assert.deepEqual(await guest.until("suggested"), { type: "suggested", result: "accepted" });
+  assert.equal((await third.until("state")).laps, 2);
+});
