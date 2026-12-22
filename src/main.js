@@ -16,6 +16,7 @@ import {
 } from "./game/ghost.js";
 import { createMarks } from "./game/marks.js";
 import { randomName, readName } from "./game/names.js";
+import { createOpponents, finishPlace } from "./game/opponents.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { readLink } from "./game/link.js";
@@ -98,8 +99,8 @@ const currentCar = () => testCar ?? makeCar(settings.look);
 let shipped = true;
 useWorldColours(world);
 /** @param {Track} track @param {boolean} props @param {ReturnType<typeof currentCar>} [car] */
-const showTrack = (track, props, car = currentCar()) =>
-  scene.show({ track, world, car, props: props ? placeProps(track, world) : [] });
+const showTrack = (track, props, car = currentCar(), opponents = 0) =>
+  scene.show({ track, world, car, props: props ? placeProps(track, world) : [], opponents });
 const bests = createBests(() => localStorage);
 const ghosts = createGhosts(() => localStorage);
 const tracks = createTracks(() => localStorage);
@@ -663,10 +664,21 @@ const showPauseButtons = () => {
 };
 /** The tyre marks of this race. */
 let marks = createMarks();
+/** The computer's cars of this race, or null when it has none (spec 16-02). */
+/** @type {ReturnType<typeof createOpponents> | null} */
+let computer = null;
+/** Their cars as the scene takes them, made once for the race. */
+/** @type {import("./game/drive.js").DriveState[]} */
+let computerCars = [];
+/** The finished race's place among its cars, or null when there is none to show. @type {number | null} */
+let place = null;
 /** One step of the race, recorded when this run may become the ghost. @param {import("./game/drive.js").Controls} input */
 const advance = (input) => {
   if (!race) return;
+  // The computer's cars stop where they are when the player finishes.
+  const over = race.state.phase === "finished";
   race.step(input);
+  if (!over) computer?.step();
   recorder?.record(race.state);
   if (race.state.car.sliding && race.state.phase === "racing")
     marks.add(race.state.car, race.state.time);
@@ -703,8 +715,24 @@ const start = (next) => {
   if (ghostChoice === "board" && !rival) ghostChoice = "own";
   rivalName = rival && boardGhost ? boardGhost.name : null;
   marks = createMarks();
+  // The choice is read here, so a change made while paused waits for the next start.
+  const count = next.fromBuilder || next.live ? 0 : settings.opponents;
+  computer = count
+    ? createOpponents({
+        track: next.track,
+        mode: next.mode,
+        laps: next.laps,
+        car: currentCar(),
+        world,
+        count,
+        level: settings.level,
+      })
+    : null;
+  computerCars = computer?.states.map((s) => s.car) ?? [];
+  place = null;
+  $("#finish-place").hidden = true;
   // A live race draws the player in the look the lobby gave (spec 15-03), never saved as their own.
-  showTrack(next.track, true, next.look ? makeCar(next.look) : undefined);
+  showTrack(next.track, true, next.look ? makeCar(next.look) : undefined, count);
   for (const el of document.querySelectorAll("[data-to-menu]")) {
     el.textContent = next.fromBuilder ? "Builder" : "Menu";
   }
@@ -741,6 +769,11 @@ const finish = (done) => {
   if (setup?.ghost && run) ghosts.finish(setup.ghost, time, run, setup.at);
   $("#finish-track").textContent = setup?.name ?? "";
   $("#finish-time").textContent = formatTime(time);
+  place = computer ? finishPlace(time, computer.states) : null;
+  $("#finish-place").hidden = place === null;
+  if (place !== null)
+    $("#finish-place dd").textContent =
+      `${["1st", "2nd", "3rd", "4th"][place - 1]} of ${computerCars.length + 1}`;
   const lap = $("#finish-lap");
   lap.hidden = mode !== "laps";
   $("#finish-lap dd").textContent = formatTime(Math.min(...lapTimes));
@@ -1443,6 +1476,7 @@ const frame = (now) => {
     rivalPose,
     race ? { boost: race.state.car.boost, time: race.state.time, still: !calm() } : null,
     liveNow?.others ?? null,
+    race ? computerCars : null,
   );
   frames += 1;
   requestAnimationFrame(frame);
@@ -1480,6 +1514,8 @@ if (params.has("test")) {
       /** One recorded step, as the game takes it. @param {import("./game/drive.js").Controls | null} input */
       step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),
       scene: () => ({ ...scene.info(), confetti: confetti.shown() }),
+      opponents: () => scene.info().opponents,
+      place: () => place,
       /** The live race: whether it may run, the other cars drawn now and the player's place. */
       live: () => liveRace.frame(performance.now()),
       /** The lobby's two hooks, so a test can stand in for the live race (spec 14-03). */

@@ -5,7 +5,7 @@
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
 import { Application, Container, Graphics, GraphicsContext, Text } from "pixi.js";
 import { view } from "../game/camera.js";
-import { makeCar } from "../game/cars.js";
+import { OPPONENT_CARS, makeCar } from "../game/cars.js";
 import { OTHERS } from "../game/liverace.js";
 import { POOL } from "../game/marks.js";
 import { strength } from "./flames.js";
@@ -260,6 +260,9 @@ export async function createScene(host) {
   const car = { root: new Container(), shadow: new Graphics(), body: new Graphics() };
   // The ghost: the same car, see-through and with no shadow, below the player's car.
   const ghost = { root: new Container() };
+  // The computer's cars (spec 16-02), made only for a race that has some.
+  /** @type {{ root: Container, shadow: Graphics, body: Graphics }[]} */
+  let bots = [];
   // A board ghost, in its own colour, under the player's own ghost.
   const rival = { root: new Container() };
   // The other cars of a live race: seven see-through cars, each in its own look, and a name over each.
@@ -293,9 +296,9 @@ export async function createScene(host) {
   return {
     /**
      * Build the fixed parts for a track, in place of the ones before.
-     * @param {{ track: Track, world: World, car: Car, props: Prop[] }} scene
+     * @param {{ track: Track, world: World, car: Car, props: Prop[], opponents?: number }} scene
      */
-    show({ track, world, car: model, props: placed }) {
+    show({ track, world, car: model, props: placed, opponents = 0 }) {
       for (const child of stage.removeChildren()) child.destroy({ children: true });
       for (const r of remotes) {
         if (!r.body.destroyed) r.body.destroy({ children: true });
@@ -347,19 +350,30 @@ export async function createScene(host) {
       carLength = length;
       // A soft shadow: a wider, fainter shape under a darker one.
       const shade = world.colours.shadow;
-      car.shadow = drawParts([
-        {
-          shape: "roundRect",
-          x: 0,
-          y: 0,
-          w: width + 0.04,
-          h: length + 0.04,
-          r: 0.07,
-          colour: shade,
-          alpha: 0.12,
-        },
-        { shape: "roundRect", x: 0, y: 0, w: width, h: length, r: 0.05, colour: shade, alpha: 0.2 },
-      ]);
+      const soft = () =>
+        drawParts([
+          {
+            shape: "roundRect",
+            x: 0,
+            y: 0,
+            w: width + 0.04,
+            h: length + 0.04,
+            r: 0.07,
+            colour: shade,
+            alpha: 0.12,
+          },
+          {
+            shape: "roundRect",
+            x: 0,
+            y: 0,
+            w: width,
+            h: length,
+            r: 0.05,
+            colour: shade,
+            alpha: 0.2,
+          },
+        ]);
+      car.shadow = soft();
       car.shadow.position.set(SHADOW.x, SHADOW.y);
       carParts = model.parts;
       car.body = drawParts(model.parts);
@@ -412,7 +426,21 @@ export async function createScene(host) {
         flames.addChild(puff);
       }
       flames.visible = false;
+      bots = OPPONENT_CARS.slice(0, opponents).map((bot) => {
+        const root = new Container();
+        const shadow = soft();
+        shadow.position.set(SHADOW.x, SHADOW.y);
+        const body = drawParts(bot.parts);
+        root.addChild(shadow, body);
+        return { root, shadow, body };
+      });
       stage.addChild(floor, table, pieces, layer, rival.root, ghost.root, flames, car.root);
+      if (bots.length) {
+        const under = new Container();
+        under.label = "opponents";
+        under.addChild(...bots.map((b) => b.root));
+        stage.addChildAt(under, stage.children.indexOf(flames));
+      }
       drawn = null;
     },
 
@@ -431,7 +459,9 @@ export async function createScene(host) {
      * @param {{ boost: number, time: number, still: boolean } | null} [boost] the car's boost
      *   steps left, the race's step count that flickers it, and whether motion is reduced
      * @param {{ slot: number, x: number, y: number, heading: number, scale: number, dim: boolean }[] | null} [others]
-     *   the other cars of a live race, by slot */
+     *   the other cars of a live race, by slot
+     * @param {{ x: number, y: number, heading: number, scale: number }[] | null} [computer] the
+     *   computer's cars, in start-slot order */
     render(
       pose,
       other = null,
@@ -441,6 +471,7 @@ export async function createScene(host) {
       board = null,
       boost = null,
       others = null,
+      computer = null,
     ) {
       const lit = boost !== null && boost.boost > 0;
       const { width, height } = app.screen;
@@ -475,6 +506,10 @@ export async function createScene(host) {
         others?.length ?? -1,
         ...(others ?? []).flatMap((o) => [o.slot, o.x, o.y, o.heading, o.scale, o.dim ? 1 : 0]),
       ];
+      for (let i = 0; i < bots.length; i++) {
+        const c = computer?.[i];
+        now.push(c?.x ?? 0, c?.y ?? 0, c?.heading ?? 0, c?.scale ?? 0);
+      }
       if (drawn && now.length === drawn.length && now.every((v, i) => v === drawn?.[i])) return;
       drawn = now;
       const camera = view(width, height, pose.x, pose.y, anchor ?? width / 2);
@@ -544,6 +579,16 @@ export async function createScene(host) {
         r.tag.scale.set(nameScale / FINE);
         r.tag.visible = r.body.visible && nameScale > 0;
       }
+      for (let i = 0; i < bots.length; i++) {
+        const b = bots[i];
+        const c = computer?.[i];
+        b.root.visible = !!c && c.scale > 0;
+        if (!c) continue;
+        b.root.position.set(c.x, c.y);
+        b.root.scale.set(c.scale);
+        b.shadow.rotation = c.heading;
+        b.body.rotation = c.heading;
+      }
       car.shadow.rotation = pose.heading;
       car.body.rotation = pose.heading;
       app.render();
@@ -590,6 +635,15 @@ export async function createScene(host) {
         carParts,
         remoteParts: remoteParts.filter((_, i) => remotes[i]?.body.visible),
         ghostAlpha: GHOST_ALPHA,
+        opponents: bots
+          .filter((b) => b.root.visible)
+          .map(({ root, body }) => ({
+            x: root.x,
+            y: root.y,
+            heading: body.rotation,
+            scale: root.scale.x,
+          })),
+        opponentParts: OPPONENT_CARS.slice(0, bots.length).map((c) => c.parts),
         rivalColour: RIVAL,
         remotes: remotes.filter((r) => r.body.visible).map((r) => r.body.label),
         remoteNames: remotes.filter((r) => r.body.visible).map((r) => r.tag.text),

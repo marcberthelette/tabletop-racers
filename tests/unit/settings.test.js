@@ -17,6 +17,8 @@ const DEFAULTS = {
   ghost: true,
   look: LOOK,
   names: "big",
+  opponents: 0,
+  level: "medium",
 };
 
 /** A stand-in for the browser's localStorage. */
@@ -60,6 +62,8 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     ghost: true,
     look: LOOK,
     names: "big",
+    opponents: 0,
+    level: "medium",
   });
   assert.deepEqual([...store.items.keys()], [KEY]);
   assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
@@ -70,6 +74,8 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     ghost: true,
     look: LOOK,
     names: "big",
+    opponents: 0,
+    level: "medium",
   });
 });
 
@@ -82,6 +88,8 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     ghost: true,
     look: LOOK,
     names: "big",
+    opponents: 0,
+    level: "medium",
   });
   const edited = memory({ [KEY]: JSON.stringify({ v: 1, size: "small", controls: 7 }) });
   assert.deepEqual(createSettings(() => edited).get(), {
@@ -91,6 +99,8 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     ghost: true,
     look: LOOK,
     names: "big",
+    opponents: 0,
+    level: "medium",
   });
 });
 
@@ -125,6 +135,8 @@ test("a change reads what is saved first, so another tab's other setting is not 
     ghost: true,
     look: LOOK,
     names: "big",
+    opponents: 0,
+    level: "medium",
   });
 });
 
@@ -157,6 +169,8 @@ test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), a
     ghost: true,
     look: LOOK,
     names: "big",
+    opponents: 0,
+    level: "medium",
   });
   // 35, -35 and -70 are not steps; "-40" (and one with a true minus) is text, never converted.
   for (const bad of [35, -35, -70, 100, "40", "-40", "\u221240", null, 20.5, -20.5, undefined]) {
@@ -165,7 +179,16 @@ test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), a
     });
     assert.deepEqual(
       createSettings(() => edited).get(),
-      { size: "large", controls: "never", nextTile: 0, ghost: true, look: LOOK, names: "big" },
+      {
+        size: "large",
+        controls: "never",
+        nextTile: 0,
+        ghost: true,
+        look: LOOK,
+        names: "big",
+        opponents: 0,
+        level: "medium",
+      },
       String(bad),
     );
   }
@@ -177,6 +200,8 @@ test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), a
     ghost: true,
     look: LOOK,
     names: "big",
+    opponents: 0,
+    level: "medium",
   });
 });
 
@@ -299,4 +324,18 @@ test("a change of the names alone is saved over an entry that is already there",
   settings.set({ size: "large" });
   settings.set({ names: "off" });
   assert.equal(JSON.parse(store.items.get(KEY) ?? "").names, "off");
+});
+
+test("opponents: each value falls back on its own, and a written one is read back", () => {
+  const stored = memory({ [KEY]: JSON.stringify({ opponents: 2, level: "hard" }) });
+  assert.equal(createSettings(() => stored).get().opponents, 2);
+  assert.equal(createSettings(() => stored).get().level, "hard");
+  const bad = memory({ [KEY]: JSON.stringify({ opponents: 9, level: "Impossible" }) });
+  assert.equal(createSettings(() => bad).get().opponents, 0);
+  assert.equal(createSettings(() => bad).get().level, "medium");
+  const settings = createSettings(() => bad);
+  settings.set({ opponents: 3 });
+  settings.set({ level: "easy" });
+  assert.equal(createSettings(() => bad).get().opponents, 3);
+  assert.equal(createSettings(() => bad).get().level, "easy");
 });

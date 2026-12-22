@@ -1,6 +1,7 @@
 // Best times and saved tracks, kept only in this browser and never sent anywhere. The one place
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
+import { OPPONENT_LEVELS } from "./game/opponents.js";
 import { nameKey } from "./game/builder.js";
 import {
   BREAKFAST_NAMES,
@@ -640,7 +641,7 @@ export const NEXT_TILE_STEPS = /** @type {const} */ ([
 ]);
 /** How the other racers' names show in a live race (spec 15-01). */
 export const NAME_SIZES = /** @type {const} */ (["small", "big", "off"]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number] }} Settings */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number] }} Settings */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
 const DEFAULTS = {
@@ -650,6 +651,8 @@ const DEFAULTS = {
   ghost: true,
   look: DEFAULT_LOOK,
   names: "big",
+  opponents: 0,
+  level: "medium",
 };
 
 /** A stored look: only the known words match, each part on its own, so anything else reads as today's. @param {any} stored @returns {import("./game/cars.js").Look} */
@@ -688,6 +691,8 @@ export function createSettings(open) {
       ghost: data?.ghost !== false,
       look: readLook(data?.look),
       names: NAME_SIZES.find((n) => n === data?.names) ?? DEFAULTS.names,
+      opponents: [1, 2, 3].find((n) => n === data?.opponents) ?? DEFAULTS.opponents,
+      level: OPPONENT_LEVELS.find((l) => l === data?.level) ?? DEFAULTS.level,
     };
   };
   return {
@@ -710,6 +715,8 @@ export function createSettings(open) {
           next.nextTile === now.nextTile &&
           next.ghost === now.ghost &&
           next.names === now.names &&
+          next.opponents === now.opponents &&
+          next.level === now.level &&
           sameLook(next.look, now.look);
         if (same && store.getItem(SETTINGS)) return;
         store.setItem(SETTINGS, JSON.stringify({ v: 1, ...next }));
