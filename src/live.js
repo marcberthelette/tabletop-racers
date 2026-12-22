@@ -18,6 +18,7 @@ const ROUNDS = 4;
  *   create: (name: string, track: string, laps: number, look?: import("./game/cars.js").Look) => void,
  *   join: (code: string, name: string, look?: import("./game/cars.js").Look) => void,
  *   ready: (on: boolean) => void,
+ *   suggest: (track: string, laps: number) => void,
  *   setTrack: (track: string, laps: number) => void,
  *   start: () => void,
  *   leave: () => void,
@@ -119,6 +120,9 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     ready: (on) => send({ type: "ready", ready: on }),
     /** @param {string} track @param {number} laps */
     setTrack: (track, laps) => send({ type: "track", track, laps: Math.min(5, Math.max(1, laps)) }),
+    /** @param {string} track @param {number} laps */
+    suggest: (track, laps) =>
+      send({ type: "suggest", track, laps: Math.min(5, Math.max(1, laps)) }),
     start: () => send({ type: "start" }),
     leave: () => send({ type: "leave" }),
     /** @param {{ x: number, y: number, h: number, f: number, n: number }} pos */

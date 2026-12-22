@@ -430,13 +430,11 @@
         <div id="lobby-room" class="lobby-view">
           <p id="lobby-code-label">Lobby code</p>
           <p id="lobby-code-big" aria-label="Lobby code"></p>
-          <p id="lobby-track"></p>
-          <div id="lobby-host-row" class="row" hidden>
-            <button type="button" id="lobby-track-prev" aria-label="Previous track">‹ Track</button>
-            <button type="button" id="lobby-track-next" aria-label="Next track">Track ›</button>
-            <button type="button" id="lobby-laps-down" aria-label="Fewer laps">− Laps</button>
-            <button type="button" id="lobby-laps-up" aria-label="More laps">Laps +</button>
-          </div>
+          <button type="button" id="lobby-map">
+            <span id="lobby-track"
+              ><span class="map-name"></span><span class="map-laps"></span
+            ></span>
+          </button>
           <ul id="lobby-members"></ul>
           <p id="lobby-line" role="status"></p>
           <div class="row">
@@ -448,6 +446,24 @@
         <div id="lobby-notice" class="lobby-view">
           <h2 id="lobby-notice-text" role="status"></h2>
           <button type="button" id="lobby-notice-menu" class="main">Menu</button>
+        </div>
+      </div>
+      <div id="lobby-window" hidden>
+        <div id="map-card" class="card" role="dialog" aria-label="Map">
+          <div class="card-head">
+            <h2>Map</h2>
+            <div class="icons">
+              <button type="button" id="map-back" class="icon back" aria-label="Back">←</button>
+            </div>
+          </div>
+          <ul id="map-list"></ul>
+          <div id="map-stepper">
+            <button type="button" id="map-fewer" aria-label="Fewer laps">−</button>
+            <span id="map-laps" role="status"></span>
+            <button type="button" id="map-more" aria-label="More laps">+</button>
+          </div>
+          <p id="map-line" role="status"></p>
+          <button type="button" id="map-go" class="main"></button>
         </div>
       </div>
     </section>

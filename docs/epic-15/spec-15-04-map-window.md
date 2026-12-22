@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "15"
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 # Spec 15-04: the map window in the lobby
 
-**Status:** Specified — 2026-12-19
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-15]]
 **Pass:** later (changes the shipped lobby room)
 **Deliverable:** frontend: the room's Map button and the Map window, in the game's default design (the menu's own look, as the owner chose on 2026-12-19; not the mockup's).
@@ -64,5 +64,5 @@ The room no longer shows Track and Laps steppers. It shows one Map button with t
 - **The race closes it.** Given a guest has the window open, when the race starts, then the window closes.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (`e2e/lobby.spec.js`).
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first (`e2e/lobby.spec.js`).
+- [x] `make check` passes.
