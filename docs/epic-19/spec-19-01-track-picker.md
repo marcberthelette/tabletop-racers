@@ -56,6 +56,13 @@ Takes: the existing `GET /api/v1/tracks` and `/tracks/authors`, unchanged.
 - Loading, empty, "Not available right now", Esc and Back behave as Find a track does today.
 - A card with no author reads "by former racer" or "by Tabletop Racers".
 - `e2e/find.spec.js` is rewritten; dropped tries and "Best time" checks are named in the pull request.
+- `openPicker` takes an optional `resume`; without it every open is a fresh, unfiltered list on `tab`.
+- A tap on a card or Back closes the picker, then calls `onPick` or `onBack`.
+- An unfinished card without `allowUnfinished` is shown disabled.
+- A built-in card gives `id` null and `chosen` matches it by `code`; saved cards match by `id`, online ones by `code` and `laps`.
+- The Filter button shows only on Online; an empty Mine tab says "No saved tracks".
+- The menu button keeps the label "Find a track" until [[spec-19-02-race-screen]].
+- The layout test also fails on a control wholly outside the window; each entry in its list is a name and the steps that open the screen.
 - The layout test is one shared helper with a list of screens that later specs add to.
 
 ## Answered by the owner
