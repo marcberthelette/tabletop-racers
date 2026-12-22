@@ -1356,39 +1356,33 @@ onTap(
 
 // The leaderboard: a dialog over the menu, for the track chosen there. Race its ghost closes it and
 // starts the race; the ghost stays in memory until it is cleared or the page is closed.
-// Opened from the menu, for the track chosen there, or from the pause menu, for the race paused.
-/** @type {"menu" | "pause"} */
-let boardFrom = "menu";
-/** @param {"menu" | "pause"} [from] */
-const openBoard = (from = "menu") => {
+// The Leaderboard screen (spec 19-08), opened from the Race screen, for the track shown there, or
+// from the pause menu, for the race paused.
+/** @typedef {{ code: string, mode: Mode, laps: number, name: string, resume?: boolean }} BoardOf */
+/** The board open now, or opened last. @type {BoardOf | null} */
+let boardOf = null;
+/** @param {BoardOf} of `resume` is true from the pause menu */
+const openLeaderboard = (of) => {
   if (document.body.dataset.dialog || guarded()) return;
-  if (from === "menu" ? document.body.dataset.screen !== "menu" : !paused || !setup?.board) return;
-  boardFrom = from;
-  const c = choice();
-  const code = from === "pause" ? (setup?.board?.code ?? null) : c.valid ? c.code : null;
+  const { code, mode, laps: n, name, resume = false } = of;
+  if (resume ? !paused || !setup?.board : document.body.dataset.screen !== "menu") return;
+  const read = readCode(code);
+  if (!read.ok) return;
+  boardOf = of;
   keys.releaseAll();
-  $(from === "pause" ? "#paused" : "#menu").inert = true;
+  $(resume ? "#paused" : "#menu").inert = true;
   document.body.dataset.dialog = "board";
-  void boardScreen.show(
-    from === "pause" && setup
-      ? {
-          resume: true,
-          title: setup.name ?? "",
-          code,
-          laps: setup.board?.laps ?? 1,
-          aToB: setup.mode === "aToB",
-          raced: boardGhost !== null && boardGhost.code === code,
-          publishable: code !== null && publishableCode(code),
-        }
-      : {
-          title: c.name,
-          code,
-          laps: c.mode === "laps" ? laps : 1,
-          aToB: c.mode === "aToB",
-          raced: boardGhost !== null && boardGhost.code === code,
-          publishable: code !== null && publishableCode(code),
-        },
-  );
+  const picked = pickedGhost();
+  void boardScreen.show({
+    name,
+    code,
+    laps: mode === "laps" ? n : 1,
+    track: read.track,
+    aToB: mode === "aToB",
+    resume,
+    raced: picked !== null && picked.code === code && picked.laps === (mode === "laps" ? n : 1),
+    publishable: publishableCode(code),
+  });
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
 };
@@ -1403,34 +1397,25 @@ const closeBoard = () => {
 const boardScreen = createBoardScreen({
   account,
   sync,
+  world: () => world,
+  guarded,
   onBack: closeBoard,
   onPublish: async (code) => {
     const text = await publishTrack(code);
-    // Publishing changes the menu's Publish button, which is behind the board.
+    // Publishing changes what the Race screen shows behind the board.
     if (text !== null) showChoice();
     return text;
   },
   onClear: clearGhost,
   onRace: (ghost) => {
-    const from = boardFrom;
-    const c = choice();
-    const board =
-      from === "pause"
-        ? setup?.board
-        : !c.code
-          ? null
-          : { code: c.code, laps: c.mode === "laps" ? laps : 1 };
-    if (!board) return;
-    const picked = { ...ghost, code: board.code, laps: board.laps };
+    if (!boardOf) return;
+    const { code, mode, laps: n, name, resume } = boardOf;
     closeBoard();
-    if (from === "pause") return resumeWithGhost(picked);
-    boardGhost = picked;
-    // Picking a ghost to race turns the ghost on, to that ghost.
-    chooseGhost("board");
-    raceChosen();
+    if (resume) return resumeWithGhost({ ...ghost, code, laps: mode === "laps" ? n : 1 });
+    openRace({ code, mode, laps: n, name, ghost, start: true });
   },
 });
-onTap($("#open-board"), () => openBoard("menu"));
+onTap($("#open-board"), () => openLeaderboard(currentTrack()));
 
 // Multiplayer (specs 14-03 and 14-04): the lobby screens over the menu; the socket opens when the
 // button is tapped. The live race starts from the server's `start` message.
@@ -1508,7 +1493,17 @@ addEventListener(
 );
 liveHooks.onStart = (message, state) => liveRace.begin(message, state);
 onTap($("#back-to-lobby"), () => liveRace.backToLobby());
-onTap($("#pause-board"), () => openBoard("pause"));
+onTap($("#pause-board"), () => {
+  const board = setup?.board;
+  if (!setup || !board) return;
+  openLeaderboard({
+    code: board.code,
+    mode: setup.mode,
+    laps: board.laps,
+    name: setup.name ?? "",
+    resume: true,
+  });
+});
 onTap($("#pause-settings"), () => openSettings("pause"));
 
 // The keyboard. One handler decides from the screen showing when the key goes down, and takes one

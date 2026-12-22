@@ -166,7 +166,7 @@ test("the leaderboard from the pause menu: the same race is still there after Ba
   page,
 }) => {
   await boardFromPause(page, 1);
-  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Egg cup - 1 lap");
+  await expect(page.locator("#board-track")).toHaveText("Egg cup · 1 lap");
   await expect(page.locator("#paused")).toBeHidden();
   await tap(page, "Back");
   await expect(page.locator("#board")).toBeHidden();
@@ -190,19 +190,17 @@ test("no Leaderboard and no Ghost button in a race with neither (a test world ke
   await expect(page.locator("#pause-ghost")).toBeHidden();
 });
 
-/** On the board opened from the pause menu, pick the first row and tap its button. */
+/** On the board opened from the pause menu, tap the first row's button. */
 async function pickRow(page) {
   await page.waitForFunction(() => !window.__game.guarded());
-  await page.locator("#board-rows li button").first().dispatchEvent("pointerdown", TOUCH);
-  await expect(page.locator("#board-race")).toBeEnabled();
-  await page.locator("#board-race").dispatchEvent("pointerdown", TOUCH);
+  await page.locator("#board-rows li button").first().dispatchEvent("click");
 }
 
 test("Resume from the pause board: the same race goes on with that ghost, no question, no try", async ({
   page,
 }) => {
   await boardFromPause(page, 2);
-  await expect(page.locator("#board-race")).toHaveText("Resume");
+  await expect(page.locator("#board-rows button").first()).toHaveText("Resume");
   const before = await page.evaluate(() => window.__game.race().state.time);
   const owedBefore = await tries(page);
   await pickRow(page);
@@ -220,10 +218,18 @@ test("Resume from the pause board: the same race goes on with that ghost, no que
   expect(await label(page)).toBe(`Ghost: ${name}`);
 });
 
-test("opened from the menu the board's button still says Race its ghost", async ({ page }) => {
+test("opened from the menu a row's button says Race ghost", async ({ page }) => {
   await open(page);
+  await page.route(`${API}/api/v1/boards/**`, (route) =>
+    route.fulfill({
+      json: {
+        top: [{ rank: 1, name: "Other Racer", time: 900, tries: 1, ghost: "g1" }],
+        you: null,
+      },
+    }),
+  );
   await tap(page, "Leaderboard");
-  await expect(page.locator("#board-race")).toHaveText("Race its ghost");
+  await expect(page.locator("#board-rows button")).toHaveText("Race ghost");
 });
 
 test("three choices: with a board ghost picked the Ghost button steps board, personal best, off", async ({

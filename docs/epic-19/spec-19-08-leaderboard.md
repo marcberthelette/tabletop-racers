@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "19"
 updated: 2026-12-22
 ---
 # Spec 19-08: the Leaderboard screen
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-19]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the leaderboard screen
@@ -45,6 +45,8 @@ Needs: the frame and `trackSvg` of [[spec-19-01-track-picker]] and `openRace` of
 - The board, pause and publish e2e tests are updated for the per-row buttons.
 - Only the list scrolls; the drawing and the author line stay.
 - Rows are no longer selected before racing. Clear ghost sits in the header when a ghost is picked.
+- A row's button acts on the click, not the first touch, so a finger can scroll the list from it.
+- The rows share one set of columns, so names and times line up; the drawing takes about a quarter of the width.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -60,7 +62,7 @@ Needs: the frame and `trackSvg` of [[spec-19-01-track-picker]] and `openRace` of
 - **Fits.** Given a full board on 568x320, then only the list scrolls.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] This screen is in the layout test of [[spec-19-01-track-picker]] and passes it at all three sizes
-- [ ] `docs/current/` says how this screen works now
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] This screen is in the layout test of [[spec-19-01-track-picker]] and passes it at all three sizes
+- [x] `docs/current/` says how this screen works now
+- [x] `make check` passes
