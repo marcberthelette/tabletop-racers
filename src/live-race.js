@@ -3,10 +3,12 @@
 // position goes out every 100 ms, the other cars are drawn from the positions that come in, and
 // the results fill the finish panel. The race itself is the solo race, started by `deps.start`;
 // nothing here touches a best time, a ghost, a try or Sync.
+import { DEFAULT_LOOK } from "./game/cars.js";
 import { boxOf, readCode } from "./game/code.js";
 import {
   SEND_EVERY,
   createRemotes,
+  looksOf,
   lightsAt,
   placeOf,
   positionOf,
@@ -21,7 +23,10 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 /**
  * @typedef {import("./live.js").Message} Message
  * @param {{
- *   scene: { setNames: (names: string[]) => void },
+ *   scene: {
+ *     setNames: (names: string[]) => void,
+ *     setLooks: (looks: import("./game/cars.js").Look[]) => void,
+ *   },
  *   getRace: () => ReturnType<typeof import("./game/race.js").createRace> | null,
  *   start: (setup: any) => void,
  *   toMenu: () => void,
@@ -178,6 +183,7 @@ export function createLiveRace(deps) {
     document.body.toggleAttribute("data-live", true);
     byId("paused-title").textContent = "Race is live";
     byId("restart").hidden = true;
+    const looks = new Map(looksOf(members));
     deps.start({
       track: read.track,
       mode: "laps",
@@ -190,12 +196,14 @@ export function createLiveRace(deps) {
       code: null,
       fromBuilder: false,
       live: true,
+      look: looks.get(live.you),
     });
     const race = /** @type {NonNullable<ReturnType<typeof deps.getRace>>} */ (deps.getRace());
     live.remotes = createRemotes(race.path);
     const others = [...live.ids];
     others.forEach((id, slot) => live?.remotes?.join(id, slot));
     deps.scene.setNames(others.map((id) => live?.names.get(id) ?? ""));
+    deps.scene.setLooks(others.map((id) => looks.get(id) ?? DEFAULT_LOOK));
     live.timer = setInterval(send, SEND_EVERY);
   }
 

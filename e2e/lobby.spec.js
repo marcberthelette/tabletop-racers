@@ -11,6 +11,7 @@ import {
   fake,
   guest,
   host,
+  leaveAll,
   names,
   phone,
   raw,
@@ -18,6 +19,8 @@ import {
   room,
   tapMultiplayer,
 } from "./lobby-helpers.js";
+
+test.afterEach(({ browser }) => leaveAll(browser));
 
 const LATE = makeName(ADJECTIVES[3], NOUNS[3], false);
 

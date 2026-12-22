@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "15"
 updated: 2026-12-21
 ---
 # Spec 15-03: each car in the race in its lobby look
 
-**Status:** Specified — 2026-12-19
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-15]]
 **Pass:** later (changes the shipped live race)
 **Deliverable:** frontend: the phone sends its look and draws every car in the look the lobby gave it. Guarded: a player's car look now goes to other players.
@@ -54,5 +54,5 @@ In a live race every car has its own look, the same on every phone. A player's o
 - **The privacy page says so.** Given the privacy page, then it says your car's look goes to the players in your lobby.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (`tests/unit/liverace.test.js`, `e2e/live-race.spec.js`).
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first (`tests/unit/liverace.test.js`, `e2e/live-race.spec.js`).
+- [x] `make check` passes.

@@ -1,10 +1,11 @@
+import { DEFAULT_LOOK } from "../../src/game/cars.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRace } from "../../src/game/race.js";
 import { makeCar } from "../../src/game/cars.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
 import {
-  COLOURS,
+  looksOf,
   DRAW_DELAY,
   LIGHTS_MS,
   STALE,
@@ -171,18 +172,33 @@ test("a member with no message yet counts as at the start", () => {
   assert.deepEqual(placeOf(1, remotes), { place: 1, total: 2 });
 });
 
-test("the colours are distinct, seven of them, and a car's slot follows the join order", () => {
-  assert.equal(new Set(COLOURS).size, 7);
+test("a car's slot follows the join order, and each is drawn in the look of its member", () => {
   const remotes = createRemotes(path);
   remotes.join("x", 0);
   remotes.join("y", 1);
   remotes.add("y", at(1), 0);
   remotes.add("x", at(1), 0);
-  const cars = remotes.cars(1);
-  assert.deepEqual(cars.map((c) => [c.id, c.slot]).sort(), [
-    ["x", 0],
-    ["y", 1],
-  ]);
+  assert.deepEqual(
+    remotes
+      .cars(1)
+      .map((c) => [c.id, c.slot])
+      .sort(),
+    [
+      ["x", 0],
+      ["y", 1],
+    ],
+  );
+  const green = { primary: "green", secondary: "black", pattern: "cross" };
+  assert.deepEqual(
+    looksOf([
+      { id: "x", look: green },
+      { id: "y", look: { primary: "no" } },
+    ]),
+    [
+      ["x", green],
+      ["y", DEFAULT_LOOK],
+    ],
+  );
 });
 
 test("speed: drawing 7 other cars with full buffers takes well under a millisecond a frame", () => {

@@ -53,11 +53,12 @@ export const lostLine = (code) =>
  *   laps: () => number,
  *   show: () => void,
  *   hide: () => void,
+ *   look: () => import("../game/cars.js").Look,
  *   say: (text: string) => void,
  * }} options `current` is the menu's track, `tracks` the lap tracks that can be raced, `show` and
  *   `hide` put the screen over the menu and take it away, `say` writes the menu's own line
  */
-export function createLobbyScreen({ url, name, current, tracks, laps, show, hide, say }) {
+export function createLobbyScreen({ url, name, look, current, tracks, laps, show, hide, say }) {
   const root = byId("lobby");
   const code = /** @type {HTMLInputElement} */ (byId("lobby-code"));
   const button = (/** @type {string} */ id) => /** @type {HTMLButtonElement} */ (byId(id));
@@ -256,7 +257,7 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
     const pick = current();
     if (!pick.valid || !pick.code || pick.mode !== "laps") return say_("Pick a lap track");
     busy(true);
-    client.create(name(), pick.code, laps());
+    client.create(name(), pick.code, laps(), look());
   });
   onTap(button("lobby-join"), () => {
     line("lobby-join-line", "");
@@ -279,7 +280,7 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
     if (waiting || !client || code.value.length !== 4) return;
     line("lobby-join-line", "");
     busy(true);
-    client.join(code.value, name());
+    client.join(code.value, name(), look());
   });
   onTap(ready, () => {
     if (waiting || !client || !last || starting) return;

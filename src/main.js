@@ -61,7 +61,7 @@ import { makeTicks, setSlider, tapAnywhere } from "./ui/slider.js";
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
  * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null, from?: "link" }} Choice
- * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean, live?: boolean }} RaceSetup
+ * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean, live?: boolean, look?: import("./game/cars.js").Look }} RaceSetup
  */
 
 const params = new URLSearchParams(location.search);
@@ -97,9 +97,9 @@ const currentCar = () => testCar ?? makeCar(settings.look);
 /** Test-only worlds and cars never save a best time. */
 let shipped = true;
 useWorldColours(world);
-/** @param {Track} track @param {boolean} props */
-const showTrack = (track, props) =>
-  scene.show({ track, world, car: currentCar(), props: props ? placeProps(track, world) : [] });
+/** @param {Track} track @param {boolean} props @param {ReturnType<typeof currentCar>} [car] */
+const showTrack = (track, props, car = currentCar()) =>
+  scene.show({ track, world, car, props: props ? placeProps(track, world) : [] });
 const bests = createBests(() => localStorage);
 const ghosts = createGhosts(() => localStorage);
 const tracks = createTracks(() => localStorage);
@@ -703,7 +703,8 @@ const start = (next) => {
   if (ghostChoice === "board" && !rival) ghostChoice = "own";
   rivalName = rival && boardGhost ? boardGhost.name : null;
   marks = createMarks();
-  showTrack(next.track, true);
+  // A live race draws the player in the look the lobby gave (spec 15-03), never saved as their own.
+  showTrack(next.track, true, next.look ? makeCar(next.look) : undefined);
   for (const el of document.querySelectorAll("[data-to-menu]")) {
     el.textContent = next.fromBuilder ? "Builder" : "Menu";
   }
@@ -1188,6 +1189,7 @@ onTap($("#open-board"), () => openBoard("menu"));
 const lobbyScreen = createLobbyScreen({
   url: () => `${apiBase.replace(/^http/, "ws")}/live`,
   name: () => account.get().name,
+  look: () => settings.look,
   current: () => choice(),
   tracks: () => stops().filter((c) => c.valid && c.code !== null && c.mode === "laps"),
   laps: () => laps,

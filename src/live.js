@@ -15,8 +15,8 @@ const ROUNDS = 4;
  * @typedef {{
  *   offset: number | null,
  *   on: (type: string, handler: (message: any) => void) => void,
- *   create: (name: string, track: string, laps: number) => void,
- *   join: (code: string, name: string) => void,
+ *   create: (name: string, track: string, laps: number, look?: import("./game/cars.js").Look) => void,
+ *   join: (code: string, name: string, look?: import("./game/cars.js").Look) => void,
  *   ready: (on: boolean) => void,
  *   setTrack: (track: string, laps: number) => void,
  *   start: () => void,
@@ -103,11 +103,18 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
       listeners.set(type, [...(listeners.get(type) ?? []), handler]);
       if (type === "ready" && ready) handler(client);
     },
-    /** @param {string} name @param {string} track @param {number} laps */
-    create: (name, track, laps) =>
-      send({ type: "create", name, track, laps: Math.min(5, Math.max(1, laps)), mode: "laps" }),
-    /** @param {string} code @param {string} name */
-    join: (code, name) => send({ type: "join", code, name }),
+    /** @param {string} name @param {string} track @param {number} laps @param {import("./game/cars.js").Look} [look] */
+    create: (name, track, laps, look) =>
+      send({
+        type: "create",
+        name,
+        track,
+        laps: Math.min(5, Math.max(1, laps)),
+        mode: "laps",
+        look,
+      }),
+    /** @param {string} code @param {string} name @param {import("./game/cars.js").Look} [look] */
+    join: (code, name, look) => send({ type: "join", code, name, look }),
     /** @param {boolean} on */
     ready: (on) => send({ type: "ready", ready: on }),
     /** @param {string} track @param {number} laps */
