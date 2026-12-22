@@ -83,6 +83,7 @@ export function createLobbyScreen({ url, name, look, current, tracks, laps, show
     tracks,
     set: (track, count) => !starting && client?.setTrack(track, count),
     suggest: (track, count) => !starting && client?.suggest(track, count),
+    answer: (id, yes) => !starting && client?.[yes ? "accept" : "decline"](id),
   });
 
   /** @param {"entry" | "join" | "room" | "notice"} v */
@@ -114,7 +115,7 @@ export function createLobbyScreen({ url, name, look, current, tracks, laps, show
   };
   /** Leave the screen: the socket ends and the menu is back. */
   const close = () => {
-    map.close();
+    map.reset();
     client?.close();
     client = null;
     last = null;
@@ -128,7 +129,7 @@ export function createLobbyScreen({ url, name, look, current, tracks, laps, show
   /** @param {string} text */
   const notice = (text) => {
     if (!shown) return;
-    map.close();
+    map.reset();
     byId("lobby-notice-text").textContent = text;
     view("notice");
   };
@@ -149,7 +150,7 @@ export function createLobbyScreen({ url, name, look, current, tracks, laps, show
     const [name_, count] = byId("lobby-track").children;
     name_.textContent = trackName(/** @type {string} */ (state.track));
     count.textContent = ` · ${lapsText(lapCount)}`;
-    byId("lobby-map").setAttribute("aria-label", `Map: ${name_.textContent}${count.textContent}`);
+    byId("lobby-map").dataset.label = `Map: ${name_.textContent}${count.textContent}`;
     /** @type {HTMLButtonElement} */ (byId("lobby-map")).disabled = starting;
     if (starting) map.close();
     map.update({ track: /** @type {string} */ (state.track), laps: lapCount, host });
@@ -233,10 +234,13 @@ export function createLobbyScreen({ url, name, look, current, tracks, laps, show
       open();
     });
     mine.on("state", (/** @type {Message} */ state) => mineNow() && room(state));
+    // Kept also while the race has the screen: a guest may suggest while the host reads the results.
+    mine.on("suggestion", (/** @type {Message} */ m) => client === mine && map.suggestion(m));
+    mine.on("suggested", (/** @type {Message} */ m) => client === mine && map.suggested(m));
     mine.on("start", (/** @type {Message} */ message) => {
       if (!mineNow()) return;
       starting = true;
-      map.close();
+      map.reset();
       button("lobby-map").disabled = true;
       byId("lobby-line").textContent = "Starting...";
       ready.disabled = true;

@@ -454,6 +454,7 @@
             <span id="lobby-track"
               ><span class="map-name"></span><span class="map-laps"></span
             ></span>
+            <span id="map-badge" aria-hidden="true" hidden>1</span>
           </button>
           <ul id="lobby-members"></ul>
           <p id="lobby-line" role="status"></p>
@@ -476,6 +477,14 @@
               <button type="button" id="map-back" class="icon back" aria-label="Back">←</button>
             </div>
           </div>
+          <div id="map-card-suggestion" role="group" aria-label="Suggestion" hidden>
+            <p id="map-suggestion" role="status"></p>
+            <p id="map-suggestion-line" hidden>Update the game to race this</p>
+            <div class="row">
+              <button type="button" id="map-decline">Decline</button>
+              <button type="button" id="map-accept" class="main">Accept</button>
+            </div>
+          </div>
           <ul id="map-list"></ul>
           <div id="map-stepper">
             <button type="button" id="map-fewer" aria-label="Fewer laps">−</button>
@@ -483,6 +492,7 @@
             <button type="button" id="map-more" aria-label="More laps">+</button>
           </div>
           <p id="map-line" role="status"></p>
+          <p id="map-result" role="status"></p>
           <button type="button" id="map-go" class="main"></button>
         </div>
       </div>
