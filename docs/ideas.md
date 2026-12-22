@@ -35,9 +35,9 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Snowstorm: weather that is both, affecting driving and the visuals at once.
 - Car editor: allow the player to design their own car; a review process would be required before a design can be published.
 - UI overhaul: the owner's next effort; how a track is selected will likely change, and with it when ghosts are downloaded ([[epic-18]]).
-- UI Revamp - December 2026 (the UI overhaul above): full-screen menus, a track list with drawn previews, fixes to buttons pushed off small screens. The owner's review brief is [[ui-revamp-brief]], menu mockups are beside it in `docs/ui-revamp/`; mockups before any implementation.
+- UI Revamp - December 2026 (the UI overhaul above): designed as [[epic-19]].
 - Tournament: pick 4 or 8 tracks and race them back to back against the computer or friends, points by finishing place as in Mario Kart, and a winner at the end; the UI revamp should leave room for it.
-- Notifications in the main menu's Race area: tell player A that player B beat their record on a track; a tap opens that track set up with the new leader's ghost. The daily race challenge could show there too.
+- Notifications in the main menu's Race area: tell player A that player B beat their record on a track; a tap opens that track set up with the new leader's ghost; small arrows step through all the records lost. The daily race challenge could show there too.
 - Friends: add and remove friends, and see who has the best time on a track among them (needs the server and holds personal data).
 
 ## Flaky tests to watch
