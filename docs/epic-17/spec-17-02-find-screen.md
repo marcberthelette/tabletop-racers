@@ -25,7 +25,7 @@ Search by track name. Unpublished tracks. Best times or boards on the list (a ro
 ## Business rules
 - **Greyed out for a guest.** With Sync off, the Find a track button on the menu is greyed out. Hovering it on a PC shows "Turn Sync on to find tracks". On a phone, tapping it shows the same words for a few seconds, since there is no hover. It does nothing else.
 - **Sync on.** With Sync on and logged in, the button opens the screen, which asks for the first page, most tried first.
-- **Rows.** Each row shows the author, laps, mode, total tries, and either "Best time" or "No best yet" for the player. No track name, as names are not sent to the server.
+- **Rows.** Each row shows the author, laps, mode, total tries, and either "Best time" or "No best yet" for the player. A row also shows the phone's own name for the track where it has one (built-in or saved); no name goes to or comes from the server.
 - **Best time.** "Best time" shows when the phone has a saved best for that code, mode and laps, or the row has `mine` true.
 - **Author words.** A racer name as sent; with no name, "Tabletop Racers" for a built-in track and "former racer" otherwise.
 - **Filters.** Laps (any, 1 to 5) and an author box. The screen lists loops only (it always asks for `mode=laps`), since A to B is hidden in the menu. Changing a filter starts again from the first page.
@@ -38,11 +38,22 @@ Search by track name. Unpublished tracks. Best times or boards on the list (a ro
 ## Decided by the agent
 - **The button sits beside Track Editor** on the menu, in the same style as Share and Publish, so the menu's layout does not change.
 - **Touch message** shown for a few seconds on tap, the only way to show the reason on a phone.
-- **"Best time" or "No best yet"** only, with no time shown in the row, to keep the list short; the board is one tap away on the track's own screen.
+- **"Best time" or "No best yet"** only, with no time shown in the row, to keep the list short; a found track's board is reached once it is racing, from the pause menu or the finish panel.
 - **Racing from the list** keeps nothing new: the track is raced with its code and is not saved to the player's list.
-- **A refused token** (401 or 404) logs the phone out as the other calls do; the menu shows again with the button greyed out.
+- **A refused token** (401, or 404 `no player`) logs the phone out as the other calls do; the menu shows again with the button greyed out. Any other failure, a plain 404 from a server without the list included, shows "Not available right now".
 - **Author suggestions** match the start of either word of a name, ignoring case. The names are asked once when the screen opens.
 - **Typed text that is no suggestion** changes nothing, so the filter is always a real author.
+- **Leaving the screen** is a Back button or Esc. Enter there does not start the menu's race, taps are ignored for 300 ms after the screen appears, and a share link waits.
+- **One page request at a time**, and answers for an old filter are dropped.
+- **The laps filter** asks when the control is let go, not at each step of a drag, as the server limits calls a minute.
+- **Back from a race** keeps the filters and rows, and reads "Best time" from the phone again.
+- **A found track's title** on the finish panel and pause board is the phone's own name for it, else "Shared track".
+- **A row whose code does not read**, such as one from a newer version, is left out.
+- **The greyed button** uses `aria-disabled`, so hover and tap still work; a logged-in player on Pause counts as Sync off.
+- **The menu still fits** at 640 by 320 with the new button.
+- **If only the author names fail**, the list still shows.
+- **Update the server before `make publish`**, so the screen has its calls.
+- **The pull request that builds this is `guarded`**: the screen sends the player's ID and token.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -63,9 +74,10 @@ Search by track name. Unpublished tracks. Best times or boards on the list (a ro
 - **More.** Given `more` true, when More is tapped, then the next page's rows are added below (browser test).
 - **Race a found track.** Given a row, when it is tapped, then the track races and its best time and ghost are kept under its code (browser test).
 - **Server off.** Given the server unreachable, when the screen opens, then "Not available right now" shows and the menu still races (browser test).
+- **Server without the list.** Given the list call answering a plain 404, when the screen opens, then "Not available right now" shows and the player stays logged in (browser test).
 - **Nothing found.** Given a filter with no rows, when the screen opens, then "No tracks found" shows (browser test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first, with the list call mocked
+- [ ] Each scenario passes as a test, written first, with both calls mocked
 - [ ] [[racing]] in `docs/current/` describes the screen and the menu button
 - [ ] `make check` passes
