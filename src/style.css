@@ -318,6 +318,7 @@ body:is(
     [data-dialog="login"],
     [data-dialog="create"],
     [data-dialog="board"],
+    [data-dialog="find"],
     [data-dialog="lobby"]
   )
   :is(#hud, #banner, #lights),
@@ -358,6 +359,7 @@ body:is([data-dialog="account"], [data-dialog="login"], [data-dialog="create"]) 
 body[data-dialog="login"] #login,
 body[data-dialog="create"] #create,
 body[data-dialog="board"] #board,
+body[data-dialog="find"] #find,
 body[data-dialog="lobby"] #lobby {
   display: flex;
 }
@@ -371,6 +373,7 @@ body:is(
     [data-dialog="login"],
     [data-dialog="create"],
     [data-dialog="board"],
+    [data-dialog="find"],
     [data-dialog="lobby"]
   )
   :is(#menu, #paused) {
@@ -610,18 +613,22 @@ body:is(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   padding-top: 8px;
   border-top: 1px solid var(--panel-border);
 }
 
+/* Up to five buttons beside Race: words wrap between themselves, never inside one. */
 #share,
 #publish,
-#track-editor {
-  min-width: 44px;
+#track-editor,
+#find-track,
+#multiplayer {
+  min-width: min-content;
   min-height: 48px;
-  padding: 0 20px;
-  font-size: 17px;
+  padding: 0 6px;
+  font-size: 15px;
+  line-height: 1.15;
 }
 
 #menu #go {
@@ -694,8 +701,10 @@ button:disabled {
 
   #share,
   #publish,
-  #track-editor {
-    padding: 0 12px;
+  #track-editor,
+  #find-track,
+  #multiplayer {
+    padding: 0 6px;
     font-size: 14px;
   }
 
@@ -1950,13 +1959,6 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
 }
 
 /* The lobby screens (spec 14-03): Multiplayer, Join, the room and the notice, one card. */
-#multiplayer {
-  min-width: 44px;
-  min-height: 48px;
-  padding: 0 20px;
-  font-size: 17px;
-}
-
 #lobby-card {
   display: flex;
   flex-direction: column;
@@ -2252,4 +2254,74 @@ body[data-live] #paused-title {
 #live-results .none {
   font-size: 0.85em;
   opacity: 0.8;
+}
+
+/* Find a track (spec 17-02). The greyed button still takes hover and tap, to say why. */
+#find-track[aria-disabled="true"] {
+  opacity: 0.45;
+}
+
+#find {
+  background: var(--dim);
+}
+
+#find-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 12px 16px;
+  overflow-y: auto;
+}
+
+#find-filters {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+#find-author {
+  min-height: 44px;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+#find-suggestions,
+#find-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#find-suggestions:empty,
+#find-line:empty,
+#find-more[hidden] {
+  display: none;
+}
+
+#find-rows button,
+#find-suggestions button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 14px;
+  text-align: left;
+}
+
+#find-more {
+  min-height: 44px;
+  flex: none;
+}
+
+#find-line {
+  margin: 0;
 }

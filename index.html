@@ -114,6 +114,7 @@
           <button type="button" id="share" hidden>Share</button>
           <button type="button" id="publish" hidden>Publish</button>
           <button type="button" id="track-editor">Track Editor</button>
+          <button type="button" id="find-track" aria-disabled="true">Find a track</button>
           <button type="button" id="multiplayer">Multiplayer</button>
           <button type="button" id="go" class="main">
             <span><span aria-hidden="true">▶ </span>Race</span
@@ -419,6 +420,33 @@
         </div>
       </div>
     </section>
+    <section id="find" class="screen">
+      <div id="find-card" class="card">
+        <div class="card-head">
+          <h2>Find a track</h2>
+          <div class="icons">
+            <button type="button" id="find-back" class="icon back" aria-label="Back">←</button>
+          </div>
+        </div>
+        <div id="find-filters">
+          <label for="find-laps">Laps: <span id="find-laps-value">Any</span></label>
+          <input type="range" id="find-laps" min="0" max="5" step="1" value="0" />
+          <label for="find-author">Author</label>
+          <input
+            type="text"
+            id="find-author"
+            maxlength="22"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <ul id="find-suggestions" aria-label="Authors"></ul>
+        <ul id="find-rows"></ul>
+        <p id="find-line" role="status"></p>
+        <button type="button" id="find-more" hidden>More</button>
+      </div>
+    </section>
+
     <section id="lobby" class="screen" data-view="entry">
       <div id="lobby-card" class="card">
         <div id="lobby-entry" class="lobby-view">
