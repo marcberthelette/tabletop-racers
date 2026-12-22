@@ -36,6 +36,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Car editor: allow the player to design their own car; a review process would be required before a design can be published.
 - UI overhaul: the owner's next effort; how a track is selected will likely change, and with it when ghosts are downloaded ([[epic-18]]).
 - UI Revamp - December 2026 (the UI overhaul above): full-screen menus, a track list with drawn previews, fixes to buttons pushed off small screens. The owner's review brief is [[ui-revamp-brief]], menu mockups are beside it in `docs/ui-revamp/`; mockups before any implementation.
+- Tournament: pick 4 or 8 tracks and race them back to back against the computer or friends, points by finishing place as in Mario Kart, and a winner at the end; the UI revamp should leave room for it.
 
 ## Flaky tests to watch
 
