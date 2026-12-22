@@ -6,6 +6,9 @@ import { TRACKS } from "../src/game/tracks.js";
 
 /** How long a board's top 10 is kept before it is read again. */
 const CACHE = 10_000;
+/** Rows of the list a page, and the most laps it shows: what the menu offers. */
+const PAGE = 20;
+const LISTED_LAPS = 5;
 const SHOWN = 10;
 
 /** The fingerprint of a track: the SHA-256 of its code in URL-safe base64. @param {string} code */
@@ -31,6 +34,11 @@ const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
  * @typedef {{ rank: number, name: string, time: number, tries: number | null, ghost: string }} Row
  * `author` is the author's current racer name, null for a built-in track or an author who has left.
  * @typedef {{ top: Row[], you: Row | null, author: string | null, builtIn: boolean }} Board
+ */
+
+/**
+ * A row of the list of published tracks (spec 17-01).
+ * @typedef {{ code: string, mode: string, laps: number, author: string | null, builtIn: boolean, tries: number }} Listed
  */
 
 /** @param {import("node:sqlite").DatabaseSync} db @param {() => number} now */
@@ -78,7 +86,41 @@ export function createBoards(db, now) {
       `SELECT r.time, g.ghost, r.place ${FROM}
         WHERE r.entry = ? AND r.time IS NOT NULL AND t.published IS NOT NULL`,
     ),
+    // One row per published track and laps that has a time or tries, most tried first.
+    listed: db.prepare(
+      `SELECT t.id, t.fingerprint, t.code, t.mode, r.laps, p.name AS author,
+          sum(coalesce(r.tries, 0)) AS tries
+        FROM tracks t
+        JOIN results r ON r.track = t.id AND r.layer = 0
+        LEFT JOIN players p ON p.id = t.author
+        WHERE t.published IS NOT NULL AND r.laps BETWEEN 1 AND ${LISTED_LAPS}
+          AND (r.time IS NOT NULL OR r.tries IS NOT NULL)
+        GROUP BY t.id, r.laps
+        ORDER BY tries DESC, t.published, t.fingerprint, r.laps`,
+    ),
+    timed: db.prepare(
+      "SELECT track, laps FROM results WHERE player = ? AND layer = 0 AND time IS NOT NULL",
+    ),
   };
+
+  /** @type {{ at: number, rows: (Listed & { key: string })[], authors: string[] } | null} */
+  let list = null;
+  /** The whole list and its authors' names, read at most every 10 seconds. */
+  function listed() {
+    if (list && now() - list.at < CACHE) return list;
+    const rows = sql.listed.all().map((r) => ({
+      key: `${r.id}:${r.laps}`,
+      code: String(r.code),
+      mode: String(r.mode),
+      laps: Number(r.laps),
+      author: r.author === null ? null : String(r.author),
+      builtIn: BY_FINGERPRINT.has(String(r.fingerprint)),
+      tries: Number(r.tries),
+    }));
+    const names = new Set(rows.flatMap((r) => (r.author === null ? [] : [r.author])));
+    list = { at: now(), rows, authors: [...names].sort() };
+    return list;
+  }
 
   /** @type {Map<string, { at: number, top: Row[] }>} */
   const cache = new Map();
@@ -148,7 +190,38 @@ export function createBoards(db, now) {
       };
     },
 
-    /** Forget every cached board: after a player's times are deleted. */
-    clear: () => cache.clear(),
+    /**
+     * A page of the published tracks, with whether this player has a time on each.
+     * @param {string} player
+     * @param {{ laps: number | null, mode: string | null, author: string | null, page: number }} query
+     */
+    tracks(player, { laps, mode, author, page }) {
+      const wanted = author?.toLowerCase();
+      const rows = listed().rows.filter(
+        (r) =>
+          (laps === null || r.laps === laps) &&
+          (mode === null || r.mode === mode) &&
+          (wanted === undefined || r.author?.toLowerCase() === wanted),
+      );
+      const from = (page - 1) * PAGE;
+      const mine = new Set(sql.timed.all(player).map((r) => `${r.track}:${r.laps}`));
+      return {
+        tracks: rows.slice(from, from + PAGE).map(({ key, ...row }) => ({
+          ...row,
+          mine: mine.has(key),
+        })),
+        page,
+        more: rows.length > from + PAGE,
+      };
+    },
+
+    /** The names of the authors in the list, each once, in alphabetical order. */
+    authors: () => listed().authors,
+
+    /** Forget every cached board and the list: after a publish or a player's times are deleted. */
+    clear: () => {
+      cache.clear();
+      list = null;
+    },
   };
 }
