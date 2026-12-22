@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "17"
 updated: 2026-12-22
 ---
 # Spec 17-02: find a track, screen
 
-**Status:** Specified — 2026-12-20
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-17]]
 **Pass:** first
 **Deliverable:** frontend
@@ -78,6 +78,6 @@ Search by track name. Unpublished tracks. Best times or boards on the list (a ro
 - **Nothing found.** Given a filter with no rows, when the screen opens, then "No tracks found" shows (browser test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first, with both calls mocked
-- [ ] [[racing]] in `docs/current/` describes the screen and the menu button
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first, with both calls mocked
+- [x] [[racing]] in `docs/current/` describes the screen and the menu button
+- [x] `make check` passes
