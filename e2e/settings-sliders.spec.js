@@ -34,7 +34,7 @@ test("Settings sliders: Button size and Next tile are sliders, On-screen control
   await openSettings(page);
   await expect(slider(page, "Button size")).toBeVisible();
   await expect(slider(page, "Next tile")).toBeVisible();
-  await expect(page.locator("#settings").getByRole("slider")).toHaveCount(2);
+  await expect(page.locator("#settings").getByRole("slider")).toHaveCount(4);
   for (const name of ["Auto", "Always", "Never"]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
