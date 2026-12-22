@@ -31,7 +31,6 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Stats per version: each version keeps its own tries, unique players and best time; search sorts by the newest version's numbers; decide whether a track's totals across versions are shown too (needs the server, epic 09).
 - Old-version popup: opening a shared link to an older version of a track asks "a newer version of this track is available, race that one instead?"; the race of the old version still records its stats to that version (needs the server and the version in the link, epic 09).
 - Renamed tracks stay separate: a track saved under a new name (Big Nasty Donut, from Nasty Donut) is a separate track with no link to the old one; only the name and author tie versions together (epic 12 rule).
-- Browsing published tracks: sort by popularity (how many players raced them) by default, and filter by the track's author; needs the server (epic 09); the phone's own saved list stays sorted by name (spec 10-04, owner answer #11).
 - Weather, two big kinds: one that affects driving (for example raining) and one that affects the visuals (for example fog and night).
 - Snowstorm: weather that is both, affecting driving and the visuals at once.
 - Car editor: allow the player to design their own car; a review process would be required before a design can be published.
@@ -46,25 +45,21 @@ Not bugs yet: the browser tests run on phone emulators on cloud machines we do n
 
 ## Priority scores
 
-Scored by the owner's son, 2026-12-18 (out of 10). Highest first; ties keep the order they were given.
+Scored by the owner's son, 2026-12-18 (out of 10). Highest first; ties keep the order they were given. Ideas built since are removed.
 
 | # | Idea | Score |
 |---|------|-------|
-| 1 | Multiplayer | 10 |
-| 2 | Drift boost | 9 |
-| 3 | All the online tracks & search | 8 |
-| 4 | New tile kinds | 8 |
-| 5 | CPU (computer opponents) | 7 |
-| 6 | Tile surface stuff | 7 |
-| 7 | Collision | 6 |
-| 8 | Gap to the ghost at each lap | 6 |
-| 9 | Weather | 6 |
-| 10 | Waypoint layer | 6 |
-| 11 | Rank track menu | 5 |
-| 12 | Sound stuff | 4 |
-| 13 | More worlds | 4 |
-| 14 | Menu | 3 |
-| 15 | Car editor | 3 |
-| 16 | Mirror/reverse | 3 |
+| 1 | New tile kinds | 8 |
+| 2 | Tile surface stuff | 7 |
+| 3 | Collision | 6 |
+| 4 | Gap to the ghost at each lap | 6 |
+| 5 | Weather | 6 |
+| 6 | Waypoint layer | 6 |
+| 7 | Rank track menu | 5 |
+| 8 | Sound stuff | 4 |
+| 9 | More worlds | 4 |
+| 10 | Menu | 3 |
+| 11 | Car editor | 3 |
+| 12 | Mirror/reverse | 3 |
 - Overwrite only your own tracks: once saved tracks follow an account across devices, only the track's author may replace it, and another player's copy offers Save as new track only (spec 12-01, replaced by 10-04, did not build it).
 - Merged tracks keep the name of the one saved first (spec 10-03): let the player choose which name a merge keeps, or keep both.
