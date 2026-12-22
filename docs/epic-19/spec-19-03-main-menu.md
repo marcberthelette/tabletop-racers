@@ -27,6 +27,9 @@ Provides: `#home-notices`, a list inside the Race tile, empty and taking no room
 - A shared link, the update notice, the renamed-tracks and unreadable-save notices still show, over this screen.
 
 ## Decided by the agent
+- A built-in track counts as saved for Create; a deleted track on the tile falls back to the last raced, then Short loop.
+- Opening Account or Settings while a lobby connects drops the connection.
+- Saved-track notices make the screen behind them inert; a shared link waits while any dialog is open.
 - Account and Settings return to the screen that opened them; the builder's Menu and Delete track, Back from a lobby entry and Menu after a live race go to the main menu; solo races return to the Race screen.
 - Double taps on tiles and header buttons are ignored; Back means the arrow and Esc; Enter opens the Race screen.
 - A lobby that connects after the player left is dropped; a shared link waits for the main menu or the Race screen; the lobby's "Not available right now" shows on the main menu.
@@ -34,7 +37,8 @@ Provides: `#home-notices`, a list inside the Race tile, empty and taking no room
 - The Race tile is a container with its own tap area, so notification buttons are not inside a button.
 - Tapping anywhere on the Race tile outside a notification opens the Race screen on `currentTrack()`, and the tile shows its name.
 - Track Builder (until [[spec-19-04-builder-section]]) and Multiplayer's Create start with the last raced track and laps; Create uses Short loop when that track is not saved.
-- A track added from a shared link opens the Race screen.
+- A track added from a shared link opens the Race screen; so does a link to a track the phone already has, with the "You already have ..." line.
+- After a finished track is saved in the builder, the tile shows and opens it.
 - With no notifications the Race tile shows only its label and the last track's name.
 - The live table is no longer shown behind the menus.
 
@@ -44,6 +48,8 @@ Provides: `#home-notices`, a list inside the Race tile, empty and taking no room
 | 1 | Which track do Track Builder and Create start with? | The last raced; Short loop for Create if it is not saved |
 | 2 | What happens after adding a shared link? | The Race screen opens on it |
 | 3 | Which track opens after picking one without racing it? | The picked one for the rest of the visit, then the last raced |
+| 4 | A shared link for a track already on the phone? | The Race screen opens on it |
+| 5 | Which track does the tile show after a save in the builder? | The saved one |
 
 ## Acceptance scenarios
 - **Picked, not raced.** Given a track picked but not raced, when Back and then Race are tapped, then that track shows.
