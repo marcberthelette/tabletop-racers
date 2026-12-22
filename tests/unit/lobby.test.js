@@ -132,7 +132,7 @@ test("create: a 4-letter code, the creator is host and not ready", () => {
   assert.equal(state.laps, 3);
   assert.equal(state.track, CODE);
   assert.deepEqual(state.members, [
-    { id: state.you, name: NAMES[0], ready: false, look: DEFAULT_LOOK },
+    { id: state.you, name: NAMES[0], ready: false, look: DEFAULT_LOOK, spectating: false },
   ]);
   assert.match(state.you, /^[a-z0-9]{8}$/);
   assert.equal(PROTOCOL, 1);
@@ -911,4 +911,178 @@ test("timers: only an accept counts against the 30-minute room timeout", () => {
   const out = w.wait(MINUTE);
   assert.equal(lobbyOf(w, code), undefined);
   assert.deepEqual(types(out, "a"), ["closed"]);
+});
+
+// Spectators (spec 15-08).
+const spectate = (/** @type {unknown} */ on) => ({ type: "spectate", on });
+const watch = (/** @type {string} */ code, /** @type {unknown} */ name = "") => ({
+  ...join(code, name),
+  spectate: true,
+});
+const membersOf = (/** @type {any} */ out, key = "a") =>
+  to(out, key).findLast((/** @type {any} */ m) => m.type === "state").members;
+const idOf = (/** @type {any} */ w, /** @type {string} */ code, /** @type {string} */ key) =>
+  lobbyOf(w, code).members.find((/** @type {any} */ m) => m.key === key).id;
+const nothing = (/** @type {any} */ out) => assert.deepEqual(out.replies, []);
+
+/** Ana hosts, Ben races and is ready, Cleo (c) spectates. */
+function watched() {
+  const { w, code } = room(2);
+  w.send("c", join(code, NAMES[2]));
+  w.send("c", spectate(true));
+  return { w, code };
+}
+/** The same, started and past the lights. */
+function watchedRace() {
+  const r = watched();
+  const out = r.w.send("a", { type: "start" });
+  r.w.advance(to(out, "a").find((/** @type {any} */ m) => m.type === "start").at);
+  return r;
+}
+
+test("a spectator needs no ready: the race starts and lists the racers only", () => {
+  const { w, code } = watched();
+  const out = w.send("a", { type: "start" });
+  const start = to(out, "c").find((/** @type {any} */ m) => m.type === "start");
+  assert.deepEqual(start.members, [idOf(w, code, "a"), idOf(w, code, "b")]);
+});
+
+test("the host cannot spectate", () => {
+  const { w } = room(2);
+  nothing(w.send("a", spectate(true)));
+});
+
+test("spectate outside the room, or with on not a boolean, is ignored", () => {
+  const { w } = room(3);
+  nothing(w.send("b", spectate("yes")));
+  nothing(w.send("b", { type: "spectate" }));
+  nothing(w.send("z", spectate(true)));
+  w.send("a", { type: "start" });
+  nothing(w.send("c", spectate(true)));
+});
+
+test("becoming a spectator clears ready, ready is then ignored, and a repeat says nothing", () => {
+  const { w, code } = room(3);
+  const out = w.send("b", spectate(true));
+  const ben = membersOf(out).find((/** @type {any} */ m) => m.id === idOf(w, code, "b"));
+  assert.deepEqual([ben.spectating, ben.ready], [true, false]);
+  assert.equal(
+    membersOf(out).find((/** @type {any} */ m) => m.id === idOf(w, code, "c")).ready,
+    true,
+  );
+  nothing(w.send("b", ready(true)));
+  nothing(w.send("b", spectate(true)));
+});
+
+test("back to racing: not ready", () => {
+  const { w, code } = watched();
+  const out = w.send("c", spectate(false));
+  const cleo = membersOf(out).find((/** @type {any} */ m) => m.id === idOf(w, code, "c"));
+  assert.deepEqual([cleo.spectating, cleo.ready, cleo.name], [false, false, NAMES[2]]);
+});
+
+test("join to watch with no name: Spectator, and Racer once racing", () => {
+  const { w } = room(1);
+  const code = Object.keys(w.state.lobbies)[0];
+  const out = w.send("c", watch(code));
+  const cleo = membersOf(out, "c")[1];
+  assert.deepEqual([cleo.name, cleo.spectating, cleo.ready], ["Spectator", true, false]);
+  assert.equal(membersOf(w.send("c", spectate(false)))[1].name, "Racer");
+});
+
+test("a spectator's name that is not a racer name shows Spectator", () => {
+  const { w, code } = room(1);
+  assert.equal(membersOf(w.send("c", watch(code, "hello there")))[1].name, "Spectator");
+});
+
+test("join.spectate that is not true means a racer", () => {
+  const { w, code } = room(1);
+  const out = w.send("c", { ...join(code, NAMES[2]), spectate: "yes" });
+  assert.equal(membersOf(out)[1].spectating, false);
+});
+
+test("a join to watch during a countdown is refused", () => {
+  const { w, code } = room(2);
+  w.send("a", { type: "start" });
+  assert.deepEqual(to(w.send("c", watch(code)), "c"), [{ type: "refused", reason: "started" }]);
+});
+
+test("a host who leaves is followed by a racer, never a spectator", () => {
+  const { w, code } = room(2);
+  w.send("d", watch(code));
+  w.send("c", join(code, NAMES[2]));
+  w.send("a", { type: "leave" });
+  assert.equal(lobbyOf(w, code).host, idOf(w, code, "b"));
+  w.send("b", { type: "leave" });
+  assert.equal(lobbyOf(w, code).host, idOf(w, code, "c"));
+});
+
+test("when the last racer leaves, the spectators are told empty and the lobby closes", () => {
+  const { w, code } = room(1);
+  w.send("c", watch(code));
+  const out = w.send("a", { type: "leave" });
+  assert.deepEqual(to(out, "c"), [{ type: "closed", reason: "empty" }]);
+  assert.equal(lobbyOf(w, code), undefined);
+});
+
+test("a spectator who is silent but answering stays; a dead one goes after 2 minutes", () => {
+  const { w, code } = watched();
+  const lastHeard = w.now;
+  const alive = (/** @type {number} */ at) => {
+    w.state = seen(seen(w.state, "a", at), "b", at);
+  };
+  alive(lastHeard + 60 * SECOND);
+  w.advance(lastHeard + 60 * SECOND, false);
+  assert.equal(lobbyOf(w, code).members.length, 3);
+  alive(lastHeard + 2 * MINUTE);
+  w.advance(lastHeard + 2 * MINUTE, false);
+  assert.equal(lobbyOf(w, code).members.length, 2);
+});
+
+test("with only spectators beside the host, start is refused as alone", () => {
+  const { w, code } = room(1);
+  w.send("c", watch(code));
+  assert.deepEqual(to(w.send("a", { type: "start" }), "a"), [{ type: "refused", reason: "alone" }]);
+});
+
+test("a racer who is not ready still refuses start", () => {
+  const { w, code } = room(2, { all: false });
+  w.send("c", watch(code));
+  assert.deepEqual(to(w.send("a", { type: "start" }), "a"), [
+    { type: "refused", reason: "not_ready" },
+  ]);
+});
+
+test("a spectator gets every racer's position and sends none", () => {
+  const { w } = watchedRace();
+  assert.deepEqual(types(w.send("a", pos()), "c"), ["pos"]);
+  assert.deepEqual(types(w.send("b", pos()), "c"), ["pos"]);
+  nothing(w.send("c", pos()));
+  nothing(w.send("c", finish(100)));
+});
+
+test("spectating in the countdown is ignored", () => {
+  const { w, code } = watched();
+  w.send("a", { type: "start" });
+  nothing(w.send("c", spectate(false)));
+  assert.equal(lobbyOf(w, code).members[2].spectating, true);
+});
+
+test("the race ends with the racers, and the results list them only", () => {
+  const { w, code } = watchedRace();
+  w.send("a", finish(100));
+  const out = w.send("b", finish(120));
+  const { results } = to(out, "c").find((/** @type {any} */ m) => m.type === "results");
+  assert.deepEqual(
+    results.map((/** @type {any} */ r) => r.id),
+    [idOf(w, code, "a"), idOf(w, code, "b")],
+  );
+  assert.equal(lobbyOf(w, code).members[2].spectating, true);
+});
+
+test("a countdown is cancelled when fewer than two racers remain", () => {
+  const { w, code } = watched();
+  w.send("a", { type: "start" });
+  w.send("b", { type: "leave" });
+  assert.equal(lobbyOf(w, code).phase, "room");
 });

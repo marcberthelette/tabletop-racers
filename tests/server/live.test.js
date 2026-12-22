@@ -482,3 +482,23 @@ test("suggestions: over the socket, each message reaches only the member it is f
   assert.deepEqual(await guest.until("suggested"), { type: "suggested", result: "accepted" });
   assert.equal((await third.until("state")).laps, 2);
 });
+
+test("spectators over the socket: joins to watch, start lists the racers, empty closes it", async (t) => {
+  const s = await setup(t);
+  const a = await s.connect();
+  a.send(create());
+  const { code } = await a.until("state");
+  const c = await s.connect();
+  c.send({ type: "join", code, name: "", spectate: true });
+  const state = await c.until("state");
+  assert.deepEqual(
+    state.members.map((/** @type {any} */ m) => [m.name, m.spectating]),
+    [
+      [state.members[0].name, false],
+      ["Spectator", true],
+    ],
+  );
+  a.send({ type: "leave" });
+  assert.deepEqual(await c.until("closed"), { type: "closed", reason: "empty" });
+  assert.equal((await c.closed).code, 1000);
+});
