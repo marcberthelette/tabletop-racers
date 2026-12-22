@@ -1,8 +1,10 @@
-// The menu as a cream card over a lightly dimmed table (spec 07-01).
+// The panels in the world's look (spec 07-01): the finish panel beside the car, the dialogs, and
+// the Race screen (spec 19-02), which took the menu card's place.
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { open, race, sure, tap, touch, pick, KITCHEN, bowl } from "./helpers.js";
+import { autopilot } from "../tests/autopilot.js";
+import { open, race, sure, tap, tapId, touch, pick, KITCHEN, bowl } from "./helpers.js";
 
 const card = (page) => page.locator("#menu-card");
 const box = async (page, selector) => {
@@ -28,30 +30,32 @@ async function seed(page, items) {
 const size = (page, width, height) => page.setViewportSize({ width, height });
 const settle = (page) => page.waitForFunction(() => !window.__game.guarded());
 
-test("a panel: a card narrower and shorter than the screen, centred, with the table around it", async ({
-  page,
-}) => {
-  const problems = await open(page);
-  const { width, height } = page.viewportSize();
-  const c = await box(page, "#menu-card");
-  expect(c.width).toBeLessThan(width);
-  expect(c.height).toBeLessThan(height);
-  // Centred where the car has room on its right; on a narrower screen (the iPhone project is 664
-  // wide on its side) the card sits at the left edge, and the next test checks the car beside it.
-  const centred = Math.abs(c.x + c.width / 2 - width / 2) < 2;
-  expect(centred || c.x < 20, JSON.stringify({ c, width })).toBe(true);
-  const gaps = [c.y, height - c.bottom, c.x, width - c.right];
-  expect(gaps.filter((g) => g >= 8).length).toBeGreaterThanOrEqual(2);
-  expect(problems).toEqual([]);
-});
+/** Finish a one-lap race, so the finish panel shows with the car beside it. */
+async function finished(page) {
+  await race(page, "Short loop", 1);
+  await page.evaluate((source) => {
+    const pilot = new Function(`return ${source}`)();
+    const r = window.__game.race();
+    for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) r.step(pilot(r));
+  }, autopilot.toString());
+  await expect(page.locator("#finish")).toBeVisible();
+}
+/** The car is outside the finish panel, on its right, and on the screen. */
+async function carBeside(page) {
+  const { width } = page.viewportSize();
+  await expect
+    .poll(async () => {
+      const c = await box(page, "#finish-card");
+      const car = await page.evaluate(() => window.__game.scene().car);
+      return car.x - car.size / 2 >= c.right && car.x + car.size / 2 <= width;
+    })
+    .toBe(true);
+}
 
-test("car beside the card: outside it, on its right", async ({ page }) => {
+test("car beside the panel: outside it, on its right", async ({ page }) => {
   await open(page);
-  const c = await box(page, "#menu-card");
-  const car = await page.evaluate(() => window.__game.scene().car);
-  expect(car.x - car.size / 2).toBeGreaterThanOrEqual(c.right);
-  expect(car.y).toBeGreaterThan(c.y);
-  expect(car.y).toBeLessThan(c.bottom);
+  await finished(page);
+  await carBeside(page);
 });
 
 for (const [width, height] of [
@@ -59,43 +63,40 @@ for (const [width, height] of [
   [640, 320],
   [568, 320],
 ]) {
-  test(`no room beside a centred card at ${width} by ${height}: the card moves left, the car is on its right`, async ({
+  test(`no room beside a centred panel at ${width} by ${height}: the car is still on its right`, async ({
     page,
   }) => {
     await open(page);
     await size(page, width, height);
-    await expect.poll(async () => (await box(page, "#menu-card")).x).toBeLessThan(width / 8);
-    const c = await box(page, "#menu-card");
-    const car = await page.evaluate(() => window.__game.scene().car);
-    expect(car.x - car.size / 2).toBeGreaterThanOrEqual(c.right);
-    expect(car.x + car.size / 2).toBeLessThanOrEqual(width);
+    await finished(page);
+    await carBeside(page);
   });
 }
 
-test("lightly dimmed: the screen over the table is the world's shadow at 30%", async ({ page }) => {
-  await open(page);
-  expect(await page.locator("#menu").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-    "rgba(0, 0, 0, 0.3)",
-  );
-});
+/** The background and text of the Race screen and of a card over it, with the card's corners. */
+async function look(page) {
+  const style = (selector) =>
+    page.locator(selector).evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { bg: s.backgroundColor, color: s.color, radius: s.borderTopLeftRadius };
+    });
+  await page.waitForFunction(() => !window.__game.guarded());
+  await tapId(page, "#open-against");
+  const screen = await style("#menu");
+  return { screen: [screen.bg, screen.color], card: await style("#against-card") };
+}
 
-test("the breakfast look: the card wears the world's panel", async ({ page }) => {
+test("the breakfast look: the screen and its cards wear the world's panel", async ({ page }) => {
   await open(page);
-  const style = await card(page).evaluate((el) => {
-    const s = getComputedStyle(el);
-    return { bg: s.backgroundColor, color: s.color, radius: s.borderTopLeftRadius };
-  });
-  expect(style).toEqual({ bg: "rgb(251, 243, 228)", color: "rgb(43, 33, 24)", radius: "18px" });
+  const card = { bg: "rgb(251, 243, 228)", color: "rgb(43, 33, 24)", radius: "18px" };
+  expect(await look(page)).toEqual({ screen: [card.bg, card.color], card });
 });
 
 test("a test world themes it: its own colours and corners, no code change", async ({ page }) => {
   await open(page);
   await page.evaluate((world) => window.__game.useWorld(world), TEST_WORLD);
-  const style = await card(page).evaluate((el) => {
-    const s = getComputedStyle(el);
-    return { bg: s.backgroundColor, color: s.color, radius: s.borderTopLeftRadius };
-  });
-  expect(style).toEqual({ bg: "rgb(228, 238, 251)", color: "rgb(16, 36, 61)", radius: "6px" });
+  const card = { bg: "rgb(228, 238, 251)", color: "rgb(16, 36, 61)", radius: "6px" };
+  expect(await look(page)).toEqual({ screen: [card.bg, card.color], card });
 });
 
 test("Race in the corner: inside the card, at its bottom right", async ({ page }) => {
@@ -143,7 +144,7 @@ test("short phone: 20 saved tracks, nothing scrolls, buttons stay 44 pixels, Rac
   expect(editor.right).toBeLessThanOrEqual(go.x);
 });
 
-test("a phone on its side, 568 by 320: Track Editor and Race share the bottom row and fit", async ({
+test("a phone on its side, 568 by 320: Track Builder and Race share the bottom row and fit", async ({
   page,
 }) => {
   await open(page);
@@ -159,14 +160,14 @@ test("a phone on its side, 568 by 320: Track Editor and Race share the bottom ro
   expect(c.bottom).toBeLessThanOrEqual(320);
 });
 
-test("steady height: the card keeps its height from one track to another, and Laps always shows", async ({
+test("steady layout: Race stays put from one track to another, and Laps always shows", async ({
   page,
 }) => {
   await open(page);
-  const first = (await box(page, "#menu-card")).height;
+  const first = await box(page, "#go");
   await pick(page, "Teapot");
-  await expect(page.locator("#laps")).toBeVisible();
-  expect((await box(page, "#menu-card")).height).toBe(first);
+  await expect(page.locator("#laps-value")).toBeVisible();
+  expect(await box(page, "#go")).toEqual(first);
 });
 
 test("a dialog is a small card in the panel colours, with its own 30% dim", async ({ page }) => {
@@ -174,7 +175,7 @@ test("a dialog is a small card in the panel colours, with its own 30% dim", asyn
   await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast") });
   await pick(page, "Sticky Toast");
   await settle(page);
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await tap(page, "Delete track");
   const dialog = page.locator("#confirm-card");
   await expect(dialog).toBeVisible();
@@ -193,7 +194,7 @@ test("a dialog is a small card in the panel colours, with its own 30% dim", asyn
 test("Discard changes? in the builder is the same card", async ({ page }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await expect(page.locator("#grid")).toBeVisible();
   // Turn a straight twice: changed.
   const cell = page.locator('#grid [data-x="1"][data-y="4"]');
@@ -215,11 +216,11 @@ test("the saves notice blocks the menu until OK", async ({ page }) => {
   const notice = page.locator("#saves-notice");
   await expect(notice).toBeVisible();
   await settle(page);
-  // A finger on the gear and on the end of Track name: the dim catches both.
-  const gear = await box(page, "#open-settings");
-  await page.touchscreen.tap(gear.x + gear.width / 2, gear.y + gear.height / 2);
-  const names = await box(page, "#slide-name");
-  await page.touchscreen.tap(names.x + names.width - 4, names.y + names.height / 2);
+  // A finger on the gear and on Change track: the dim catches both.
+  for (const id of ["#open-settings", "#change-track"]) {
+    const b = await box(page, id);
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  }
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => document.body.dataset.dialog ?? "")).toBe("");
   await expect(page.locator("#name-value")).toHaveText("Short loop");

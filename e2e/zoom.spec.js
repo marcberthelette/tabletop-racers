@@ -36,7 +36,7 @@ test("zoom: a Safari pinch gesture is refused, on the menu, in a race and in the
   await tap(page, "Pause");
   await tap(page, "Menu");
   await tap(page, "Leave");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   expect(await refused()).toEqual([true, true]);
 });
 
@@ -69,7 +69,7 @@ test("portrait: Turn your phone covers the menu and the builder", async ({ page 
   await expect(page.getByText("Turn your phone")).toBeVisible();
   expect(await covered()).toBe(true);
   await turn();
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await turn();
   await expect(page.getByText("Turn your phone")).toBeVisible();
   expect(await covered()).toBe(true);

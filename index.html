@@ -65,66 +65,59 @@
         ></span>
       </button>
     </div>
-    <section id="menu" class="screen">
-      <div id="menu-card" class="card">
-        <div class="card-head">
-          <h1>Tabletop Racers</h1>
-          <div class="icons">
-            <button type="button" id="open-board" class="icon" aria-label="Leaderboard">🏆</button>
-            <button
-              type="button"
-              id="open-account"
-              class="icon"
-              aria-label="Account"
-              aria-describedby="account-tip"
-            >
-              👤
-            </button>
-            <button type="button" id="open-settings" class="icon" aria-label="Settings">⚙</button>
-          </div>
-          <span id="account-tip" class="tip" role="tooltip" hidden></span>
-        </div>
-        <div id="sliders">
-          <div class="slide-row" id="row-name">
-            <label for="slide-name">Track name</label>
-            <div class="slide">
-              <span class="ticks" aria-hidden="true"></span>
-              <input type="range" id="slide-name" min="0" max="1" step="1" value="0" />
-            </div>
-            <output id="name-value" for="slide-name" dir="auto"></output>
-          </div>
-          <div class="slide-row" id="laps">
-            <label for="slide-laps">Laps</label>
-            <div class="slide has-marks">
-              <span class="ticks" aria-hidden="true"></span>
-              <input type="range" id="slide-laps" min="1" max="5" step="1" value="3" />
-              <span class="marks" aria-hidden="true">
-                <span style="--p: 0">1</span><span style="--p: 0.25">2</span
-                ><span style="--p: 0.5">3</span><span style="--p: 0.75">4</span
-                ><span style="--p: 1">5</span>
-              </span>
-            </div>
-            <output id="laps-value" for="slide-laps">3 laps</output>
-          </div>
-          <p id="menu-update" class="update-line" hidden>
-            <span>New version available</span><span aria-hidden="true"> · </span>
-            <button type="button">Update</button>
-          </p>
-        </div>
-        <div id="menu-actions">
-          <button type="button" id="share" hidden>Share</button>
-          <button type="button" id="publish" hidden>Publish</button>
-          <button type="button" id="track-editor">Track Editor</button>
-          <button type="button" id="find-track">Find a track</button>
-          <button type="button" id="multiplayer">Multiplayer</button>
-          <button type="button" id="go" class="main">
-            <span><span aria-hidden="true">▶ </span>Race</span
-            ><span id="go-sub"
-              ><span id="go-name" dir="auto"></span><span id="go-laps"></span
-            ></span>
+    <section id="menu" class="screen full">
+      <div id="menu-card">
+        <header class="full-head">
+          <h1>Race</h1>
+          <button type="button" id="open-board" class="icon" aria-label="Leaderboard">🏆</button>
+          <button
+            type="button"
+            id="open-account"
+            class="icon"
+            aria-label="Account"
+            aria-describedby="account-tip"
+          >
+            👤
           </button>
+          <button type="button" id="open-settings" class="icon" aria-label="Settings">⚙</button>
+          <span id="account-tip" class="tip" role="tooltip" hidden></span>
+        </header>
+        <div class="full-body">
+          <div id="race-side">
+            <div id="race-info">
+              <h2 id="name-value" dir="auto"></h2>
+              <p class="time-row">
+                <span>Your best</span>
+                <strong id="race-best"></strong>
+              </p>
+              <p class="time-row">
+                <span>Track record <span id="race-holder" dir="auto"></span></span>
+                <strong id="race-record"></strong>
+              </p>
+            </div>
+            <div id="race-options">
+              <div class="option" role="group" aria-label="Laps">
+                <span aria-hidden="true">Laps</span>
+                <button type="button" id="laps-less" aria-label="Fewer laps">−</button>
+                <output id="laps-value">3</output>
+                <button type="button" id="laps-more" aria-label="More laps">+</button>
+              </div>
+            </div>
+            <p id="menu-update" class="update-line" hidden>
+              <span>New version available</span><span aria-hidden="true"> · </span>
+              <button type="button">Update</button>
+            </p>
+            <p id="menu-message" role="status"></p>
+          </div>
+          <div id="race-drawing"></div>
         </div>
-        <p id="menu-message" role="status"></p>
+        <div class="full-bar">
+          <button type="button" id="change-track">Change track</button>
+          <button type="button" id="open-against">Race against</button>
+          <button type="button" id="track-editor">Track Builder</button>
+          <button type="button" id="multiplayer">Multiplayer</button>
+          <button type="button" id="go" class="main"><span aria-hidden="true">▶ </span>Race</button>
+        </div>
       </div>
       <div id="saves-notice" hidden>
         <div id="renamed-card" class="card" role="status" hidden>
@@ -145,6 +138,40 @@
             <button type="button" id="saves-ok" class="main">OK</button>
           </div>
         </div>
+      </div>
+    </section>
+    <section id="against" class="screen">
+      <div id="against-card" class="card" role="dialog" aria-labelledby="against-title">
+        <h2 id="against-title">Race against</h2>
+        <div class="choice" role="group" aria-label="Opponents">
+          <span aria-hidden="true">Opponents</span>
+          <div class="row">
+            <button type="button" data-opponents="0">None</button>
+            <button type="button" data-opponents="1">1</button>
+            <button type="button" data-opponents="2">2</button>
+            <button type="button" data-opponents="3">3</button>
+          </div>
+        </div>
+        <div class="choice" role="group" aria-label="Opponent level">
+          <span aria-hidden="true">Level</span>
+          <div class="row">
+            <button type="button" data-level="easy">Easy</button>
+            <button type="button" data-level="medium">Medium</button>
+            <button type="button" data-level="hard">Hard</button>
+          </div>
+        </div>
+        <div class="choice" role="group" aria-label="My ghost">
+          <span aria-hidden="true">My ghost</span>
+          <div class="row">
+            <button type="button" data-ghost="on">On</button>
+            <button type="button" data-ghost="off">Off</button>
+          </div>
+        </div>
+        <p id="against-picked" hidden>
+          <span id="against-name"></span>
+          <button type="button" id="against-clear">Clear ghost</button>
+        </p>
+        <button type="button" id="against-done" class="main">Done</button>
       </div>
     </section>
     <section id="builder">
@@ -322,22 +349,6 @@
               </span>
             </div>
             <output id="tint-value" for="slide-tint">Off</output>
-          </div>
-          <div class="slide-row" id="row-opponents">
-            <label for="slide-opponents">Opponents</label>
-            <div class="slide">
-              <span class="ticks" aria-hidden="true"></span>
-              <input type="range" id="slide-opponents" min="0" max="3" step="1" value="0" />
-            </div>
-            <output id="opponents-value" for="slide-opponents">None</output>
-          </div>
-          <div class="slide-row" id="row-level">
-            <label for="slide-level">Opponent level</label>
-            <div class="slide">
-              <span class="ticks" aria-hidden="true"></span>
-              <input type="range" id="slide-level" min="0" max="2" step="1" value="1" />
-            </div>
-            <output id="level-value" for="slide-level">Medium</output>
           </div>
         </div>
       </div>
@@ -551,9 +562,6 @@
         <div class="card-head">
           <h2>Account</h2>
           <div class="icons">
-            <button type="button" id="account-board" class="icon" aria-label="Leaderboard">
-              🏆
-            </button>
             <button type="button" id="account-back" class="icon back" aria-label="Back">←</button>
             <button type="button" id="account-settings" class="icon" aria-label="Settings">
               ⚙

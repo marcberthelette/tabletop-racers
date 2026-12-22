@@ -122,7 +122,7 @@ test("not in a test drive: finishing from the builder saves no ghost", async ({ 
   await page.reload();
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
   await pick(page, "Sticky Toast");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   await toGo(page);

@@ -150,7 +150,7 @@ test("a saved track opened in the builder is asked about before Generate replace
   await saveAs(page, "Silly Toast");
   await tap(page, "Menu");
   await pick(page, "Silly Toast");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await expect(page.locator("#grid")).toBeVisible();
   await tap(page, "Generate");
   await replace(page);

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "19"
 updated: 2026-12-22
 ---
 # Spec 19-02: the Race screen
 
-**Status:** Specified — 2026-12-22
+**Status:** Built — 2026-12-22: the owner to accept that tests were not written first
 **Epic:** [[epic-19]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the single-player screen for one track
@@ -76,6 +76,10 @@ Provides, to [[spec-19-08-leaderboard]]: `dropRecord(code)` forgets a kept track
 - The last track and laps raced are remembered across reloads, in the settings entry.
 - The options scroll when they do not fit, with a visible cue; Laps is first.
 - This screen replaces the menu card. Until [[spec-19-03-main-menu]] its action bar also holds Multiplayer and Track Builder.
+- The stepper shows the bare number beside "Laps", and the opponent level is labelled "Level" on the card.
+- The saved last track also notes whether it was one of the phone's own, so a deleted one falls back to Short loop while an online one stays.
+- Change track allows unfinished tracks, so it lists saved tracks in the builder's order: unfinished first.
+- Until [[spec-19-04-builder-section]], a player with Sync off has no Publish button anywhere: the menu's is gone, and the leaderboard offers Publish only with Sync on.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -96,8 +100,11 @@ Provides, to [[spec-19-08-leaderboard]]: `dropRecord(code)` forgets a kept track
 - **Change track.** Given the picker, when a card is tapped, then the Race screen shows that track.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
-- [ ] `docs/current/` says how these screens work now
-- [ ] `public/privacy.html` describes the record request
-- [ ] `make check` passes
+- [ ] Each scenario passes as a test, written first (they pass; the unit tests were written in one step with their code and the browser tests after it)
+- [x] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
+- [x] `docs/current/` says how these screens work now
+- [x] `public/privacy.html` describes the record request
+- [x] `make check` passes
+
+## Status notes
+Every scenario passes as a test. The Definition of done asks for tests written first; they were not.

@@ -1,20 +1,12 @@
-// The settings screen: sliders for Button size, Next tile and the computer cars, switches for On-screen controls and the
-// other racers' names, and a
-// preview of the four driving buttons so a size can be judged. Buttons react on pointerdown, as the
+// The settings screen: sliders for Button size and Next tile, switches for On-screen controls and
+// the other racers' names, and a preview of the four driving buttons so a size can be judged. Buttons react on pointerdown, as the
 // game does, and the keyboard can press them too.
-import { MAX_OPPONENTS, OPPONENT_LEVELS } from "../game/opponents.js";
 import { NEXT_TILE_STEPS, SIZES } from "../storage.js";
 import { onTap } from "../input/tap.js";
 import { makeTicks, setSlider, tapAnywhere } from "./slider.js";
 
 /** What each size is called beside its slider. @type {Record<(typeof SIZES)[number], string>} */
 const SIZE_WORDS = { small: "Small", normal: "Normal", large: "Large", xlarge: "Extra large" };
-/** The stops of the Opponents slider: none, up to the most there can be. */
-const OPPONENT_COUNTS = Array.from({ length: MAX_OPPONENTS + 1 }, (_, i) => i);
-/** @param {number} count */
-const countWords = (count) => (count === 0 ? "None" : String(count));
-/** @type {Record<(typeof OPPONENT_LEVELS)[number], string>} */
-const LEVEL_WORDS = { easy: "Easy", medium: "Medium", hard: "Hard" };
 /** The value beside Next tile: "Off", "40%" and, with a true minus sign (U+2212), "−40%". @param {number} percent */
 const tintText = (percent) =>
   percent === 0 ? "Off" : `${percent < 0 ? "−" : ""}${Math.abs(percent)}%`;
@@ -49,12 +41,6 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
   const tintLine = /** @type {HTMLInputElement} */ (document.getElementById("slide-tint"));
   const sizeValue = /** @type {HTMLElement} */ (document.getElementById("size-value"));
   const tintValue = /** @type {HTMLElement} */ (document.getElementById("tint-value"));
-  const [countLine, levelLine] = ["slide-opponents", "slide-level"].map(
-    (id) => /** @type {HTMLInputElement} */ (document.getElementById(id)),
-  );
-  const [countValue, levelValue] = ["opponents-value", "level-value"].map(
-    (id) => /** @type {HTMLElement} */ (document.getElementById(id)),
-  );
   let current = settings;
   /** What is saved, so a handle put back where it was writes nothing. */
   let kept = settings;
@@ -63,15 +49,6 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
   makeTicks(
     /** @type {Element} */ (document.querySelector("#row-tint .ticks")),
     NEXT_TILE_STEPS.length,
-  );
-
-  makeTicks(
-    /** @type {Element} */ (document.querySelector("#row-opponents .ticks")),
-    OPPONENT_COUNTS.length,
-  );
-  makeTicks(
-    /** @type {Element} */ (document.querySelector("#row-level .ticks")),
-    OPPONENT_LEVELS.length,
   );
 
   /** Show every setting: the switch's chosen value and both handles with their words. */
@@ -92,12 +69,6 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
       tintSpoken(current.nextTile),
     );
     tintValue.textContent = tintText(current.nextTile);
-    const count = countWords(current.opponents);
-    setSlider(countLine, current.opponents, MAX_OPPONENTS, count);
-    countValue.textContent = count;
-    const level = LEVEL_WORDS[current.level];
-    setSlider(levelLine, OPPONENT_LEVELS.indexOf(current.level), OPPONENT_LEVELS.length - 1, level);
-    levelValue.textContent = level;
   };
 
   for (const el of modes) {
@@ -127,7 +98,7 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
   /**
    * A slider: its position is an index into a shared list of values. While the 300 ms tap guard is
    * up a touch does nothing, and a native handle that moved anyway is put back.
-   * @template {"size" | "nextTile" | "opponents" | "level"} K
+   * @template {"size" | "nextTile"} K
    * @param {HTMLInputElement} line
    * @param {K} key
    * @param {readonly Settings[K][]} values
@@ -150,8 +121,6 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
   };
   slider(sizeLine, "size", SIZES);
   slider(tintLine, "nextTile", NEXT_TILE_STEPS);
-  slider(countLine, "opponents", OPPONENT_COUNTS);
-  slider(levelLine, "level", OPPONENT_LEVELS);
 
   onTap(/** @type {HTMLElement} */ (document.getElementById("settings-back")), onBack);
 

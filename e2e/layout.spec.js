@@ -30,11 +30,13 @@ function longest(count) {
 
 /** Each full screen: a name and the steps that open it from the menu. */
 const SCREENS = [
-  ["picker, Built in", async (page) => tapId(page, "#find-track")],
+  ["Race", async () => {}],
+  ["Race against", async (page) => tapId(page, "#open-against")],
+  ["picker, Built in", async (page) => tapId(page, "#change-track")],
   [
     "picker, Mine",
     async (page) => {
-      await tapId(page, "#find-track");
+      await tapId(page, "#change-track");
       await tapId(page, '#picker [data-tab="mine"]');
     },
   ],

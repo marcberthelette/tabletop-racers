@@ -45,7 +45,7 @@ test("from the menu: Settings shows Normal and Auto chosen; Back returns to the 
   await settle(page);
   await tap(page, "Back");
   await expect(settingsScreen(page)).toBeHidden();
-  await expect(page.getByRole("button", { name: /^Race\b/ })).toBeVisible();
+  await expect(page.locator("#go")).toBeVisible();
   await expect(page.locator("#menu")).toBeVisible();
 });
 

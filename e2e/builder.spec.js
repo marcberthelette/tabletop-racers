@@ -36,10 +36,12 @@ async function seed(page, items) {
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
 }
 
-/** Open a saved track from the menu in the builder. */
+/** Open a saved track from the menu in the builder. An unfinished one opens there when picked. */
 async function edit(page, name) {
   await pick(page, name);
-  await tap(page, "Track Editor");
+  if ((await page.evaluate(() => window.__game.screen())) !== "builder") {
+    await tap(page, "Track Builder");
+  }
   await expect(page.locator("#grid")).toBeVisible();
 }
 
@@ -154,7 +156,7 @@ test("unsaved: leaving asks Discard changes? and nothing is saved without Save",
   await expect(cell(page, 1, 1)).toHaveAttribute("data-type", "straight");
   await tap(page, "Menu");
   await tap(page, "Discard");
-  await expect(page.getByRole("button", { name: "Track Editor" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Track Builder" })).toBeVisible();
   expect(await keys(page, "tabletop-racers:track:")).toEqual([]);
 });
 
@@ -194,7 +196,7 @@ test("copy built-in, change it, then race it: its best time is kept under its ow
 }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
   // Turned round, it is another track: Short loop raced the other way.
   await touch(page, cell(page, 3, 4));
@@ -216,7 +218,7 @@ test("copy built-in, change it, then race it: its best time is kept under its ow
   // The built-in track is still there, unchanged.
   await tap(page, "Menu");
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await expect(cell(page, 3, 4)).toHaveAttribute("data-rotation", "270");
   expect(checkTrack(SHORT_LOOP, "laps").ok).toBe(true);
 });

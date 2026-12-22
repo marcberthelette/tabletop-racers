@@ -3,7 +3,7 @@
 // is cached for 10 seconds, and a board another test filled would hide this test's time.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { KITCHEN, hold, pick, race, release, slide, sure, tap, syncOn } from "./helpers.js";
+import { KITCHEN, hold, pick, pickLaps, race, release, sure, tap, syncOn } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 
@@ -115,24 +115,6 @@ test("server off: the board says Not available right now and the menu still work
   await expect(page.locator("#board-line")).toHaveText("Not available right now");
   await tap(page, "Back");
   await expect(page.locator("#menu")).toBeVisible();
-});
-
-test("a custom track has no board", async ({ page }) => {
-  await open(page);
-  await page.evaluate(() => {
-    const tiles = JSON.parse(
-      '[{"x":1,"y":1,"type":"startFinish","rotation":0},{"x":2,"y":1,"type":"straight","rotation":90}]',
-    );
-    localStorage.setItem(
-      "tabletop-racers:track:cu",
-      JSON.stringify({ version: 1, name: "Big Jam", mode: "laps", cols: 12, rows: 8, tiles }),
-    );
-  });
-  await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
-  await pick(page, "Big Jam");
-  await tap(page, "Leaderboard");
-  await expect(page.locator("#board-line")).toContainText("Finish the track");
 });
 
 /**
@@ -273,7 +255,7 @@ test("the board's title names the track and its laps", async ({ page }) => {
   await expect(page.locator("#board-title")).toHaveText("Leaderboard - Short loop - 3 laps");
   await tap(page, "Back");
   await pick(page, "Egg cup");
-  await slide(page, "slide-laps", 1);
+  await pickLaps(page, 1);
   await tap(page, "Leaderboard");
   await expect(page.locator("#board-title")).toHaveText("Leaderboard - Egg cup - 1 lap");
 });

@@ -106,3 +106,12 @@ test("a live position goes to the players in the same lobby and is not kept (spe
 test("the page says your car's look goes to the players in your lobby", () => {
   assert.match(text, /your car's look[^.]*go(es)? to the players in (the same|your) lobby/i);
 });
+
+test("showing a track on the Race screen is said: its fingerprint and laps, without the ID", () => {
+  const text = html.replace(/\s+/g, " ");
+  assert.match(
+    text,
+    /on the Race screen, on opening the game too: its fingerprint and the number of laps, without your ID/,
+  );
+  assert.match(text, /sent even with Ghost off/);
+});

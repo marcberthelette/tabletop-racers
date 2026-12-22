@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { TRACKS } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, slide } from "./helpers.js";
+import { open, race, tapId } from "./helpers.js";
 
 /** Best times and ghosts are kept under the track's code (spec 10-03). */
 const code = (id) => {
@@ -19,16 +19,6 @@ const NAMES = [
   "Cereal bowl",
   "Teapot",
 ];
-/** The stops of Track name: each read from the slider's own names. */
-const stopNames = async (page) => {
-  const out = [];
-  const last = Number(await page.locator("#slide-name").getAttribute("max"));
-  for (let i = 0; i <= last; i++) {
-    await slide(page, "slide-name", i);
-    out.push(await page.locator("#name-value").textContent());
-  }
-  return out;
-};
 const keys = (page, prefix) =>
   page.evaluate((p) => Object.keys(localStorage).filter((k) => k.startsWith(p)), prefix);
 
@@ -49,7 +39,8 @@ test("menu list: the eight loops, Short loop first and chosen; no Random and no 
 }) => {
   const problems = await open(page);
   await expect(page.locator("#name-value")).toHaveText("Short loop");
-  expect(await stopNames(page)).toEqual(NAMES);
+  await tapId(page, "#change-track");
+  await expect(page.locator("#picker-cards strong")).toHaveText(NAMES);
   expect(problems).toEqual([]);
 });
 
