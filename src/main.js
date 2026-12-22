@@ -914,6 +914,10 @@ const check = () => {
   }
 };
 addEventListener("resize", check);
+// Safari's own pinch events: refusing them stops a zoom where `touch-action` does not (issue #247).
+for (const type of ["gesturestart", "gesturechange"]) {
+  document.addEventListener(type, (event) => event.preventDefault(), { passive: false });
+}
 addEventListener("resize", layoutMenu);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pauseRace();
