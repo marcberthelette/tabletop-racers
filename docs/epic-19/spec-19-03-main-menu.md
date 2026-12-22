@@ -18,7 +18,7 @@ The game opens on three sections, Race, Multiplayer and Track Builder, with Acco
 Notifications themselves, the daily challenge, the leaderboard on this screen.
 
 ## Contract
-Needs: `openRace` and `lastRaced()` (`{ code, mode, laps, name }`) of [[spec-19-02-race-screen]]. Opens the builder and the lobby as they open today.
+Needs: `openRace` and `lastRaced()` and `currentTrack()` (both `{ code, mode, laps, name }`) of [[spec-19-02-race-screen]], and the frame and layout test of [[spec-19-01-track-picker]]. It also shows the Race screen's back arrow, takes Multiplayer and Track Builder off its action bar, and moves the update line to the main menu. Opens the builder and the lobby as they open today.
 Provides: `#home-notices`, a list inside the Race tile, empty and taking no room until a later epic fills it. Each entry there will have its own button.
 
 ## Business rules
@@ -27,13 +27,29 @@ Provides: `#home-notices`, a list inside the Race tile, empty and taking no room
 - A shared link, the update notice, the renamed-tracks and unreadable-save notices still show, over this screen.
 
 ## Decided by the agent
-- Tapping anywhere on the Race tile outside a notification opens the Race screen on the last track raced.
+- Account and Settings return to the screen that opened them; the builder's Menu and Delete track, Back from a lobby entry and Menu after a live race go to the main menu; solo races return to the Race screen.
+- Double taps on tiles and header buttons are ignored; Back means the arrow and Esc; Enter opens the Race screen.
+- A lobby that connects after the player left is dropped; a shared link waits for the main menu or the Race screen; the lobby's "Not available right now" shows on the main menu.
+- The tile's name is read each time the menu shows, set as text and cut when long.
+- The Race tile is a container with its own tap area, so notification buttons are not inside a button.
+- Tapping anywhere on the Race tile outside a notification opens the Race screen on `currentTrack()`, and the tile shows its name.
+- Track Builder (until [[spec-19-04-builder-section]]) and Multiplayer's Create start with the last raced track and laps; Create uses Short loop when that track is not saved.
+- A track added from a shared link opens the Race screen.
 - With no notifications the Race tile shows only its label and the last track's name.
 - The live table is no longer shown behind the menus.
 
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Which track do Track Builder and Create start with? | The last raced; Short loop for Create if it is not saved |
+| 2 | What happens after adding a shared link? | The Race screen opens on it |
+| 3 | Which track opens after picking one without racing it? | The picked one for the rest of the visit, then the last raced |
+
 ## Acceptance scenarios
+- **Picked, not raced.** Given a track picked but not raced, when Back and then Race are tapped, then that track shows.
+- **Shared link.** Given the main menu, when a shared link is added, then the Race screen shows that track.
 - **Three sections.** Given the game opens, then Race, Multiplayer and Track Builder show, and no Leaderboard icon.
-- **Race.** Given a last raced track, when Race is tapped, then the Race screen shows it.
+- **Race.** Given a last raced track and nothing picked since, when Race is tapped, then the Race screen shows it.
 - **Back.** Given any section's first screen, when Back is tapped, then the main menu shows.
 - **Empty notices.** Given none, then the list takes no room.
 
