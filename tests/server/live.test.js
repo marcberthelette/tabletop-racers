@@ -444,3 +444,22 @@ test("nothing kept: the log holds the upgrade line and no message, and the datab
     .map((r) => String(r.name));
   assert.ok(!tables.some((n) => /lobb|live|member/i.test(n)));
 });
+
+test("looks: create and join carry a look, and every member of the state has one", async (t) => {
+  const s = await setup(t);
+  const red = { primary: "red", secondary: "white", pattern: "single" };
+  const host = await s.connect();
+  host.send(create({ look: red }));
+  const { code } = await host.until("state");
+  const two = await s.connect();
+  two.send({ type: "join", code, name: "Slow Owl", look: red });
+  await two.until("state");
+  await host.until("state");
+  const three = await s.connect();
+  three.send({ type: "join", code, name: "Wacky Narwhal" });
+  const state = await three.until("state");
+  assert.deepEqual(
+    state.members.map((/** @type {any} */ m) => m.look),
+    [red, { ...red, secondary: "yellow" }, { ...red, secondary: "black" }],
+  );
+});
