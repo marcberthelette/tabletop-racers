@@ -26,6 +26,7 @@ Needs: the frame of [[spec-19-01-track-picker]]. Takes over nothing new from the
 - What's new and Account open from Settings and from the main menu as today.
 
 ## Decided by the agent
+- Next tile is three choices, Off, Dim and Tint, at one strength of 30% (the 13-stop slider goes, as in the approved mockup). A saved value below zero reads as Dim, above zero as Tint.
 - "New" is renamed "Create account".
 - Changelog entries keep today's text; rewriting them for players is not part of this.
 
@@ -39,4 +40,4 @@ Needs: the frame of [[spec-19-01-track-picker]]. Takes over nothing new from the
 - [ ] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
 - [ ] `docs/current/` says how these screens work now
 - [ ] `make check` passes
-- [ ] The owner has approved a mockup of each screen before the issue is `ready`
+- [x] The owner has approved a mockup of each screen (2026-12-22)

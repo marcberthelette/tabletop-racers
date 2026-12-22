@@ -42,4 +42,4 @@ Needs: the frame and `openPicker` of [[spec-19-01-track-picker]]. The socket mes
 - [ ] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
 - [ ] `docs/current/` says how these screens work now
 - [ ] `make check` passes
-- [ ] The owner has approved a mockup of the entry, join and player list screens before the issue is `ready`
+- [x] The owner has approved a mockup of the entry, join and player list screens (2026-12-22)

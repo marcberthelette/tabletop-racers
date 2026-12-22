@@ -25,7 +25,7 @@ Main menu: Race (single player, offline), Multiplayer (online), Track Builder (e
 7. [[spec-19-06-global-menus]]: Account and Settings (`guarded`: the Sync and Opt out controls are about personal data).
 8. [[spec-19-07-pause-finish]]: pause and finish.
 
-All are later passes. Each leaves the game usable. Every screen has a mockup in `docs/ui-revamp/`; the `v5-sheet-*` ones are not yet approved.
+All are later passes. Each leaves the game usable. Every screen has a mockup in `docs/ui-revamp/`; the owner approved them, the `v5-sheet-*` ones included, on 2026-12-22.
 
 ## Answered by the owner (2026-12-22)
 | # | Question | Answer |

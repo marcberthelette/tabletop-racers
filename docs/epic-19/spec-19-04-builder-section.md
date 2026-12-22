@@ -42,4 +42,4 @@ Needs: `openPicker` with `["builtIn", "mine"]` and the frame of [[spec-19-01-tra
 - [ ] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
 - [ ] `docs/current/` says how these screens work now
 - [ ] `make check` passes
-- [ ] The owner has approved a mockup of each screen before the issue is `ready`
+- [x] The owner has approved a mockup of each screen (2026-12-22)
