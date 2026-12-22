@@ -19,7 +19,7 @@ Friends, other sort orders, any server change.
 
 ## Contract
 Provides, to [[spec-19-02-race-screen]]: `openLeaderboard({ code, mode, laps, name, resume })`, where `resume` is true from the pause menu.
-Needs: the frame and `trackSvg` of [[spec-19-01-track-picker]] and `openRace` of [[spec-19-02-race-screen]]. From [[spec-19-02-race-screen]] also: `pickedGhost()` returns the picked ghost (`{ time, samples, at, name, code, laps }` or null), `clearGhost()` removes it, also from a paused race, and `resumeWithGhost(ghost)` sets it and goes on with the paused race. Takes the existing `GET /api/v1/boards/<fingerprint>/<laps>`, `GET /api/v1/ghosts/<entry>` and the publish call behind Publish, all unchanged.
+Needs: the frame and `trackSvg` of [[spec-19-01-track-picker]] and `openRace` of [[spec-19-02-race-screen]]. From [[spec-19-02-race-screen]] also: `dropRecord(code)` forgets its kept track record; `pickedGhost()` returns the picked ghost (`{ time, samples, at, name, code, laps }` or null), `clearGhost()` removes it, also from a paused race, and `resumeWithGhost(ghost)` sets it and goes on with the paused race. Takes the existing `GET /api/v1/boards/<fingerprint>/<laps>`, `GET /api/v1/ghosts/<entry>` and the publish call behind Publish, all unchanged.
 
 ## Business rules
 - Opens from the Race screen and Race's pause menu only, for the track and laps being looked at or raced.

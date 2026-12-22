@@ -21,7 +21,8 @@ Mirror, reverse, weather and other new options (only room is left for them), not
 Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; the existing `GET /api/v1/boards/<fingerprint>/<laps>`.
 Provides: `openRace({ code, mode, laps, name, ghost, start })`, which [[spec-19-03-main-menu]], [[spec-19-08-leaderboard]] and later notifications call. `name` is optional, the title of a track the phone does not have. `ghost` is `{ time, samples, at, name }` or null. `start` (default false) starts the race at once. With no argument it opens the last track raced.
 Needs: `openLeaderboard({ code, mode, laps, name, resume })`, where `resume` is true from the pause menu, from [[spec-19-08-leaderboard]]; until that is built, the Leaderboard icon opens today's board.
-Provides, to [[spec-19-08-leaderboard]]: `pickedGhost()` returns the picked ghost (`{ time, samples, at, name, code, laps }` or null), `clearGhost()` removes it, also from a paused race, and `resumeWithGhost(ghost)` sets it and goes on with the paused race.
+Provides, to [[spec-19-03-main-menu]]: `lastRaced()` returns `{ code, mode, laps, name }`.
+Provides, to [[spec-19-08-leaderboard]]: `dropRecord(code)` forgets a kept track record; `pickedGhost()` returns the picked ghost (`{ time, samples, at, name, code, laps }` or null), `clearGhost()` removes it, also from a paused race, and `resumeWithGhost(ghost)` sets it and goes on with the paused race.
 
 ## Business rules
 - `public/privacy.html` says that with Sync on, choosing a track sends its fingerprint and lap count, without the player ID, even with Ghost off.
@@ -38,6 +39,9 @@ Provides, to [[spec-19-08-leaderboard]]: `pickedGhost()` returns the picked ghos
 - A ghost picked on the leaderboard is named in Race against and can be cleared there.
 
 ## Decided by the agent
+- The record is asked with a call that sends no `X-Player-ID` (today's board call sends it with Sync on).
+- The "New version available · Update" line shows on this screen until [[spec-19-03-main-menu]].
+- The leaderboard closes itself before it calls `openRace`.
 - An unfinished track is never shown here: one saved unfinished in the builder leaves the previous track shown.
 - The record is asked again after a race only once the upload has finished, and that answer is not kept for the visit; a kept "Not published" is dropped after a Publish.
 - The last-track reader always gives a name; with nothing saved the screen shows Short loop, 3 laps.

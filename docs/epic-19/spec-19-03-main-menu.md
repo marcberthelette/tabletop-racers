@@ -18,7 +18,7 @@ The game opens on three sections, Race, Multiplayer and Track Builder, with Acco
 Notifications themselves, the daily challenge, the leaderboard on this screen.
 
 ## Contract
-Needs: `openRace` of [[spec-19-02-race-screen]]. Opens the builder and the lobby as they open today.
+Needs: `openRace` and `lastRaced()` (`{ code, mode, laps, name }`) of [[spec-19-02-race-screen]]. Opens the builder and the lobby as they open today.
 Provides: `#home-notices`, a list inside the Race tile, empty and taking no room until a later epic fills it. Each entry there will have its own button.
 
 ## Business rules
