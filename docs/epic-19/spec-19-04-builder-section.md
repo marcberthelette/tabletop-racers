@@ -21,6 +21,7 @@ New tiles, A to B, undo.
 Needs: `openPicker` with `["builtIn", "mine"]` and the frame of [[spec-19-01-track-picker]].
 
 ## Business rules
+- The builder has no header or action bar, so the grid gets the full height: palette left, grid, buttons right (`docs/ui-revamp/v5-sheet-builder.png`). It is the one exception to the frame.
 - An Open button picks a track: a saved one opens as itself, a built-in one as an unsaved copy, as today. Unsaved changes ask first.
 - Share and Publish show under today's conditions for a saved track. The leaderboard's own Publish stays.
 - Race, Save and the way back are visible without scrolling on 568x320, saved or not.

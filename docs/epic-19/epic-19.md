@@ -18,13 +18,14 @@ Main menu: Race (single player, offline), Multiplayer (online), Track Builder (e
 ## Specs, in build order
 1. [[spec-19-01-track-picker]]: the full-screen frame, track drawings, the picker (replaces Find a track).
 2. [[spec-19-02-race-screen]]: the Race screen and Race against (`guarded`: a new automatic call).
-3. [[spec-19-03-main-menu]]: the three sections, with room for notifications.
-4. [[spec-19-04-builder-section]]: the builder, with Open, Share and Publish.
-5. [[spec-19-05-multiplayer-section]]: the lobby screens.
-6. [[spec-19-06-global-menus]]: Account and Settings (`guarded`: the Sync and Opt out controls are about personal data).
-7. [[spec-19-07-pause-finish]]: pause and finish.
+3. [[spec-19-08-leaderboard]]: the leaderboard, full screen.
+4. [[spec-19-03-main-menu]]: the three sections, with room for notifications.
+5. [[spec-19-04-builder-section]]: the builder, with Open, Share and Publish.
+6. [[spec-19-05-multiplayer-section]]: the lobby screens.
+7. [[spec-19-06-global-menus]]: Account and Settings (`guarded`: the Sync and Opt out controls are about personal data).
+8. [[spec-19-07-pause-finish]]: pause and finish.
 
-All are later passes. Each leaves the game usable. Mockups for 04, 06, 07 and part of 05 are still to be approved.
+All are later passes. Each leaves the game usable. Every screen has a mockup in `docs/ui-revamp/`; the `v5-sheet-*` ones are not yet approved.
 
 ## Answered by the owner (2026-12-22)
 | # | Question | Answer |
@@ -43,7 +44,7 @@ All are later passes. Each leaves the game usable. Mockups for 04, 06, 07 and pa
 Notifications, daily challenge, friends, tournament, mirror, reverse, weather, a new visual style, portrait menus.
 
 ## Definition of done
-- [ ] All seven specs are built and their scenarios pass as tests, written first
+- [ ] All eight specs are built and their scenarios pass as tests, written first
 - [ ] No screen has a control cut off at 568x320
 - [ ] `docs/current/` describes the new screens
 - [ ] `make check` passes
