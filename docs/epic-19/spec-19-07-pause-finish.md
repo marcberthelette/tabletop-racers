@@ -28,6 +28,11 @@ Needs: the frame of [[spec-19-01-track-picker]], `openRace` of [[spec-19-02-race
 - Menu on either screen returns to the screen the race started from, Race or the builder; after a live race it goes to the main menu, and "Back to lobby" returns to the room.
 
 ## Decided by the agent
+- Menu on finish asks nothing; after a solo race it calls `openRace` for the track and laps just raced.
+- A live spectator's rows, and "Waiting for others", are centred; with a board still loading the result is centred and moves left when rows arrive.
+- Only the rules-mismatch message sits on the right; the publish question and the 8th-race Account screen still open over finish.
+- "Back to lobby" sits where "Race again" does; the confetti canvas is between the background and the content; the car's glide from the finish goes.
+- "Missed a tile" is hidden on finish; a long track name is cut; pause keeps today's 30% dim.
 - The finish header reads "Finished · <track>" ("Finished" for a test drive), with no back arrow; place, best lap and best so far show under the time when they apply; the lap counter hides with the timer.
 - The board keeps today's rows and scrolls only if they do not fit; "Leaderboard not available right now" takes its place; the update line stays left.
 - Pause is a card over the dimmed track: Resume, then Leaderboard and Ghost, then Restart, Settings and Menu; live and test drive pauses keep that order without the buttons they lack; a test drive's button says "Builder".
