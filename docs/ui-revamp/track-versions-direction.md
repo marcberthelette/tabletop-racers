@@ -4,7 +4,7 @@ updated: 2026-12-22
 ---
 # Track names and versions: the owner's direction
 
-Said during the design review of [[spec-19-09-track-names-backend]]. Not yet designed.
+Said during the design review of epic 19. It is [[epic-20]].
 
 - A track name is unique, and only its author can add versions to it or rename it.
 - **Publish:** a new version under the same name. Original author only.
