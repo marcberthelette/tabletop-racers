@@ -24,6 +24,8 @@ import { LIVE_PATH, createLive } from "./live.js";
 export const MAX_BODY = 256 * 1024;
 /** Calls a minute for one player ID; beyond it 429. */
 export const CALLS_PER_MINUTE = 10;
+/** A player's own limit for ghost checks, so choosing tracks never uses up the other one. */
+const GHOST_CALLS_PER_MINUTE = 30;
 /** Tokens kept for one player: past this the oldest is dropped. */
 const MAX_TOKENS = 10;
 /** The most laps a run may have. */
@@ -254,6 +256,7 @@ export function createApp({
   const newPlayers = createWindow(max.newPerDay, DAY);
   const renames = createWindow(max.renamesPerDay, DAY);
   const publishes = createWindow(max.publishesPerHour, HOUR);
+  const ghostChecks = createWindow(GHOST_CALLS_PER_MINUTE, MINUTE);
 
   /** The address the call came from: Cloudflare's header, else the socket's. @param {import("node:http").IncomingMessage} req */
   const addressOf = (req) => {
@@ -280,7 +283,9 @@ export function createApp({
   const sweep = setInterval(() => {
     const at = now();
     for (const [id, times] of calls) if (times.every((t) => t <= at - MINUTE)) calls.delete(id);
-    for (const window of [ipCalls, ipNew, newPlayers, renames, publishes]) window.sweep(at);
+    for (const window of [ipCalls, ipNew, newPlayers, renames, publishes, ghostChecks]) {
+      window.sweep(at);
+    }
   }, MINUTE);
   sweep.unref();
 
@@ -640,6 +645,32 @@ export function createApp({
   }
 
   /**
+   * GET /players/<id>/ghosts/<fingerprint>/<laps> (spec 18-01): the ghost of the player's own best
+   * time there, on any track. With `have`, the time of the one the phone holds, 204 unless the
+   * server's is faster.
+   * @param {import("node:http").IncomingMessage} req @param {string} id
+   * @param {string} fingerprint @param {string} lapsText @param {{ id: string | null }} ctx
+   */
+  function ownGhost(req, id, fingerprint, lapsText, ctx) {
+    if (!ID.test(id)) throw new Refusal(400, "bad id");
+    ctx.id = id;
+    if (req.method !== "GET") throw new Refusal(405, "method not allowed");
+    if (!ghostChecks.hit(id, now())) throw new Refusal(429, "too many calls");
+    authorise(req, id);
+    const laps = /^[0-9]+$/.test(lapsText) ? Number(lapsText) : 0;
+    if (laps < 1 || laps > MAX_LAPS) throw new Refusal(400, "bad laps");
+    const have = new URL(req.url ?? "/", "http://server").searchParams.get("have");
+    if (have !== null && !(/^[0-9]+$/.test(have) && Number(have) > 0)) {
+      throw new Refusal(400, "bad have");
+    }
+    const found = KEY.test(fingerprint) ? boards.ownGhost(id, fingerprint, laps) : null;
+    if (!found) throw new Refusal(404, "no ghost");
+    const headers = { "Cache-Control": "private, no-store" };
+    if (have !== null && found.time >= Number(have)) return { status: 204, headers };
+    return { status: 200, body: found, headers };
+  }
+
+  /**
    * Find what a call asks for and answer it.
    * @param {import("node:http").IncomingMessage} req
    * @param {() => Promise<unknown>} readBody
@@ -679,6 +710,8 @@ export function createApp({
       }
       throw new Refusal(405, "method not allowed");
     }
+    const own = /^\/api\/v1\/players\/([^/]+)\/ghosts\/([^/]+)\/([^/]+)$/.exec(path);
+    if (own) return ownGhost(req, own[1], own[2], own[3], ctx);
     const boardCall = /^\/api\/v1\/boards\/([^/]+)\/([^/]+)$/.exec(path);
     if (boardCall) {
       if (req.method !== "GET") throw new Refusal(405, "method not allowed");
@@ -760,7 +793,7 @@ export function createApp({
     }
     log({ id: ctx.id, address: addressOf(req), route: describe(req), status: answer.status });
     if (answer.status === 413) res.setHeader("Connection", "close");
-    if (answer.body === undefined) res.writeHead(answer.status).end();
+    if (answer.body === undefined) res.writeHead(answer.status, answer.headers).end();
     else {
       res.writeHead(answer.status, { "Content-Type": "application/json", ...answer.headers });
       res.end(JSON.stringify(answer.body));
@@ -825,6 +858,9 @@ const databaseBytes = (db) =>
  * @param {import("node:http").IncomingMessage} req
  */
 function describe(req) {
-  const path = (req.url ?? "/").split("?")[0].replace(/^(\/api\/v1\/players\/)[^/]+/, "$1:id");
+  const path = (req.url ?? "/")
+    .split("?")[0]
+    .replace(/^(\/api\/v1\/players\/)[^/]+/, "$1:id")
+    .replace(/^(\/api\/v1\/players\/:id\/ghosts\/)[^/]+/, "$1:track");
   return `${req.method} ${path}`.replace(/[^\x21-\x7e ]/g, "?").slice(0, 80);
 }

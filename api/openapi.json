@@ -233,6 +233,88 @@
         }
       }
     },
+    "/players/{id}/ghosts/{track}/{laps}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlayerId"
+        }
+      ],
+      "get": {
+        "operationId": "getOwnGhost",
+        "tags": ["players"],
+        "summary": "The ghost of the player's own best time on a track",
+        "description": "Any track, published or not; only the token's own player. With `have`, the time of the ghost the caller holds, the answer is 204 unless the server's time is faster. It has its own limit of 30 calls a minute per player and leaves the other calls' limit alone. Checked in this order: address limit, ID (400), method, player limit, token, laps and `have`, then the time. Never stored by caches.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "track",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The track's fingerprint, as in the board call."
+          },
+          {
+            "name": "laps",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "have",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The time, in steps, of the ghost the caller holds."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ghost",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardGhost"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The caller's ghost is up to date"
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "description": "`no ghost`: no time with a ghost there; `no player`: unknown player",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
     "/players/{id}/look": {
       "parameters": [
         {

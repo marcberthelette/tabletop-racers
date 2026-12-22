@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "18"
 updated: 2026-12-22
 ---
 # Spec 18-01: the server gives a player their own ghost
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-18]]
 **Pass:** later: changes the shipped server
 **Deliverable:** backend: one call in `server/`, with `api/openapi.json`.
@@ -68,6 +68,6 @@ Other players' ghosts on unpublished tracks, a list of a player's ghosts or time
 - **Bad calls.** Laps 0 or "x", or `have=0`, answers 400, a POST 405, the thirty-first call in a minute 429 while a run still gets through (server test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `api/openapi.json` and [[server]] describe the call
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `api/openapi.json` and [[server]] describe the call
+- [x] `make check` passes

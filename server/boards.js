@@ -43,6 +43,18 @@ const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
  * @typedef {{ code: string, mode: string, laps: number, author: string | null, builtIn: boolean, tries: number }} Listed
  */
 
+/** A stored ghost as the calls answer it. @param {Record<string, unknown> | undefined} row */
+const ghostOf = (row) =>
+  row
+    ? {
+        time: Number(row.time),
+        ghost: String(row.ghost),
+        at: row.place
+          ? /** @type {[number, number]} */ (JSON.parse(String(row.place)).slice(0, 2))
+          : null,
+      }
+    : null;
+
 /** @param {import("node:sqlite").DatabaseSync} db @param {() => number} now */
 export function createBoards(db, now) {
   // The built-in tracks are rows of the tracks table, published, with their code and no author: a
@@ -93,6 +105,12 @@ export function createBoards(db, now) {
     ghost: db.prepare(
       `SELECT r.time, g.ghost, r.place ${FROM}
         WHERE r.entry = ? AND r.time IS NOT NULL AND t.published IS NOT NULL`,
+    ),
+    // The player's own, on any track, published or not (spec 18-01).
+    ownGhost: db.prepare(
+      `SELECT r.time, g.ghost, r.place ${FROM}
+        WHERE r.player = ? AND t.fingerprint = ? AND r.layer = 0 AND r.laps = ?
+          AND r.time IS NOT NULL`,
     ),
     // One row per published track and laps that has a time or tries, most tried first.
     // One page only, one row more to know whether there is another: loading the whole list to show
@@ -186,17 +204,13 @@ export function createBoards(db, now) {
      * One entry's ghost, as the phone sent it, with where its layout sat; null when there is none.
      * @param {string} entry
      */
-    ghost(entry) {
-      const row = sql.ghost.get(entry);
-      if (!row) return null;
-      return {
-        time: Number(row.time),
-        ghost: String(row.ghost),
-        at: row.place
-          ? /** @type {[number, number]} */ (JSON.parse(String(row.place)).slice(0, 2))
-          : null,
-      };
-    },
+    ghost: (entry) => ghostOf(sql.ghost.get(entry)),
+
+    /**
+     * The same for a player's own time there, on any track; null when there is none.
+     * @param {string} player @param {string} fingerprint @param {number} laps
+     */
+    ownGhost: (player, fingerprint, laps) => ghostOf(sql.ownGhost.get(player, fingerprint, laps)),
 
     /**
      * A page of the published tracks, with whether this player has a time on each.
