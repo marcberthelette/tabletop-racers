@@ -1,4 +1,4 @@
-// The Find a track screen's rules (spec 17-02).
+// The track picker's rules (specs 17-02 and 19-01).
 
 /**
  * @typedef {{ code: string, mode: string, laps: number, author: string | null, builtIn: boolean,
@@ -18,7 +18,7 @@ export function suggestAuthors(names, typed) {
   });
 }
 
-/** Who made a row's track, in words. @param {FoundTrack} row */
+/** Who made a row's track, in words. @param {{ author: string | null, builtIn: boolean }} row */
 export const authorWords = (row) =>
   row.author ?? (row.builtIn ? "Tabletop Racers" : "former racer");
 
@@ -31,4 +31,28 @@ const key = (/** @type {FoundTrack} */ r) => `${r.code} ${r.mode} ${r.laps}`;
 export function addRows(shown, page) {
   const have = new Set(shown.map(key));
   return [...shown, ...page.filter((r) => !have.has(key(r)))];
+}
+
+/** An online card's title: the phone's own name for the track, else whose it is. @param {{ author: string | null, builtIn: boolean }} row @param {string} own */
+export function cardTitle(row, own) {
+  if (own) return own;
+  const who = authorWords(row);
+  return `${who}${who.endsWith("s") ? "'" : "'s"} track`;
+}
+
+/**
+ * The order of saved tracks, given by name: unfinished last, or in the builder's picker unfinished
+ * first, then unpublished, then published.
+ * @template {{ valid: boolean, code: string | null }} T
+ * @param {T[]} saved by name
+ * @param {boolean} builder
+ * @param {(code: string) => boolean} isPublished
+ */
+export function mineOrder(saved, builder, isPublished) {
+  const rank = (/** @type {T} */ t) => {
+    if (!builder) return t.valid ? 0 : 1;
+    if (!t.valid) return 0;
+    return t.code !== null && isPublished(t.code) ? 2 : 1;
+  };
+  return [...saved].sort((a, b) => rank(a) - rank(b));
 }

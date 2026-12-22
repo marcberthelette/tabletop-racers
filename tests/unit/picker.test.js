@@ -1,0 +1,47 @@
+// The track picker's rules (spec 19-01).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { cardTitle, mineOrder } from "../../src/game/find.js";
+import { BREAKFAST } from "../../src/game/worlds.js";
+import { boxOf } from "../../src/game/code.js";
+import { LONG_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { trackSvg } from "../../src/render/tiles.js";
+
+test("a drawing has each tile in its place, turned as laid, cropped to the layout", () => {
+  for (const { track } of TRACKS) {
+    const svg = trackSvg(track, BREAKFAST);
+    const box = boxOf(track);
+    assert.ok(svg.includes(`viewBox="${box.x} ${box.y} ${box.cols} ${box.rows}"`));
+    const placed = [...svg.matchAll(/translate\((\d+) (\d+)\) rotate\((\d+) \.5 \.5\)/g)];
+    assert.deepEqual(
+      placed.map((m) => m.slice(1).map(Number)),
+      track.tiles.map((t) => [t.x, t.y, t.rotation]),
+    );
+  }
+  assert.ok(!trackSvg(LONG_LOOP, BREAKFAST).slice(4).includes("<svg"));
+});
+
+test("an online card's title: the phone's own name, else the author's track", () => {
+  const row = { author: "Zany Taco", builtIn: false };
+  assert.equal(cardTitle(row, "My loop"), "My loop");
+  assert.equal(cardTitle(row, ""), "Zany Taco's track");
+  assert.equal(cardTitle({ author: null, builtIn: false }, ""), "former racer's track");
+  assert.equal(cardTitle({ author: null, builtIn: true }, ""), "Tabletop Racers' track");
+});
+
+const saved = [
+  { name: "b", code: "B", valid: true },
+  { name: "a", code: null, valid: false },
+  { name: "c", code: "C", valid: true },
+  { name: "d", code: null, valid: false },
+  { name: "e", code: "E", valid: true },
+];
+const names = (list) => list.map((t) => t.name).join("");
+
+test("Mine is by name with unfinished tracks last", () => {
+  assert.equal(names(mineOrder(saved, false, () => false)), "bcead");
+});
+
+test("the builder's order: unfinished, then unpublished, then published, each by name", () => {
+  assert.equal(names(mineOrder(saved, true, (code) => code === "B")), "adceb");
+});

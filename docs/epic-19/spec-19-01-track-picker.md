@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "19"
 updated: 2026-12-22
 ---
 # Spec 19-01: full-screen frame and track picker
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-19]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the frame every menu screen uses, the track drawings and the track picker
@@ -68,6 +68,8 @@ Takes: the existing `GET /api/v1/tracks` and `/tracks/authors`, unchanged.
 - The menu button keeps the label "Find a track" until [[spec-19-02-race-screen]].
 - The layout test also fails on a control wholly outside the window; each entry in its list is a name and the steps that open the screen.
 - The layout test is one shared helper with a list of screens that later specs add to.
+- The picker's title is "Tracks", as the mockup has it; a built-in or saved card with a best shows only the time.
+- A first page of online tracks that failed is asked again when the Online tab is next opened.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -85,7 +87,7 @@ Takes: the existing `GET /api/v1/tracks` and `/tracks/authors`, unchanged.
 - **Fits.** Given 50 saved tracks with the longest names on 568x320, when Mine opens, then only the grid scrolls.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] The screens of this spec are in the layout test of this spec and pass it at all three sizes
-- [ ] `docs/current/` says how these screens work now
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] The screens of this spec are in the layout test of this spec and pass it at all three sizes
+- [x] `docs/current/` says how these screens work now
+- [x] `make check` passes

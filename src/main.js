@@ -44,7 +44,7 @@ import {
 } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
 import { createGhostCheck } from "./ghost-check.js";
-import { createFindScreen } from "./ui/find.js";
+import { createPicker } from "./ui/picker.js";
 import { createRenamedNotice } from "./ui/renamed.js";
 import { ask, tell, dismiss as dismissQuestion } from "./ui/dialog.js";
 import { shareTrack } from "./ui/share.js";
@@ -133,7 +133,6 @@ const sync = createSync({
   base: apiBase,
   onChange: () => {
     accountScreen.render();
-    showFindButton();
   },
   // The look of spec 13-02: the phone's own, and the one an account gives it at login.
   look: () => settings.look,
@@ -333,7 +332,6 @@ const showChoice = () => {
   write($("#laps-value"), lapWords);
   go.disabled = !c.valid;
   publishButton.hidden = !canPublish(c);
-  showFindButton();
   shareButton.hidden = !c.valid || c.code === null;
   // The name is data, so it goes in as text; the laps are never cut.
   write(goName, c.valid ? c.name : "Unfinished track");
@@ -429,7 +427,7 @@ const toMenu = () => {
   screen("menu");
   fadeIn("menu");
   updateNotice.show("menu");
-  // A race started from the list goes back to it.
+  // A race started from an online card goes back to the picker.
   if (racingFound) {
     racingFound = false;
     openFind(true);
@@ -938,84 +936,80 @@ const raceChosen = () => {
 };
 onTap(go, raceChosen);
 
-// Find a track (spec 17-02): greyed out without Sync, and says why.
-const FIND_WHY = "Turn Sync on to find tracks";
-/** How long a tap's reason stays on the menu. */
-const WHY_FOR = 3000;
+// Find a track opens the track picker (spec 19-01). A built-in or saved card becomes the menu's
+// track; an online card is raced, and the picker comes back after it.
 const findButton = $("#find-track");
-let whyTimer = 0;
-function showFindButton() {
-  const off = String(!isSyncing(account.get()));
-  document.getElementById("find-track")?.setAttribute("aria-disabled", off);
-}
-const unsay = () => {
-  clearTimeout(whyTimer);
-  if (menuMessage.textContent === FIND_WHY) write(menuMessage, "");
-};
-findButton.addEventListener("pointerenter", (event) => {
-  if (event.pointerType === "touch" || isSyncing(account.get())) return;
-  clearTimeout(whyTimer);
-  write(menuMessage, FIND_WHY);
-});
-findButton.addEventListener("pointerleave", (event) => {
-  if (event.pointerType !== "touch") unsay();
-});
-/** The list is up, or behind a race that was started from it. */
 let racingFound = false;
-/** @param {string} code */
-const ownName = (code) => choices.find((c) => c.code === code)?.name ?? "";
-const findScreen = createFindScreen({
+/** @param {import("./ui/picker.js").Picked} picked */
+const racePicked = ({ code, name, laps: n }) => {
+  const read = readCode(code ?? "");
+  if (document.body.dataset.screen !== "menu" || code === null || n === null || !read.ok) return;
+  racingFound = true;
+  checkGhost(code, "laps", n);
+  start({
+    track: read.track,
+    mode: "laps",
+    laps: n,
+    name,
+    best: shipped ? bestKey(code, "laps", n) : null,
+    ghost: shipped ? ghostKey(code, "laps", n) : null,
+    at: boxOf(read.track),
+    board: shipped ? { code, laps: n } : null,
+    code: shipped ? code : null,
+    fromBuilder: false,
+  });
+};
+const { openPicker } = createPicker({
+  world: () => world,
+  builtIn: () => TRACKS.map((t) => ({ ...t, code: CODES.get(t.id) ?? null, valid: true })),
+  saved: () => choices.filter((c) => c.saved).map((c) => ({ ...c, id: c.key.slice(6) })),
+  isPublished: (code) => published.published(code),
+  best: (code, n) => bests.get(bestKey(code, "laps", n)),
+  syncing: () => isSyncing(account.get()),
+  player: () => account.get().id,
   find: (query) => sync.find(query),
   authors: () => sync.authors(),
-  nameOf: ownName,
-  hasBest: (row) => row.mine || bests.get(bestKey(row.code, "laps", row.laps)) !== null,
-  race: (row) => {
-    const read = readCode(row.code);
-    if (document.body.dataset.dialog !== "find" || guarded() || !read.ok) return;
-    closeFind();
-    racingFound = true;
-    checkGhost(row.code, "laps", row.laps);
-    start({
-      track: read.track,
-      mode: "laps",
-      laps: row.laps,
-      name: ownName(row.code) || "Shared track",
-      best: shipped ? bestKey(row.code, "laps", row.laps) : null,
-      ghost: shipped ? ghostKey(row.code, "laps", row.laps) : null,
-      at: boxOf(read.track),
-      board: shipped ? { code: row.code, laps: row.laps } : null,
-      code: shipped ? row.code : null,
-      fromBuilder: false,
-    });
+  guarded: () => guarded(),
+  opened: () => {
+    keys.releaseAll();
+    $("#menu").inert = true;
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    guardUntil = performance.now() + TAP_GUARD;
   },
-  close: () => closeFind(),
+  closed: () => {
+    $("#menu").inert = false;
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    guardUntil = performance.now() + TAP_GUARD;
+  },
 });
-/** @param {boolean} [again] back from a race: the filters and rows are kept */
+/** @param {boolean} [again] back from a race: the tab, filters and rows are kept */
 const openFind = (again = false) => {
-  keys.releaseAll();
-  $("#menu").inert = true;
-  document.body.dataset.dialog = "find";
-  if (again) findScreen.resume();
-  else findScreen.show();
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  guardUntil = performance.now() + TAP_GUARD;
-};
-const closeFind = () => {
-  if (document.body.dataset.dialog !== "find") return;
-  delete document.body.dataset.dialog;
-  $("#menu").inert = false;
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  guardUntil = performance.now() + TAP_GUARD;
+  const c = choice();
+  openPicker({
+    tabs: ["builtIn", "mine", "online"],
+    tab: isSyncing(account.get()) ? "online" : "builtIn",
+    laps,
+    chosen: {
+      source: c.saved ? "mine" : "builtIn",
+      id: c.saved ? c.key.slice(6) : null,
+      code: c.code,
+      laps,
+    },
+    resume: again,
+    onPick: (picked) => {
+      if (picked.source === "online") return racePicked(picked);
+      const found = choices.find((o) =>
+        picked.source === "mine" ? o.key === `saved:${picked.id}` : o.code === picked.code,
+      );
+      if (found) chosen = found.key;
+      showChoice();
+    },
+    onBack: () => {},
+  });
 };
 onTap(findButton, () => {
   if (guarded() || document.body.dataset.screen !== "menu" || document.body.dataset.dialog) return;
-  if (isSyncing(account.get())) return openFind();
-  unsay();
-  write(menuMessage, FIND_WHY);
-  whyTimer = window.setTimeout(unsay, WHY_FOR);
-});
-onTap($("#find-back"), () => {
-  if (!guarded()) closeFind();
+  openFind();
 });
 // Race again and Restart act only while their own screen shows, so a double tap starts one race.
 onTap($("#again"), () => setup && document.body.dataset.screen === "finish" && start(setup));
@@ -1530,10 +1524,10 @@ const keyDown = (event) => {
       return;
     }
   }
-  if (document.body.dataset.dialog === "find") {
+  if (document.body.dataset.dialog === "picker") {
     if (escape) {
       event.preventDefault();
-      if (!event.repeat && !guarded()) press($("#find-back"));
+      if (!event.repeat && !guarded()) press($("#picker-back"));
     }
     return;
   }
