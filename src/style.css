@@ -192,6 +192,20 @@ body .pad button[data-look="gas"] {
   white-space: nowrap;
 }
 
+#ghost-note {
+  z-index: 1;
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(env(safe-area-inset-top) + 48px);
+  margin: 0;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 #hud {
   top: calc(env(safe-area-inset-top) + 16px);
   font-size: 22px;
@@ -308,7 +322,7 @@ body #pause {
 
 /* The timer and the banner stay above the panels' dim, on pause and at the finish; the buttons do not. */
 body:not([data-screen="race"]):not([data-screen="finish"]) .race-only,
-body[data-screen="finish"] :is(#pause, .pad.race-only, #hint),
+body[data-screen="finish"] :is(#pause, .pad.race-only, #hint, #ghost-note),
 body[data-paused] :is(#pause, .pad.race-only),
 body:is(
     [data-dialog="settings"],
@@ -323,7 +337,7 @@ body:is(
   )
   :is(#hud, #banner, #lights),
 body[data-pad="keys"] .pad.race-only,
-body[data-watch] :is(#hud, #banner, #hint, #pause, .pad.race-only) {
+body[data-watch] :is(#hud, #banner, #ghost-note, #hint, #pause, .pad.race-only) {
   display: none;
 }
 

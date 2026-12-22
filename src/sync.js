@@ -5,6 +5,7 @@
 // the code. Nothing is sent while Sync is off. Each call waits at most 5 seconds, and a failure is
 // retried at the next finished race or when the screen opens, never in a loop.
 
+import { isSyncing } from "./storage.js";
 import { strictLook } from "./game/cars.js";
 import { MAX_STEPS, readSamples } from "./game/ghost.js";
 import { randomName } from "./game/names.js";
@@ -20,6 +21,20 @@ const TRIES = 5;
 const MOST_TRIES = 50;
 /** Where each delete still owed goes. */
 const PENDING_PATHS = { player: "", runs: "/runs", token: "/token" };
+
+/**
+ * A ghost as the server answers it, or null when it cannot be read.
+ * @param {any} body
+ * @returns {{ time: number, samples: Int16Array, at: [number, number] | null } | null}
+ */
+function readGhostAnswer(body) {
+  const { time, ghost, at } = body ?? {};
+  if (!Number.isInteger(time) || time < 1 || time > MAX_STEPS) return null;
+  const samples = typeof ghost === "string" ? readSamples(ghost, time) : null;
+  if (!samples) return null;
+  const placed = Array.isArray(at) && at.length === 2 && at.every(Number.isInteger);
+  return { time, samples, at: placed ? [at[0], at[1]] : null };
+}
 
 /**
  * The fingerprint of a track: the SHA-256 of its code in URL-safe base64. The code starts with its
@@ -560,13 +575,37 @@ export function createSync({
      */
     async ghostOf(entry) {
       const answer = await call("GET", `/ghosts/${entry}`);
-      if (answer?.status !== 200) return null;
-      const { time, ghost, at } = answer.body;
-      if (!Number.isInteger(time) || time < 1 || time > MAX_STEPS) return null;
-      const samples = typeof ghost === "string" ? readSamples(ghost, time) : null;
-      if (!samples) return null;
-      const placed = Array.isArray(at) && at.length === 2 && at.every(Number.isInteger);
-      return { time, samples, at: placed ? [at[0], at[1]] : null };
+      return answer?.status === 200 ? readGhostAnswer(answer.body) : null;
+    },
+
+    /**
+     * The player's own ghost on a track and laps, when the server's is faster than the one held,
+     * or null: nothing to take (spec 18-02). With Sync off nothing is asked. It does not wait
+     * behind run uploads, and an answer for an account that has since changed is dropped.
+     * @param {string} code the track's code @param {number} laps
+     * @param {number | null} have the time of the ghost the phone holds
+     */
+    async ownGhost(code, laps, have) {
+      const asked = account.get();
+      if (!isSyncing(asked)) return null;
+      let track;
+      try {
+        track = await fingerprint(code);
+      } catch {
+        return null;
+      }
+      const query = have === null ? "" : `?have=${have}`;
+      const path = `/players/${asked.id}/ghosts/${track}/${laps}${query}`;
+      const answer = await call("GET", path, undefined, asked.token);
+      const now = account.get();
+      if (!answer || !isSyncing(now) || now.id !== asked.id || now.token !== asked.token) {
+        return null;
+      }
+      if (answer.status === 401 || (answer.status === 404 && answer.body?.error === "no player")) {
+        loggedOut();
+        return null;
+      }
+      return answer.status === 200 ? readGhostAnswer(answer.body) : null;
     },
 
     /** Log out on this phone only: its token is revoked, and it becomes a new player, Sync off. */

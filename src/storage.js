@@ -56,7 +56,7 @@ export function createBests(open) {
         const store = open();
         const best = parse(store.getItem(key));
         if (best !== null && best <= time) return { best, isNew: false };
-        store.setItem(key, String(time));
+        withRoom(store, () => store.setItem(key, String(time)));
         return { best: time, isNew: true };
       } catch {
         return { best: null, isNew: false };
@@ -337,10 +337,8 @@ export function createTracks(open, newId = randomId) {
       const gone = id !== undefined && !before;
       const saved = id === undefined || gone ? newId() : id;
       const linked = before ? before.from === "link" && before.code === code : from === "link";
-      store.setItem(
-        TRACK + saved,
-        entryText(clean, mode, track, code, linked ? "link" : undefined),
-      );
+      const text = entryText(clean, mode, track, code, linked ? "link" : undefined);
+      withRoom(store, () => store.setItem(TRACK + saved, text));
       return {
         ok: true,
         id: saved,
@@ -522,8 +520,8 @@ export function createTracks(open, newId = randomId) {
   };
 }
 
-/** All ghosts together: about 1 MB, counted as the length of their entries' text (spec 04-01). */
-export const GHOST_LIMIT = 1_000_000;
+/** All ghosts together: about 3 MB, counted as the length of their entries' text (spec 18-02). */
+export const GHOST_LIMIT = 3_000_000;
 const GHOST = `${PREFIX}ghost:`;
 const CLOCK = `${PREFIX}ghost-clock`;
 
@@ -539,6 +537,49 @@ const readClock = (store) => {
   const text = store.getItem(CLOCK);
   return text !== null && /^\d+$/.test(text) ? Number(text) : 0;
 };
+
+/**
+ * The ghosts that can make room, in the order they go: the ones raced longest ago first, those
+ * whose best time the server has not confirmed last.
+ * @param {TrackStore} store @param {string} [keep] the key never offered
+ */
+function spare(store, keep) {
+  /** @type {{ key: string, size: number, raced: number, unsent: boolean }[]} */
+  const list = [];
+  for (const key of keysStarting(store, GHOST)) {
+    if (key === keep || key === CLOCK) continue;
+    const value = store.getItem(key) ?? "";
+    const read = readGhost(value);
+    if (read.kind !== "ghost") continue;
+    const run = key.slice(GHOST.length);
+    const best = store.getItem(`${PREFIX}best:${run}`);
+    const unsent = best !== null && store.getItem(`${PREFIX}synced:${run}`) !== best;
+    list.push({ key, size: value.length, raced: read.raced, unsent });
+  }
+  return list.sort((a, b) => Number(a.unsent) - Number(b.unsent) || a.raced - b.raced);
+}
+
+/** @param {unknown} error */
+const isFull = (error) => error instanceof Error && /quota/i.test(`${error.name} ${error.message}`);
+
+/**
+ * Write, deleting a ghost and trying again for as long as the browser says it is full: ghosts
+ * never crowd out anything else. With none left, or another error, the error is thrown on.
+ * @param {Store} store @param {() => void} write @param {string} [keep] the ghost being written
+ */
+function withRoom(store, write, keep) {
+  for (;;) {
+    try {
+      write();
+      return;
+    } catch (error) {
+      const all = /** @type {TrackStore} */ (store);
+      const [oldest] = isFull(error) ? spare(all, keep) : [];
+      if (!oldest) throw error;
+      all.removeItem(oldest.key);
+    }
+  }
+}
 
 /**
  * The player's best runs as ghosts, one entry for each track, mode and laps. Every rule is checked
@@ -580,13 +621,23 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
       }
     },
 
+    /** The time of the ghost kept there, or null when there is none. @param {string} key */
+    time(key) {
+      try {
+        const entry = readGhost(open().getItem(key) ?? "");
+        return entry.kind === "ghost" ? entry.time : null;
+      } catch {
+        return null;
+      }
+    },
+
     /**
-     * Keep a finished run as the ghost if there is none yet or it is strictly faster. The ghosts
-     * raced longest ago make room, after the new one is written.
+     * Keep a run as the ghost if there is none yet or it is strictly faster. It is written first,
+     * then the ghosts raced longest ago make room.
      * @param {string} key
      * @param {number} time
      * @param {Int16Array} samples
-     * @param {{ x: number, y: number }} at the top-left cell of the track's box in this race
+     * @param {{ x: number, y: number }} [at] the top-left cell of the track's box in that run
      * @returns {boolean} whether it was kept
      */
     finish(key, time, samples, at) {
@@ -598,31 +649,22 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
         if (!isFaster(before, time)) return false;
         const clock = readClock(store) + 1;
         const entry = writeGhost({ time, samples }, clock, at);
-        let total = entry.length;
-        /** @type {{ key: string, size: number, raced: number }[]} */
-        const others = [];
-        for (const other of keysStarting(store, GHOST)) {
-          if (other === key || other === CLOCK) continue;
-          const value = store.getItem(other) ?? "";
-          const read = readGhost(value);
-          total += value.length;
-          if (read.kind === "ghost")
-            others.push({ key: other, size: value.length, raced: read.raced });
-        }
-        const gone = [];
-        for (const o of others.sort((a, b) => a.raced - b.raced)) {
-          if (total <= limit) break;
-          total -= o.size;
-          gone.push(o.key);
-        }
-        if (total > limit) return false;
-        store.setItem(key, entry);
+        if (entry.length > limit) return false;
+        withRoom(store, () => store.setItem(key, entry), key);
         try {
           store.setItem(CLOCK, String(clock));
         } catch {
           // Only the order of ghosts suffers.
         }
-        for (const old of gone) store.removeItem(old);
+        const others = spare(store, key);
+        let total = keysStarting(store, GHOST)
+          .filter((k) => k !== CLOCK)
+          .reduce((n, k) => n + (store.getItem(k)?.length ?? 0), 0);
+        for (const old of others) {
+          if (total <= limit) break;
+          store.removeItem(old.key);
+          total -= old.size;
+        }
         return true;
       } catch {
         return false;

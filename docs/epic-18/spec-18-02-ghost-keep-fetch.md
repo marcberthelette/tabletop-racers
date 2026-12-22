@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "18"
 updated: 2026-12-22
 ---
 # Spec 18-02: the phone keeps more ghosts and, with Sync on, brings them up to date
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-18]]
 **Pass:** later: changes the shipped ghosts
 **Deliverable:** frontend: the ghost limit and eviction in `src/storage.js`, the check and download in `src/sync.js`, its use when a track is chosen, and the privacy page.
@@ -29,7 +29,7 @@ Downloading ghosts for tracks the player has not chosen, anything asked of the s
 - **When to check, with Sync on:** every time the player selects a track and laps, with the ghost not Off, once the choice has stayed for 1 second. Going back to a track checks it again. The phone asks with `have` set to its ghost's time, or without it when it has none. It never fetches for tracks not chosen.
 - **A refused login** (401, or 404 `no player`) logs the phone out, as the other calls do.
 - **What comes back:** 204, 404 `no ghost`, 400, 405 or 429 changes nothing. A 200 is saved as the player's ghost there, unless the phone holds a faster one by then.
-- **The message:** when a download takes more than half a second, a small "Downloading latest ghost..." shows until it ends. Nothing shows for a faster one, a 204, a 404 or a failure.
+- **The message:** when a download takes more than half a second, a small "Downloading latest ghost..." shows until it ends. Nothing shows for an answer within half a second, whatever it is; a check still waiting then shows it, since the phone cannot yet know that the answer will be 204.
 - **The race never waits** (owner answer #3): Race works at once. A ghost that arrives before "Go" is drawn in that race; a later one from the next race on that track.
 - A check that fails or cannot be read changes nothing; the phone's ghost is raced.
 - The privacy page says that with Sync on the phone downloads the player's own ghosts.
@@ -80,6 +80,6 @@ Downloading ghosts for tracks the player has not chosen, anything asked of the s
 - **Offline, or Ghost Off.** Then the race runs as today with no message, and with Off nothing is asked (browser test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[racing]], [[server]] and `public/privacy.html` say what the phone keeps and asks
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[racing]], [[server]] and `public/privacy.html` say what the phone keeps and asks
+- [x] `make check` passes

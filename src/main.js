@@ -43,6 +43,7 @@ import {
   isSyncing,
 } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
+import { createGhostCheck } from "./ghost-check.js";
 import { createFindScreen } from "./ui/find.js";
 import { createRenamedNotice } from "./ui/renamed.js";
 import { ask, tell, dismiss as dismissQuestion } from "./ui/dialog.js";
@@ -349,6 +350,33 @@ const showChoice = () => {
   pose = c.valid
     ? startPose(c.track, c.mode)
     : { x: c.track.cols / 2, y: c.track.rows / 2, heading: 0 };
+  if (c.valid && c.code) checkGhost(c.code, c.mode, c.mode === "laps" ? laps : 1);
+};
+
+const FETCHING = "Downloading latest ghost...";
+const ghostNote = $("#ghost-note");
+/** With Sync on, a chosen track's ghost is brought up to date (spec 18-02). */
+const ghostCheck = createGhostCheck({
+  wanted: () => settings.ghost && isSyncing(account.get()),
+  held: (key) => ghosts.time(key),
+  fetch: (code, n, have) => sync.ownGhost(code, n, have),
+  keep: (key, found) => {
+    const at = found.at ? { x: found.at[0], y: found.at[1] } : undefined;
+    if (!ghosts.finish(key, found.time, found.samples, at)) return;
+    // Before "Go" the race for that track draws it already.
+    if (setup?.ghost !== key || race?.state.phase !== "countdown") return;
+    ghost = ghosts.start(key, setup.at);
+    recorder ??= createRecorder();
+  },
+  busy: (on) => {
+    ghostNote.hidden = !on;
+    if (on) write(menuMessage, FETCHING);
+    else if (menuMessage.textContent === FETCHING) write(menuMessage, "");
+  },
+});
+/** @param {string} code @param {Mode} mode @param {number} n laps */
+const checkGhost = (code, mode, n) => {
+  if (shipped) ghostCheck.choose(ghostKey(code, mode, n), code, n);
 };
 slideName.addEventListener("input", () => {
   const c = stops()[Number(slideName.value)];
@@ -946,6 +974,7 @@ const findScreen = createFindScreen({
     if (document.body.dataset.dialog !== "find" || guarded() || !read.ok) return;
     closeFind();
     racingFound = true;
+    checkGhost(row.code, "laps", row.laps);
     start({
       track: read.track,
       mode: "laps",
