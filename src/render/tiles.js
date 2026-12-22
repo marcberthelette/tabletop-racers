@@ -2,6 +2,8 @@
 // its raised edges, and a line where a race starts or ends. Unturned; the page turns it. Also gives
 // the page the world's table colours.
 
+import { boxOf } from "../game/code.js";
+
 /** The road's width, in tiles. */
 export const LANE = 0.5;
 
@@ -18,10 +20,11 @@ const ROADS = {
 };
 
 /**
+ * A tile's road, unturned, in a 1 by 1 square.
  * @param {import("../game/track.js").TileType} type
  * @param {import("../game/worlds.js").World} world
  */
-export function tileSvg(type, world) {
+function tilePaths(type, world) {
   const { road, edge, line } = world.colours;
   const cap = type === "start" || type === "finish" ? "round" : "butt";
   const path = (/** @type {number} */ colour, /** @type {number} */ width) =>
@@ -30,7 +33,29 @@ export function tileSvg(type, world) {
     type === "straight" || type === "curve"
       ? ""
       : `<path d="M.25 .5H.75" stroke="${css(line)}" stroke-width=".06"/>`;
-  return `<svg viewBox="0 0 1 1" aria-hidden="true">${path(edge, LANE + 2 * world.track.edge)}${path(road, LANE)}${mark}</svg>`;
+  return `${path(edge, LANE + 2 * world.track.edge)}${path(road, LANE)}${mark}`;
+}
+
+/**
+ * @param {import("../game/track.js").TileType} type
+ * @param {import("../game/worlds.js").World} world
+ */
+export function tileSvg(type, world) {
+  return `<svg viewBox="0 0 1 1" aria-hidden="true">${tilePaths(type, world)}</svg>`;
+}
+
+/**
+ * A whole layout as one picture, cropped to its tiles (spec 19-01).
+ * @param {import("../game/track.js").Track} track
+ * @param {import("../game/worlds.js").World} world
+ */
+export function trackSvg(track, world) {
+  const { x, y, cols, rows } = boxOf(track);
+  const tiles = track.tiles.map(
+    (t) =>
+      `<g transform="translate(${t.x} ${t.y}) rotate(${t.rotation} .5 .5)">${tilePaths(t.type, world)}</g>`,
+  );
+  return `<svg viewBox="${x} ${y} ${cols} ${rows}" aria-hidden="true">${tiles.join("")}</svg>`;
 }
 
 /** Give the page the world's table, for the builder's grid, and its menu panel (spec 07-01). @param {import("../game/worlds.js").World} world */

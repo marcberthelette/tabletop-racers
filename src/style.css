@@ -332,7 +332,7 @@ body:is(
     [data-dialog="login"],
     [data-dialog="create"],
     [data-dialog="board"],
-    [data-dialog="find"],
+    [data-dialog="picker"],
     [data-dialog="lobby"]
   )
   :is(#hud, #banner, #lights),
@@ -373,7 +373,7 @@ body:is([data-dialog="account"], [data-dialog="login"], [data-dialog="create"]) 
 body[data-dialog="login"] #login,
 body[data-dialog="create"] #create,
 body[data-dialog="board"] #board,
-body[data-dialog="find"] #find,
+body[data-dialog="picker"] #picker,
 body[data-dialog="lobby"] #lobby {
   display: flex;
 }
@@ -387,7 +387,7 @@ body:is(
     [data-dialog="login"],
     [data-dialog="create"],
     [data-dialog="board"],
-    [data-dialog="find"],
+    [data-dialog="picker"],
     [data-dialog="lobby"]
   )
   :is(#menu, #paused) {
@@ -2270,72 +2270,178 @@ body[data-live] #paused-title {
   opacity: 0.8;
 }
 
-/* Find a track (spec 17-02). The greyed button still takes hover and tap, to say why. */
-#find-track[aria-disabled="true"] {
+/* A full-screen menu (spec 19-01): a head, a body that alone scrolls, and an optional action bar. */
+.screen.full {
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  background: var(--panel-bg);
+  color: var(--panel-text);
+}
+
+.full-head,
+.full-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.full-head {
+  height: 48px;
+  border-bottom: 2px solid var(--panel-border);
+}
+
+.full-head h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.full-bar {
+  height: 56px;
+  border-top: 2px solid var(--panel-border);
+}
+
+/* The shadows show there is more above or below: the covers scroll away with the content. */
+.full-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+  background:
+    linear-gradient(var(--panel-bg) 30%, transparent) top / 100% 24px no-repeat local,
+    linear-gradient(transparent, var(--panel-bg) 70%) bottom / 100% 24px no-repeat local,
+    linear-gradient(rgb(0 0 0 / 22%), transparent) top / 100% 10px no-repeat scroll,
+    linear-gradient(transparent, rgb(0 0 0 / 22%)) bottom / 100% 10px no-repeat scroll;
+}
+
+.screen.full button {
+  min-height: 44px;
+  border-color: var(--panel-border);
+  border-radius: 12px;
+  color: var(--panel-text);
+}
+
+.screen.full button.icon {
+  border-radius: 50%;
+}
+
+.screen.full button.icon.back {
+  border-color: var(--race);
+  color: var(--race);
+}
+
+.screen.full button[aria-pressed="true"] {
+  border-color: var(--panel-accent);
+  background: var(--panel-accent);
+  color: #fff;
+}
+
+#picker [hidden] {
+  display: none;
+}
+
+/* The track picker (spec 19-01). */
+.screen.full .full-head button:not(.icon) {
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+.screen.full button[aria-disabled="true"] {
   opacity: 0.45;
 }
 
-#find {
-  background: var(--dim);
-}
-
-#find-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(560px, calc(100% - 24px));
-  max-height: calc(100% - 24px);
-  padding: 12px 16px;
-  overflow-y: auto;
-}
-
-#find-filters {
+#picker-filters {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
+  margin-bottom: 8px;
 }
 
-#find-author {
+#picker-author {
   min-height: 44px;
   min-width: 0;
   box-sizing: border-box;
   font: inherit;
 }
 
-#find-suggestions,
-#find-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+#picker-suggestions,
+#picker-cards {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-#find-suggestions:empty,
-#find-line:empty,
-#find-more[hidden] {
+#picker-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+#picker-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 8px;
+}
+
+#picker-suggestions:empty,
+#picker-line:empty {
   display: none;
 }
 
-#find-rows button,
-#find-suggestions button {
+#picker-line {
+  margin-bottom: 8px;
+}
+
+.screen.full #picker-cards button {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 2px 12px;
+  flex-direction: column;
+  gap: 2px;
   width: 100%;
-  min-height: 44px;
-  padding: 6px 14px;
+  height: 100%;
+  padding: 6px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
   text-align: left;
 }
 
-#find-more {
-  min-height: 44px;
-  flex: none;
+.screen.full #picker-cards button:disabled {
+  opacity: 0.6;
 }
 
-#find-line {
-  margin: 0;
+.screen.full #picker-cards button[aria-current="true"] {
+  border-color: var(--panel-accent);
+  box-shadow: 0 0 0 2px var(--panel-accent);
+}
+
+#picker-cards .drawing {
+  display: block;
+  height: 56px;
+  margin-bottom: 2px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--table);
+}
+
+#picker-cards svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#picker-cards button > span:last-child {
+  opacity: 0.75;
+  font-size: 12px;
+}
+
+#picker-more {
+  display: block;
+  margin: 8px auto 0;
 }

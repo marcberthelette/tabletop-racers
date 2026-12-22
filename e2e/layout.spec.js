@@ -1,0 +1,64 @@
+// Every full-screen menu fits the smallest phones (spec 19-01). Add each new screen to `SCREENS`.
+import { expect, test } from "@playwright/test";
+import { expectFits, SIZES } from "./layout.js";
+import { hold, tapId } from "./helpers.js";
+import { BREAKFAST_NAMES, joinName, MAX_NAME_LENGTH } from "../src/game/track-names.js";
+
+/** 50 saved tracks with the longest names the lists make; unfinished ones need no tiles. */
+const fill = (page) =>
+  page.addInitScript((names) => {
+    names.forEach((name, i) => {
+      const entry = { version: 2, name, mode: "laps", tiles: [], cols: 12, rows: 8 };
+      localStorage.setItem(`tabletop-racers:track:t${i}`, JSON.stringify(entry));
+    });
+  }, longest(50));
+
+/** @param {number} count */
+function longest(count) {
+  const { prefixes, nouns, postfixes } = BREAKFAST_NAMES;
+  const names = [];
+  for (const a of prefixes)
+    for (const b of prefixes)
+      for (const noun of nouns)
+        for (const postfix of ["", ...postfixes]) {
+          const name = joinName({ prefixes: [a, b], noun, postfix });
+          if (a !== b && name.length <= MAX_NAME_LENGTH && name.length >= 29) names.push(name);
+          if (names.length === count) return names;
+        }
+  return names;
+}
+
+/** Each full screen: a name and the steps that open it from the menu. */
+const SCREENS = [
+  ["picker, Built in", async (page) => tapId(page, "#find-track")],
+  [
+    "picker, Mine",
+    async (page) => {
+      await tapId(page, "#find-track");
+      await tapId(page, '#picker [data-tab="mine"]');
+    },
+  ],
+];
+
+for (const [width, height] of SIZES) {
+  for (const [name, openIt] of SCREENS) {
+    test(`${name} fits ${width}x${height}`, async ({ page }) => {
+      await fill(page);
+      await hold(page, "landscape");
+      await page.goto("/?test");
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+      await openIt(page);
+      await expect(page.locator(".full:visible")).toHaveCount(1);
+      await expectFits(page);
+      // Only the body scrolls.
+      const scrolled = await page.locator(".full:visible").evaluate((full) =>
+        [full, ...full.querySelectorAll("*")]
+          .filter((el) => el.scrollHeight > el.clientHeight + 1)
+          .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY))
+          .map((el) => el.className),
+      );
+      expect(scrolled.filter((c) => c !== "full-body")).toEqual([]);
+    });
+  }
+}
