@@ -2,13 +2,14 @@
 type: spec
 status: Specified
 epic: "17"
-updated: 2026-12-20
+updated: 2026-12-22
 ---
 # Spec 17-02: find a track, screen
 
 **Status:** Specified — 2026-12-20
 **Epic:** [[epic-17]]
 **Pass:** first
+**Deliverable:** frontend
 
 ## Outcome
 A player with Sync on opens "Find a track" from the menu and sees published tracks, most tried first, with their tries and whether they have a best time on each. Tapping one races it. A guest sees the button greyed out and is told why.
@@ -37,6 +38,11 @@ Search by track name. Unpublished tracks. Best times or boards on the list (a ro
 - **"Best time" or "No best yet"** only, with no time shown in the row, to keep the list short; the board is one tap away on the track's own screen.
 - **Racing from the list** keeps nothing new: the track is raced with its code and is not saved to the player's list.
 - **The author box** is a plain text field with the racer names as the only expected input, and it sends at most 20 characters.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | What can a player search by, and how is the list ordered? | The list is sorted by total tries; there is no search by track name (2026-12-22) |
 
 ## Acceptance scenarios
 - **Greyed out for a guest.** Given Sync off, when the menu is shown, then Find a track is greyed out and cannot be opened (browser test).

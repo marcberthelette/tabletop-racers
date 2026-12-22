@@ -2,13 +2,14 @@
 type: spec
 status: Specified
 epic: "17"
-updated: 2026-12-20
+updated: 2026-12-22
 ---
 # Spec 17-01: find a track, server
 
 **Status:** Specified — 2026-12-20
 **Epic:** [[epic-17]]
 **Pass:** first
+**Deliverable:** backend
 
 ## Outcome
 The server answers a list of published tracks: each with its code, laps, mode, author, total tries, and whether the asking player has a best time on it. The list is filtered by laps, mode and author, and shows the most tried first, 20 at a time.
@@ -31,13 +32,17 @@ Search by track name (not sent to the server). Unpublished tracks. Best times or
 - **Nothing private.** The list holds no player's time, name or id other than the author's name, which the boards already show.
 
 ## Decided by the agent
-- **Sort by tries** is the owner's answer 2, read as the order of the list. Name search is left out because names are not sent to the server ([[spec-09-06-shared-boards]], answer 10).
 - **Built-in tracks are in the list**, so the nine tracks show with the others. If the owner wants only players' tracks, drop them with one filter.
 - **Code in each row**, so a row can be raced without a second call. A code is already public through the Share link ([[spec-09-05-share-link]]).
 - **Page size 20**, the most a phone list shows without scrolling far.
 - **Author match** is on the start of the name only, to keep the query simple and fast.
 - **Limit** uses the server's existing per-player rate limit; no new limit.
 - Stored as a query on the existing tables, with one index on `(published, mode, laps)` if the test server shows it is needed; no new table.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | What can a player search by, and how is the list ordered? | The list is sorted by total tries; there is no search by track name (2026-12-22) |
 
 ## Acceptance scenarios
 - **Only published.** Given a track never published and one published, when the list is asked for, then only the published one is there (server test).
