@@ -35,6 +35,10 @@ Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; `s
 - No Leaderboard anywhere in Multiplayer.
 
 ## Decided by the agent
+- The 300 ms guard applies when rows are added, removed or moved, not on counts alone, and covers "Me too" too; the 2-second lock covers a guest's laps confirm.
+- A stepper opened from the room follows the room's track; the picker opens on that track's tab, else Built in, with `chosen` null for a shared track.
+- Where a mockup differs from this text, the text wins.
+- The server is updated with [[spec-19-10-suggestions-backend]] before these screens are published.
 - The screens ignore the old `suggestion` message. Each row shows "from <name>" and its count; the host has Accept and Decline.
 - A suggestion this game cannot read shows "Shared track" with no drawing, Accept and "Me too" off, and the "Update the game" line.
 - The waiting, accepted or declined line stays until the next suggestion or backing, becoming host, a race start or leaving.

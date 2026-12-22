@@ -23,7 +23,7 @@ Needs: the frame of [[spec-19-01-track-picker]]. Takes over nothing new from the
 ## Business rules
 - Sync is an on/off switch (on is today's Sync, off is Pause); Opt out is its own button and still asks first.
 - Settings keeps Button size, On-screen controls, Other racers' names and Next tile, and its button preview is visible.
-- What's new and Account open from Settings and from the main menu as today.
+- What's new opens from Settings; Account opens from Settings and the main menu, as today.
 
 ## Decided by the agent
 - Next tile is three choices, Off, Dim and Tint, at one strength of 30% (the 13-stop slider goes, as in the approved mockup). A saved value below zero reads as Dim, above zero as Tint.
