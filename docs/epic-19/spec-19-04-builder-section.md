@@ -22,7 +22,7 @@ Needs: `openPicker` with tabs `["builtIn", "mine"]` and `allowUnfinished: true` 
 Changes: the Race screen's Change track no longer passes `allowUnfinished`, and its test for picking an unfinished track goes.
 
 ## Business rules
-- The builder opens on the last track opened or saved in it during this visit, else an empty grid. This replaces [[spec-19-03-main-menu]]'s start on the last raced track.
+- The builder opens on the last track opened or saved in it, remembered on the phone across reloads, else an empty grid. This replaces [[spec-19-03-main-menu]]'s start on the last raced track.
 - The builder has no header or action bar, so the grid gets the full height: palette left, grid, buttons right (`docs/ui-revamp/v5-sheet-builder.png`). It is the one exception to the frame.
 - An Open button picks a track: a saved one opens as itself, a built-in one as an unsaved copy, as today. Unsaved changes ask first.
 - Share shows for any valid grid, built-in copies included.
@@ -31,6 +31,11 @@ Changes: the Race screen's Change track no longer passes `allowUnfinished`, and 
 - Race stays a test drive.
 
 ## Decided by the agent
+- Back with unsaved changes still asks "Discard changes?"; a new or generated grid never saved is not remembered.
+- A last track that was deleted or cannot be read gives an empty grid; a built-in opened but never saved comes back as a fresh copy; a picked track that cannot be loaded leaves the grid as it was.
+- A late publish result is dropped when the grid holds another `id` or code; a second Publish while one is sending, and double taps on Open and More, are ignored.
+- A test holds the return from Account to the builder; the tests of the old Track Editor, Share and Publish buttons are rewritten.
+- An online track cannot be copied or shared from the builder.
 - Open asks about unsaved changes before the picker opens.
 - More holds New track, Share, Publish and Delete track.
 - Publish shows with Sync off too and opens Account, which returns to the builder with the track still loaded.
@@ -49,6 +54,7 @@ Changes: the Race screen's Change track no longer passes `allowUnfinished`, and 
 | 1 | Does Share show for any valid grid? | Yes; Publish is for saved tracks only |
 | 2 | What does Publish do with unsaved tile changes? | It is hidden until saved |
 | 3 | Which track does the builder open from the main menu? | The last edited, not the last raced |
+| 4 | Is it remembered after closing the game? | Yes |
 
 ## Acceptance scenarios
 - **Share a copy.** Given an unchanged built-in copy, then Share shows under More.
