@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
-import { KITCHEN, open, race, tap, wait, pick } from "./helpers.js";
+import { KITCHEN, open, race, tap, wait, pick, ready, toBuilder } from "./helpers.js";
 
 /** Short loop's ghost at 1 lap, kept under its code (spec 10-03). */
 const SHORT_GHOST = `tabletop-racers:ghost:${writeCode(SHORT_LOOP, "laps")}:laps:1`;
@@ -120,9 +120,9 @@ test("not in a test drive: finishing from the builder saves no ghost", async ({ 
     );
   }, KITCHEN);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await pick(page, "Sticky Toast");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   await toGo(page);
@@ -142,7 +142,7 @@ test("kept on this phone: a finish saves one ghost entry, and a reload still has
   await expect(page.locator("#finish")).toBeVisible();
   expect(await ghostKeys(page)).toEqual([SHORT_GHOST]);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await race(page, "Short loop", 1);
   await toGo(page);
   await wait(page);

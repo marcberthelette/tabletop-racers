@@ -193,7 +193,7 @@ test("closed lobby: the member sees The lobby closed and a Menu button", async (
   await tapId(page, "#lobby-join-go");
   await expect(page.locator("#lobby-notice-text")).toHaveText("The lobby closed");
   await tapId(page, "#lobby-notice-menu");
-  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#home")).toBeVisible();
   await server.close();
 });
 
@@ -205,7 +205,7 @@ test("leave: the member goes to the menu, and the others are told and the next h
   await tapId(a.page, "#lobby-leave");
   await expect(a.page.locator("#confirm")).toBeVisible();
   await tapId(a.page, "#confirm-ok");
-  await expect(a.page.locator("#menu")).toBeVisible();
+  await expect(a.page.locator("#home")).toBeVisible();
   await expect(names(b)).toHaveCount(1);
   await expect(b.locator("#lobby-start")).toBeVisible();
 });
@@ -308,17 +308,17 @@ test("server down: Not available right now, and the menu is unchanged", async ({
   const page = await phone(browser, testInfo, "http://127.0.0.1:1");
   await tapId(page, "#multiplayer");
   // WebKit may never report a refused connection: the game gives up after 8 seconds.
-  await expect(page.locator("#menu-message")).toHaveText("Not available right now", {
+  await expect(page.locator("#home-message")).toHaveText("Not available right now", {
     timeout: 15_000,
   });
-  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#home")).toBeVisible();
   await expect(page.locator("#multiplayer")).toBeEnabled();
 });
 
 test("on for everyone: without ?test the menu has a Multiplayer button", async ({ page }) => {
   await hold(page, "landscape");
   await page.goto("/");
-  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#home")).toBeVisible();
   await expect(page.locator("#multiplayer")).toBeVisible();
 });
 
@@ -615,7 +615,7 @@ test("room buttons: Settings and Account come back to the room, by Back and by E
   const before = await names(a.page).allTextContents();
   await tapId(a.page, "#lobby-settings");
   await expect(a.page.locator("#settings")).toBeVisible();
-  await expect(a.page.locator("#menu")).toBeHidden();
+  await expect(a.page.locator("#home")).toBeHidden();
   await tapId(a.page, "#settings-back");
   await stillIn(a.page, 2);
   await tapId(a.page, "#lobby-account");
@@ -638,10 +638,10 @@ test("room buttons: from the menu, Account's Back reaches the menu, with no Lead
   const a = await host(browser, testInfo);
   await tapId(a.page, "#lobby-leave");
   await tapId(a.page, "#confirm-ok");
-  await tapId(a.page, "#open-account");
+  await tapId(a.page, "#home-account");
   await expect(a.page.locator("#account-board")).toHaveCount(0);
   await tapId(a.page, "#account-back");
-  await expect(a.page.locator("#menu")).toBeVisible();
+  await expect(a.page.locator("#home")).toBeVisible();
   await expect(a.page.locator("#lobby")).toBeHidden();
 });
 
@@ -653,7 +653,7 @@ test("leave question: the room stays behind it; Stay and Esc keep the lobby, Lea
   await tapId(a.page, "#lobby-leave");
   await expect(a.page.locator("#confirm-text")).toHaveText("Leave the lobby?");
   await expect(a.page.locator("#lobby-code-big")).toBeVisible();
-  await expect(a.page.locator("#menu")).toBeHidden();
+  await expect(a.page.locator("#home")).toBeHidden();
   for (const id of ["#confirm-ok", "#confirm-cancel"]) {
     expect((await a.page.locator(id).boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
@@ -666,7 +666,7 @@ test("leave question: the room stays behind it; Stay and Esc keep the lobby, Lea
   await stillIn(a.page, 2);
   await tapId(a.page, "#lobby-leave");
   await tapId(a.page, "#confirm-ok");
-  await expect(a.page.locator("#menu")).toBeVisible();
+  await expect(a.page.locator("#home")).toBeVisible();
   await expect(names(b)).toHaveCount(1);
 });
 

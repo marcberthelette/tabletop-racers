@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { hold, open as openGame, race, tap, syncOn } from "./helpers.js";
+import { hold, open as openGame, race, tap, syncOn, ready } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 const TOUCH = { pointerType: "touch", isPrimary: true };
@@ -12,7 +12,7 @@ const TOUCH = { pointerType: "touch", isPrimary: true };
 async function open(page) {
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 
 /** Step the race on screen to a little past "Go". @param {import("@playwright/test").Page} page */
@@ -310,7 +310,7 @@ test("Ghost off hides the ghost, keeps recording, and is kept across races and a
   expect(await label(page)).toBe("Ghost: Off");
 
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await race(page, "Short loop", 1);
   await reachGo(page);
   await tap(page, "Pause");

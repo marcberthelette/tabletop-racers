@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
 import { writeCode } from "../src/game/code.js";
-import { hold, loops, pick, pickLaps, race, syncOn, tap, tapId } from "./helpers.js";
+import { hold, loops, pick, pickLaps, race, syncOn, tap, tapId, ready } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 // The server keeps what is published for the whole run: each test that publishes has a layout of its own.
@@ -13,7 +13,7 @@ const [OWN, SECOND, THIRD, FOURTH, FIFTH, LINKED] = loops(6);
 async function open(page, track) {
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await page.evaluate((track) => {
     localStorage.setItem(
       "tabletop-racers:track:kitchen",
@@ -28,7 +28,7 @@ async function open(page, track) {
     );
   }, track);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 
 /** Drive the race on screen to its finish panel. @param {import("@playwright/test").Page} page */
@@ -197,7 +197,7 @@ test("a track opened from a link is never offered for publishing", async ({ page
   test.setTimeout(60_000);
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}#t=${writeCode(LINKED, "laps")}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await tapId(page, "#confirm-ok");
   await syncOn(page);
   const shared = String(await page.locator("#name-value").textContent());

@@ -107,11 +107,12 @@ test("the page says your car's look goes to the players in your lobby", () => {
   assert.match(text, /your car's look[^.]*go(es)? to the players in (the same|your) lobby/i);
 });
 
-test("showing a track on the Race screen is said: its fingerprint and laps, without the ID", () => {
+test("showing a track on the Race screen is said: its fingerprint and laps, without the ID; opening the game sends nothing", () => {
   const text = html.replace(/\s+/g, " ");
   assert.match(
     text,
-    /on the Race screen, on opening the game too: its fingerprint and the number of laps, without your ID/,
+    /when a track is shown on the Race screen: its fingerprint and the number of laps, without your ID/,
   );
   assert.match(text, /sent even with Ghost off/);
+  assert.doesNotMatch(text, /on opening the game too/);
 });

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
 import { LONG_LOOP, SHORT_LOOP, TRACKS } from "../src/game/tracks.js";
-import { hold, syncOn, tapId } from "./helpers.js";
+import { hold, syncOn, tapId, ready, pastNotice } from "./helpers.js";
 import { API } from "./lobby-helpers.js";
 
 const SHORT = writeCode(SHORT_LOOP, "laps");
@@ -55,7 +55,7 @@ async function menu(page, { guest = false, list = () => ({ tracks: three }), aut
   });
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   if (!guest) await syncOn(page);
   return asked;
 }
@@ -143,6 +143,7 @@ test("a Built in or saved card sets the screen's track; unfinished ones are mark
     ["b2", finished("Fizzy Waffle", tweaked())],
   ]);
   await menu(page, { guest: true });
+  await pastNotice(page);
   await open(page);
   await tapCard(page, "Long loop");
   await expect(page.locator("#picker")).toBeHidden();

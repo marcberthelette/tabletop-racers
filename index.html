@@ -26,7 +26,7 @@
       { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs" } }
     </script>
   </head>
-  <body data-screen="menu">
+  <body data-screen="home">
     <div id="app"></div>
     <div id="hud" class="race-only"><span id="timer">0:00.00</span> <span id="lap"></span></div>
     <div id="banner" class="race-only"></div>
@@ -65,9 +65,66 @@
         ></span>
       </button>
     </div>
+    <section id="home" class="screen full">
+      <div id="home-card">
+        <header class="full-head">
+          <h1>Tabletop Racers</h1>
+          <button
+            type="button"
+            id="home-account"
+            class="icon"
+            aria-label="Account"
+            aria-describedby="home-tip"
+          >
+            👤
+          </button>
+          <button type="button" id="home-settings" class="icon" aria-label="Settings">⚙</button>
+          <span id="home-tip" class="tip" role="tooltip" hidden></span>
+        </header>
+        <div class="full-body">
+          <div id="home-tiles">
+            <div id="race-tile">
+              <button type="button" id="home-race">
+                <span id="home-word"><span aria-hidden="true">▶ </span>Race</span>
+                <span id="home-track" dir="auto"></span>
+              </button>
+              <ul id="home-notices"></ul>
+            </div>
+            <button type="button" id="multiplayer">Multiplayer</button>
+            <button type="button" id="track-editor">Track Builder</button>
+          </div>
+          <p id="menu-update" class="update-line" hidden>
+            <span>New version available</span><span aria-hidden="true"> · </span>
+            <button type="button">Update</button>
+          </p>
+          <p id="home-message" role="status"></p>
+        </div>
+      </div>
+      <div id="saves-notice" hidden>
+        <div id="renamed-card" class="card" role="status" hidden>
+          <h2>Your tracks have new names</h2>
+          <ul id="renamed-lines"></ul>
+          <p id="renamed-order">The menu lists tracks by name, so their order may have changed</p>
+          <div class="row">
+            <button type="button" id="renamed-prev">Previous</button>
+            <span id="renamed-page"></span>
+            <button type="button" id="renamed-next">Next</button>
+            <button type="button" id="renamed-ok" class="main">OK</button>
+          </div>
+        </div>
+        <div id="saves-card" class="card" role="status">
+          <span id="saves-text"></span>
+          <div class="row">
+            <button type="button" id="saves-delete">Delete it</button>
+            <button type="button" id="saves-ok" class="main">OK</button>
+          </div>
+        </div>
+      </div>
+    </section>
     <section id="menu" class="screen full">
       <div id="menu-card">
         <header class="full-head">
+          <button type="button" id="race-back" class="icon back" aria-label="Back">←</button>
           <h1>Race</h1>
           <button type="button" id="open-board" class="icon" aria-label="Leaderboard">🏆</button>
           <button
@@ -103,10 +160,6 @@
                 <button type="button" id="laps-more" aria-label="More laps">+</button>
               </div>
             </div>
-            <p id="menu-update" class="update-line" hidden>
-              <span>New version available</span><span aria-hidden="true"> · </span>
-              <button type="button">Update</button>
-            </p>
             <p id="menu-message" role="status"></p>
           </div>
           <div id="race-drawing"></div>
@@ -114,29 +167,7 @@
         <div class="full-bar">
           <button type="button" id="change-track">Change track</button>
           <button type="button" id="open-against">Race against</button>
-          <button type="button" id="track-editor">Track Builder</button>
-          <button type="button" id="multiplayer">Multiplayer</button>
           <button type="button" id="go" class="main"><span aria-hidden="true">▶ </span>Race</button>
-        </div>
-      </div>
-      <div id="saves-notice" hidden>
-        <div id="renamed-card" class="card" role="status" hidden>
-          <h2>Your tracks have new names</h2>
-          <ul id="renamed-lines"></ul>
-          <p id="renamed-order">The menu lists tracks by name, so their order may have changed</p>
-          <div class="row">
-            <button type="button" id="renamed-prev">Previous</button>
-            <span id="renamed-page"></span>
-            <button type="button" id="renamed-next">Next</button>
-            <button type="button" id="renamed-ok" class="main">OK</button>
-          </div>
-        </div>
-        <div id="saves-card" class="card" role="status">
-          <span id="saves-text"></span>
-          <div class="row">
-            <button type="button" id="saves-delete">Delete it</button>
-            <button type="button" id="saves-ok" class="main">OK</button>
-          </div>
         </div>
       </div>
     </section>

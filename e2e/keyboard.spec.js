@@ -14,6 +14,9 @@ import {
   wait,
   KITCHEN,
   newTrack,
+  ready,
+  toHome,
+  raceShown,
 } from "./helpers.js";
 
 test.use({
@@ -110,6 +113,7 @@ test("Esc during the countdown pauses", async ({ page }) => {
 
 test("Tab and Enter: Track Editor runs from the menu and no race starts", async ({ page }) => {
   await open(page);
+  await toHome(page);
   await tabTo(page, "Track Builder");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("builder");
@@ -243,9 +247,11 @@ test("Delete track in the builder asks: Cancel and Esc-free Enter delete nothing
     entry("Sticky Toast"),
   );
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   const saved = () => page.evaluate(() => localStorage.getItem("tabletop-racers:track:k") !== null);
   await pick(page, "Sticky Toast");
+  await raceShown(page);
+  await toHome(page);
   await tabTo(page, "Track Builder");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("builder");
@@ -261,7 +267,7 @@ test("Delete track in the builder asks: Cancel and Esc-free Enter delete nothing
   await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect.poll(saved).toBe(false);
-  await expect.poll(() => screen(page)).toBe("menu");
+  await expect.poll(() => screen(page)).toBe("home");
 });
 
 test("no scrolling: the arrow keys are taken during a race", async ({ page }) => {

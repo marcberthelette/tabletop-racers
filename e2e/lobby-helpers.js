@@ -7,7 +7,7 @@ import { hold, tapId } from "./helpers.js";
 export const API = "http://127.0.0.1:4174";
 export const LIVE = "ws://127.0.0.1:4174/api/v1/live";
 
-/** Open another phone on the menu, talking to `api`. */
+/** Open another phone on the main menu, talking to `api`. */
 export async function phone(browser, testInfo, api = API, query = "test") {
   const context = await browser.newContext(testInfo.project.use);
   const page = await context.newPage();
@@ -20,7 +20,7 @@ export async function phone(browser, testInfo, api = API, query = "test") {
 /** Tap Multiplayer and wait for the Create and Join screen, once the socket is ready. */
 export async function tapMultiplayer(page) {
   await tapId(page, "#multiplayer");
-  await expect(page.locator("#lobby-entry, #menu-message:not(:empty)").first()).toBeVisible();
+  await expect(page.locator("#lobby-entry, #home-message:not(:empty)").first()).toBeVisible();
 }
 export const room = (page) => page.locator("#lobby-room");
 export const names = (page) => page.locator("#lobby-members .name");

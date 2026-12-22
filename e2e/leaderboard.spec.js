@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { writeSamples } from "../src/game/ghost.js";
 import { SIZES } from "./layout.js";
-import { hold, race, tap, tapId } from "./helpers.js";
+import { hold, race, tap, tapId, ready } from "./helpers.js";
 import { API } from "./lobby-helpers.js";
 
 const row = (rank) => ({
@@ -34,7 +34,7 @@ async function open(page, ghosts = (route) => answer(route, GHOST)) {
   await page.route(/\/api\/v1\/ghosts\//, ghosts);
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 const settle = (page) => page.waitForFunction(() => !window.__game.guarded());
 const screen = (page) => page.evaluate(() => window.__game.screen());

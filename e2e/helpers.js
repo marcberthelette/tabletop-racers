@@ -50,7 +50,22 @@ export async function hold(page, orientation) {
 }
 
 /**
- * Open the game on its menu. Returns the errors the page reports.
+ * Wait for the game, then go on to the Race screen, unless something on the main menu waits for an
+ * answer: a question, a notice about saved tracks, or a link still in the address.
+ */
+export async function ready(page) {
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  const waiting = await page.evaluate(
+    () =>
+      Boolean(document.body.dataset.dialog) ||
+      !document.getElementById("saves-notice").hidden ||
+      location.hash !== "",
+  );
+  if (!waiting) await toRace(page);
+}
+
+/**
+ * Open the game on the Race screen. Returns the errors the page reports.
  * @param {import("@playwright/test").Page} page
  */
 export async function open(page, orientation = "landscape") {
@@ -59,7 +74,7 @@ export async function open(page, orientation = "landscape") {
   page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
   await hold(page, orientation);
   await page.goto("/?test");
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   return problems;
 }
 
@@ -104,12 +119,37 @@ export async function sure(page) {
     .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
 }
 
+/** Race the track the Race screen shows, so it is the last one raced, and come back to it. */
+export async function raceShown(page) {
+  await tapId(page, "#go");
+  await expect.poll(() => current(page)).toBe("race");
+  await tap(page, "Pause");
+  await tap(page, "Menu");
+  await sure(page);
+  await expect.poll(() => current(page)).toBe("menu");
+}
+
 /**
- * From the menu, open the builder on an empty grid: Track Builder, then New track. The track the menu
- * shows opens first; its unchanged copy is left without a question.
+ * Open the builder from the main menu. It starts with the last raced track (spec 19-03), so from a
+ * Race screen showing another one, that one is raced and left first.
+ */
+export async function toBuilder(page) {
+  if ((await current(page)) === "menu") {
+    const other = await page.evaluate(
+      () => window.__game.currentTrack().code !== window.__game.lastRaced().code,
+    );
+    if (other) await raceShown(page);
+    await toHome(page);
+  }
+  await tap(page, "Track Builder");
+}
+
+/**
+ * Open the builder on an empty grid: Track Builder, then New track. The last raced track opens
+ * first; its unchanged copy is left without a question.
  */
 export async function newTrack(page) {
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await tap(page, "New track");
 }
 
@@ -153,6 +193,7 @@ export const tintTo = (page, percent) => release(page, "slide-tint", TINT_OFF + 
 
 /** On the Race screen, choose a track by its name with Change track (spec 19-02). */
 export async function pick(page, name) {
+  await toRace(page);
   await tapId(page, "#change-track");
   for (const tab of ["builtIn", "mine"]) {
     await tapId(page, `#picker [data-tab="${tab}"]`);
@@ -172,6 +213,7 @@ export async function pick(page, name) {
 
 /** On the Race screen, step Laps to a number. */
 export async function pickLaps(page, laps) {
+  await toRace(page);
   for (;;) {
     const now = Number(await page.locator("#laps-value").textContent());
     if (now === laps) return;
@@ -181,6 +223,7 @@ export async function pickLaps(page, laps) {
 
 /** From the menu, pick a track (and laps) and race. Stays in the countdown. */
 export async function race(page, track = "Short loop", laps) {
+  await toRace(page);
   await pick(page, track);
   if (laps) await pickLaps(page, laps);
   await tap(page, "Race");
@@ -284,3 +327,30 @@ export async function saveAs(page, name) {
 
 /** A list name for the i-th of many saved tracks, such as "Sticky Bowl": every one differs. */
 export const bowl = (i) => `${BREAKFAST_NAMES.prefixes[i]} Bowl`;
+
+const current = (page) => page.evaluate(() => window.__game.screen());
+const unguarded = (page) => page.waitForFunction(() => !window.__game.guarded());
+
+/** Answer the renamed-tracks notice that an old saved name brings, and go on to the Race screen. */
+export async function pastNotice(page) {
+  await tapId(page, "#renamed-ok");
+  await toRace(page);
+}
+
+/** From the main menu, open the Race screen by its tile; anywhere else, do nothing. */
+export async function toRace(page) {
+  if ((await current(page)) !== "home") return;
+  await unguarded(page);
+  await tapId(page, "#home-race");
+  await expect.poll(() => current(page)).toBe("menu");
+  await unguarded(page);
+}
+
+/** From the Race screen, go back to the main menu; anywhere else, do nothing. */
+export async function toHome(page) {
+  if ((await current(page)) !== "menu") return;
+  await unguarded(page);
+  await tapId(page, "#race-back");
+  await expect.poll(() => current(page)).toBe("home");
+  await unguarded(page);
+}

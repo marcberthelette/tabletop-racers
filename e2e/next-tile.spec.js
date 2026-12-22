@@ -1,7 +1,7 @@
 // The Next tile setting: the tile the race is waiting for is tinted (spec 05-01).
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, skipCountdown, tap, tintTo } from "./helpers.js";
+import { open, race, skipCountdown, tap, tintTo, ready } from "./helpers.js";
 
 const tile = (page) => page.evaluate(() => window.__game.nextTile());
 const tint = async (page) => (await page.evaluate(() => window.__game.scene())).tint;
@@ -101,7 +101,7 @@ test("kept: -60% survives a reload, in Settings and in the race", async ({ page 
   await open(page);
   await choose(page, -60);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await tap(page, "Settings");
   await expect(page.locator("#tint-value")).toHaveText("\u221260%");
   await expect(page.locator("#slide-tint")).toHaveValue("0");
@@ -150,7 +150,7 @@ test("kept: 20% survives a reload, in Settings and in the race", async ({ page }
   await open(page);
   await choose(page, 20);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await tap(page, "Settings");
   await expect(page.locator("#tint-value")).toHaveText("20%");
   await settle(page);

@@ -3,7 +3,7 @@
 // under a made-up code, `best:<code>:<mode>:<laps>`, next to the best the race itself saves.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { NONE, hold, race, release as releaseSlider, tap, tapId } from "./helpers.js";
+import { NONE, hold, race, release as releaseSlider, tap, tapId, ready } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 const ACCOUNT = "tabletop-racers:account";
@@ -40,7 +40,7 @@ export async function openSynced(page, account) {
     );
     await page.reload();
   }
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   return calls;
 }
 
@@ -277,7 +277,7 @@ test("the Sync slider has three stops; Pause keeps the account, and a new one st
   const before = calls.length;
   await saveCodedBest(page, 400);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   expect(calls.length).toBe(before);
 });
 
@@ -497,7 +497,7 @@ test("a phone logged in before the update is still logged in, with its Sync choi
   await expect.poll(() => accountOf(page).then((a) => a.token)).toBeTruthy();
   const before = await accountOf(page);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   const after = await accountOf(page);
   expect([after.id, after.name, after.token, after.choice]).toEqual([
     before.id,

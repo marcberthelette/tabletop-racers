@@ -33,10 +33,12 @@ export function ask(question, yes, no, field = null, ignore = () => false) {
   const opener = document.activeElement;
   if (opener instanceof HTMLElement) opener.blur();
   const menu = byId("menu");
+  const home = byId("home");
   const builder = byId("builder");
   // The pause panel can be under a question too (spec 09-04).
   const paused = byId("paused");
   menu.inert = true;
+  home.inert = true;
   builder.inert = true;
   paused.inert = true;
   // A question asked from another panel (Racer name) goes back to it once answered.
@@ -50,6 +52,7 @@ export function ask(question, yes, no, field = null, ignore = () => false) {
       if (before) document.body.dataset.dialog = before;
       else delete document.body.dataset.dialog;
       menu.inert = before !== undefined;
+      home.inert = before !== undefined;
       // A question asked from another panel keeps the pause panel shut; otherwise it is usable again.
       paused.inert = before !== undefined;
       // The builder stays shut a moment longer, so a second tap cannot reach a tile under the dim.

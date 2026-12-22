@@ -4,7 +4,20 @@ import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { TEST_WORLD } from "../tests/worlds.js";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, sure, tap, tapId, touch, pick, KITCHEN, bowl } from "./helpers.js";
+import {
+  open,
+  race,
+  sure,
+  tap,
+  tapId,
+  touch,
+  pick,
+  KITCHEN,
+  bowl,
+  ready,
+  toBuilder,
+  pastNotice,
+} from "./helpers.js";
 
 const card = (page) => page.locator("#menu-card");
 const box = async (page, selector) => {
@@ -25,7 +38,7 @@ async function seed(page, items) {
     for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
   }, items);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 const size = (page, width, height) => page.setViewportSize({ width, height });
 const settle = (page) => page.waitForFunction(() => !window.__game.guarded());
@@ -110,9 +123,7 @@ test("Race in the corner: inside the card, at its bottom right", async ({ page }
   expect(c.bottom - go.bottom).toBeLessThanOrEqual(56);
 });
 
-test("short phone: 20 saved tracks, nothing scrolls, buttons stay 44 pixels, Race shares the bottom row", async ({
-  page,
-}) => {
+test("short phone: 20 saved tracks, nothing scrolls, buttons stay 44 pixels", async ({ page }) => {
   await open(page);
   await seed(
     page,
@@ -120,6 +131,7 @@ test("short phone: 20 saved tracks, nothing scrolls, buttons stay 44 pixels, Rac
       Array.from({ length: 20 }, (_, i) => [`tabletop-racers:track:t${i}`, entry(bowl(i))]),
     ),
   );
+  await pastNotice(page);
   await size(page, 640, 320);
   await expect(card(page)).toBeVisible();
   const facts = await page.evaluate(() => {
@@ -138,25 +150,16 @@ test("short phone: 20 saved tracks, nothing scrolls, buttons stay 44 pixels, Rac
   const c = await box(page, "#menu-card");
   expect(c.y).toBeGreaterThanOrEqual(0);
   expect(c.bottom).toBeLessThanOrEqual(320);
-  const go = await box(page, "#go");
-  const editor = await box(page, "#track-editor");
-  expect(Math.abs(editor.y + editor.height / 2 - (go.y + go.height / 2))).toBeLessThan(8);
-  expect(editor.right).toBeLessThanOrEqual(go.x);
 });
 
-test("a phone on its side, 568 by 320: Track Builder and Race share the bottom row and fit", async ({
-  page,
-}) => {
+test("a phone on its side, 568 by 320: Race fits on the bottom row", async ({ page }) => {
   await open(page);
   await size(page, 568, 320);
   const c = await box(page, "#menu-card");
   const go = await box(page, "#go");
-  const editor = await box(page, "#track-editor");
+  expect(go.x).toBeGreaterThanOrEqual(c.x);
   expect(go.right).toBeLessThanOrEqual(c.right);
   expect(go.height).toBeGreaterThanOrEqual(44);
-  expect(editor.height).toBeGreaterThanOrEqual(44);
-  expect(editor.x).toBeGreaterThanOrEqual(c.x);
-  expect(editor.right).toBeLessThanOrEqual(go.x);
   expect(c.bottom).toBeLessThanOrEqual(320);
 });
 
@@ -175,7 +178,7 @@ test("a dialog is a small card in the panel colours, with its own 30% dim", asyn
   await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast") });
   await pick(page, "Sticky Toast");
   await settle(page);
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await tap(page, "Delete track");
   const dialog = page.locator("#confirm-card");
   await expect(dialog).toBeVisible();
@@ -194,7 +197,7 @@ test("a dialog is a small card in the panel colours, with its own 30% dim", asyn
 test("Discard changes? in the builder is the same card", async ({ page }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await expect(page.locator("#grid")).toBeVisible();
   // Turn a straight twice: changed.
   const cell = page.locator('#grid [data-x="1"][data-y="4"]');
@@ -216,19 +219,19 @@ test("the saves notice blocks the menu until OK", async ({ page }) => {
   const notice = page.locator("#saves-notice");
   await expect(notice).toBeVisible();
   await settle(page);
-  // A finger on the gear and on Change track: the dim catches both.
-  for (const id of ["#open-settings", "#change-track"]) {
+  // A finger on the gear and on Race: the dim catches both.
+  for (const id of ["#home-settings", "#home-race"]) {
     const b = await box(page, id);
     await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
   }
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => document.body.dataset.dialog ?? "")).toBe("");
-  await expect(page.locator("#name-value")).toHaveText("Short loop");
+  expect(await page.evaluate(() => window.__game.screen())).toBe("home");
   // Tab cannot reach the menu behind it, and Esc means OK.
-  expect(await page.locator("#menu-card").evaluate((el) => el.inert)).toBe(true);
+  expect(await page.locator("#home-card").evaluate((el) => el.inert)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(notice).toBeHidden();
-  expect(await page.locator("#menu-card").evaluate((el) => el.inert)).toBe(false);
+  expect(await page.locator("#home-card").evaluate((el) => el.inert)).toBe(false);
   await pick(page, "Sticky Toast");
   await expect(page.locator("#name-value")).toHaveText("Sticky Toast");
 });
@@ -244,7 +247,7 @@ test("Cancel on the delete question over the saves notice leaves the menu blocke
   await settle(page);
   await tap(page, "Cancel");
   await expect(page.locator("#saves-notice")).toBeVisible();
-  expect(await page.locator("#menu-card").evaluate((el) => el.inert)).toBe(true);
+  expect(await page.locator("#home-card").evaluate((el) => el.inert)).toBe(true);
 });
 
 /** Note when the card starts a fade, so a slow machine cannot miss the 150 ms it lasts. */

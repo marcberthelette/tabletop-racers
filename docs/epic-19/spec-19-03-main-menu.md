@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "19"
 updated: 2026-12-22
 ---
 # Spec 19-03: the main menu
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-19]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the first screen
@@ -70,8 +70,8 @@ Provides: `#home-notices`, a list inside the Race tile, empty and taking no room
 - **Empty notices.** Given none, then the list takes no room.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
-- [ ] `docs/current/` says how these screens work now
-- [ ] `public/privacy.html` matches when the record request is sent
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
+- [x] `docs/current/` says how these screens work now
+- [x] `public/privacy.html` matches when the record request is sent
+- [x] `make check` passes

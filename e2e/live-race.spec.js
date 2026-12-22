@@ -203,7 +203,7 @@ test("leave mid-race: the player is on the menu, and the others keep racing", as
   await tapId(b, "#paused [data-to-menu]");
   await expect(b.locator("#confirm")).toBeVisible();
   await tapId(b, "#confirm-ok");
-  await expect(b.locator("#menu")).toBeVisible();
+  await expect(b.locator("#home")).toBeVisible();
   await expect(b.locator("#multiplayer")).toBeEnabled();
   expect(await phase(a)).toBe("racing");
   await expect.poll(async () => (await a.evaluate(() => window.__game.live())).total).toBe(2);
@@ -342,7 +342,7 @@ test("dropped: a connection that drops mid-race says Connection lost with a Menu
   await server.close();
   await expect(page.locator("#lobby-notice-text")).toHaveText("Connection lost");
   await tapId(page, "#lobby-notice-menu");
-  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#home")).toBeVisible();
 });
 
 test("names: Big by default; Small and Off apply at once, from the pause panel", async ({
@@ -455,7 +455,7 @@ test("spectator: Esc and a tap ask to leave; Cancel stays and Leave goes to the 
   await tapId(page, "canvas");
   await expect(page.locator("#confirm")).toBeVisible();
   await tapId(page, "#confirm-ok");
-  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#home")).toBeVisible();
   await server.close();
 });
 
