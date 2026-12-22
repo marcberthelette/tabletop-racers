@@ -21,9 +21,10 @@ Main menu: Race (single player, offline), Multiplayer (online), Track Builder (e
 3. [[spec-19-08-leaderboard]]: the leaderboard, full screen.
 4. [[spec-19-03-main-menu]]: the three sections, with room for notifications.
 5. [[spec-19-04-builder-section]]: the builder, with Open, Share and Publish.
-6. [[spec-19-05-multiplayer-section]]: the lobby screens.
-7. [[spec-19-06-global-menus]]: Account and Settings (`guarded`: the Sync and Opt out controls are about personal data).
-8. [[spec-19-07-pause-finish]]: pause and finish.
+6. [[spec-19-10-suggestions-backend]]: several suggestions and backing one (`guarded`: the socket's messages).
+7. [[spec-19-05-multiplayer-section]]: the lobby screens.
+8. [[spec-19-06-global-menus]]: Account and Settings (`guarded`: the Sync and Opt out controls are about personal data).
+9. [[spec-19-07-pause-finish]]: pause and finish.
 
 All are later passes. Each leaves the game usable. Every screen has a mockup in `docs/ui-revamp/`; the owner approved them, the `v5-sheet-*` ones included, on 2026-12-22.
 
@@ -46,7 +47,7 @@ Online track names and versions are [[epic-20]] (moved there at the design revie
 Notifications, daily challenge, friends, tournament, mirror, reverse, weather, a new visual style, portrait menus.
 
 ## Definition of done
-- [ ] All eight specs are built and their scenarios pass as tests, written first
+- [ ] All nine specs are built and their scenarios pass as tests, written first
 - [ ] No screen has a control cut off at 568x320
 - [ ] `docs/current/` describes the new screens
 - [ ] `make check` passes

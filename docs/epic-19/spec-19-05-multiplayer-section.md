@@ -15,18 +15,18 @@ updated: 2026-12-22
 The room shows the host's track and drawing with the players' suggestions and their laps, and Start and Leave are never cut off. Mockup: `spec-19-05-room.png`.
 
 ## Out of scope
-Any change to the lobby's messages or rules, several pending suggestions.
+Any server change ([[spec-19-10-suggestions-backend]]), room options.
 
 ## Contract
-Needs: the frame and `openPicker` of [[spec-19-01-track-picker]]. The socket messages of [[multiplayer]] are unchanged.
+Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; `suggestions`, `back`, `accept` and `decline` of [[spec-19-10-suggestions-backend]]. The other socket messages of [[multiplayer]] are unchanged.
 
 ## Business rules
-- A guest sees their own suggestion below the track, with today's waiting, accepted, declined or replaced line.
+- A guest sees every suggestion, their own marked, with today's accepted or declined line for the one they were behind.
 - The room's picker offers Built in and Mine.
 - Account stays in the room's header, beside Settings.
 - The word is "Host": "Picked by <host name>".
 - The room has no Options button.
-- Left column: the track, its laps and who picked it; below, the pending suggestion with its laps, Accept and Decline for the host. The server holds one pending suggestion at a time, so there is at most one.
+- Left column: the track, its laps and who picked it; below, every pending suggestion with its laps and how many are behind it. The host has Accept and Decline on each; a guest can back one.
 - Change track (host) or Suggest (others) opens the picker.
 - A players button in the header shows the count and how many are ready, and opens the list.
 - The lobby code stays in the header. Ready or Start, Spectate and Leave are in the action bar.
@@ -41,7 +41,8 @@ Needs: the frame and `openPicker` of [[spec-19-01-track-picker]]. The socket mes
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | Keep the mockup's Options button? | No for now; multiplayer will need options later |
-| 3 | What does a guest see? | Only their own suggestion and its outcome |
+| 2 | How many suggestions? | One per player; players can back another's, and the count shows |
+| 3 | What does a guest see? | Every suggestion (changed by answer 2) |
 | 4 | Which picker tabs? | Built in and Mine |
 | 5 | Keep Account in the room? | Yes |
 | 6 | "Leader" or "Host"? | Host |
@@ -49,6 +50,7 @@ Needs: the frame and `openPicker` of [[spec-19-01-track-picker]]. The socket mes
 ## Acceptance scenarios
 - **Suggestion.** Given a guest suggests a track at 5 laps, then the host sees it with "5 laps", and Accept makes it the room's.
 - **Fits.** Given 8 members on 568x320, then Start or Ready and Leave are wholly on screen.
+- **Back.** Given another's suggestion, when a guest backs it, then its count rises for everyone.
 - **Ready count.** Given 3 of 4 ready, then the header button says so.
 
 ## Definition of done
