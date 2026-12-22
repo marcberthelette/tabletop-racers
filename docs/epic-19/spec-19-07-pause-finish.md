@@ -15,18 +15,33 @@ updated: 2026-12-22
 Race again and Menu are always visible after a race, and Resume is the obvious button on pause.
 
 ## Out of scope
-Changes to driving, the start lights or the live race's results.
+Changes to driving, the start lights or what the live results say.
 
 ## Contract
-Needs: the frame of [[spec-19-01-track-picker]] and `openRace` of [[spec-19-02-race-screen]].
+Needs: the frame of [[spec-19-01-track-picker]], `openRace` of [[spec-19-02-race-screen]] and `openLeaderboard({ ..., resume: true })` of [[spec-19-08-leaderboard]] (today's board until it is built). Mockup: `docs/ui-revamp/v5-sheet-race.png`; where it differs from this text, the text wins.
 
 ## Business rules
+- Confetti stays visible on the full-screen finish: over the background, under text and buttons.
+- With no board, the result is centred.
+- Live races use the same finish layout: the player's result left, today's live rows right, "Back to lobby" in the action bar.
 - Finish: the result on the left, the board on the right; the actions are fixed and only the board scrolls. The timer is hidden.
 - Menu on either screen returns to the screen the race started from, Race or the builder; after a live race it goes to the main menu, and "Back to lobby" returns to the room.
 
 ## Decided by the agent
+- The finish header reads "Finished · <track>" ("Finished" for a test drive), with no back arrow; place, best lap and best so far show under the time when they apply; the lap counter hides with the timer.
+- The board keeps today's rows and scrolls only if they do not fit; "Leaderboard not available right now" takes its place; the update line stays left.
+- Pause is a card over the dimmed track: Resume, then Leaderboard and Ghost, then Restart, Settings and Menu; live and test drive pauses keep that order without the buttons they lack; a test drive's button says "Builder".
+- Race again and Menu keep the 300 ms tap guard.
+- The layout test covers finish with and without a board, live results with 8 players, and pause.
 - Best lap and best so far are hidden when they equal the time.
 - Pause: Resume is large and first.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Does confetti stay visible? | Yes, under text and buttons |
+| 2 | What fills the right side with no board? | Nothing: the result is centred |
+| 3 | Do live races get the new layout? | Yes |
 
 ## Acceptance scenarios
 - **Full board.** Given a board with entries on 568x320, when a race ends, then Race again and Menu are wholly on screen.
