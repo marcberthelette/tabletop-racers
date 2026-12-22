@@ -15,7 +15,7 @@ updated: 2026-12-22
 A player picks a track by looking at it. One full-screen picker shows drawings of built-in, saved and online tracks, and replaces the Find a track screen. Mockup: `spec-19-01-picker.png` (its online card titles are wrong: see Business rules).
 
 ## Out of scope
-Any new server call or field, track names for online tracks, best times on online tracks, more search options ([[ideas]]).
+Server changes ([[spec-19-09-track-names-backend]]), best times on online tracks, more search options ([[ideas]]).
 
 ## Contract
 Provides, for every later spec:
@@ -24,11 +24,12 @@ Provides, for every later spec:
 - **Picker:** `openPicker({ tabs, tab, laps, chosen, allowUnfinished, onPick, onBack })`. `tabs` is any of `"builtIn"`, `"mine"`, `"online"`; `tab` is the one it opens on; `laps` is the lap count the cards show bests for; `chosen` is the outlined card. `onPick` gets `{ code, id, name, mode, laps, source }`: `id` is the saved track's (null if not saved), `code` is null for an unfinished track, `name` is the card title, `laps` is null outside Online.
 - **Layout test:** an e2e test that takes a list of screens and fails if a button, input or select is partly outside the window without being in a scroll region, at 568x320, 750x340 and 863x360.
 
-Takes: the existing `GET /api/v1/tracks` and `/tracks/authors`, unchanged.
+Takes: from [[spec-19-09-track-names-backend]], `name` (a list-made name or null) on each `GET /api/v1/tracks` row and `name?` in the body of `PUT /api/v1/tracks/<fingerprint>`; `/tracks/authors` unchanged.
 
 ## Business rules
 - Built in and Mine cards show the drawing, the name and the phone's best for the chosen laps.
-- Online cards show the drawing, a title, the laps and the author. The server sends no name: the title is the phone's own name when it has this track, else "<author>'s track". No best time, record or tries.
+- Online cards show the drawing, a title, the laps and the author. The title is the phone's own name when it has this track, else the server's `name` when `readTrackName` reads it, else the built-in name, else "<author>'s track". No best time, record or tries.
+- Publishing a saved track sends its name. For a track published before names, Publish shows again on the phone until its name has been sent.
 - Without Sync the Online tab is off and says why, as Find a track does today.
 - Unfinished tracks show under Mine, marked, and can be picked only when the caller passes `allowUnfinished` (the builder).
 - In the builder's picker, unfinished tracks come first, then unpublished ones, then published ones, each by name. Unfinished and unpublished tracks stay on the phone only.
@@ -59,7 +60,9 @@ Takes: the existing `GET /api/v1/tracks` and `/tracks/authors`, unchanged.
 ## Acceptance scenarios
 - **Drawing matches.** Given any built-in or saved track, when its card shows, then the drawing has the same tiles in the same places as the raced layout.
 - **Online, no extra calls.** Given Sync on, when the Online tab opens, then only the track list call is made, and no card shows a time.
-- **Unnamed online track.** Given a track the phone does not have, when it shows Online, then its title is "<author>'s track".
+- **Named online track.** Given a track the phone does not have, with a name on the server, when it shows Online, then its title is that name.
+- **Unnamed online track.** Given one with no name, then its title is "<author>'s track".
+- **Name sent.** Given a saved track, when it is published, then the request carries its name.
 - **Without Sync.** Given a guest, when the picker opens, then Online is off and says why.
 - **Fits.** Given 50 saved tracks with the longest names on 568x320, when Mine opens, then only the grid scrolls.
 

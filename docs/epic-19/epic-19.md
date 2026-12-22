@@ -16,7 +16,8 @@ Menus that use the whole small screen: a main menu with three sections, each wit
 Main menu: Race (single player, offline), Multiplayer (online), Track Builder (editor). Account and Settings are global. See [[ui-revamp-direction]].
 
 ## Specs, in build order
-1. [[spec-19-01-track-picker]]: the full-screen frame, track drawings, the picker (replaces Find a track).
+0. [[spec-19-09-track-names-backend]]: the server keeps published tracks' names (`guarded`: an API contract and the database).
+1. [[spec-19-01-track-picker]]: the full-screen frame, track drawings, the picker (replaces Find a track); sends and shows names (`guarded`: sends a new field).
 2. [[spec-19-02-race-screen]]: the Race screen and Race against (`guarded`: a new automatic call).
 3. [[spec-19-08-leaderboard]]: the leaderboard, full screen.
 4. [[spec-19-03-main-menu]]: the three sections, with room for notifications.
@@ -40,11 +41,13 @@ All are later passes. Each leaves the game usable. Every screen has a mockup in 
 | 8 | Suggestions? | Show the laps |
 | 9 | Race tile? | It also holds notifications, later with arrows to step through lost records |
 
+Added at the design review (2026-12-22): online track names, as [[spec-19-09-track-names-backend]].
+
 ## Out of scope
 Notifications, daily challenge, friends, tournament, mirror, reverse, weather, a new visual style, portrait menus.
 
 ## Definition of done
-- [ ] All eight specs are built and their scenarios pass as tests, written first
+- [ ] All nine specs are built and their scenarios pass as tests, written first
 - [ ] No screen has a control cut off at 568x320
 - [ ] `docs/current/` describes the new screens
 - [ ] `make check` passes
