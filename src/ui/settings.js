@@ -1,4 +1,5 @@
-// The settings screen: sliders for Button size and Next tile, a switch for On-screen controls, and a
+// The settings screen: sliders for Button size and Next tile, switches for On-screen controls and the
+// other racers' names, and a
 // preview of the four driving buttons so a size can be judged. Buttons react on pointerdown, as the
 // game does, and the keyboard can press them too.
 import { NEXT_TILE_STEPS, SIZES } from "../storage.js";
@@ -33,6 +34,10 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
   const modes = [...root.querySelectorAll("[data-controls]")].map(
     (el) => /** @type {HTMLElement} */ (el),
   );
+  /** @type {HTMLElement[]} */
+  const sizes = [...root.querySelectorAll("[data-names]")].map(
+    (el) => /** @type {HTMLElement} */ (el),
+  );
   const sizeLine = /** @type {HTMLInputElement} */ (document.getElementById("slide-size"));
   const tintLine = /** @type {HTMLInputElement} */ (document.getElementById("slide-tint"));
   const sizeValue = /** @type {HTMLElement} */ (document.getElementById("size-value"));
@@ -51,6 +56,9 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
   const mark = () => {
     for (const el of modes) {
       el.setAttribute("aria-pressed", String(el.dataset.controls === current.controls));
+    }
+    for (const el of sizes) {
+      el.setAttribute("aria-pressed", String(el.dataset.names === current.names));
     }
     const sizeWords = SIZE_WORDS[current.size];
     setSlider(sizeLine, SIZES.indexOf(current.size), SIZES.length - 1, sizeWords);
@@ -73,6 +81,18 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
       mark();
       onChange({ controls });
       onCommit({ controls });
+    });
+  }
+
+  for (const el of sizes) {
+    onTap(el, () => {
+      const names = /** @type {Settings["names"]} */ (el.dataset.names);
+      if (names === current.names) return;
+      current = { ...current, names };
+      kept = { ...kept, names };
+      mark();
+      onChange({ names });
+      onCommit({ names });
     });
   }
 

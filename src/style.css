@@ -1291,13 +1291,13 @@ body[data-dialog="confirm"] #paused-card {
   gap: 8px 16px;
 }
 
-/* On-screen controls: one joined switch of three, as in the approved picture (spec 07-06). */
-#controls-row .row {
+/* On-screen controls and the racers' names: one joined switch of three, as in the approved picture (spec 07-06). */
+.setting.switch .row {
   flex: 1 1 0;
   gap: 0;
 }
 
-#controls-row .row button {
+.setting.switch .row button {
   flex: 1;
   min-width: 44px;
   padding: 0;
@@ -1305,15 +1305,15 @@ body[data-dialog="confirm"] #paused-card {
   font-size: 17px;
 }
 
-#controls-row .row button + button {
+.setting.switch .row button + button {
   margin-left: -2px;
 }
 
-#controls-row .row button:first-child {
+.setting.switch .row button:first-child {
   border-radius: 24px 0 0 24px;
 }
 
-#controls-row .row button:last-child {
+.setting.switch .row button:last-child {
   border-radius: 0 24px 24px 0;
 }
 
