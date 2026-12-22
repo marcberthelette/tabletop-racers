@@ -18,7 +18,7 @@ The game opens on three sections, Race, Multiplayer and Track Builder, with Acco
 Notifications themselves, the daily challenge, the leaderboard on this screen.
 
 ## Contract
-Needs: `openRace` and `lastRaced()` and `currentTrack()` (both `{ code, mode, laps, name }`) of [[spec-19-02-race-screen]], and the frame and layout test of [[spec-19-01-track-picker]]. It also shows the Race screen's back arrow, takes Multiplayer and Track Builder off its action bar, and moves the update line to the main menu. Opens the builder and the lobby as they open today.
+Needs: `openRace` (with `message` for the shared-link lines) and `lastRaced()` and `currentTrack()` (both `{ code, mode, laps, name }`) of [[spec-19-02-race-screen]], and the frame and layout test of [[spec-19-01-track-picker]]. It also shows the Race screen's back arrow, takes Multiplayer and Track Builder off its action bar, and moves the update line to the main menu. Opens the builder and the lobby as they open today.
 Provides: `#home-notices`, a list inside the Race tile, empty and taking no room until a later epic fills it. Each entry there will have its own button.
 
 ## Business rules
@@ -28,6 +28,9 @@ Provides: `#home-notices`, a list inside the Race tile, empty and taking no room
 - A shared link, the update notice, the renamed-tracks and unreadable-save notices still show, over this screen.
 
 ## Decided by the agent
+- A shared link also waits while a lobby is connecting, and opens the Race screen with the last raced laps.
+- The tile calls `openRace(currentTrack())`; the lobby's track list and the builder's saved-track lookup are built from saved and built-in tracks and matched by `code`.
+- The main menu has its own line for the lobby's failure messages.
 - The main menu makes no record request or ghost download; the shared-link lines show on the Race screen's message line.
 - A dropped lobby connection is closed and Multiplayer works again at once; an old attempt's answer changes nothing.
 - A held or repeated Enter does not also start a race; with two tabs a tap opens what `currentTrack()` gives then.

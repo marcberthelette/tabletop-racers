@@ -22,7 +22,7 @@ Needs: the frame of [[spec-19-01-track-picker]] and `openRace` of [[spec-19-02-r
 
 ## Business rules
 - Finish: the result on the left, the board on the right; the actions are fixed and only the board scrolls. The timer is hidden.
-- Menu on either screen returns to the screen the race started from: Race, the builder or the room.
+- Menu on either screen returns to the screen the race started from, Race or the builder; after a live race it goes to the main menu, and "Back to lobby" returns to the room.
 
 ## Decided by the agent
 - Best lap and best so far are hidden when they equal the time.
