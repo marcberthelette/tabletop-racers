@@ -65,6 +65,12 @@ finishPlace(playerTime, states) // -> number, 1 to states.length + 1
 - **The start:** opponents are staggered back along the start tile and a little to the side, within the road, so the cars can be seen; with no collisions they may still overlap. The exact spots are the agent's.
 - **Place ties:** a tie goes to the player.
 - **Opponents work in both modes** (loops and A to B), even though A to B is hidden in the menu for now ([[spec-07-07-menu-rework]]).
+- **`controls` are all false** before the first step, through the countdown and after an opponent finishes.
+- **Bad arguments throw:** a `count` outside 0 to 3 or an unknown `level`.
+- **A boost does not raise the driver's target speed,** so it never changes how the levels rank.
+- **If two levels come out under 8% apart** on some track, the level speeds are tuned; the 8% stays.
+- **A to B start tiles** have road only 0.25 tile behind the middle, so the cars may overlap there.
+- **The finishing test also races** a few tight hand-built tracks in both modes, and fails after 3 seconds off the road in a row.
 
 ## Acceptance scenarios
 All are unit tests.

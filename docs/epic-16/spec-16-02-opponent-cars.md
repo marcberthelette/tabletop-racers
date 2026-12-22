@@ -29,7 +29,9 @@ Provides, for [[spec-16-03-opponent-settings]], two more values in the settings 
 
 `get()` returns both, each falling back to its default on its own; `set({ opponents })` and `set({ level })` write them and keep the other values.
 
-Test hooks, under `?test`: `window.__game.opponents()` gives `[{ x, y, heading, scale }]`, one per opponent in start-slot order, `[]` when there are none; `window.__game.place()` gives the finished race's place, or `null` when there is none to show.
+A race reads the choice from the settings held in memory (`src/main.js`), not from storage again, so a choice made with storage off reaches the next race.
+
+Test hooks, under `?test`: `window.__game.opponents()` gives `[{ x, y, heading, scale }]`, one per opponent as drawn, in start-slot order, `[]` when there are none; `window.__game.place()` gives the finished race's place, or `null` when there is none to show.
 
 ## Business rules
 - **Who gets opponents:** a race started from the menu, its Restart and its Race again. Never the builder's test drive or a lobby race.
@@ -39,18 +41,22 @@ Test hooks, under `?test`: `window.__game.opponents()` gives `[{ x, y, heading, 
 - **It never touches the player's race:** time, laps, best time, ghost and the run sent to a board are what they would be with none.
 - **The place.** The finish panel shows "1st of 3" (the place, "of", the number of cars, the player's included) under the time, only when the race had at least one opponent. A quit or restarted race has no place.
 - **Look.** An opponent is the toy car in its own body colour (three different ones), with its shadow, drawn above the ghosts and below the player's car. It is never see-through.
-- **Local only.** Nothing about opponents or the place is saved, sent or counted: no best time, ghost, run, board or account data.
+- **Local only.** Apart from the choice in settings, nothing about a race's opponents or place is saved, sent or counted: no best time, ghost, run, board or account data.
 - **Speed:** a race with 3 opponents keeps 60 frames per second on a mid-range phone. The number is held as a cap, because frame time cannot be measured on the cloud emulator ([[racing]], spec 07-09): at most 3 extra cars, each drawn from shapes made once when the race is built, and nothing created each frame.
 
 ## Decided by the agent
-- **Colours:** blue, yellow and green bodies (`SHADES` in `src/game/cars.js`), taken in that order; every other part is the toy car's. The player keeps their own look ([[epic-13]]); an opponent is never drawn with a look, so a player who picks a blue, yellow or green look may see a car like their own.
+- **Colours:** blue, yellow and green bodies (`SHADES` in `src/game/cars.js`), taken in that order; every other part is the toy car's. The player keeps their own look ([[epic-13]]); an opponent is never drawn with a look, so a player who picks a blue or green body may see a car like their own. Yellow comes from `SHADES` directly: it is not a body colour a look accepts.
 - **A change from the pause menu waits for the next start,** so a race never gains or loses cars under way.
 - **The place changes nothing else** on the finish panel: the confetti still follows the new best ([[spec-07-09-finish-celebration]]).
 - **Where it lives:** `src/render/` only draws the cars; `src/main.js` makes and steps them.
+- **Saving:** `createSettings().set` counts a change of `opponents` or `level` as a change, so it is written.
+- **No stale place:** the place line is cleared at every start, since a lobby race reuses the finish panel.
+- **Layers:** opponents are under the player's flames, and are added to the scene only when a race has some.
+- **A short phone** tightens the finish panel's spacing if the place line pushes the buttons off.
 
 ## Acceptance scenarios
 Browser tests store the choice in the settings entry before the game loads.
-- **Stored choice.** Given a settings entry with `opponents` 2 and `level` "hard", when read, then both are given; given `opponents` 9 and `level` "Impossible", then 0 and "medium" (unit test).
+- **Stored choice.** Given a settings entry with `opponents` 2 and `level` "hard", when read, then both are given; given `opponents` 9 and `level` "Impossible", then 0 and "medium"; given a value written with `set`, then it is read back (unit test).
 - **Seen on a phone.** Given 3 opponents stored, when a race starts, then three more cars in their own colours wait on the line, and after Go they drive away along the road while the player holds nothing (browser test, both phones).
 - **The place.** Given 3 opponents stored, when the player finishes after at least one of them, then the panel shows the place among 4, matching `window.__game.place()` (browser test).
 - **No place with no opponents.** Given none stored, when the player finishes, then the panel shows no place and no opponent was made or drawn (browser test).
@@ -61,5 +67,5 @@ Browser tests store the choice in the settings entry before the game loads.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
-- [ ] [[racing]] in `docs/current/` describes the opponents and the place
+- [ ] [[racing]] in `docs/current/` describes the opponents and the place, and [[settings]] lists the two keys in its "Kept" entry
 - [ ] `make check` passes
