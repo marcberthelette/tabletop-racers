@@ -49,7 +49,7 @@ test("with Sync on the finish panel shows the board with the new time, and the b
   await tap(page, "Menu");
   await tap(page, "Leaderboard");
   await expect(page.locator("#board")).toBeVisible();
-  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Short loop - 5 laps");
+  await expect(page.locator("#board-track")).toHaveText("Short loop · 5 laps");
   await expect(page.locator("#board-rows li.mine")).toContainText(name);
   await tap(page, "Back");
   await expect(page.locator("#board")).toBeHidden();
@@ -89,11 +89,8 @@ test("a board ghost races beside the player", async ({ page }) => {
   await drive(page);
   await tap(page, "Menu");
   await tap(page, "Leaderboard");
-  const touch = { pointerType: "touch", isPrimary: true };
   await page.waitForFunction(() => !window.__game.guarded());
-  await page.locator("#board-rows li button").first().dispatchEvent("pointerdown", touch);
-  await expect(page.locator("#board-race")).toBeEnabled();
-  await page.locator("#board-race").dispatchEvent("pointerdown", touch);
+  await page.locator("#board-rows li button").first().dispatchEvent("click");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   expect(await page.evaluate(() => window.__game.boardGhost())).not.toBeNull();
   await page.evaluate(() => {
@@ -252,12 +249,12 @@ test("the board's title names the track and its laps", async ({ page }) => {
     route.fulfill({ json: { top: [], you: null } }),
   );
   await tap(page, "Leaderboard");
-  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Short loop - 3 laps");
+  await expect(page.locator("#board-track")).toHaveText("Short loop · 3 laps");
   await tap(page, "Back");
   await pick(page, "Egg cup");
   await pickLaps(page, 1);
   await tap(page, "Leaderboard");
-  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Egg cup - 1 lap");
+  await expect(page.locator("#board-track")).toHaveText("Egg cup · 1 lap");
 });
 
 test("a time with an unknown count shows a dash, a known one its tries", async ({ page }) => {
@@ -298,7 +295,7 @@ test("the player's own row is readable: dark text on a light gold, never gold on
     }),
   );
   await tap(page, "Leaderboard");
-  const mine = page.locator("#board-rows li.mine > button");
+  const mine = page.locator("#board-rows li.mine");
   await expect(mine).toBeVisible();
   const colours = await mine.evaluate((el) => {
     const s = getComputedStyle(el);

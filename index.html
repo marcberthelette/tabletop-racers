@@ -418,17 +418,22 @@
         <button type="button" id="whatsnew-back" class="main">Back</button>
       </div>
     </section>
-    <section id="board" class="screen">
-      <div id="board-card" class="card">
+    <section id="board" class="screen full">
+      <header class="full-head">
+        <button type="button" id="board-back" class="icon back" aria-label="Back">←</button>
         <h2 id="board-title">Leaderboard</h2>
-        <p id="board-by" hidden></p>
-        <ol id="board-rows"></ol>
-        <p id="board-line" role="status"></p>
-        <div class="row">
+        <span id="board-track" dir="auto"></span>
+        <button type="button" id="board-clear" hidden>Clear ghost</button>
+      </header>
+      <div id="board-main">
+        <div id="board-side">
+          <div id="board-drawing"></div>
+          <p id="board-by" hidden></p>
+        </div>
+        <div id="board-list" class="full-body">
+          <p id="board-line" role="status"></p>
+          <ol id="board-rows"></ol>
           <button type="button" id="board-publish" class="main" hidden>Publish</button>
-          <button type="button" id="board-race" class="main" disabled>Race its ghost</button>
-          <button type="button" id="board-clear" hidden>Clear ghost</button>
-          <button type="button" id="board-back">Back</button>
         </div>
       </div>
     </section>

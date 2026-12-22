@@ -32,6 +32,27 @@ function longest(count) {
 const SCREENS = [
   ["Race", async () => {}],
   ["Race against", async (page) => tapId(page, "#open-against")],
+  [
+    "Leaderboard",
+    async (page) => {
+      // A full board, with the longest names.
+      const top = longest(10).map((name, i) => ({
+        rank: i + 1,
+        name,
+        time: 36000 + i,
+        tries: 999,
+        ghost: `g${i}`,
+      }));
+      await page.route(/\/api\/v1\/boards\//, (route) =>
+        route.fulfill({
+          headers: { "Access-Control-Allow-Origin": "*" },
+          json: { top, you: null, builtIn: true },
+        }),
+      );
+      await tapId(page, "#open-board");
+      await expect(page.locator("#board-rows li")).toHaveCount(10);
+    },
+  ],
   ["picker, Built in", async (page) => tapId(page, "#change-track")],
   [
     "picker, Mine",

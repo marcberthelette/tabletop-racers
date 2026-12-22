@@ -153,13 +153,12 @@ test("a friend opens the board of a published track, sees its author and races i
   await pick(page, "Sticky Toast");
   await pickLaps(page, 1);
   await tap(page, "Leaderboard");
-  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Sticky Toast - 1 lap");
+  await expect(page.locator("#board-track")).toHaveText("Sticky Toast · 1 lap");
   await expect(page.locator("#board-by")).toHaveText(`by ${author}`);
   await expect(page.locator("#board-rows li")).toHaveCount(1);
   await expect(page.locator("#board-rows li")).toContainText(author);
   await page.waitForFunction(() => !window.__game.guarded());
-  await page.locator("#board-rows li button").first().dispatchEvent("pointerdown", TOUCH);
-  await page.locator("#board-race").dispatchEvent("pointerdown", TOUCH);
+  await page.locator("#board-rows li button").first().dispatchEvent("click");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   expect(await page.evaluate(() => window.__game.boardGhost())).not.toBeNull();
 });
