@@ -18,3 +18,6 @@ What the game does today. The rules: [[spec-02-02-drive]].
 - Landscape only: in portrait the game shows "Turn your phone". Turning to portrait or hiding the tab during a race pauses it on the pause menu.
 - No zoom: a pinch or a double tap does nothing on any screen. iPhone Safari ignores the viewport's `user-scalable=no`, so every element has a `touch-action` that refuses both (lists still scroll) and Safari's `gesturestart` and `gesturechange` are cancelled (issue #247).
 - With `?test` in the address, `window.__game` gives the browser tests the car's state (with `falling` and `scale`), the number of frames drawn and whether the game is paused and which controls are held.
+
+## The computer's cars
+The rules can run up to 3 computer cars at Easy, Medium or Hard ([[spec-16-01-opponents]], `src/game/opponents.js`); no screen shows them yet. Each is the player's car in a race of its own, so it has the same physics, laps and falls, and nothing it does reaches the player's race. Each step it steers for a point a little ahead on the middle of the road, holds its level's speed, and slows before a bend. Levels differ in speed, bend speed, how far ahead they aim and how much the steering wobbles; the second and third car drive 2% and 4% slower than the first. The same race always gives the same opponents. `finishPlace` says where a finish time comes among them.

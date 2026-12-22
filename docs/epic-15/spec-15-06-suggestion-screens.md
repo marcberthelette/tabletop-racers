@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "15"
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 # Spec 15-06: the suggestion screens
 
-**Status:** Specified — 2026-12-19
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-15]]
 **Pass:** later (changes the shipped lobby room)
 **Deliverable:** frontend: the host's badge, the suggestion card with Accept and Decline, and the guest's result line. The badge was validated during design with a mockup: [the room with the badge](https://claude.ai/artifact/8ciDVfauh1EpGLekk6fEfu).
@@ -72,5 +72,5 @@ The host sees a waiting suggestion without being interrupted and can accept or d
 - **A tap just after a change.** Given Ana's card has just changed to Cleo's suggestion, when she taps Accept within 300 ms, then nothing is sent.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (`e2e/lobby.spec.js`).
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first (`e2e/lobby.spec.js`).
+- [x] `make check` passes.

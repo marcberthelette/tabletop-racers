@@ -318,10 +318,12 @@ body:is(
     [data-dialog="login"],
     [data-dialog="create"],
     [data-dialog="board"],
+    [data-dialog="find"],
     [data-dialog="lobby"]
   )
   :is(#hud, #banner, #lights),
-body[data-pad="keys"] .pad.race-only {
+body[data-pad="keys"] .pad.race-only,
+body[data-watch] :is(#hud, #banner, #hint, #pause, .pad.race-only) {
   display: none;
 }
 
@@ -357,6 +359,7 @@ body:is([data-dialog="account"], [data-dialog="login"], [data-dialog="create"]) 
 body[data-dialog="login"] #login,
 body[data-dialog="create"] #create,
 body[data-dialog="board"] #board,
+body[data-dialog="find"] #find,
 body[data-dialog="lobby"] #lobby {
   display: flex;
 }
@@ -370,6 +373,7 @@ body:is(
     [data-dialog="login"],
     [data-dialog="create"],
     [data-dialog="board"],
+    [data-dialog="find"],
     [data-dialog="lobby"]
   )
   :is(#menu, #paused) {
@@ -609,18 +613,22 @@ body:is(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   padding-top: 8px;
   border-top: 1px solid var(--panel-border);
 }
 
+/* Up to five buttons beside Race: words wrap between themselves, never inside one. */
 #share,
 #publish,
-#track-editor {
-  min-width: 44px;
+#track-editor,
+#find-track,
+#multiplayer {
+  min-width: min-content;
   min-height: 48px;
-  padding: 0 20px;
-  font-size: 17px;
+  padding: 0 6px;
+  font-size: 15px;
+  line-height: 1.15;
 }
 
 #menu #go {
@@ -693,8 +701,10 @@ button:disabled {
 
   #share,
   #publish,
-  #track-editor {
-    padding: 0 12px;
+  #track-editor,
+  #find-track,
+  #multiplayer {
+    padding: 0 6px;
     font-size: 14px;
   }
 
@@ -1250,6 +1260,24 @@ body[data-dialog="confirm"] #paused-card {
     padding: 0 12px;
     font-size: 14px;
   }
+
+  /* The place line makes the panel a row taller: the time goes beside its name (spec 16-02). */
+  #finish-card:has(#finish-place:not([hidden])) {
+    gap: 4px;
+
+    h2 {
+      font-size: 20px;
+    }
+
+    #finish-time-row {
+      flex-direction: row;
+      justify-content: space-between;
+    }
+
+    #finish-time-row #finish-time {
+      font-size: 28px;
+    }
+  }
 }
 
 #notice {
@@ -1567,7 +1595,8 @@ body[data-dialog="confirm"] #paused-card {
 
 /* Settings from the pause menu, and the guest Account screen after the 8th race, have Back only. */
 #settings[data-from="pause"] .icon:not(.back),
-#account[data-from="panel"] .icon:not(.back) {
+#account[data-from="panel"] .icon:not(.back),
+#account[data-from="room"] #account-board {
   display: none;
 }
 
@@ -1930,13 +1959,6 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
 }
 
 /* The lobby screens (spec 14-03): Multiplayer, Join, the room and the notice, one card. */
-#multiplayer {
-  min-width: 44px;
-  min-height: 48px;
-  padding: 0 20px;
-  font-size: 17px;
-}
-
 #lobby-card {
   display: flex;
   flex-direction: column;
@@ -1979,6 +2001,23 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
   letter-spacing: 0.2em;
   text-align: center;
   text-transform: uppercase;
+}
+
+#lobby-join-view .check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+#lobby-watch {
+  width: 24px;
+  height: 24px;
+}
+
+#lobby-spectate[hidden] {
+  display: none;
 }
 
 #lobby-code-label {
@@ -2039,6 +2078,148 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
   display: none;
 }
 
+/* The room's Map button: the name is cut, never the laps (spec 15-04). */
+#lobby-map {
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: 17px;
+}
+
+#lobby-track {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  white-space: pre;
+}
+
+#lobby-track .map-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* "Leave the lobby?" is asked over the room, which stays on screen, dimmed (spec 15-07). */
+body[data-dialog="confirm"] #lobby[data-leaving] {
+  display: flex;
+}
+
+body:has(#lobby[data-leaving]) #menu {
+  display: none;
+}
+
+body:has(#lobby[data-leaving]) #confirm {
+  z-index: 2;
+}
+
+/* The host's badge: a suggestion is waiting (spec 15-06). */
+#lobby-map {
+  position: relative;
+}
+
+#map-badge {
+  position: absolute;
+  top: -6px;
+  right: 8px;
+  min-width: 22px;
+  border-radius: 11px;
+  background: var(--race);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+#map-badge[hidden],
+#map-card-suggestion[hidden],
+#map-suggestion-line[hidden],
+#map-result:empty {
+  display: none;
+}
+
+#map-card-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#map-card-suggestion p,
+#map-result {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#map-card-suggestion button {
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+/* The Map window, over the dimmed room. */
+#lobby-window {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 45%);
+}
+
+#lobby-window[hidden] {
+  display: none;
+}
+
+#map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 12px 16px;
+}
+
+#map-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  touch-action: pan-y;
+}
+
+#map-list button {
+  width: 100%;
+  min-height: 44px;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#map-list button[aria-pressed="true"] {
+  font-weight: 700;
+  outline: 3px solid var(--race);
+  outline-offset: -3px;
+}
+
+#map-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+#map-stepper button {
+  min-width: 48px;
+  min-height: 44px;
+  font-size: 22px;
+}
+
+#map-line:empty {
+  display: none;
+}
+
 /* The live race (spec 14-04): the pause panel's title in the accent colour, and the results. */
 body[data-live] #paused-title {
   color: var(--race);
@@ -2073,4 +2254,74 @@ body[data-live] #paused-title {
 #live-results .none {
   font-size: 0.85em;
   opacity: 0.8;
+}
+
+/* Find a track (spec 17-02). The greyed button still takes hover and tap, to say why. */
+#find-track[aria-disabled="true"] {
+  opacity: 0.45;
+}
+
+#find {
+  background: var(--dim);
+}
+
+#find-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 12px 16px;
+  overflow-y: auto;
+}
+
+#find-filters {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+#find-author {
+  min-height: 44px;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+#find-suggestions,
+#find-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#find-suggestions:empty,
+#find-line:empty,
+#find-more[hidden] {
+  display: none;
+}
+
+#find-rows button,
+#find-suggestions button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 14px;
+  text-align: left;
+}
+
+#find-more {
+  min-height: 44px;
+  flex: none;
+}
+
+#find-line {
+  margin: 0;
 }

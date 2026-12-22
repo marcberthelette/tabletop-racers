@@ -432,10 +432,18 @@ test("times belong to the next login: 4 guest bests go up under the first name, 
   request,
 }) => {
   const calls = await openSynced(page);
-  // A second player already on the server.
+  // A second player already on the server, under a name that is really theirs: there are few racer
+  // names and other tests take random ones, so a taken one is swapped for the server's free one.
   const second = { name: "Dizzy Narwhal", pin: "552018" };
-  const made = await request.put(`${API}/api/v1/players/${crypto.randomUUID()}`, { data: second });
-  expect([201, 409]).toContain(made.status());
+  await expect
+    .poll(async () => {
+      const made = await request.put(`${API}/api/v1/players/${crypto.randomUUID()}`, {
+        data: second,
+      });
+      if (made.status() === 409) second.name = (await made.json()).suggestion;
+      return made.status();
+    })
+    .toBe(201);
   const sentRuns = () =>
     calls.filter((c) => c.path === "/api/v1/runs").flatMap((c) => c.body.runs.map(() => c.body.id));
 

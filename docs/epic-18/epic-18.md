@@ -10,11 +10,11 @@ updated: 2026-12-22
 **Kind:** Feature
 
 ## Goal
-A player does not lose the ghost they want to race. The phone keeps more ghosts, keeps the ones raced most recently, and gets a missing one from the server (issue #235).
+A player does not lose the ghost they want to race. The phone keeps more ghosts, keeps the ones raced most recently, and with Sync on brings a chosen track's ghost up to date from the server (issue #235).
 
 ## Specs, in build order
 1. [[spec-18-01-own-ghost-backend]]: the server gives a logged-in player their own ghost on any track, published or not (`guarded`: an API contract).
-2. [[spec-18-02-ghost-keep-fetch]]: the phone keeps 3 MB of ghosts and downloads a missing one when the race starts (`guarded`: what a phone without Sync asks the server changes).
+2. [[spec-18-02-ghost-keep-fetch]]: the phone keeps 3 MB of ghosts and, with Sync on, downloads a missing or old one when the track is chosen (`guarded`: it sends the player's token on a new call).
 
 Both are a later pass: ghosts are shipped.
 
@@ -28,6 +28,7 @@ Both are a later pass: ghosts are shipped.
 | 5 | Which epic? | A new epic: 18 |
 | 6 | Unpublished tracks too? | Yes: add a server call for the player's own ghost |
 | 7 | With Sync off and no ghost on the phone, fetch the leaderboard's fastest by itself at race start? | Yes; no player ID is sent, and the privacy page says so |
+| 8 | When is a ghost downloaded, and with Sync off? (replaces answers 4 and 7) | When a track is chosen, if the phone's is missing or out of date; never with Sync off; a small message if it takes over half a second |
 
 ## Out of scope
 Copying every ghost to a new phone in one go, keeping other players' ghosts on the phone, more than one ghost in a race, moving the phone's storage to another database, a screen to manage ghosts.

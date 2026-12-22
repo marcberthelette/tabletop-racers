@@ -1,7 +1,16 @@
 // The rules of a live race that the phone decides alone ([[spec-14-04-live-race]]): when the lights
 // begin, what a position says in the ghost's units, how the other cars are drawn between the
 // messages that reach us, and who is ahead. Pure: the clock and the messages come in as arguments.
+import { DEFAULT_LOOK, strictLook } from "./cars.js";
 import { toLocal } from "./lobby.js";
+
+/**
+ * The look each member is drawn in (spec 15-03): the one the lobby gave, or the default for none
+ * or a bad one, such as from a server that sends no looks.
+ * @param {{ id: string, look?: unknown }[]} members
+ * @returns {[string, import("./cars.js").Look][]}
+ */
+export const looksOf = (members) => members.map((m) => [m.id, strictLook(m.look) ?? DEFAULT_LOOK]);
 
 /** The start lights last this long; the race starts when they go out. */
 export const LIGHTS_MS = 3000;
@@ -13,10 +22,8 @@ export const STALE = 2000;
 export const SEND_EVERY = 100;
 /** Points kept for each car: about 4 seconds of positions at 10 a second. */
 const KEEP = 40;
-/** The colours of the other cars, in join order: seven, for the seven others in a full lobby. */
-export const COLOURS = Object.freeze([
-  0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x1e88e5, 0x8e24aa, 0xec407a,
-]);
+/** The other cars a live race can have: seven, for the seven others in a full lobby. */
+export const OTHERS = 7;
 const TURN = 1000;
 
 /**

@@ -6,6 +6,11 @@ import { TRACKS } from "../src/game/tracks.js";
 
 /** How long a board's top 10 is kept before it is read again. */
 const CACHE = 10_000;
+/** Rows of the list a page, and the most laps it shows: what the menu offers. */
+const PAGE = 20;
+const LISTED_LAPS = 5;
+/** The most views of the list kept at once. */
+const VIEWS = 100;
 const SHOWN = 10;
 
 /** The fingerprint of a track: the SHA-256 of its code in URL-safe base64. @param {string} code */
@@ -33,6 +38,11 @@ const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
  * @typedef {{ top: Row[], you: Row | null, author: string | null, builtIn: boolean }} Board
  */
 
+/**
+ * A row of the list of published tracks (spec 17-01).
+ * @typedef {{ code: string, mode: string, laps: number, author: string | null, builtIn: boolean, tries: number }} Listed
+ */
+
 /** @param {import("node:sqlite").DatabaseSync} db @param {() => number} now */
 export function createBoards(db, now) {
   // The built-in tracks are rows of the tracks table, published, with their code and no author: a
@@ -50,6 +60,12 @@ export function createBoards(db, now) {
     JOIN tracks t ON t.id = r.track
     JOIN ghosts g ON g.player = r.player AND g.track = r.track AND g.layer = r.layer
       AND g.laps = r.laps`;
+  // Published tracks with a result at the laps the menu offers, and their authors.
+  const LISTED = `FROM tracks t
+    JOIN results r ON r.track = t.id AND r.layer = 0
+    LEFT JOIN players p ON p.id = t.author
+    WHERE t.published IS NOT NULL AND r.laps BETWEEN 1 AND ${LISTED_LAPS}
+      AND (r.time IS NOT NULL OR r.tries IS NOT NULL)`;
   const sql = {
     // A published track: its mode and the author's current racer name.
     track: db.prepare(
@@ -78,7 +94,41 @@ export function createBoards(db, now) {
       `SELECT r.time, g.ghost, r.place ${FROM}
         WHERE r.entry = ? AND r.time IS NOT NULL AND t.published IS NOT NULL`,
     ),
+    // One row per published track and laps that has a time or tries, most tried first.
+    // One page only, one row more to know whether there is another: loading the whole list to show
+    // 20 rows took longer than the call may.
+    listed: db.prepare(
+      `SELECT t.id, t.fingerprint, t.code, t.mode, r.laps, p.name AS author,
+          sum(coalesce(r.tries, 0)) AS tries
+        ${LISTED}
+          AND (:laps IS NULL OR r.laps = :laps)
+          AND (:mode IS NULL OR t.mode = :mode)
+          AND (:author IS NULL OR p.name = :author COLLATE NOCASE)
+        GROUP BY t.id, r.laps
+        ORDER BY tries DESC, t.published, t.fingerprint, r.laps
+        LIMIT ${PAGE + 1} OFFSET :skip`,
+    ),
+    authors: db.prepare(
+      `SELECT DISTINCT p.name AS author ${LISTED} AND p.name IS NOT NULL ORDER BY p.name`,
+    ),
+    timed: db.prepare(
+      "SELECT track, laps FROM results WHERE player = ? AND layer = 0 AND time IS NOT NULL",
+    ),
   };
+
+  /** Pages of the list and the authors' names, each read at most every 10 seconds. */
+  /** @type {Map<string, { at: number, value: any }>} */
+  const views = new Map();
+  /** @template T @param {string} key @param {() => T} read @returns {T} */
+  function view(key, read) {
+    const held = views.get(key);
+    if (held && now() - held.at < CACHE) return held.value;
+    // A caller can ask for any page or name: what is kept stays small.
+    if (views.size >= VIEWS) views.clear();
+    const value = read();
+    views.set(key, { at: now(), value });
+    return value;
+  }
 
   /** @type {Map<string, { at: number, top: Row[] }>} */
   const cache = new Map();
@@ -148,7 +198,40 @@ export function createBoards(db, now) {
       };
     },
 
-    /** Forget every cached board: after a player's times are deleted. */
-    clear: () => cache.clear(),
+    /**
+     * A page of the published tracks, with whether this player has a time on each.
+     * @param {string} player
+     * @param {{ laps: number | null, mode: string | null, author: string | null, page: number }} query
+     */
+    tracks(player, { laps, mode, author, page }) {
+      const wanted = author?.toLowerCase() ?? null;
+      const skip = (page - 1) * PAGE;
+      const rows = view(JSON.stringify([laps, mode, wanted, page]), () =>
+        sql.listed.all({ laps, mode, author: wanted, skip }),
+      );
+      const mine = new Set(sql.timed.all(player).map((r) => `${r.track}:${r.laps}`));
+      return {
+        tracks: rows.slice(0, PAGE).map((r) => ({
+          code: String(r.code),
+          mode: String(r.mode),
+          laps: Number(r.laps),
+          author: r.author === null ? null : String(r.author),
+          builtIn: BY_FINGERPRINT.has(String(r.fingerprint)),
+          tries: Number(r.tries),
+          mine: mine.has(`${r.id}:${r.laps}`),
+        })),
+        page,
+        more: rows.length > PAGE,
+      };
+    },
+
+    /** The names of the authors in the list, each once, in alphabetical order. */
+    authors: () => view("authors", () => sql.authors.all().map((r) => String(r.author))),
+
+    /** Forget every cached board and the list: after a publish or a player's times are deleted. */
+    clear: () => {
+      cache.clear();
+      views.clear();
+    },
   };
 }

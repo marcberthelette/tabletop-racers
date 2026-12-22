@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "15"
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 # Spec 15-08: spectators in a lobby
 
-**Status:** Specified — 2026-12-19
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-15]]
 **Pass:** later (changes the shipped lobby rules and the live contract)
 **Deliverable:** backend: the lobby rules and the socket for spectators. Guarded: it changes the live socket contract.
@@ -91,5 +91,5 @@ Ignored (no reply, nothing changes): `spectate` outside the room, from the host,
 - **The race ends with the racers.** Given Cleo spectates, when every racer has finished, then `results` are sent at once.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (`tests/unit/lobby.test.js`, `tests/server/live.test.js`).
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first (`tests/unit/lobby.test.js`, `tests/server/live.test.js`).
+- [x] `make check` passes.

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "15"
 updated: 2026-12-21
 ---
 # Spec 15-05: map suggestions from guests
 
-**Status:** Specified — 2026-12-19
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-15]]
 **Pass:** later (changes the shipped live contract)
 **Deliverable:** backend: the lobby rules and the socket for suggestions. Guarded: it changes the live socket contract.
@@ -85,5 +85,5 @@ Ignored (no reply, nothing changes): `suggest` from the host, outside the room, 
 - **Too soon.** Given Ben's `suggest` was just taken, when he sends another within 2 seconds, then nothing changes.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (`tests/unit/lobby.test.js`, `tests/server/live.test.js`).
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first (`tests/unit/lobby.test.js`, `tests/server/live.test.js`).
+- [x] `make check` passes.

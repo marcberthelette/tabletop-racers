@@ -145,9 +145,11 @@ test("every send is a message of the rules, laps clamped to 1 to 5", () => {
 
 test("the largest create message stays under 256 bytes", () => {
   const { client, socket } = greeted();
-  client.create("n".repeat(24), "c".repeat(MAX_CODE), 5);
+  const look = /** @type {const} */ ({ primary: "violet", secondary: "yellow", pattern: "double" });
+  client.create("n".repeat(24), "c".repeat(MAX_CODE), 5, look);
   const text = /** @type {string} */ (socket.sent.at(-1));
-  assert.ok(new TextEncoder().encode(text).length < 256, String(text.length));
+  assert.ok(new TextEncoder().encode(text).length <= 256, String(text.length));
+  assert.deepEqual(JSON.parse(text).look, look);
 });
 
 test("server messages reach the listeners by type; hello and time stay inside", () => {

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "17"
 updated: 2026-12-22
 ---
 # Spec 17-01: find a track, server
 
-**Status:** Specified — 2026-12-20
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-17]]
 **Pass:** first
 **Deliverable:** backend
@@ -54,7 +54,7 @@ Search by track name (not sent to the server). Unpublished tracks. Best times or
 - **Query strictness**: an empty, repeated or unknown field, or a `page` too large to count safely, is a bad query.
 - **Unknown author**: a value of up to 22 characters that matches no one answers 200 with an empty list; it is compared ignoring case, whether or not it reads as a racer name.
 - **Counting** takes layer 0 only, and empty tries count as 0.
-- **The cache** holds one whole list and one set of names, filtered in memory, and is cleared whenever the board cache is (publish, Delete my times, Opt out).
+- **The cache** holds each page asked for and the names, at most 100 of them, and is cleared whenever the board cache is (publish, Delete my times, Opt out). The database returns one page, never the whole list: the whole list took longer than 200 ms on the CI server.
 - **Authors are not filtered by mode**: an author with only A to B tracks is offered, and the loops-only screen then says "No tracks found".
 - **Speed test** times an empty cache, with a few results on each track.
 
@@ -82,8 +82,8 @@ Search by track name (not sent to the server). Unpublished tracks. Best times or
 - **Speed.** Given 10,000 published tracks with results, when the first page is asked, then it answers within 200 ms on the test machine (server test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `api/openapi.json` has both calls and their answers
-- [ ] The privacy page says published tracks are listed
-- [ ] [[server]] in `docs/current/` describes both calls
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `api/openapi.json` has both calls and their answers
+- [x] The privacy page says published tracks are listed
+- [x] [[server]] in `docs/current/` describes both calls
+- [x] `make check` passes

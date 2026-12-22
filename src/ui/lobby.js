@@ -7,6 +7,7 @@ import { CODE_LETTERS } from "../game/lobby.js";
 import { onTap, press } from "../input/tap.js";
 import { connect, getClient, hooks } from "../live.js";
 import { ask } from "./dialog.js";
+import { createMapWindow, lapsText } from "./lobby-map.js";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -15,8 +16,6 @@ const UNAVAILABLE = "Not available right now";
 const BUSY = "The server is busy";
 /** A socket that is not ready after this long is given up on: some browsers never report a refused connection. */
 const CONNECT_WAIT = 8000;
-const MIN_LAPS = 1;
-const MAX_LAPS = 5;
 
 /** What a refusal says in the view the player is in; an empty line says nothing. */
 /** @type {Record<string, string>} */
@@ -53,11 +52,18 @@ export const lostLine = (code) =>
  *   laps: () => number,
  *   show: () => void,
  *   hide: () => void,
+ *   look: () => import("../game/cars.js").Look,
  *   say: (text: string) => void,
- * }} options `current` is the menu's track, `tracks` the lap tracks that can be raced, `show` and
+ *   uncover: () => void,
+ *   arm: () => void,
+ *   guarded: () => boolean,
+ * }} options `uncover` closes what the player opened over the room, `arm` starts the tap guard,
+ *   `current` is the menu's track, `tracks` the lap tracks that can be raced, `show` and
  *   `hide` put the screen over the menu and take it away, `say` writes the menu's own line
  */
-export function createLobbyScreen({ url, name, current, tracks, laps, show, hide, say }) {
+export function createLobbyScreen(options) {
+  const { url, name, look, current, tracks, laps, show, hide, say } = options;
+  const { uncover, arm, guarded } = options;
   const root = byId("lobby");
   const code = /** @type {HTMLInputElement} */ (byId("lobby-code"));
   const button = (/** @type {string} */ id) => /** @type {HTMLButtonElement} */ (byId(id));
@@ -66,6 +72,8 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
   const joinGo = button("lobby-join-go");
   const ready = button("lobby-ready");
   const start = button("lobby-start");
+  const spectate = button("lobby-spectate");
+  const watch = /** @type {HTMLInputElement} */ (byId("lobby-watch"));
   const members = byId("lobby-members");
   /** @type {ReturnType<typeof connect> | null} */
   let client = null;
@@ -79,10 +87,19 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
   /** The race has the socket: these screens stay quiet until `showRoom` brings the room back. */
   let handed = false;
 
+  const map = createMapWindow({
+    tracks,
+    set: (track, count) => !starting && client?.setTrack(track, count),
+    suggest: (track, count) => !starting && client?.suggest(track, count),
+    answer: (id, yes) => !starting && client?.[yes ? "accept" : "decline"](id),
+  });
+
   /** @param {"entry" | "join" | "room" | "notice"} v */
   const view = (v) => {
     root.dataset.view = v;
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    // An update must not take the focus while another screen covers the room.
+    const covered = shown && document.body.dataset.dialog !== "lobby";
+    if (!covered && document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
   /** @param {string} id @param {string} text */
   const line = (id, text) => (byId(id).textContent = text);
@@ -108,6 +125,7 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
   };
   /** Leave the screen: the socket ends and the menu is back. */
   const close = () => {
+    map.reset();
     client?.close();
     client = null;
     last = null;
@@ -121,6 +139,8 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
   /** @param {string} text */
   const notice = (text) => {
     if (!shown) return;
+    uncover();
+    map.reset();
     byId("lobby-notice-text").textContent = text;
     view("notice");
   };
@@ -138,12 +158,17 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
     const readable = readCode(/** @type {string} */ (state.track)).ok;
     byId("lobby-code-big").textContent = /** @type {string} */ (state.code);
     const lapCount = /** @type {number} */ (state.laps);
-    byId("lobby-track").textContent =
-      `${trackName(/** @type {string} */ (state.track))} · ${lapCount} ${lapCount === 1 ? "lap" : "laps"}`;
+    const [name_, count] = byId("lobby-track").children;
+    name_.textContent = trackName(/** @type {string} */ (state.track));
+    count.textContent = ` · ${lapsText(lapCount)}`;
+    byId("lobby-map").dataset.label = `Map: ${name_.textContent}${count.textContent}`;
+    /** @type {HTMLButtonElement} */ (byId("lobby-map")).disabled = starting;
+    if (starting) map.close();
+    map.update({ track: /** @type {string} */ (state.track), laps: lapCount, host });
     members.replaceChildren(
       ...list.map((m) => {
         const li = document.createElement("li");
-        li.dataset.ready = String(m.ready);
+        li.dataset.ready = String(m.ready && !m.spectating);
         const who = document.createElement("span");
         who.className = "name";
         who.textContent = m.name;
@@ -156,18 +181,23 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
         }
         const mood = document.createElement("span");
         mood.className = "state";
-        mood.textContent = m.ready ? "Ready" : "Not ready";
+        mood.textContent = m.spectating ? "Spectating" : m.ready ? "Ready" : "Not ready";
         li.append(mood);
         return li;
       }),
     );
-    const waitingOn = list.filter((m) => m.id !== state.host && !m.ready).map((m) => m.name);
-    ready.hidden = host;
+    // The host waits on racers only.
+    const racers = list.filter((m) => !m.spectating);
+    const waitingOn = racers.filter((m) => m.id !== state.host && !m.ready).map((m) => m.name);
+    spectate.hidden = host;
+    spectate.textContent = me?.spectating ? "Race" : "Spectate";
+    spectate.dataset.on = String(!me?.spectating);
+    spectate.disabled = starting;
+    ready.hidden = host || Boolean(me?.spectating);
     start.hidden = !host;
-    byId("lobby-host-row").hidden = !host || starting;
     ready.setAttribute("aria-pressed", String(Boolean(me?.ready)));
     ready.dataset.unreadable = String(!readable);
-    const canStart = host && list.length >= 2 && waitingOn.length === 0 && !starting;
+    const canStart = host && racers.length >= 2 && waitingOn.length === 0 && !starting;
     start.disabled = !canStart;
     waiting = false;
     busy(false);
@@ -179,9 +209,11 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
         ? "Update the game to race this"
         : host && list.length < 2
           ? "Waiting for someone to join"
-          : host && waitingOn.length
-            ? `Waiting for ${waitingOn.join(", ")}`
-            : "";
+          : host && racers.length < 2
+            ? "Waiting for someone to race"
+            : host && waitingOn.length
+              ? `Waiting for ${waitingOn.join(", ")}`
+              : "";
     view("room");
     open();
   }
@@ -221,9 +253,15 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
       open();
     });
     mine.on("state", (/** @type {Message} */ state) => mineNow() && room(state));
+    // Kept also while the race has the screen: a guest may suggest while the host reads the results.
+    mine.on("suggestion", (/** @type {Message} */ m) => client === mine && map.suggestion(m));
+    mine.on("suggested", (/** @type {Message} */ m) => client === mine && map.suggested(m));
     mine.on("start", (/** @type {Message} */ message) => {
       if (!mineNow()) return;
       starting = true;
+      uncover();
+      map.reset();
+      button("lobby-map").disabled = true;
       byId("lobby-line").textContent = "Starting...";
       ready.disabled = true;
       start.disabled = true;
@@ -256,10 +294,11 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
     const pick = current();
     if (!pick.valid || !pick.code || pick.mode !== "laps") return say_("Pick a lap track");
     busy(true);
-    client.create(name(), pick.code, laps());
+    client.create(name(), pick.code, laps(), look());
   });
   onTap(button("lobby-join"), () => {
     line("lobby-join-line", "");
+    watch.checked = false;
     view("join");
   });
   onTap(button("lobby-entry-back"), close);
@@ -279,7 +318,7 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
     if (waiting || !client || code.value.length !== 4) return;
     line("lobby-join-line", "");
     busy(true);
-    client.join(code.value, name());
+    client.join(code.value, name(), look(), watch.checked);
   });
   onTap(ready, () => {
     if (waiting || !client || !last || starting) return;
@@ -292,21 +331,24 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
     if (!client || starting || start.disabled) return;
     client.start();
   });
-  /** The host's track and laps: one step on the menu's lap tracks, or one lap. @param {number} track @param {number} lap */
-  const change = (track, lap) => {
-    if (!client || !last || starting) return;
-    const list = tracks();
-    const at = list.findIndex((t) => t.code === last?.track);
-    const next = track && list.length ? list[(at + track + list.length) % list.length] : null;
-    const count = Math.min(MAX_LAPS, Math.max(MIN_LAPS, /** @type {number} */ (last.laps) + lap));
-    client.setTrack(next?.code ?? /** @type {string} */ (last.track), count);
-  };
-  onTap(button("lobby-track-prev"), () => change(-1, 0));
-  onTap(button("lobby-track-next"), () => change(1, 0));
-  onTap(button("lobby-laps-down"), () => change(0, -1));
-  onTap(button("lobby-laps-up"), () => change(0, 1));
+  onTap(button("lobby-map"), () => {
+    if (!button("lobby-map").disabled) map.open();
+  });
+  onTap(spectate, () => {
+    if (spectate.disabled) return;
+    // One message a tap: the next `state` turns the button on again.
+    spectate.disabled = true;
+    client?.spectate(spectate.dataset.on === "true");
+  });
   onTap(button("lobby-leave"), async () => {
-    if (!(await ask("Leave the lobby?", "Leave", "Stay"))) return;
+    // The room stays behind the question, shut until it is answered (spec 15-07).
+    root.dataset.leaving = "";
+    root.inert = true;
+    arm();
+    const left = await ask("Leave the lobby?", "Leave", "Stay", null, guarded);
+    delete root.dataset.leaving;
+    root.inert = false;
+    if (!left) return;
     client?.leave();
     close();
   });
@@ -343,6 +385,7 @@ export function createLobbyScreen({ url, name, current, tracks, laps, show, hide
     isOpen: () => shown,
     /** Esc and the browser's Back: the same as the button that goes back from this view. */
     back() {
+      if (map.isOpen()) return map.back();
       const v = root.dataset.view;
       press(
         byId(

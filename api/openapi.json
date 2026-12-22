@@ -634,6 +634,146 @@
           }
         }
       }
+    },
+    "/tracks": {
+      "get": {
+        "operationId": "listTracks",
+        "tags": ["tracks"],
+        "summary": "The published tracks, most tried first, 20 a page",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Player-ID",
+            "in": "header",
+            "required": true,
+            "description": "The asking player's ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "laps",
+            "in": "query",
+            "required": false,
+            "description": "Only these laps",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "description": "Only this mode",
+            "schema": {
+              "type": "string",
+              "enum": ["laps", "aToB"]
+            }
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "required": false,
+            "description": "A whole racer name, case ignored",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 22
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "From 1",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK, private, no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query outside the rules: `bad_query`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/tracks/authors": {
+      "get": {
+        "operationId": "listAuthors",
+        "tags": ["tracks"],
+        "summary": "The names of the authors in the list, each once, in alphabetical order",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Player-ID",
+            "in": "header",
+            "required": true,
+            "description": "The asking player's ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK, private, no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Authors"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1054,6 +1194,64 @@
           "pattern": {
             "type": "string",
             "enum": ["none", "single", "double", "cross"]
+          }
+        }
+      },
+      "ListedTrack": {
+        "type": "object",
+        "required": ["code", "mode", "laps", "author", "builtIn", "tries", "mine"],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["laps", "aToB"]
+          },
+          "laps": {
+            "type": "integer"
+          },
+          "author": {
+            "type": ["string", "null"]
+          },
+          "builtIn": {
+            "type": "boolean"
+          },
+          "tries": {
+            "type": "integer"
+          },
+          "mine": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TrackList": {
+        "type": "object",
+        "required": ["tracks", "page", "more"],
+        "properties": {
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListedTrack"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Authors": {
+        "type": "object",
+        "required": ["authors"],
+        "properties": {
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }

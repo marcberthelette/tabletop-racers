@@ -28,6 +28,8 @@ export const CALLS_PER_MINUTE = 10;
 const MAX_TOKENS = 10;
 /** The most laps a run may have. */
 const MAX_LAPS = 9;
+/** The longest author name a search may ask for: two of the longest list words. */
+const MAX_NAME = 22;
 /** The longest packed ghost a run may carry: the samples of the longest race, in base64. */
 const MAX_GHOST = Math.ceil(((Math.floor(MAX_STEPS / EVERY) + 1) * FIELDS * 2) / 3) * 4;
 const MINUTE = 60_000;
@@ -67,6 +69,25 @@ const isObject = (value) => typeof value === "object" && value !== null && !Arra
 
 /** @param {Record<string, unknown>} body @param {string[]} keys */
 const only = (body, keys) => Object.keys(body).every((k) => keys.includes(k));
+
+/**
+ * The query of the list of tracks (spec 17-01), or null for anything outside its rules.
+ * @param {URLSearchParams} query
+ */
+function readFind(query) {
+  const fields = ["laps", "mode", "author", "page"];
+  const keys = [...query.keys()];
+  if (new Set(keys).size !== keys.length || !keys.every((k) => fields.includes(k))) return null;
+  const laps = query.get("laps");
+  const mode = query.get("mode");
+  const author = query.get("author");
+  const page = query.get("page") ?? "1";
+  if (laps !== null && !/^[1-5]$/.test(laps)) return null;
+  if (mode !== null && mode !== "laps" && mode !== "aToB") return null;
+  if (author !== null && (author.length < 1 || author.length > MAX_NAME)) return null;
+  if (!/^[1-9][0-9]*$/.test(page) || !Number.isSafeInteger(Number(page) * 100)) return null;
+  return { laps: laps === null ? null : Number(laps), mode, author, page: Number(page) };
+}
 
 /**
  * One run as the game sends it, or null when any part is malformed.
@@ -545,6 +566,27 @@ export function createApp({
   }
 
   /**
+   * The list of published tracks and their authors (spec 17-01): for a logged-in account only.
+   * @param {import("node:http").IncomingMessage} req @param {boolean} names
+   * @param {{ id: string | null }} ctx
+   */
+  function find(req, names, ctx) {
+    if (req.method !== "GET") throw new Refusal(405, "method not allowed");
+    const id = req.headers["x-player-id"];
+    if (typeof id !== "string" || !ID.test(id)) throw new Refusal(401, "unauthorised");
+    ctx.id = id;
+    authorise(req, id);
+    let body;
+    if (names) body = { authors: boards.authors() };
+    else {
+      const query = readFind(new URL(req.url ?? "/", "http://server").searchParams);
+      if (!query) throw new Refusal(400, "bad_query");
+      body = boards.tracks(id, query);
+    }
+    return { status: 200, body, headers: { "Cache-Control": "private, no-store" } };
+  }
+
+  /**
    * PUT /tracks/<fingerprint>: publish the track whose code comes in the body (spec 09-06, part b).
    * The server reads the code itself and takes the fingerprint from it. The first publish makes the
    * player the author, for good; the runs stored before are checked then, in the same write.
@@ -655,6 +697,8 @@ export function createApp({
         },
       };
     }
+    if (path === "/api/v1/tracks") return find(req, false, ctx);
+    if (path === "/api/v1/tracks/authors") return find(req, true, ctx);
     const trackCall = /^\/api\/v1\/tracks\/([^/]+)$/.exec(path);
     if (trackCall) {
       if (req.method !== "PUT") throw new Refusal(405, "method not allowed");

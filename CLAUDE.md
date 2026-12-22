@@ -16,6 +16,16 @@
 - Types are JSDoc on `src/`, checked by `tsc`. Unit tests (`tests/`) cover the rules; Playwright (`e2e/`) plays the real game on an emulated Android and iPhone.
 - Add a rule in `src/game/` with a unit test first, then draw it in `src/render/`, then cover it in `e2e/`.
 
+## Delivering work
+The owner's CI server runs one job at a time and is the bottleneck. These rules are for this project and come before `/work-issue` where they differ (such as "commit and push often").
+- One code pull request in flight at a time. Push only what has to be checked.
+- Build the issue, test it here, push it, open the pull request. Wait for its checks with one `scripts/wait-checks.sh` in the background.
+- While they run, build the next issue on disk only: no commit, no push, at most one issue ahead. The owner accepts that a lost session loses it.
+- Green and not `guarded`: merge it, then commit and push the next one.
+- Green and `guarded`: send the owner a push notification. Commit and push nothing more until they merge it.
+- A red check or a conflict is fixed on that same branch first.
+- Design work that touches only documentation (`docs/`, `.claude/`, `*.md`) can run in parallel: CI does not use the server for it.
+
 ## Boundaries
 - No secrets in the repo, ever.
 - Agent rules, CI workflows and check configuration are the owner's to approve.

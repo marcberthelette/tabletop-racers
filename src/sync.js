@@ -492,6 +492,40 @@ export function createSync({
     },
 
     /**
+     * Published tracks, most tried first (spec 17-02); loops only. A refused token logs out.
+     * @param {{ laps: number, author: string, page: number }} query `laps` 0 is any
+     * @returns {Promise<{ ok: true, tracks: import("./game/find.js").FoundTrack[], more: boolean } | { ok: false, reason: "unavailable" | "loggedOut" }>}
+     */
+    async find({ laps, author, page }) {
+      const { id, token, choice } = account.get();
+      if (choice !== "sync" || !token) return { ok: false, reason: "loggedOut" };
+      const query = new URLSearchParams();
+      if (laps) query.set("laps", String(laps));
+      query.set("mode", "laps");
+      if (author) query.set("author", author);
+      query.set("page", String(page));
+      const answer = await call("GET", `/tracks?${query}`, undefined, token, { "X-Player-ID": id });
+      if (answer?.status === 401 || answer?.body?.error === "no player") {
+        loggedOut();
+        return { ok: false, reason: "loggedOut" };
+      }
+      if (answer?.status !== 200 || !Array.isArray(answer.body?.tracks)) {
+        return { ok: false, reason: "unavailable" };
+      }
+      return { ok: true, tracks: answer.body.tracks, more: answer.body.more === true };
+    },
+
+    /** The racer names that made a listed track; none when they cannot be had. @returns {Promise<string[]>} */
+    async authors() {
+      const { id, token, choice } = account.get();
+      if (choice !== "sync" || !token) return [];
+      const answer = await call("GET", "/tracks/authors", undefined, token, { "X-Player-ID": id });
+      return answer?.status === 200 && Array.isArray(answer.body?.authors)
+        ? answer.body.authors
+        : [];
+    },
+
+    /**
      * Publish a track (spec 09-06): the bests owed go first, so the author's own time is on the new
      * board, then the track's code goes up, never before. The first to publish is its author.
      * @param {string} code the track's code
