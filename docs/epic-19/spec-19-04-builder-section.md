@@ -22,6 +22,7 @@ Needs: `openPicker` with tabs `["builtIn", "mine"]` and `allowUnfinished: true` 
 Changes: the Race screen's Change track no longer passes `allowUnfinished`, and its test for picking an unfinished track goes.
 
 ## Business rules
+- The builder opens on the last track opened or saved in it during this visit, else an empty grid. This replaces [[spec-19-03-main-menu]]'s start on the last raced track.
 - The builder has no header or action bar, so the grid gets the full height: palette left, grid, buttons right (`docs/ui-revamp/v5-sheet-builder.png`). It is the one exception to the frame.
 - An Open button picks a track: a saved one opens as itself, a built-in one as an unsaved copy, as today. Unsaved changes ask first.
 - Share shows for any valid grid, built-in copies included.
@@ -37,8 +38,9 @@ Changes: the Race screen's Change track no longer passes `allowUnfinished`, and 
 - Back and Delete track go to the main menu.
 - The layout test checks the More panel too; taps are ignored for 300 ms after More closes.
 - "Last track edited" means the last opened or saved; after Delete track or New track the builder opens empty.
-- Delete track, New track and Publish sit under a "More" button if the side column cannot hold them.
-- The builder opens on the last track edited in this visit, else an empty grid.
+- `laps` is `lastRaced().laps`; `chosen` is null for an empty grid, a built-in by code and a saved track by id.
+- A picked track loads from storage by `id` (an unfinished one has no code), or from the built-in list by `code`; Back from the picker leaves the builder as it was.
+- Account opens from the builder and returns there.
 - Problem messages wrap instead of being cut.
 
 ## Answered by the owner
@@ -46,6 +48,7 @@ Changes: the Race screen's Change track no longer passes `allowUnfinished`, and 
 | --- | --- | --- |
 | 1 | Does Share show for any valid grid? | Yes; Publish is for saved tracks only |
 | 2 | What does Publish do with unsaved tile changes? | It is hidden until saved |
+| 3 | Which track does the builder open from the main menu? | The last edited, not the last raced |
 
 ## Acceptance scenarios
 - **Share a copy.** Given an unchanged built-in copy, then Share shows under More.
