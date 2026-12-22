@@ -467,7 +467,14 @@ test("times belong to the next login: 4 guest bests go up under the first name, 
   await page.locator("#login-noun").selectOption(noun);
   await page.locator("#login-pin").fill(second.pin);
   await tapId(page, "#login-go");
-  await expect(page.locator("#account-name")).toHaveText(second.name);
+  // The login line is read with the name, so a failure says why (issue #228): a wrong PIN, a
+  // server that is not there, or nothing at all, for a tap that was ignored.
+  await expect
+    .poll(async () => [
+      await page.locator("#account-name").textContent(),
+      await page.locator("#login-line").textContent(),
+    ])
+    .toEqual([second.name, ""]);
   const next = await accountOf(page);
   await expect.poll(() => sentRuns().filter((id) => id === next.id).length).toBe(1);
   expect(sentRuns().filter((id) => id === first.id).length).toBe(7);
