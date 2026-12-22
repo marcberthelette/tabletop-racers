@@ -18,21 +18,38 @@ The builder fits a small phone, opens any built-in or saved track itself, and is
 New tiles, A to B, undo.
 
 ## Contract
-Needs: `openPicker` with `["builtIn", "mine"]` and the frame of [[spec-19-01-track-picker]].
+Needs: `openPicker` with tabs `["builtIn", "mine"]` and `allowUnfinished: true` of [[spec-19-01-track-picker]] (`laps` is the last raced count, `tab` is Mine for a saved track, else Built in, `chosen` the open track). A finished save still feeds `currentTrack()` of [[spec-19-02-race-screen]].
+Changes: the Race screen's Change track no longer passes `allowUnfinished`, and its test for picking an unfinished track goes.
 
 ## Business rules
 - The builder has no header or action bar, so the grid gets the full height: palette left, grid, buttons right (`docs/ui-revamp/v5-sheet-builder.png`). It is the one exception to the frame.
 - An Open button picks a track: a saved one opens as itself, a built-in one as an unsaved copy, as today. Unsaved changes ask first.
-- Share and Publish show under today's conditions for a saved track. The leaderboard's own Publish stays.
+- Share shows for any valid grid, built-in copies included.
+- Publish shows for a saved track under today's conditions, and is hidden while the track has unsaved changes. The leaderboard's own Publish stays.
 - Race, Save and the way back are visible without scrolling on 568x320, saved or not.
 - Race stays a test drive.
 
 ## Decided by the agent
+- Open asks about unsaved changes before the picker opens.
+- More holds New track, Share, Publish and Delete track.
+- Publish shows with Sync off too and opens Account, which returns to the builder with the track still loaded.
+- The publish result shows under the grid and is dropped if another track is open by then.
+- Back and Delete track go to the main menu.
+- The layout test checks the More panel too; taps are ignored for 300 ms after More closes.
+- "Last track edited" means the last opened or saved; after Delete track or New track the builder opens empty.
 - Delete track, New track and Publish sit under a "More" button if the side column cannot hold them.
 - The builder opens on the last track edited in this visit, else an empty grid.
 - Problem messages wrap instead of being cut.
 
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Does Share show for any valid grid? | Yes; Publish is for saved tracks only |
+| 2 | What does Publish do with unsaved tile changes? | It is hidden until saved |
+
 ## Acceptance scenarios
+- **Share a copy.** Given an unchanged built-in copy, then Share shows under More.
+- **Unsaved changes.** Given a saved track with a tile changed, then Publish is not offered.
 - **Open.** Given a saved track, when it is picked with Open, then its tiles are on the grid.
 - **Fits.** Given a saved track on 568x320, then every button is wholly on screen.
 - **Publish.** Given Sync on and a finished saved track with a best time, when Publish is tapped, then it is published as today.
