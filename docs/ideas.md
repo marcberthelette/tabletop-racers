@@ -34,6 +34,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Weather, two big kinds: one that affects driving (for example raining) and one that affects the visuals (for example fog and night).
 - Snowstorm: weather that is both, affecting driving and the visuals at once.
 - Car editor: allow the player to design their own car; a review process would be required before a design can be published.
+- UI overhaul: the owner's next effort; how a track is selected will likely change, and with it when ghosts are downloaded ([[epic-18]]).
 
 ## Flaky tests to watch
 

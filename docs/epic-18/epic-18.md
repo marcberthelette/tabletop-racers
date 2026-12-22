@@ -30,6 +30,8 @@ Both are a later pass: ghosts are shipped.
 | 7 | With Sync off and no ghost on the phone, fetch the leaderboard's fastest by itself at race start? | Yes; no player ID is sent, and the privacy page says so |
 | 8 | When is a ghost downloaded, and with Sync off? (replaces answers 4 and 7) | When a track is chosen, if the phone's is missing or out of date; never with Sync off; a small message if it takes over half a second |
 
+Answers from the design review are in each spec.
+
 ## Out of scope
 Copying every ghost to a new phone in one go, keeping other players' ghosts on the phone, more than one ghost in a race, moving the phone's storage to another database, a screen to manage ghosts.
 
