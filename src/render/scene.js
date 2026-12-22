@@ -4,7 +4,7 @@
 // opens; each frame only the car and the camera move, so drawing allocates nothing per frame.
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
 import { Application, Container, Graphics, GraphicsContext, Text } from "pixi.js";
-import { view } from "../game/camera.js";
+import { TILES_HIGH, fit, view } from "../game/camera.js";
 import { OPPONENT_CARS, makeCar } from "../game/cars.js";
 import { OTHERS } from "../game/liverace.js";
 import { POOL } from "../game/marks.js";
@@ -274,6 +274,9 @@ export async function createScene(host) {
   let remotesIn = false;
   /** The names' size, as a part of `TAG.size` (spec 15-01). */
   let nameScale = TAG_SIZES.big;
+  /** The spectator's view as last drawn, for the browser tests; null for a racer. */
+  /** @type {{ box: object, view: object, width: number, height: number } | null} */
+  let watched = null;
   // The next-tile mark: one square, moved to the tile, given its strength and its colour.
   let tint = new Graphics();
   // The tyre marks: a fixed pool of dashes made when the scene is built, moved and faded as needed.
@@ -461,7 +464,9 @@ export async function createScene(host) {
      * @param {{ slot: number, x: number, y: number, heading: number, scale: number, dim: boolean }[] | null} [others]
      *   the other cars of a live race, by slot
      * @param {{ x: number, y: number, heading: number, scale: number }[] | null} [computer] the
-     *   computer's cars, in start-slot order */
+     *   computer's cars, in start-slot order
+     * @param {{ x: number, y: number, cols: number, rows: number } | null} [watch] a spectator's
+     *   view: the whole of this box, and no car of one's own */
     render(
       pose,
       other = null,
@@ -472,6 +477,7 @@ export async function createScene(host) {
       boost = null,
       others = null,
       computer = null,
+      watch = null,
     ) {
       const lit = boost !== null && boost.boost > 0;
       const { width, height } = app.screen;
@@ -504,6 +510,7 @@ export async function createScene(host) {
         // The flames change every step while there is a boost, and are off otherwise.
         lit ? strength(boost.time, boost.still) : -1,
         others?.length ?? -1,
+        watch ? 1 : 0,
         ...(others ?? []).flatMap((o) => [o.slot, o.x, o.y, o.heading, o.scale, o.dim ? 1 : 0]),
       ];
       for (let i = 0; i < bots.length; i++) {
@@ -512,13 +519,18 @@ export async function createScene(host) {
       }
       if (drawn && now.length === drawn.length && now.every((v, i) => v === drawn?.[i])) return;
       drawn = now;
-      const camera = view(width, height, pose.x, pose.y, anchor ?? width / 2);
+      const camera = watch
+        ? fit(width, height, watch)
+        : view(width, height, pose.x, pose.y, anchor ?? width / 2);
+      watched = watch && { box: watch, view: camera, width, height };
+      // A spectator's names keep the size on screen a racer sees.
+      const zoom = watch ? height / TILES_HIGH / camera.scale : 1;
       carOnScreen = { x: anchor ?? width / 2, y: height / 2, size: carLength * camera.scale };
       stage.scale.set(camera.scale);
       stage.position.set(camera.x, camera.y);
       car.root.position.set(pose.x, pose.y);
       car.root.scale.set(scale);
-      car.root.visible = scale > 0;
+      car.root.visible = scale > 0 && !watch;
       tint.visible = mark !== null;
       if (mark) {
         tint.position.set(mark.x, mark.y);
@@ -549,7 +561,7 @@ export async function createScene(host) {
         rival.root.rotation = board.heading;
         rival.root.scale.set(board.scale);
       }
-      flames.visible = lit && scale > 0;
+      flames.visible = lit && scale > 0 && !watch;
       if (lit) {
         flames.position.set(pose.x, pose.y);
         flames.rotation = pose.heading;
@@ -574,9 +586,9 @@ export async function createScene(host) {
         r.body.rotation = o.heading;
         r.body.scale.set(o.scale);
         r.body.alpha = o.dim ? REMOTE_DIM : 1;
-        r.tag.position.set(o.x, o.y - TAG.lift);
+        r.tag.position.set(o.x, o.y - TAG.lift * zoom);
         r.tag.alpha = o.dim ? REMOTE_DIM : 1;
-        r.tag.scale.set(nameScale / FINE);
+        r.tag.scale.set((nameScale * zoom) / FINE);
         r.tag.visible = r.body.visible && nameScale > 0;
       }
       for (let i = 0; i < bots.length; i++) {
@@ -631,6 +643,8 @@ export async function createScene(host) {
     info() {
       return {
         layers: stage.children.map((c) => c.label),
+        watch: watched,
+        carVisible: car.root.visible,
         props,
         carParts,
         remoteParts: remoteParts.filter((_, i) => remotes[i]?.body.visible),

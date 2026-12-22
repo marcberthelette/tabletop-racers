@@ -404,3 +404,78 @@ test("suggested during the results: Back to lobby shows the badge on the host's 
   await expect(page.locator("#map-badge")).toHaveText("1");
   await server.close();
 });
+
+// The spectator's view (spec 15-09): this phone is not among the racers in `start`.
+const watching = async (browser, testInfo) => {
+  const s = await stage(browser, testInfo);
+  s.begin = () => s.server.send({ type: "start", at: Date.now() + 1000, members: ["boss"] });
+  await s.begin();
+  await expect.poll(() => s.page.evaluate(() => window.__game.screen())).toBe("race");
+  return s;
+};
+const drawnScene = (page) => page.evaluate(() => window.__game.scene());
+
+test("spectator: the start lights, no other HUD or button, and the whole track with every car", async ({
+  browser,
+}, testInfo) => {
+  const { server, page } = await watching(browser, testInfo);
+  await expect(page.locator("#lights")).toBeVisible();
+  for (const id of ["#hud", "#pause", ".pad.gas", "#hint"]) {
+    await expect(page.locator(id).first()).toBeHidden();
+  }
+  await expect(page.locator("#lights")).toBeHidden();
+  const pos = { x: 150, y: 150, h: 0, f: 100, n: 1 };
+  server.send({ type: "pos", id: "boss", ...pos });
+  await expect.poll(async () => (await drawnScene(page)).remoteNames).toEqual(["Slow Owl"]);
+  const seen = await drawnScene(page);
+  expect(seen.carVisible).toBe(false);
+  // The whole track, with a tile each side, is on the screen.
+  const { box, view, width, height } = seen.watch;
+  expect(view.x + (box.x - 1) * view.scale).toBeGreaterThanOrEqual(-0.5);
+  expect(view.y + (box.y - 1) * view.scale).toBeGreaterThanOrEqual(-0.5);
+  expect(view.x + (box.x + box.cols + 1) * view.scale).toBeLessThanOrEqual(width + 0.5);
+  expect(view.y + (box.y + box.rows + 1) * view.scale).toBeLessThanOrEqual(height + 0.5);
+  // The name is as large on screen as a racer sees it.
+  expect(seen.remoteNameTags[0].scale * view.scale).toBeCloseTo(height / 4, 0);
+  await server.close();
+});
+
+test("spectator: Esc and a tap ask to leave; Cancel stays and Leave goes to the menu", async ({
+  browser,
+}, testInfo) => {
+  const { server, page } = await watching(browser, testInfo);
+  await page.waitForFunction(() => !window.__game.guarded());
+  await page.keyboard.press("p");
+  await expect(page.locator("#confirm")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#confirm-text")).toHaveText("Leave the race?");
+  await expect(page.locator("#paused")).toBeHidden();
+  await tapId(page, "#confirm-cancel");
+  await expect(page.locator("#confirm")).toBeHidden();
+  await tapId(page, "canvas");
+  await expect(page.locator("#confirm")).toBeVisible();
+  await tapId(page, "#confirm-ok");
+  await expect(page.locator("#menu")).toBeVisible();
+  await server.close();
+});
+
+test("spectator: results close the question and show Back to lobby and Menu; the next race replaces them", async ({
+  browser,
+}, testInfo) => {
+  const { server, page, state, begin } = await watching(browser, testInfo);
+  await page.waitForFunction(() => !window.__game.guarded());
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#confirm")).toBeVisible();
+  server.send({ type: "results", results: [{ id: "boss", name: "Slow Owl", steps: 600 }] });
+  await expect(page.locator("#confirm")).toBeHidden();
+  await expect(page.locator("#live-results li")).toHaveCount(1);
+  await expect(page.locator("#finish-time-row")).toBeHidden();
+  await expect(page.locator("#back-to-lobby")).toBeVisible();
+  await expect(page.locator("#finish [data-to-menu]")).toBeVisible();
+  server.send(state());
+  await begin();
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+  await expect(page.locator("#finish")).toBeHidden();
+  await expect(page.locator("#lights")).toBeVisible();
+  await server.close();
+});

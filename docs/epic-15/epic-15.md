@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "15"
 updated: 2026-12-21
 ---
 # Epic 15: lobby after the release
 
-**Status:** Specified — 2026-12-19
+**Status:** Complete — 2026-12-19
 **Kind:** Feature
 
 ## Goal

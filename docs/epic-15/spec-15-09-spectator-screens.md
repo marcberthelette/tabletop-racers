@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "15"
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 # Spec 15-09: the spectator's buttons and whole-track view
 
-**Status:** Specified — 2026-12-19
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-15]]
 **Pass:** later (changes the shipped lobby room and live race)
 **Deliverable:** frontend: the Spectate button in the room, the Join screen's "Watch only" choice, the member rows, and the spectator's race view
@@ -88,5 +88,5 @@ A member taps Spectate in the room and is no longer asked to be ready. When the 
 - **The next race.** Given Cleo is still on the results, when the host starts again, then the results close and Cleo sees the new race.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (`e2e/lobby.spec.js`, `e2e/live-race.spec.js`).
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first (`e2e/lobby.spec.js`, `e2e/live-race.spec.js`).
+- [x] `make check` passes.
