@@ -72,6 +72,8 @@ export function createLobbyScreen(options) {
   const joinGo = button("lobby-join-go");
   const ready = button("lobby-ready");
   const start = button("lobby-start");
+  const spectate = button("lobby-spectate");
+  const watch = /** @type {HTMLInputElement} */ (byId("lobby-watch"));
   const members = byId("lobby-members");
   /** @type {ReturnType<typeof connect> | null} */
   let client = null;
@@ -166,7 +168,7 @@ export function createLobbyScreen(options) {
     members.replaceChildren(
       ...list.map((m) => {
         const li = document.createElement("li");
-        li.dataset.ready = String(m.ready);
+        li.dataset.ready = String(m.ready && !m.spectating);
         const who = document.createElement("span");
         who.className = "name";
         who.textContent = m.name;
@@ -179,17 +181,23 @@ export function createLobbyScreen(options) {
         }
         const mood = document.createElement("span");
         mood.className = "state";
-        mood.textContent = m.ready ? "Ready" : "Not ready";
+        mood.textContent = m.spectating ? "Spectating" : m.ready ? "Ready" : "Not ready";
         li.append(mood);
         return li;
       }),
     );
-    const waitingOn = list.filter((m) => m.id !== state.host && !m.ready).map((m) => m.name);
-    ready.hidden = host;
+    // The host waits on racers only.
+    const racers = list.filter((m) => !m.spectating);
+    const waitingOn = racers.filter((m) => m.id !== state.host && !m.ready).map((m) => m.name);
+    spectate.hidden = host;
+    spectate.textContent = me?.spectating ? "Race" : "Spectate";
+    spectate.dataset.on = String(!me?.spectating);
+    spectate.disabled = starting;
+    ready.hidden = host || Boolean(me?.spectating);
     start.hidden = !host;
     ready.setAttribute("aria-pressed", String(Boolean(me?.ready)));
     ready.dataset.unreadable = String(!readable);
-    const canStart = host && list.length >= 2 && waitingOn.length === 0 && !starting;
+    const canStart = host && racers.length >= 2 && waitingOn.length === 0 && !starting;
     start.disabled = !canStart;
     waiting = false;
     busy(false);
@@ -201,9 +209,11 @@ export function createLobbyScreen(options) {
         ? "Update the game to race this"
         : host && list.length < 2
           ? "Waiting for someone to join"
-          : host && waitingOn.length
-            ? `Waiting for ${waitingOn.join(", ")}`
-            : "";
+          : host && racers.length < 2
+            ? "Waiting for someone to race"
+            : host && waitingOn.length
+              ? `Waiting for ${waitingOn.join(", ")}`
+              : "";
     view("room");
     open();
   }
@@ -288,6 +298,7 @@ export function createLobbyScreen(options) {
   });
   onTap(button("lobby-join"), () => {
     line("lobby-join-line", "");
+    watch.checked = false;
     view("join");
   });
   onTap(button("lobby-entry-back"), close);
@@ -307,7 +318,7 @@ export function createLobbyScreen(options) {
     if (waiting || !client || code.value.length !== 4) return;
     line("lobby-join-line", "");
     busy(true);
-    client.join(code.value, name(), look());
+    client.join(code.value, name(), look(), watch.checked);
   });
   onTap(ready, () => {
     if (waiting || !client || !last || starting) return;
@@ -322,6 +333,12 @@ export function createLobbyScreen(options) {
   });
   onTap(button("lobby-map"), () => {
     if (!button("lobby-map").disabled) map.open();
+  });
+  onTap(spectate, () => {
+    if (spectate.disabled) return;
+    // One message a tap: the next `state` turns the button on again.
+    spectate.disabled = true;
+    client?.spectate(spectate.dataset.on === "true");
   });
   onTap(button("lobby-leave"), async () => {
     // The room stays behind the question, shut until it is answered (spec 15-07).

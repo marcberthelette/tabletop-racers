@@ -16,7 +16,8 @@ const ROUNDS = 4;
  *   offset: number | null,
  *   on: (type: string, handler: (message: any) => void) => void,
  *   create: (name: string, track: string, laps: number, look?: import("./game/cars.js").Look) => void,
- *   join: (code: string, name: string, look?: import("./game/cars.js").Look) => void,
+ *   join: (code: string, name: string, look?: import("./game/cars.js").Look, watch?: boolean) => void,
+ *   spectate: (on: boolean) => void,
  *   ready: (on: boolean) => void,
  *   suggest: (track: string, laps: number) => void,
  *   accept: (id: number) => void,
@@ -116,8 +117,11 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
         mode: "laps",
         look,
       }),
-    /** @param {string} code @param {string} name @param {import("./game/cars.js").Look} [look] */
-    join: (code, name, look) => send({ type: "join", code, name, look }),
+    /** @param {string} code @param {string} name @param {import("./game/cars.js").Look} [look] @param {boolean} [watch] */
+    join: (code, name, look, watch) =>
+      send({ type: "join", code, name, look, ...(watch ? { spectate: true } : {}) }),
+    /** @param {boolean} on */
+    spectate: (on) => send({ type: "spectate", on }),
     /** @param {boolean} on */
     ready: (on) => send({ type: "ready", ready: on }),
     /** @param {string} track @param {number} laps */

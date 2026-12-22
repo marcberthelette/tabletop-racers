@@ -938,7 +938,8 @@ onTap($("#pause-ghost"), () => {
 // Landscape only. Turning to portrait or hiding the tab pauses a race; it waits on the pause menu.
 const portrait = () => innerHeight > innerWidth;
 const pauseRace = () => {
-  if (document.body.dataset.screen === "race") setPaused(true);
+  // A spectator has no pause panel: it has buttons.
+  if (document.body.dataset.screen === "race" && !liveRace.watching()) setPaused(true);
 };
 const check = () => {
   notice.hidden = !portrait();
@@ -1299,7 +1300,23 @@ const liveRace = createLiveRace({
   trackName: (code) => stops().find((c) => c.code === code)?.name ?? "Shared track",
   notice: (text) => lobbyScreen.notice(text),
   lostLine,
+  dismiss: () => dismissQuestion(),
 });
+/** A spectator's Esc or tap: there is no button on the screen. */
+const stopWatching = async () => {
+  if (guarded() || document.body.dataset.dialog || portrait()) return;
+  if (document.body.dataset.screen !== "race") return;
+  guardUntil = performance.now() + TAP_GUARD;
+  if (await ask("Leave the race?", "Leave", "Cancel", null, guarded)) leave();
+};
+// Captured, so a tap on the question's own buttons is seen while the question is still open.
+addEventListener(
+  "pointerdown",
+  () => {
+    if (liveRace.watching()) void stopWatching();
+  },
+  true,
+);
 liveHooks.onStart = (message, state) => liveRace.begin(message, state);
 onTap($("#back-to-lobby"), () => liveRace.backToLobby());
 onTap($("#pause-board"), () => openBoard("pause"));
@@ -1416,6 +1433,13 @@ const keyDown = (event) => {
     }
     return;
   }
+  if (where === "race" && liveRace.watching()) {
+    if (escape) {
+      event.preventDefault();
+      if (!event.repeat) void stopWatching();
+    }
+    return;
+  }
   if (where === "race") {
     if (pausing) {
       event.preventDefault();
@@ -1464,7 +1488,7 @@ const frame = (now) => {
   last = running ? now : 0;
   if (race) {
     // Behind the live-race menu the car gets no input.
-    const input = liveNow && paused ? IDLE : controls;
+    const input = liveNow && (paused || liveNow.watch) ? IDLE : controls;
     for (; owed >= STEP && race.state.phase !== "finished"; owed -= STEP) advance(input);
     if (race.state.phase === "finished" && document.body.dataset.screen === "race") {
       owed = 0;
@@ -1514,6 +1538,7 @@ const frame = (now) => {
     race ? { boost: race.state.car.boost, time: race.state.time, still: !calm() } : null,
     liveNow?.others ?? null,
     race ? computerCars : null,
+    liveNow?.watch ?? null,
   );
   frames += 1;
   requestAnimationFrame(frame);

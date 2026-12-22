@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MARGIN, MENU_CARD, menuLayout, view } from "../../src/game/camera.js";
+import { MARGIN, MENU_CARD, menuLayout, view, fit } from "../../src/game/camera.js";
 
 /** What the car measures on screen for a phone this tall: 0.32 tiles, 4 tiles to the screen. */
 const carOn = (/** @type {number} */ height) => (0.32 * height) / 4;
@@ -68,4 +68,13 @@ test("a narrower panel, such as the finish panel, shifts by the same rule with i
   assert.equal(tight.cardLeft, MARGIN);
   assert.ok(tight.carX - car / 2 >= tight.cardLeft + tight.cardWidth - 0.001);
   assert.ok(tight.carX + car / 2 <= 420 - MARGIN + 0.001);
+});
+
+// The spectator's view (spec 15-09): the whole track with a margin of one tile on each side.
+test("fit: the whole box with a tile each side is centred and as large as the screen allows", () => {
+  const box = { x: 2, y: 3, cols: 6, rows: 2 };
+  // Wide screen for this box: the width decides.
+  assert.deepEqual(fit(800, 600, box), { scale: 100, x: -100, y: -100 });
+  // Short and wide: the height decides.
+  assert.deepEqual(fit(1600, 400, box), { scale: 100, x: 300, y: -200 });
 });

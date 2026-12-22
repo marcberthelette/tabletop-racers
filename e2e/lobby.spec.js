@@ -719,3 +719,53 @@ test("the name waits: logging in from the room changes the member list at the ne
   await stillIn(a.page, 1);
   expect(await names(a.page).allTextContents()).toEqual(before);
 });
+
+// The spectator's buttons (spec 15-09).
+test("spectate: the row says Spectating, Start does not wait, and Race goes back", async ({
+  browser,
+}, testInfo) => {
+  const a = await host(browser, testInfo);
+  const b = await guest(browser, testInfo, a.code);
+  const c = await guest(browser, testInfo, a.code);
+  await expect(a.page.locator("#lobby-spectate")).toBeHidden();
+  expect((await c.locator("#lobby-spectate").boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await tapId(c, "#lobby-spectate");
+  await expect(c.locator("#lobby-spectate")).toHaveText("Race");
+  await expect(c.locator("#lobby-ready")).toBeHidden();
+  await expect(a.page.locator("#lobby-members li").nth(2)).toContainText("Spectating");
+  await ready(b);
+  await expect(a.page.locator("#lobby-start")).toBeEnabled();
+  await tapId(c, "#lobby-spectate");
+  await expect(a.page.locator("#lobby-members li").nth(2)).toContainText("Not ready");
+  await expect(c.locator("#lobby-ready")).toBeVisible();
+});
+
+test("spectate: with only spectators beside the host it waits for someone to race", async ({
+  browser,
+}, testInfo) => {
+  const a = await host(browser, testInfo);
+  const b = await guest(browser, testInfo, a.code);
+  await tapId(b, "#lobby-spectate");
+  await expect(a.page.locator("#lobby-line")).toHaveText("Waiting for someone to race");
+  await expect(a.page.locator("#lobby-start")).toBeDisabled();
+});
+
+test("watch only: Join opens a spectator room with no Ready, and is off the next time", async ({
+  browser,
+}, testInfo) => {
+  const a = await host(browser, testInfo);
+  const page = await phone(browser, testInfo);
+  await tapMultiplayer(page);
+  await tapId(page, "#lobby-join");
+  await page.locator("#lobby-watch").check();
+  await tapId(page, "#lobby-join-back");
+  await tapId(page, "#lobby-join");
+  await expect(page.locator("#lobby-watch")).not.toBeChecked();
+  await page.locator("#lobby-watch").check();
+  await page.locator("#lobby-code").fill(a.code);
+  await tapId(page, "#lobby-join-go");
+  await expect(room(page)).toBeVisible();
+  await expect(page.locator("#lobby-ready")).toBeHidden();
+  await expect(page.locator("#lobby-spectate")).toHaveText("Race");
+  await expect(a.page.locator("#lobby-members li").nth(1)).toContainText("Spectating");
+});

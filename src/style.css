@@ -321,7 +321,8 @@ body:is(
     [data-dialog="lobby"]
   )
   :is(#hud, #banner, #lights),
-body[data-pad="keys"] .pad.race-only {
+body[data-pad="keys"] .pad.race-only,
+body[data-watch] :is(#hud, #banner, #hint, #pause, .pad.race-only) {
   display: none;
 }
 
@@ -1998,6 +1999,23 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
   letter-spacing: 0.2em;
   text-align: center;
   text-transform: uppercase;
+}
+
+#lobby-join-view .check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+#lobby-watch {
+  width: 24px;
+  height: 24px;
+}
+
+#lobby-spectate[hidden] {
+  display: none;
 }
 
 #lobby-code-label {
