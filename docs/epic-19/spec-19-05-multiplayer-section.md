@@ -18,9 +18,11 @@ The room shows the host's track and drawing with the players' suggestions and th
 Any server change ([[spec-19-10-suggestions-backend]]), room options.
 
 ## Contract
-Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; `suggestions`, `back`, `accept` and `decline` of [[spec-19-10-suggestions-backend]]. The other socket messages of [[multiplayer]] are unchanged.
+Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; `suggest`, `suggested`, `suggestions`, `back`, `accept` and `decline` of [[spec-19-10-suggestions-backend]]. The other socket messages of [[multiplayer]] are unchanged.
 
 ## Business rules
+- Tapping the room's "3 laps" opens the − / + control: the host sets the laps, others suggest them.
+- The button that backs another player's suggestion says "Me too"; it is hidden on the one the player is already behind.
 - A guest sees every suggestion, their own marked, with today's waiting, accepted or declined line for the one they are behind.
 - The room's picker offers Built in and Mine.
 - Account stays in the room's header, beside Settings.
@@ -33,6 +35,13 @@ Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; `s
 - No Leaderboard anywhere in Multiplayer.
 
 ## Decided by the agent
+- The screens ignore the old `suggestion` message. Each row shows "from <name>" and its count; the host has Accept and Decline.
+- A suggestion this game cannot read shows "Shared track" with no drawing, Accept and "Me too" off, and the "Update the game" line.
+- The waiting, accepted or declined line stays until the next suggestion or backing, becoming host, a race start or leaving.
+- The list is kept whichever of it or `state` arrives first, stays current while results show and is cleared on leaving.
+- A host change closes an open picker or stepper; "Picked by" names the current host.
+- Confirming the same track and laps sends nothing; the client's 2-second lock has a small margin.
+- The header back arrow and Esc ask "Leave the lobby?"; drawings use the phone's table look; the fit test also runs with 7 suggestions.
 - `closePicker()` of [[spec-19-01-track-picker]] closes an open picker on a race start or lobby end, which also close the player list and laps stepper.
 - The picker gets the room's laps, with `chosen` matched from the room's code; laps are confirmed once, and the room's track can have its laps alone changed, a track this phone lacks ("Shared track") included.
 - "3/4 ready" counts racers, the host as ready, spectators not; the waiting and "Update the game" lines stay.
@@ -52,8 +61,11 @@ Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; `s
 | 4 | Which picker tabs? | Built in and Mine |
 | 5 | Keep Account in the room? | Yes |
 | 6 | "Leader" or "Host"? | Host |
+| 7 | How are only the laps changed? | Tap the laps to open the − / + control |
+| 8 | What does the backing button say? | "Me too" |
 
 ## Acceptance scenarios
+- **Laps only.** Given the room's track, when the host taps the laps and picks 5, then the room has 5 laps.
 - **Suggestion.** Given a guest suggests a track at 5 laps, then the host sees it with "5 laps", and Accept makes it the room's.
 - **Fits.** Given 8 members on 568x320, then Start or Ready and Leave are wholly on screen.
 - **Back.** Given another's suggestion, when a guest backs it, then its count rises for everyone.
