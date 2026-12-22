@@ -22,6 +22,7 @@ async function openAt(page, hash = "") {
 /** Share is in the builder, which opens on the Race screen's track (spec 19-02). @param {import("@playwright/test").Page} page */
 async function share(page) {
   await toBuilder(page);
+  await tap(page, "More");
   await expect(page.locator("#build-share")).toBeVisible();
   await tap(page, "Share");
 }
@@ -252,8 +253,11 @@ test("a closed share sheet does nothing", async ({ page }) => {
 test("an unfinished track has no Share button in the builder", async ({ page }) => {
   await openAt(page);
   await newTrack(page);
+  await tap(page, "More");
   await expect(page.locator("#build-share")).toBeHidden();
+  await tap(page, "Close");
   await page.evaluate(() => window.__game.generate(7));
+  await tap(page, "More");
   await expect(page.locator("#build-share")).toBeVisible();
 });
 
@@ -269,6 +273,7 @@ test("round trip: a track built and shared is raced from its link on a phone wit
     navigator.share = async (data) => void (window.sharedWith = data);
   });
   await page.evaluate(() => window.__game.generate(11));
+  await tap(page, "More");
   await tap(page, "Share");
   await expect.poll(() => page.evaluate(() => window.sharedWith)).not.toBeNull();
   const { url } = await page.evaluate(() => window.sharedWith);
@@ -293,6 +298,6 @@ test("a link that arrives in the builder waits for the menu", async ({ page }) =
   await page.evaluate((hash) => (location.hash = hash), `#t=${writeCode(OTHER, "laps")}`);
   await page.waitForTimeout(300);
   await expect(question(page)).toBeHidden();
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await expect(question(page)).toHaveText(/^Add .+\?$/);
 });

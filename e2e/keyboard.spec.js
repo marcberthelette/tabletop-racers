@@ -6,7 +6,6 @@ import { autopilot } from "../tests/autopilot.js";
 import {
   frames,
   open,
-  pick,
   race,
   skipCountdown,
   state,
@@ -16,7 +15,8 @@ import {
   newTrack,
   ready,
   toHome,
-  raceShown,
+  openBuilder,
+  openInBuilder,
 } from "./helpers.js";
 
 test.use({
@@ -248,23 +248,35 @@ test("Delete track in the builder asks: Cancel and Esc-free Enter delete nothing
   );
   await page.reload();
   await ready(page);
-  const saved = () => page.evaluate(() => localStorage.getItem("tabletop-racers:track:k") !== null);
-  await pick(page, "Sticky Toast");
-  await raceShown(page);
   await toHome(page);
+  const saved = () => page.evaluate(() => localStorage.getItem("tabletop-racers:track:k") !== null);
+  await openBuilder(page);
+  await openInBuilder(page, "Sticky Toast");
+  await tap(page, "Back");
+  await expect.poll(() => screen(page)).toBe("home");
+  await page.waitForFunction(() => !window.__game.guarded());
   await tabTo(page, "Track Builder");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("builder");
+  await tap(page, "More");
+  await page.waitForFunction(() => !window.__game.guarded());
   await page.getByRole("button", { name: "Delete track" }).click();
   await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  // The More panel has just closed: the question takes no tap for a moment.
+  await page.waitForFunction(() => !window.__game.guarded());
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByText("Delete Sticky Toast?")).toBeHidden();
   expect(await saved()).toBe(true);
   await page.waitForFunction(() => !document.getElementById("builder").inert);
 
+  await tap(page, "More");
+  await page.waitForFunction(() => !window.__game.guarded());
+  await tap(page, "More");
+  await page.waitForFunction(() => !window.__game.guarded());
   await page.getByRole("button", { name: "Delete track" }).click();
   await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
+  await page.waitForFunction(() => !window.__game.guarded());
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect.poll(saved).toBe(false);
   await expect.poll(() => screen(page)).toBe("home");

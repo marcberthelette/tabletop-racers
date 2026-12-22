@@ -3,7 +3,7 @@
 // the owner's sites share one storage (spec 02-03).
 import { readLast } from "./game/race-screen.js";
 import { OPPONENT_LEVELS } from "./game/opponents.js";
-import { nameKey } from "./game/builder.js";
+import { nameKey, readBuilt } from "./game/builder.js";
 import {
   BREAKFAST_NAMES,
   MAX_NAME_LENGTH,
@@ -684,7 +684,7 @@ export const NEXT_TILE_STEPS = /** @type {const} */ ([
 ]);
 /** How the other racers' names show in a live race (spec 15-01). */
 export const NAME_SIZES = /** @type {const} */ (["small", "big", "off"]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], last?: import("./game/race-screen.js").LastRaced }} Settings `last` is the last track raced, absent until one is */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
 const DEFAULTS = {
@@ -727,6 +727,7 @@ export function createSettings(open) {
     const controls = CONTROL_MODES.find((c) => c === data?.controls);
     const nextTile = NEXT_TILE_STEPS.find((n) => n === data?.nextTile);
     const last = readLast(data?.last);
+    const built = readBuilt(data?.built);
     return {
       size: size ?? DEFAULTS.size,
       controls: controls ?? DEFAULTS.controls,
@@ -738,6 +739,7 @@ export function createSettings(open) {
       opponents: [1, 2, 3].find((n) => n === data?.opponents) ?? DEFAULTS.opponents,
       level: OPPONENT_LEVELS.find((l) => l === data?.level) ?? DEFAULTS.level,
       ...(last ? { last } : {}),
+      ...(built ? { built } : {}),
     };
   };
   return {
@@ -763,7 +765,8 @@ export function createSettings(open) {
           next.opponents === now.opponents &&
           next.level === now.level &&
           sameLook(next.look, now.look) &&
-          JSON.stringify(next.last) === JSON.stringify(now.last);
+          JSON.stringify(next.last) === JSON.stringify(now.last) &&
+          JSON.stringify(next.built) === JSON.stringify(now.built);
         if (same && store.getItem(SETTINGS)) return;
         store.setItem(SETTINGS, JSON.stringify({ v: 1, ...next }));
       } catch {

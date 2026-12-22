@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
 import { LONG_LOOP, SHORT_LOOP } from "../src/game/tracks.js";
-import { RUN, hold, pick, syncOn, tap, tapId, ready, toBuilder, pastNotice } from "./helpers.js";
+import { RUN, hold, pick, syncOn, tap, tapId, ready, toBuilder, toRace } from "./helpers.js";
 import { API } from "./lobby-helpers.js";
 
 const LONG = writeCode(LONG_LOOP, "laps");
@@ -113,24 +113,6 @@ test("Change track: the card tapped is shown", async ({ page }) => {
   await expect(page.locator("#race-drawing svg > g")).toHaveCount(LONG_LOOP.tiles.length);
 });
 
-test("Unfinished: picked with Change track, it opens in the builder", async ({ page }) => {
-  await save(page, {
-    version: 2,
-    name: "Silly Cocoa Spoon",
-    mode: "laps",
-    tiles: [],
-    cols: 12,
-    rows: 8,
-  });
-  await open(page);
-  await pastNotice(page);
-  await tapId(page, "#change-track");
-  await tapId(page, '#picker [data-tab="mine"]');
-  await page.waitForFunction(() => !window.__game.guarded());
-  await page.locator("#picker-cards button").first().tap();
-  await expect.poll(() => screen(page)).toBe("builder");
-});
-
 test("Race against: the number chosen races, and Settings has no opponents", async ({ page }) => {
   await open(page);
   await tapId(page, "#open-against");
@@ -177,9 +159,7 @@ test("a picked ghost is named in Race against and can be cleared there", async (
   await expect(page.locator("#against-picked")).toBeHidden();
 });
 
-test("openRace: an online track under its name, a message, and Track Builder copies it", async ({
-  page,
-}) => {
+test("openRace: an online track under its name, with a message", async ({ page }) => {
   await open(page);
   await page.evaluate((code) => {
     window.__game.openRace({ code, mode: "laps", laps: 5, name: "<b>Theirs</b>", message: "Hi" });
@@ -193,8 +173,6 @@ test("openRace: an online track under its name, a message, and Track Builder cop
     laps: 5,
     name: "<b>Theirs</b>",
   });
-  await toBuilder(page);
-  await expect.poll(() => screen(page)).toBe("builder");
 });
 
 test("the last track raced comes back after a reload; a deleted one is Short loop", async ({
@@ -239,9 +217,11 @@ test("the shown track deleted in the builder gives way to Short loop, table and 
   await pick(page, "Fizzy Waffle");
   expect(await table()).not.toBe(short);
   await toBuilder(page);
+  await tap(page, "More");
   await tap(page, "Delete track");
   await page.waitForFunction(() => !window.__game.guarded());
   await tap(page, "Delete");
+  await toRace(page);
   await expect(name(page)).toHaveText("Short loop");
   expect(await table()).toBe(short);
 });

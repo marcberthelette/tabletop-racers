@@ -79,3 +79,28 @@ export function saveCase(opened, now) {
 
 /** What makes two names the same: case and outer spaces do not count. @param {string} name */
 export const nameKey = (name) => name.trim().toLowerCase();
+
+/** The track the builder opens on: a saved one by its id, a built-in one by its code. @typedef {{ id: string } | { code: string }} BuiltRef */
+
+/** A stored reference, or null when it is neither. @param {any} data @returns {BuiltRef | null} */
+export function readBuilt(data) {
+  if (typeof data?.id === "string" && data.id) return { id: data.id };
+  return typeof data?.code === "string" && data.code ? { code: data.code } : null;
+}
+
+/**
+ * The saved or built-in track a reference points to, or null when it is gone.
+ * @template {{ id: string }} S
+ * @template {{ code: string | null }} B
+ * @param {BuiltRef | null} ref @param {readonly S[]} saved @param {readonly B[]} builtIn
+ * @returns {{ saved: S } | { builtIn: B } | null}
+ */
+export function findBuilt(ref, saved, builtIn) {
+  if (ref === null) return null;
+  if ("id" in ref) {
+    const found = saved.find((t) => t.id === ref.id);
+    return found ? { saved: found } : null;
+  }
+  const found = builtIn.find((t) => t.code === ref.code);
+  return found ? { builtIn: found } : null;
+}

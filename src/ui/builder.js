@@ -1,5 +1,6 @@
 // The track builder: the whole grid, a palette to drag tiles from, live problems, saving and a
-// test drive. Touches are followed on the window, never by pointer capture.
+// test drive, with Open and the More panel (spec 19-04). Touches are followed on the window, never
+// by pointer capture.
 import {
   emptyTrack,
   move,
@@ -15,6 +16,7 @@ import { writeCode } from "../game/code.js";
 import { generateLap } from "../game/generate.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
 import { checkTrack } from "../game/track.js";
+import { onTap as onButton } from "../input/tap.js";
 import { tileSvg } from "../render/tiles.js";
 import { ask, tell } from "./dialog.js";
 
@@ -47,14 +49,20 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   onRace: (track: Track, mode: Mode) => void,
  *   onSaved: (id: string) => void,
  *   onLeave: () => void,
+ *   onOpen: (open: { id: string | undefined, code: string | null }) => void,
  *   onNew: () => void,
  *   onDelete: (id: string) => void,
  *   onShare: (code: string) => Promise<string | null>,
+ *   publishable: (id: string, code: string) => boolean,
+ *   onPublish: (id: string, code: string) => Promise<string | null>,
  *   bestText: (code: string, mode: Mode) => string | null,
  *   hasTimes: (code: string, mode: Mode) => boolean,
  *   isPublished: (code: string) => boolean,
  *   random: () => number,
- * }} options `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none;
+ *   guarded: () => boolean,
+ *   arm: () => void,
+ * }} options `onOpen` picks another track, told the one on the grid; `publishable` whether the
+ *   saved track may be published; `guarded` and `arm` are the tap guard. `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none;
  *   `hasTimes` whether a code has a best time at any laps, `isPublished` whether it is on the
  *   server's boards; `random` draws a track name
  */
@@ -64,13 +72,18 @@ export function createBuilder({
   onRace,
   onSaved,
   onLeave,
+  onOpen,
   onNew,
   onDelete,
   onShare,
+  publishable,
+  onPublish,
   bestText,
   hasTimes,
   isPublished,
   random,
+  guarded,
+  arm,
 }) {
   const grid = byId("grid");
   const problems = byId("problems");
@@ -90,6 +103,7 @@ export function createBuilder({
   const modeButtons = [...document.querySelectorAll("#builder [data-mode]")];
   const deleteButton = byId("build-delete");
   const shareButton = byId("build-share");
+  const publishButton = byId("build-publish");
 
   /** @type {HTMLElement[][]} */
   const cells = [];
@@ -279,11 +293,50 @@ export function createBuilder({
     render();
   }
   onTap("build-generate", () => generate());
-  onTap("build-share", async () => {
+
+  // More: the actions on the whole track. Any choice closes it.
+  onTap("build-more", () => {
+    if (document.body.dataset.dialog) return;
     const code = writeCode(track, mode);
-    if (code === null || document.body.dataset.dialog) return;
+    publishButton.hidden = id === undefined || code === null || dirty() || !publishable(id, code);
+    builderEl.inert = true;
+    document.body.dataset.dialog = "more";
+    arm();
+  });
+  const closeMore = () => {
+    delete document.body.dataset.dialog;
+    builderEl.inert = false;
+    arm();
+  };
+  /**
+   * A button of the More panel: it closes the panel, then does its work.
+   * @param {string} name @param {() => unknown} action
+   */
+  const onMore = (name, action) =>
+    onButton(byId(name), () => {
+      if (guarded() || document.body.dataset.dialog !== "more") return;
+      closeMore();
+      void action();
+    });
+  onMore("more-close", () => {});
+  onMore("build-share", async () => {
+    const code = writeCode(track, mode);
+    if (code === null) return;
     const text = await onShare(code);
     if (text) note(text);
+  });
+  onMore("build-publish", async () => {
+    const at = id;
+    const code = writeCode(track, mode);
+    if (at === undefined || code === null) return;
+    const text = await onPublish(at, code);
+    // Dropped when another track is on the grid by then.
+    if (text && id === at && writeCode(track, mode) === code) note(text);
+  });
+  onTap("build-open", async () => {
+    if (document.body.dataset.dialog) return;
+    if (dirty() && !(await ask("Discard changes?", "Discard", "Keep editing"))) return;
+    onOpen({ id, code: writeCode(track, mode) });
   });
   onTap("build-race", () => {
     if (!raceButton.disabled) onRace(track, mode);
@@ -293,14 +346,13 @@ export function createBuilder({
   });
 
   // New track: an empty grid, after asking when there are changes not saved.
-  onTap("build-new", async () => {
-    if (document.body.dataset.dialog) return;
+  onMore("build-new", async () => {
     if (!dirty() || (await ask("Discard changes?", "Discard", "Keep editing"))) onNew();
   });
   // Delete track: a saved track only, with the same question as ever.
-  onTap("build-delete", async () => {
-    if (document.body.dataset.dialog || id === undefined) return;
+  onMore("build-delete", async () => {
     const gone = id;
+    if (gone === undefined) return;
     if (await ask(`Delete ${name}?`, "Delete", "Cancel")) onDelete(gone);
   });
 

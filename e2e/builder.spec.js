@@ -124,7 +124,7 @@ test("test drive: a race of unsaved tiles records no best and comes back to them
   expect(await keys(page, "tabletop-racers:best:")).toEqual([]);
   await tap(page, "Builder");
   await expect(cell(page, 1, 4)).toHaveAttribute("data-rotation", "270");
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await expect(page.getByText("Discard changes?")).toBeVisible();
 });
 
@@ -136,7 +136,7 @@ test("save and reopen: a saved track comes back with the same tiles after a relo
   await drag(page, page.getByRole("button", { name: "Curve" }), cell(page, 2, 3));
   await touch(page, cell(page, 2, 3));
   await saveAs(page, "Sticky Toast");
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await expect(page.getByText("Discard changes?")).toBeHidden();
 
   await page.reload();
@@ -152,11 +152,11 @@ test("unsaved: leaving asks Discard changes? and nothing is saved without Save",
   await open(page);
   await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 1, 1));
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await expect(page.getByText("Discard changes?")).toBeVisible();
   await tap(page, "Keep editing");
   await expect(cell(page, 1, 1)).toHaveAttribute("data-type", "straight");
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await tap(page, "Discard");
   await expect(page.getByRole("button", { name: "Track Builder" })).toBeVisible();
   expect(await keys(page, "tabletop-racers:track:")).toEqual([]);
@@ -208,7 +208,7 @@ test("copy built-in, change it, then race it: its best time is kept under its ow
   expect(copy).not.toBe("Short loop copy");
   await saveAs(page);
   await expect(page.locator("#problems")).toHaveText("New track: no best time yet");
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await pick(page, copy);
   await pickLaps(page, 1);
   await tap(page, "Race");
@@ -287,8 +287,8 @@ test("small phone: the whole grid shows, with palette and buttons of at least 44
     "Start/finish",
     "Start",
     "Finish",
-    "Menu",
-    "New track",
+    "Back",
+    "Open",
     "Save",
     "Race",
   ]) {

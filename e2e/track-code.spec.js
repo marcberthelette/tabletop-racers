@@ -138,10 +138,10 @@ test("copy opens unsaved: nothing is saved, saving it unchanged says it exists, 
   await expect(page.locator("#problems")).toHaveText("New track: no best time yet");
   expect(await keys(page, "tabletop-racers:track:")).toHaveLength(1);
   // An untouched copy is left without a question.
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await pick(page, "Long loop");
   await toBuilder(page);
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await expect(page.getByText("Discard changes?")).toBeHidden();
   await expect(page.getByRole("button", { name: "Track Builder" })).toBeVisible();
 });
@@ -196,6 +196,7 @@ test("deleting keeps other times: the times of the current tiles go, the earlier
     [`tabletop-racers:best:${SHORT}:laps:3`]: "1900",
   });
   await edit(page, "Soggy Spoon");
+  await tap(page, "More");
   await tap(page, "Delete track");
   await tap(page, "Delete");
   expect((await keys(page, "tabletop-racers:best:")).sort()).toEqual(
