@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "15"
 updated: 2026-12-21
 ---
 # Spec 15-01: other racers' names setting
 
-**Status:** Specified — 2026-12-19
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-15]]
 **Pass:** later (changes the shipped live race and Settings)
 **Deliverable:** frontend: the Settings row and the name labels in the live race
@@ -57,5 +57,5 @@ A player chooses how the other racers' names show in a live race: Small, Big or 
 - **Unknown value.** Given the saved value is "huge", then Settings shows Big.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first.
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first.
+- [x] `make check` passes.

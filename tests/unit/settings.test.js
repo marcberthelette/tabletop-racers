@@ -1,10 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CONTROL_MODES, NEXT_TILE_STEPS, SIZES, createSettings } from "../../src/storage.js";
+import {
+  CONTROL_MODES,
+  NAME_SIZES,
+  NEXT_TILE_STEPS,
+  SIZES,
+  createSettings,
+} from "../../src/storage.js";
 
 const KEY = "tabletop-racers:settings";
 const LOOK = { primary: "red", secondary: "white", pattern: "single" };
-const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0, ghost: true, look: LOOK };
+const DEFAULTS = {
+  size: "normal",
+  controls: "auto",
+  nextTile: 0,
+  ghost: true,
+  look: LOOK,
+  names: "big",
+};
 
 /** A stand-in for the browser's localStorage. */
 const memory = (/** @type {Record<string, string>} */ start = {}) => {
@@ -46,6 +59,7 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     nextTile: 0,
     ghost: true,
     look: LOOK,
+    names: "big",
   });
   assert.deepEqual([...store.items.keys()], [KEY]);
   assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
@@ -55,6 +69,7 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     nextTile: 0,
     ghost: true,
     look: LOOK,
+    names: "big",
   });
 });
 
@@ -66,6 +81,7 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     nextTile: 0,
     ghost: true,
     look: LOOK,
+    names: "big",
   });
   const edited = memory({ [KEY]: JSON.stringify({ v: 1, size: "small", controls: 7 }) });
   assert.deepEqual(createSettings(() => edited).get(), {
@@ -74,6 +90,7 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     nextTile: 0,
     ghost: true,
     look: LOOK,
+    names: "big",
   });
 });
 
@@ -107,6 +124,7 @@ test("a change reads what is saved first, so another tab's other setting is not 
     nextTile: 0,
     ghost: true,
     look: LOOK,
+    names: "big",
   });
 });
 
@@ -138,6 +156,7 @@ test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), a
     nextTile: 60,
     ghost: true,
     look: LOOK,
+    names: "big",
   });
   // 35, -35 and -70 are not steps; "-40" (and one with a true minus) is text, never converted.
   for (const bad of [35, -35, -70, 100, "40", "-40", "\u221240", null, 20.5, -20.5, undefined]) {
@@ -146,7 +165,7 @@ test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), a
     });
     assert.deepEqual(
       createSettings(() => edited).get(),
-      { size: "large", controls: "never", nextTile: 0, ghost: true, look: LOOK },
+      { size: "large", controls: "never", nextTile: 0, ghost: true, look: LOOK, names: "big" },
       String(bad),
     );
   }
@@ -157,6 +176,7 @@ test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), a
     nextTile: 0,
     ghost: true,
     look: LOOK,
+    names: "big",
   });
 });
 
@@ -260,4 +280,23 @@ test("storage that fails still gives a look, and a choice made then is not an er
   const settings = createSettings(() => broken);
   assert.deepEqual(settings.get().look, LOOK);
   assert.doesNotThrow(() => settings.set({ look: { ...LOOK, primary: "green" } }));
+});
+
+test("other racers' names: Small, Big or Off, Big by default and for anything unknown", () => {
+  assert.deepEqual(NAME_SIZES, ["small", "big", "off"]);
+  for (const names of NAME_SIZES) {
+    const store = memory();
+    createSettings(() => store).set({ names });
+    assert.equal(createSettings(() => store).get().names, names);
+  }
+  const huge = memory({ [KEY]: JSON.stringify({ v: 1, names: "huge" }) });
+  assert.equal(createSettings(() => huge).get().names, "big");
+});
+
+test("a change of the names alone is saved over an entry that is already there", () => {
+  const store = memory();
+  const settings = createSettings(() => store);
+  settings.set({ size: "large" });
+  settings.set({ names: "off" });
+  assert.equal(JSON.parse(store.items.get(KEY) ?? "").names, "off");
 });
