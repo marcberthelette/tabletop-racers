@@ -50,11 +50,24 @@ export async function guest(browser, testInfo, code) {
 
 export const accountName = (page) => page.evaluate(() => window.__game.account().name);
 
+/** The screenless members this test opened, for `leaveAll`. */
+const raws = [];
+
+/**
+ * Close every phone and screenless member a test opened. The server holds at most 10 lobbies, and a
+ * lobby stays while anyone in it is connected, so one left open makes a later test "busy".
+ */
+export async function leaveAll(browser) {
+  for (const socket of raws.splice(0)) socket.terminate();
+  for (const context of browser.contexts()) await context.close();
+}
+
 /** A raw member that joins a lobby without a screen. Answers its socket and the messages it got. */
 export async function raw(code, name) {
   const socket = new WebSocket(LIVE, { headers: { Origin: "http://localhost:4173" } });
   const got = [];
   socket.on("message", (data) => got.push(JSON.parse(data.toString())));
+  raws.push(socket);
   await new Promise((done) => socket.on("open", done));
   socket.send(JSON.stringify({ type: "hello", protocol: 1 }));
   await expect.poll(() => got.length).toBeGreaterThan(0);

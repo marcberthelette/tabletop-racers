@@ -102,3 +102,7 @@ test("a live position goes to the players in the same lobby and is not kept (spe
   assert.match(text, /your live position and your finish time go to the players in the same lobby/);
   assert.match(text, /same way, and are not kept/);
 });
+
+test("the page says your car's look goes to the players in your lobby", () => {
+  assert.match(text, /your car's look[^.]*go(es)? to the players in (the same|your) lobby/i);
+});

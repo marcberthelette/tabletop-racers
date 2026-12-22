@@ -5,7 +5,8 @@
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
 import { Application, Container, Graphics, GraphicsContext, Text } from "pixi.js";
 import { view } from "../game/camera.js";
-import { COLOURS } from "../game/liverace.js";
+import { makeCar } from "../game/cars.js";
+import { OTHERS } from "../game/liverace.js";
 import { POOL } from "../game/marks.js";
 import { strength } from "./flames.js";
 import { edges } from "../game/track.js";
@@ -261,7 +262,7 @@ export async function createScene(host) {
   const ghost = { root: new Container() };
   // A board ghost, in its own colour, under the player's own ghost.
   const rival = { root: new Container() };
-  // The other cars of a live race: seven see-through cars, one colour each, and a name over each.
+  // The other cars of a live race: seven see-through cars, each in its own look, and a name over each.
   /** @type {{ body: Container, tag: Text }[]} */
   let remotes = [];
   /** The names over the other cars, by slot; a change draws again. @type {string[]} */
@@ -283,6 +284,8 @@ export async function createScene(host) {
   let carLength = 0;
   /** The parts the car, the ghost and the board ghost were drawn from, for the browser tests. @type {Part[]} */
   let carParts = [];
+  /** @type {import("../game/worlds.js").Part[][]} */
+  let remoteParts = [];
   // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
   /** @type {number[] | null} */
   let drawn = null;
@@ -370,10 +373,11 @@ export async function createScene(host) {
       rival.root.addChild(drawParts(model.parts, RIVAL_ALPHA, RIVAL));
       rival.root.visible = false;
       // The other cars: all made now, shown only in a live race.
-      remotes = COLOURS.map((colour, slot) => {
+      remoteParts = [];
+      remotes = Array.from({ length: OTHERS }, (_, slot) => {
         const body = new Container();
         body.label = `remote-${slot}`;
-        body.addChild(drawParts(model.parts, REMOTE_ALPHA, colour));
+        body.addChild(drawParts(model.parts, REMOTE_ALPHA));
         body.visible = false;
         const tag = new Text({
           text: names[slot] ?? "",
@@ -427,7 +431,7 @@ export async function createScene(host) {
      * @param {{ boost: number, time: number, still: boolean } | null} [boost] the car's boost
      *   steps left, the race's step count that flickers it, and whether motion is reduced
      * @param {{ slot: number, x: number, y: number, heading: number, scale: number, dim: boolean }[] | null} [others]
-     *   the other cars of a live race, each in the colour of its slot */
+     *   the other cars of a live race, by slot */
     render(
       pose,
       other = null,
@@ -556,6 +560,22 @@ export async function createScene(host) {
       drawn = null;
     },
 
+    /**
+     * The other cars' looks, by slot (spec 15-03): each is redrawn in its own. A slot with none
+     * keeps the player's parts until the next scene.
+     * @param {import("../game/cars.js").Look[]} list
+     */
+    setLooks(list) {
+      remoteParts = list.map((look) => makeCar(look).parts);
+      remotes.forEach((r, i) => {
+        const parts = remoteParts[i];
+        if (!parts) return;
+        for (const old of r.body.removeChildren()) old.destroy();
+        r.body.addChild(drawParts(parts, REMOTE_ALPHA));
+      });
+      drawn = null;
+    },
+
     /** How big the names are drawn (spec 15-01). Draws again. @param {keyof typeof TAG_SIZES} size */
     setNameSize(size) {
       nameScale = TAG_SIZES[size];
@@ -568,6 +588,7 @@ export async function createScene(host) {
         layers: stage.children.map((c) => c.label),
         props,
         carParts,
+        remoteParts: remoteParts.filter((_, i) => remotes[i]?.body.visible),
         ghostAlpha: GHOST_ALPHA,
         rivalColour: RIVAL,
         remotes: remotes.filter((r) => r.body.visible).map((r) => r.body.label),
