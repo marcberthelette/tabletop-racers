@@ -40,6 +40,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Notifications in the main menu's Race area: tell player A that player B beat their record on a track; a tap opens that track set up with the new leader's ghost; small arrows step through all the records lost. The daily race challenge could show there too.
 - Friends: add and remove friends, and see who has the best time on a track among them (needs the server and holds personal data).
 - Challenge someone: a button under More in the Track Builder that publishes the track, creates a multiplayer lobby on it and gives a link that joins that lobby; today publishing needs Sync on and a best time on the track.
+- Multiplayer room options: the room will need options of its own (not designed; dropped from the room mockup of epic 19 for now).
 
 ## Flaky tests to watch
 
