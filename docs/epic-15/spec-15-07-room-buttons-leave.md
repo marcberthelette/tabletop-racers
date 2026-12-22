@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "15"
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 # Spec 15-07: Settings and Account in the room, and a leave question that keeps the room
 
-**Status:** Specified — 2026-12-19
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-15]]
 **Pass:** later (changes the shipped lobby room)
 **Deliverable:** frontend: the room's title row and the leave question
@@ -62,5 +62,5 @@ A player in a lobby reaches Settings and Account from the room, in the same plac
 - **The name waits.** Given Ana logs in from the room, then the member list keeps her old name until she joins again.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (`e2e/lobby.spec.js`).
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first (`e2e/lobby.spec.js`).
+- [x] `make check` passes.

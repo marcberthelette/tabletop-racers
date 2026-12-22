@@ -44,7 +44,7 @@ import {
 } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
 import { createRenamedNotice } from "./ui/renamed.js";
-import { ask, tell } from "./ui/dialog.js";
+import { ask, tell, dismiss as dismissQuestion } from "./ui/dialog.js";
 import { shareTrack } from "./ui/share.js";
 import { createUpdateNotice } from "./ui/update-notice.js";
 import { createCarScreen } from "./ui/car.js";
@@ -994,9 +994,17 @@ const settingsScreen = createSettingsScreen({
   onCommit: (patch) => saved.set(patch),
   onBack: () => closeSettings(),
 });
+/** Leaving Settings or Account: the lobby room comes back, else no dialog. @param {string} [from] */
+const backTo = (from) => {
+  if (from === "room") document.body.dataset.dialog = "lobby";
+  else delete document.body.dataset.dialog;
+};
 /** What Settings covers: unreachable with Tab while it shows. */
-const behind = () => document.querySelectorAll("#menu, #paused");
-/** @param {"menu" | "pause"} [from] Settings from the pause menu has Back only. */
+const behind = () => document.querySelectorAll("#menu, #paused, #lobby");
+/**
+ * @param {"menu" | "pause" | "room"} [from] Settings from the pause menu has Back only; from the
+ * lobby room, Back returns to the room.
+ */
 const openSettings = (from = "menu") => {
   if (document.body.dataset.dialog === "settings") return;
   keys.releaseAll();
@@ -1009,7 +1017,7 @@ const openSettings = (from = "menu") => {
 };
 const closeSettings = () => {
   if (document.body.dataset.dialog !== "settings") return;
-  delete document.body.dataset.dialog;
+  backTo($("#settings").dataset.from);
   for (const el of behind()) /** @type {HTMLElement} */ (el).inert = false;
   keys.releaseAll();
   showPad();
@@ -1074,21 +1082,21 @@ onTap($("#open-car"), openCar);
 
 // Account (spec 07-07): from the menu or Settings, Back returns to the menu; as the guest screen
 // after the 8th race, Back returns to the finish panel.
-/** @param {"menu" | "panel"} from @param {string} [note] the first line the screen shows */
+/** @param {"menu" | "panel" | "room"} from @param {string} [note] the first line the screen shows */
 const openAccount = (from, note) => {
   keys.releaseAll();
-  for (const el of document.querySelectorAll("#settings, #finish, #menu, #paused")) {
+  for (const el of document.querySelectorAll("#settings, #finish, #menu, #paused, #lobby")) {
     /** @type {HTMLElement} */ (el).inert = true;
   }
   document.body.dataset.dialog = "account";
-  accountScreen.show({ panel: from === "panel", note });
+  accountScreen.show({ panel: from === "panel", room: from === "room", note });
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
 };
 const closeAccount = () => {
   if (document.body.dataset.dialog !== "account") return;
-  delete document.body.dataset.dialog;
-  for (const el of document.querySelectorAll("#settings, #finish, #menu, #paused")) {
+  backTo($("#account").dataset.from);
+  for (const el of document.querySelectorAll("#settings, #finish, #menu, #paused, #lobby")) {
     /** @type {HTMLElement} */ (el).inert = false;
   }
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -1115,11 +1123,19 @@ onTap($("#account-back"), unguarded(closeAccount));
 // Account screen's Leaderboard goes back to the menu to open the board there.
 onTap(
   $("#settings-account"),
-  unguarded(() => (closeSettings(), openAccount("menu"))),
+  unguarded(() => {
+    const from = $("#settings").dataset.from === "room" ? "room" : "menu";
+    closeSettings();
+    openAccount(from);
+  }),
 );
 onTap(
   $("#account-settings"),
-  unguarded(() => (closeAccount(), openSettings("menu"))),
+  unguarded(() => {
+    const from = $("#account").dataset.from === "room" ? "room" : "menu";
+    closeAccount();
+    openSettings(from);
+  }),
 );
 onTap(
   $("#account-board"),
@@ -1127,6 +1143,15 @@ onTap(
 );
 labelAccountIcon($("#open-account"), $("#account-tip"), account);
 labelAccountIcon($("#settings-account"), $("#settings-tip"), account);
+labelAccountIcon($("#lobby-account"), $("#lobby-tip"), account);
+onTap(
+  $("#lobby-account"),
+  unguarded(() => openAccount("room")),
+);
+onTap(
+  $("#lobby-settings"),
+  unguarded(() => openSettings("room")),
+);
 
 // The leaderboard: a dialog over the menu, for the track chosen there. Race its ghost closes it and
 // starts the race; the ghost stays in memory until it is cleared or the page is closed.
@@ -1227,6 +1252,17 @@ const lobbyScreen = createLobbyScreen({
   tracks: () => stops().filter((c) => c.valid && c.code !== null && c.mode === "laps"),
   laps: () => laps,
   say: (text) => write(menuMessage, text),
+  guarded,
+  arm: () => (guardUntil = performance.now() + TAP_GUARD),
+  // The race or the lobby's end: whatever the player opened over the room goes at once.
+  uncover: () => {
+    dismissQuestion();
+    accountScreen.dismiss();
+    closeCar();
+    closeAccount();
+    closeVersion();
+    closeSettings();
+  },
   show: () => {
     keys.releaseAll();
     $("#menu").inert = true;
@@ -1241,6 +1277,7 @@ const lobbyScreen = createLobbyScreen({
     }
     if (document.body.dataset.dialog === "lobby") delete document.body.dataset.dialog;
     $("#menu").inert = false;
+    $("#paused").inert = false;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     guardUntil = performance.now() + TAP_GUARD;
   },

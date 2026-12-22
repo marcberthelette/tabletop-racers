@@ -255,11 +255,16 @@ export function createAccountScreen({ account, sync, guarded, arm }) {
 
   return {
     render,
-    /** @param {{ panel: boolean, note?: string }} options the 8th-race panel says why it is asking; a note is the first line shown */
-    show({ panel, note }) {
+    /** Close a pop-up over the screen at once, guard or not (spec 15-07). */
+    dismiss() {
+      closePopup("login");
+      closePopup("create");
+    },
+    /** @param {{ panel: boolean, room?: boolean, note?: string }} options the 8th-race panel says why it is asking; a note is the first line shown */
+    show({ panel, room, note }) {
       said = note ?? "";
       askLine.hidden = !panel;
-      root.dataset.from = panel ? "panel" : "menu";
+      root.dataset.from = panel ? "panel" : room ? "room" : "menu";
       render();
       void sync.pump().then(render);
     },

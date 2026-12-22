@@ -1585,7 +1585,8 @@ body[data-dialog="confirm"] #paused-card {
 
 /* Settings from the pause menu, and the guest Account screen after the 8th race, have Back only. */
 #settings[data-from="pause"] .icon:not(.back),
-#account[data-from="panel"] .icon:not(.back) {
+#account[data-from="panel"] .icon:not(.back),
+#account[data-from="room"] #account-board {
   display: none;
 }
 
@@ -2075,6 +2076,19 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* "Leave the lobby?" is asked over the room, which stays on screen, dimmed (spec 15-07). */
+body[data-dialog="confirm"] #lobby[data-leaving] {
+  display: flex;
+}
+
+body:has(#lobby[data-leaving]) #menu {
+  display: none;
+}
+
+body:has(#lobby[data-leaving]) #confirm {
+  z-index: 2;
 }
 
 /* The host's badge: a suggestion is waiting (spec 15-06). */
