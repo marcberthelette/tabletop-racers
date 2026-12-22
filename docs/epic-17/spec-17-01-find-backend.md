@@ -49,6 +49,14 @@ Search by track name (not sent to the server). Unpublished tracks. Best times or
 - **Limit** is the server's existing per-address limit; the calls use none of a player's write budget.
 - **Faked tries** can push a track to the top; accepted as faked times are, with `make reset-player` as the remedy.
 - **No new table**: queries on the existing ones, with whatever index the speed test needs.
+- **Missing or malformed `X-Player-ID`** answers 401 `unauthorised`.
+- **Rate limit answer** is the existing per-address 429, listed in `api/openapi.json` for both calls.
+- **Query strictness**: an empty, repeated or unknown field, or a `page` too large to count safely, is a bad query.
+- **Unknown author**: a value of up to 22 characters that matches no one answers 200 with an empty list; it is compared ignoring case, whether or not it reads as a racer name.
+- **Counting** takes layer 0 only, and empty tries count as 0.
+- **The cache** holds one whole list and one set of names, filtered in memory, and is cleared whenever the board cache is (publish, Delete my times, Opt out).
+- **Authors are not filtered by mode**: an author with only A to B tracks is offered, and the loops-only screen then says "No tracks found".
+- **Speed test** times an empty cache, with a few results on each track.
 
 ## Answered by the owner
 | # | Question | Answer |
