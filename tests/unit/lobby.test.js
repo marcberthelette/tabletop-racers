@@ -678,3 +678,161 @@ test("pure: lobby.js reaches no browser, clock, chance or engine", () => {
     assert.ok(path.startsWith("./"), path);
   }
 });
+
+// Map suggestions (spec 15-05): a guest suggests, only the host sees it and answers it.
+const suggest = (over = {}) => ({ type: "suggest", track: CODE, laps: 2, ...over });
+const answer = (/** @type {string} */ type, /** @type {unknown} */ id) => ({ type, id });
+const CLEAR = { type: "suggestion", id: null, name: null, track: null, laps: null };
+
+/** Ana (a, host), Ben (b) and Cleo (c), with Ben's suggestion pending under id 1. */
+function suggesting(/** @type {number} */ n = 3) {
+  const r = room(n);
+  r.w.send("b", suggest());
+  return r;
+}
+/** The suggestion messages one connection got. @param {any} out @param {string} key */
+const heard = (out, key) =>
+  to(out, key).filter((/** @type {any} */ m) => String(m.type).startsWith("suggest"));
+
+test("suggest: the host hears who and what, the guest hears pending, nobody else hears", () => {
+  const { w } = room(3);
+  const out = w.send("b", suggest());
+  assert.deepEqual(to(out, "a"), [
+    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, laps: 2 },
+  ]);
+  assert.deepEqual(to(out, "b"), [{ type: "suggested", result: "pending" }]);
+  assert.deepEqual(to(out, "c"), []);
+});
+
+test("accept: the lobby takes the map and laps, nobody is ready, the guest hears accepted", () => {
+  const { w, code } = suggesting();
+  const out = w.send("a", answer("accept", 1));
+  assert.equal(lobbyOf(w, code).laps, 2);
+  const state = to(out, "c").find((/** @type {any} */ m) => m.type === "state");
+  assert.equal(state.laps, 2);
+  assert.ok(state.members.every((/** @type {any} */ m) => !m.ready));
+  assert.deepEqual(heard(out, "b"), [{ type: "suggested", result: "accepted" }]);
+  assert.deepEqual(heard(out, "a"), [CLEAR]);
+  assert.deepEqual(heard(out, "c"), []);
+  assert.equal(w.send("a", answer("accept", 1)).replies.length, 0, "nothing is pending");
+});
+
+test("decline: the guest hears declined, the host hears it is gone, the track stays", () => {
+  const { w, code } = suggesting();
+  const out = w.send("a", answer("decline", 1));
+  assert.deepEqual(to(out, "b"), [{ type: "suggested", result: "declined" }]);
+  assert.deepEqual(to(out, "a"), [CLEAR]);
+  assert.equal(lobbyOf(w, code).laps, 3);
+});
+
+test("replace: a new suggestion takes the old one's place under a new id; a stale answer is ignored", () => {
+  const { w, code } = suggesting();
+  const out = w.send("c", suggest({ laps: 4 }));
+  assert.deepEqual(to(out, "b"), [{ type: "suggested", result: "replaced" }]);
+  assert.deepEqual(to(out, "c"), [{ type: "suggested", result: "pending" }]);
+  assert.deepEqual(to(out, "a"), [
+    { type: "suggestion", id: 2, name: NAMES[2], track: CODE, laps: 4 },
+  ]);
+  assert.equal(w.send("a", answer("accept", 1)).replies.length, 0);
+  assert.equal(lobbyOf(w, code).laps, 3);
+  assert.deepEqual(heard(w.send("a", answer("accept", 2)), "c"), [
+    { type: "suggested", result: "accepted" },
+  ]);
+});
+
+test("replace: a guest who replaces their own gets only pending", () => {
+  const { w } = suggesting();
+  w.wait(2 * SECOND);
+  const out = w.send("b", suggest({ laps: 5 }));
+  assert.deepEqual(to(out, "b"), [{ type: "suggested", result: "pending" }]);
+});
+
+test("suggest: the host's, a bad track, A to B, laps of 9 and outside the room are all ignored", () => {
+  const { w, code } = room(3);
+  for (const [from, message] of /** @type {const} */ ([
+    ["a", suggest()],
+    ["b", suggest({ track: "T1nonsense" })],
+    ["b", suggest({ track: A_TO_B_CODE })],
+    ["b", suggest({ laps: 9 })],
+    ["b", suggest({ laps: 0 })],
+  ])) {
+    assert.equal(w.send(from, message).replies.length, 0, JSON.stringify(message));
+  }
+  w.send("a", { type: "start" });
+  assert.equal(w.send("b", suggest()).replies.length, 0);
+  assert.equal(lobbyOf(w, code).suggestion, null);
+});
+
+test("answers: only the host's count, and only for the pending id", () => {
+  const { w, code } = suggesting();
+  for (const [from, message] of /** @type {const} */ ([
+    ["b", answer("accept", 1)],
+    ["c", answer("decline", 1)],
+    ["a", answer("accept", 7)],
+    ["a", answer("accept", "1")],
+    ["a", { type: "decline" }],
+  ])) {
+    assert.equal(w.send(from, message).replies.length, 0, JSON.stringify(message));
+  }
+  assert.equal(lobbyOf(w, code).suggestion.id, 1);
+});
+
+test("too soon: one suggestion from a member each 2 seconds", () => {
+  const { w, code } = suggesting();
+  w.wait(2 * SECOND - 1);
+  assert.equal(w.send("b", suggest({ laps: 5 })).replies.length, 0);
+  assert.equal(lobbyOf(w, code).suggestion.laps, 2);
+  w.wait(1);
+  assert.equal(w.send("b", suggest({ laps: 5 })).replies.length, 2);
+});
+
+test("clear: the suggester leaving or going silent ends it, and only the host hears", () => {
+  const { w } = suggesting();
+  assert.deepEqual(heard(w.send("b", { type: "leave" }), "a"), [CLEAR]);
+  assert.deepEqual(heard(w.send("c", { type: "leave" }), "a"), []);
+});
+
+test("clear: an accepted start ends it, a refused one leaves it", () => {
+  const { w, code } = room(3, { all: false });
+  w.send("b", suggest());
+  w.send("a", { type: "start" });
+  assert.equal(lobbyOf(w, code).suggestion.id, 1, "refused: not everyone is ready");
+  w.send("b", ready(true));
+  w.send("c", ready(true));
+  const out = w.send("a", { type: "start" });
+  assert.deepEqual(heard(out, "a"), [CLEAR]);
+  assert.deepEqual(heard(out, "b"), []);
+});
+
+test("the host leaves: the pending suggestion goes to the new host", () => {
+  const { w } = room(3);
+  w.send("c", suggest());
+  const out = w.send("a", { type: "leave" });
+  assert.deepEqual(heard(out, "b"), [
+    { type: "suggestion", id: 1, name: NAMES[2], track: CODE, laps: 2 },
+  ]);
+  assert.deepEqual(heard(out, "c"), []);
+});
+
+test("the host leaves: if the new host made it, it is dropped", () => {
+  const { w, code } = suggesting();
+  const out = w.send("a", { type: "leave" });
+  assert.deepEqual(heard(out, "b"), [CLEAR]);
+  assert.equal(lobbyOf(w, code).suggestion, null);
+});
+
+test("the host's own track change leaves a pending suggestion", () => {
+  const { w, code } = suggesting();
+  w.send("a", { type: "track", track: CODE, laps: 5 });
+  assert.equal(lobbyOf(w, code).suggestion.id, 1);
+});
+
+test("timers: only an accept counts against the 30-minute room timeout", () => {
+  const { w, code } = room(2);
+  w.wait(29 * MINUTE);
+  w.send("b", suggest());
+  w.send("a", answer("decline", 1));
+  const out = w.wait(MINUTE);
+  assert.equal(lobbyOf(w, code), undefined);
+  assert.deepEqual(types(out, "a"), ["closed"]);
+});
