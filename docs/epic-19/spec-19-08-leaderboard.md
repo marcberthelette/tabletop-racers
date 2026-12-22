@@ -18,7 +18,8 @@ The leaderboard fills the screen, with the track's drawing beside the list and a
 Friends, other sort orders, any server change.
 
 ## Contract
-Needs: the frame and `trackSvg` of [[spec-19-01-track-picker]] and `openRace` of [[spec-19-02-race-screen]]. From [[spec-19-02-race-screen]] also: `pickedGhost()` returns the picked ghost (`{ time, samples, at, name }` or null), `clearGhost()` removes it, also from a paused race, and `resumeWithGhost(ghost)` sets it and goes on with the paused race. Takes the existing `GET /api/v1/boards/<fingerprint>/<laps>`, `GET /api/v1/ghosts/<entry>` and the publish call behind Publish, all unchanged.
+Provides, to [[spec-19-02-race-screen]]: `openLeaderboard({ code, mode, laps, name, resume })`, where `resume` is true from the pause menu.
+Needs: the frame and `trackSvg` of [[spec-19-01-track-picker]] and `openRace` of [[spec-19-02-race-screen]]. From [[spec-19-02-race-screen]] also: `pickedGhost()` returns the picked ghost (`{ time, samples, at, name, code, laps }` or null), `clearGhost()` removes it, also from a paused race, and `resumeWithGhost(ghost)` sets it and goes on with the paused race. Takes the existing `GET /api/v1/boards/<fingerprint>/<laps>`, `GET /api/v1/ghosts/<entry>` and the publish call behind Publish, all unchanged.
 
 ## Business rules
 - Opens from the Race screen and Race's pause menu only, for the track and laps being looked at or raced.
@@ -29,6 +30,12 @@ Needs: the frame and `trackSvg` of [[spec-19-01-track-picker]] and `openRace` of
 - The own row is marked, with the rank below the 10 when lower.
 
 ## Decided by the agent
+- Clear ghost shows only when the picked ghost is for this track and laps; tapped during a load, it cancels the load.
+- The tapped button ignores taps while its ghost loads, too.
+- A Publish from the board drops the Race screen's kept record.
+- Loading, failure, "cleared", "No times yet" and publish results share one status line; "Tap a time to race its ghost" goes.
+- On a narrow screen the name is cut first.
+- The e2e test "a custom track has no board" is rewritten.
 - While one ghost loads, the other buttons ignore taps; a failed download says "Not available right now" and the buttons work again.
 - The picked row gets no extra mark; Clear ghost keeps today's effect.
 - The own row below the top 10 ends the scrolling list, after a gap.
