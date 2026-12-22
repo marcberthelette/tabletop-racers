@@ -36,6 +36,15 @@ Provides: `openRace({ code, mode, laps, name, ghost, start })`, which [[spec-19-
 - A ghost picked on the leaderboard is named in Race against and can be cleared there.
 
 ## Decided by the agent
+- The record is asked again after a race only once the upload has finished, and that answer is not kept for the visit; a kept "Not published" is dropped after a Publish.
+- The last-track reader always gives a name; with nothing saved the screen shows Short loop, 3 laps.
+- Coming back from the builder or a notice without saving keeps the shown track.
+- "Raced" means a race started from this screen, `start` included.
+- A null or absent `ghost` keeps a ghost already picked; passing one turns My ghost on; with My ghost off no ghost is raced.
+- The leaderboard reads and clears the picked ghost through a small export; a pick from the pause menu resumes the race without `openRace`.
+- Track Builder on an online track the phone lacks opens an unsaved copy under a free name; a track added from a shared link becomes the shown track.
+- The Account screen loses its Leaderboard icon too.
+- The privacy sentence says that showing a track, on opening the game too, sends the request.
 - "Menu after any race" means solo races from this screen; builder test drives and live races behave as today.
 - `openRace` finds a saved track's `id` from its `code`; the saved last track is `{ code, mode, laps, name }`, with an exported reader for [[spec-19-03-main-menu]].
 - `resume` for `openPicker` is a boolean; Change track passes all three tabs and opens on the chosen track's.
