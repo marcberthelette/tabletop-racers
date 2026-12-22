@@ -2,6 +2,7 @@
 // when the host may start, how a race ends and what the results are, and how a phone turns the
 // server's start time into its own clock. Pure rules: no socket, clock or chance. The time and
 // random values come in as arguments, and every call takes the state and returns a new one.
+import { DEFAULT_LOOK, PATTERNS, SECONDARIES, strictLook } from "./cars.js";
 import { readCode } from "./code.js";
 import { readName } from "./names.js";
 
@@ -9,7 +10,8 @@ import { readName } from "./names.js";
  * @typedef {{ id: string, name: string, steps: number | null, order: number | null }} Racer
  * @typedef {{
  *   id: string, key: string, name: string, ready: boolean, seen: number,
- *   finished: number | null, rate: number[], suggestedAt: number | null,
+ *   finished: number | null, rate: number[], look: import("./cars.js").Look,
+ *   suggestedAt: number | null,
  * }} Member
  * @typedef {{ id: number, from: string, track: string, laps: number }} Suggestion
  * @typedef {{
@@ -74,7 +76,7 @@ const stateFor = (lobby, member) => ({
   track: lobby.track,
   laps: lobby.laps,
   phase: lobby.phase,
-  members: lobby.members.map(({ id, name, ready }) => ({ id, name, ready })),
+  members: lobby.members.map(({ id, name, ready, look }) => ({ id, name, ready, look })),
 });
 
 /** The whole lobby to every member. @param {Out} out @param {Lobby} lobby */
@@ -87,6 +89,42 @@ function cleanName(name) {
   const text =
     typeof name === "string" ? name.replace(HIDDEN, "").trim().slice(0, NAME_LENGTH) : "";
   return readName(text) ? text : "Racer";
+}
+
+/** Do two cars look the same? `none` draws no second colour. @param {import("./cars.js").Look} a @param {import("./cars.js").Look} b */
+const sameCar = (a, b) =>
+  a.primary === b.primary &&
+  a.pattern === b.pattern &&
+  (a.pattern === "none" || a.secondary === b.secondary);
+
+/** The list from `from` on, wrapping. @template T @param {readonly T[]} list @param {number} from */
+const turned = (list, from) => [...list.slice(from), ...list.slice(0, from)];
+
+/**
+ * The look a joiner gets (spec 15-02): their own, else the next free second colour, else the next
+ * pattern. A plain car that is taken gets a stripe first. A primary has 10 different looks, more
+ * than a lobby has members, so one is always free.
+ * @param {unknown} asked what the phone sent @param {Member[]} members who is in already
+ * @returns {import("./cars.js").Look}
+ */
+function freeLook(asked, members) {
+  const own = strictLook(asked) ?? DEFAULT_LOOK;
+  const free = (/** @type {import("./cars.js").Look} */ look) =>
+    !members.some((m) => sameCar(m.look, look));
+  if (free(own)) return { ...own };
+  const plain = own.pattern === "none";
+  const from = SECONDARIES.indexOf(own.secondary);
+  const patterns = turned(PATTERNS, PATTERNS.indexOf(plain ? "single" : own.pattern));
+  for (const [i, pattern] of patterns.entries()) {
+    // At the joiner's own pattern the colours follow theirs; at any other they start at black.
+    const colours =
+      i > 0 ? SECONDARIES : turned(SECONDARIES, plain ? from : (from + 1) % SECONDARIES.length);
+    for (const secondary of colours) {
+      const look = { primary: own.primary, secondary, pattern };
+      if (free(look)) return look;
+    }
+  }
+  return { ...own };
 }
 
 /** @param {() => number} random @param {string} alphabet @param {number} length */
@@ -241,6 +279,7 @@ function create(state, from, m, now, random, out) {
         id,
         key: from,
         name: cleanName(m.name),
+        look: freeLook(m.look, []),
         ready: false,
         seen: now,
         finished: null,
@@ -277,6 +316,7 @@ function join(state, from, m, now, random, out) {
     id,
     key: from,
     name: cleanName(m.name),
+    look: freeLook(m.look, lobby.members),
     ready: false,
     seen: now,
     finished: null,
