@@ -22,6 +22,7 @@ Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; th
 Provides: `openRace({ code, mode, laps, name, ghost, start })`, which [[spec-19-03-main-menu]], [[spec-19-08-leaderboard]] and later notifications call. `name` is optional, the title of a track the phone does not have. `ghost` is `{ time, samples, at, name }` or null. `start` (default false) starts the race at once. With no argument it opens the last track raced.
 
 ## Business rules
+- `public/privacy.html` says that with Sync on, choosing a track sends its fingerprint and lap count, without the player ID, even with Ghost off.
 - The last track, laps and title raced are saved.
 - Until [[spec-19-04-builder-section]], the bar's Track Builder opens the shown track, as Track Editor does today.
 - Until [[spec-19-04-builder-section]], Change track also lists unfinished tracks (`allowUnfinished`), and picking one opens it in the builder.
@@ -35,6 +36,14 @@ Provides: `openRace({ code, mode, laps, name, ghost, start })`, which [[spec-19-
 - A ghost picked on the leaderboard is named in Race against and can be cleared there.
 
 ## Decided by the agent
+- "Menu after any race" means solo races from this screen; builder test drives and live races behave as today.
+- `openRace` finds a saved track's `id` from its `code`; the saved last track is `{ code, mode, laps, name }`, with an exported reader for [[spec-19-03-main-menu]].
+- `resume` for `openPicker` is a boolean; Change track passes all three tabs and opens on the chosen track's.
+- A second `openRace` with `start` while a race is starting or running is ignored; with two tabs, the last save of the last track wins.
+- `name` and the record holder's name are set as text.
+- The record request bypasses the browser's HTTP cache.
+- The back arrow is hidden until [[spec-19-03-main-menu]]; the header shows Account and Settings.
+- The action bar's buttons shown until then fit at 568x320, shrinking padding if needed.
 - The picker's chosen card is worked out from the code; Change track passes the screen's laps and `resume`.
 - An online card sets the lap count, which the stepper can then change.
 - With Sync on the server's answer says whether a track is published (404 is not).
@@ -59,6 +68,7 @@ Provides: `openRace({ code, mode, laps, name, ghost, start })`, which [[spec-19-
 | 2 | How does the screen know an online track's title? | `openRace` takes `name`, saved with the last track; no argument opens the last one |
 | 3 | How is a saved track edited before 19-04? | The bar's Track Builder opens the shown track |
 | 4 | How is an unfinished track reached before 19-04? | Change track lists them, and picking one opens the builder |
+| 5 | Should the privacy page mention the record request? | Yes |
 
 ## Acceptance scenarios
 - **Unfinished.** Given an unfinished saved track, when it is picked with Change track, then it opens in the builder.
@@ -73,4 +83,5 @@ Provides: `openRace({ code, mode, laps, name, ghost, start })`, which [[spec-19-
 - [ ] Each scenario passes as a test, written first
 - [ ] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
 - [ ] `docs/current/` says how these screens work now
+- [ ] `public/privacy.html` describes the record request
 - [ ] `make check` passes
