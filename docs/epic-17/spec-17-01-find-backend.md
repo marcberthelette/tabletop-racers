@@ -18,7 +18,7 @@ The server answers a list of published tracks: each with its code, laps, mode, a
 Search by track name (not sent to the server). Unpublished tracks. Best times or boards in the list. Ratings, favourites and friends. Sorting by anything but tries. Any change to publishing or runs.
 
 ## Contract
-**Provides:** two calls.
+**Provides:** two calls, both for a logged-in account only. Each sends `X-Player-ID: <player ID>` and `Authorization: Bearer <token>`. A missing or wrong token answers 401 `unauthorised`, and an unknown player 404 `no player`, as the other calls do. Both answer with `Cache-Control: private, no-store`.
 
 `GET /api/v1/tracks?laps=<1 to 5>&mode=<laps|aToB>&author=<name>&page=<n>`. Every query field is optional; with none, the list is every row. Answers 200 with `{ "tracks": [{ "code", "mode", "laps", "author", "builtIn", "tries", "mine" }], "page", "more" }`. `code` and `mode` are strings, `laps`, `tries` and `page` are numbers, `builtIn`, `mine` and `more` are booleans, and `author` is a racer name or `null`. The `author` query is a whole racer name, case ignored, up to 22 characters. `more` is true when a next page exists. Answers 400 `{ "error": "bad_query" }` for a value outside these rules.
 
@@ -27,6 +27,7 @@ Search by track name (not sent to the server). Unpublished tracks. Best times or
 **Needs:** the `tracks` and `results` tables of [[spec-09-06-shared-boards]] (a track's tries are the sum over its players' results for that laps value), and the track code of [[spec-10-03-track-code]]. Nothing from the phone beyond the calls.
 
 ## Business rules
+- **Accounts only.** Both calls answer a logged-in account and nobody else.
 - **Published only.** A track appears only when it has been published.
 - **One row per track and laps.** A row exists for each laps value, 1 to 5, that the track has a result for (a time or tries). A published track with no result has no row. Tries are counted for that laps value.
 - **Most tried first.** Rows are ordered by total tries, most first. Ties go to the track published first, then to its fingerprint, then to fewer laps, so pages do not repeat or skip a row while tries stay the same.
@@ -56,8 +57,10 @@ Search by track name (not sent to the server). Unpublished tracks. Best times or
 | 2 | A track is published with no laps value: which rows exist? | That can't happen: a track cannot be published without one (2026-12-22) |
 | 3 | Does "Best time" come from the server or from the phone? | The best of both (2026-12-22) |
 | 4 | How is the author given and searched? | An author is always a combination of the two name lists. A text box autocompletes, offering only authors of a published track (2026-12-22) |
+| 5 | May anyone call the list and the names, or only an account? | Logged-in accounts only; it is just disabled for an anonymous user (2026-12-22) |
 
 ## Acceptance scenarios
+- **Accounts only.** Given no token or a wrong one, when either call is made, then the answer is 401 `unauthorised` and holds no track or name (server test).
 - **Only published.** Given a raced track never published and a raced one published, when the list is asked for, then only the published one is there (server test).
 - **Most tried first.** Given three published tracks with 5, 9 and 2 tries, when the list is asked for, then they come in the order 9, 5, 2 (server test).
 - **Ties are stable.** Given 25 published tracks with equal tries, when pages 1 and 2 are read, then 20 and then 5 rows come, none repeated or missed (server test).

@@ -18,13 +18,13 @@ A player with Sync on opens "Find a track" from the menu and sees published trac
 Search by track name. Unpublished tracks. Best times or boards on the list (a row only says whether there is a best time). Ratings and favourites. Saving a found track to the player's own list (racing it does not save it).
 
 ## Contract
-**Needs:** [[spec-17-01-find-backend]]: `GET /api/v1/tracks` and `GET /api/v1/tracks/authors` as written there. This spec is built and tested with both calls mocked; the mocks return the answers' exact shapes, including a `more` true case, a `mine` true row and an `author` null row.
+**Needs:** [[spec-17-01-find-backend]]: `GET /api/v1/tracks` and `GET /api/v1/tracks/authors` as written there, sent with the player's ID and token. This spec is built and tested with both calls mocked; the mocks return the answers' exact shapes, including a `more` true case, a `mine` true row and an `author` null row.
 
 **Provides:** the screen, and a race of a row's track (its `code`, read with `readCode`, in laps mode with the row's laps). The race is the same as a race from the menu: a best time and a ghost are kept under the track's code, and a finished run syncs as for any published track.
 
 ## Business rules
 - **Greyed out for a guest.** With Sync off, the Find a track button on the menu is greyed out. Hovering it on a PC shows "Turn Sync on to find tracks". On a phone, tapping it shows the same words for a few seconds, since there is no hover. It does nothing else.
-- **Sync on.** The button opens the screen, which asks for the first page, most tried first.
+- **Sync on.** With Sync on and logged in, the button opens the screen, which asks for the first page, most tried first.
 - **Rows.** Each row shows the author, laps, mode, total tries, and either "Best time" or "No best yet" for the player. No track name, as names are not sent to the server.
 - **Best time.** "Best time" shows when the phone has a saved best for that code, mode and laps, or the row has `mine` true.
 - **Author words.** A racer name as sent; with no name, "Tabletop Racers" for a built-in track and "former racer" otherwise.
@@ -40,6 +40,7 @@ Search by track name. Unpublished tracks. Best times or boards on the list (a ro
 - **Touch message** shown for a few seconds on tap, the only way to show the reason on a phone.
 - **"Best time" or "No best yet"** only, with no time shown in the row, to keep the list short; the board is one tap away on the track's own screen.
 - **Racing from the list** keeps nothing new: the track is raced with its code and is not saved to the player's list.
+- **A refused token** (401 or 404) logs the phone out as the other calls do; the menu shows again with the button greyed out.
 - **Author suggestions** match the start of either word of a name, ignoring case. The names are asked once when the screen opens.
 - **Typed text that is no suggestion** changes nothing, so the filter is always a real author.
 
@@ -49,6 +50,7 @@ Search by track name. Unpublished tracks. Best times or boards on the list (a ro
 | 1 | What can a player search by, and how is the list ordered? | The list is sorted by total tries; there is no search by track name (2026-12-22) |
 | 2 | Does "Best time" come from the server or from the phone? | The best of both (2026-12-22) |
 | 3 | How is the author searched? | A text box autocompletes, offering only authors of a published track (2026-12-22) |
+| 4 | What does an anonymous user get? | It is just disabled for them (2026-12-22) |
 
 ## Acceptance scenarios
 - **Greyed out for a guest.** Given Sync off, when the menu is shown, then Find a track is greyed out and cannot be opened (browser test).
