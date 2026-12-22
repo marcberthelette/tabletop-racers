@@ -66,6 +66,10 @@ test("the finish panel says the place among four, and both buttons fit a short p
   for (const id of ["#finish-place", "#again", "#finish [data-to-menu]"]) {
     await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
   }
+  // With room to spare, so a phone with taller letters still shows it all: the panel stays in its
+  // space, under the timer and clear of the bottom edge.
+  const card = await page.locator("#finish-card").boundingBox();
+  expect(card.y + card.height).toBeLessThanOrEqual(320 - 12);
 });
 
 test("with none stored there is no place and no opponent", async ({ page }) => {
