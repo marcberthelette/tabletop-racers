@@ -21,7 +21,7 @@ Any new server call or field, track names for online tracks, best times on onlin
 Provides, for every later spec:
 - **Frame:** a `.full` screen made of `.full-head` (48 px: back arrow top left, title, icons), `.full-body` and `.full-bar` (56 px action bar). Only `.full-body` scrolls, and it shows that it does.
 - **Drawing:** `trackSvg(track, world)` in `src/render/tiles.js` returns the SVG of a whole layout cropped to its tiles, built from `tileSvg`.
-- **Picker:** `openPicker({ tabs, onPick, onBack })`, where `tabs` is any of `"builtIn"`, `"mine"`, `"online"` and `onPick` gets `{ code, mode, laps, source }` (`laps` is null outside Online).
+- **Picker:** `openPicker({ tabs, tab, laps, chosen, allowUnfinished, onPick, onBack })`. `tabs` is any of `"builtIn"`, `"mine"`, `"online"`; `tab` is the one it opens on; `laps` is the lap count the cards show bests for; `chosen` is the outlined card. `onPick` gets `{ code, id, name, mode, laps, source }`: `id` is the saved track's (null if not saved), `code` is null for an unfinished track, `name` is the card title, `laps` is null outside Online.
 - **Layout test:** an e2e test that takes a list of screens and fails if a button, input or select is partly outside the window without being in a scroll region, at 568x320, 750x340 and 863x360.
 
 Takes: the existing `GET /api/v1/tracks` and `/tracks/authors`, unchanged.
@@ -30,14 +30,31 @@ Takes: the existing `GET /api/v1/tracks` and `/tracks/authors`, unchanged.
 - Built in and Mine cards show the drawing, the name and the phone's best for the chosen laps.
 - Online cards show the drawing, a title, the laps and the author. The server sends no name: the title is the phone's own name when it has this track, else "<author>'s track". No best time, record or tries.
 - Without Sync the Online tab is off and says why, as Find a track does today.
-- Unfinished tracks show under Mine, marked, and cannot be picked for a race.
+- Unfinished tracks show under Mine, marked, and can be picked only when the caller passes `allowUnfinished` (the builder).
+- In the builder's picker, unfinished tracks come first, then unpublished ones, then published ones, each by name. Unfinished and unpublished tracks stay on the phone only.
 - Online filters are laps and author, behind a Filter button, with today's behaviour.
 - 20 online tracks a page, with More.
 
 ## Decided by the agent
 - Four cards across at 568 px, more on wider screens; the chosen card is outlined.
-- Order: built-in as listed, Mine by name with unfinished last, Online most tried first.
-- Until [[spec-19-02-race-screen]], the current menu's Find a track button opens the picker on Online.
+- Order: built-in as listed, Mine by name with unfinished last (the builder's order is under Business rules), Online most tried first.
+- Until [[spec-19-02-race-screen]], the current menu's Find a track button opens the picker.
+- After a race from an online card, the picker returns with its tab, filters and rows as they were.
+- A to B tracks stay hidden, the built-in one included.
+- A refused token closes the picker and logs out.
+- An online row with no author is titled "former racer's track" or "Tabletop Racers' track"; a row whose code cannot be read is left out.
+- The same track at different lap counts stays as separate online cards.
+- The picker has no action bar, so `.full-bar` is optional in the frame.
+- Double taps on a card, More or the opening button are ignored; a late list answer is dropped after a filter change or after the picker closes.
+- Author names are set as text, never as HTML.
+- The layout test is one shared helper with a list of screens that later specs add to.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | What do Built in and Mine taps do before 19-02, and can a guest get in? | All three tabs; a Built in or Mine tap sets the menu's track; online taps race as today; guests open on Built in with Online off, and the button is not greyed |
+| 2 | How does the builder open a saved or unfinished track? | As recommended (`id`, and `code` null when unfinished); unfinished and unpublished tracks stay on the phone and show first in the builder's picker |
+| 4 | Where do the chosen laps and the outlined card come from? | `openPicker` takes `laps`, `chosen` and `tab` |
 
 ## Acceptance scenarios
 - **Drawing matches.** Given any built-in or saved track, when its card shows, then the drawing has the same tiles in the same places as the raced layout.
@@ -48,6 +65,6 @@ Takes: the existing `GET /api/v1/tracks` and `/tracks/authors`, unchanged.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
-- [ ] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
+- [ ] The screens of this spec are in the layout test of this spec and pass it at all three sizes
 - [ ] `docs/current/` says how these screens work now
 - [ ] `make check` passes
