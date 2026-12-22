@@ -713,6 +713,8 @@ test("the name waits: logging in from the room changes the member list at the ne
   await a.page.locator("#login-pin").fill(other.pin);
   await tapId(a.page, "#login-go");
   await expect(a.page.locator("#account-name")).toHaveText(other.name);
+  // The name can show before the pop-up has gone; Back would be lost on it.
+  await expect(a.page.locator("#login")).toBeHidden();
   await tapId(a.page, "#account-back");
   await stillIn(a.page, 1);
   expect(await names(a.page).allTextContents()).toEqual(before);
