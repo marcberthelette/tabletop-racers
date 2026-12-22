@@ -1,6 +1,6 @@
 ---
 type: ideas
-updated: 2026-12-19
+updated: 2026-12-22
 ---
 # Ideas
 
@@ -8,7 +8,6 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 
 - Sound: engine, countdown beeps and the finish, for feel; phones need a tap before sound can play.
 - More worlds and cars (car colours and patterns are epic 13): boats in a bath, a pool table, a sandpit; worlds are already data, but saved tracks would need to remember their world; each world brings its own menu panel (a bar of soap, a sandcastle mould: epic 07).
-- Computer opponents: cars that drive themselves and race you; the biggest of these, since they must steer, pass and stay fair. First version: basic AI only (one level), no collisions at first, and the player chooses how many opponents to race against.
 - Sharing ghosts and multiple ghosts: a player sets a good time and shares it with a friend; opening the link imports the ghost beside the friend's own. Today a race draws one ghost at most (the leaderboard ghost picked on the pause menu, else your own best); this lets several ghosts run at once, so each needs its own colour and visibility, and no two ghosts share one. A ghost section in Settings sets each ghost's colour and visibility and deletes imported ghosts; your own ghost can be hidden but never deleted. Picking one leaderboard ghost already ships (spec 09-04). Through the server (epic 09, owner answer #1).
 - A UX pass on racing other players' ghosts: today it happens only through the leaderboard (a ghost picked on the pause menu), and it is not easy to find or follow; it needs its own design.
 - New tile kinds: crossings, junctions, wide or chicane pieces, for more varied tracks; the track check must learn paths that cross.
@@ -27,7 +26,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - A to B tracks back: switched off in spec 07-07 (not on the menu, hidden in the builder); the code, saved tracks and best times were kept, so it is showing the stop and the builder's choice again and switching their tests back on.
 - Best times per player on a shared phone: today the phone keeps one best per track and laps, so a second player who does not beat it sets nothing (spec 07-07 answer #69); keep a best, and a ghost, per account, send each login's own, and decide what a guest's bests are; a spec of its own.
 - Clean up old published tracks: a maintenance script the owner runs by hand on the server, with a window to set (such as 12 months with no race), that deletes published tracks nobody races; once deleted, the next player to publish one becomes its author (spec 09-06, owner answer #13).
-- Track search: a lens button opens a search screen to find published tracks, by track name (once names are in), by author, by best time, by most played (number of tries), by most played (number of unique players) and by time published; it lists only the newest version of each track (needs the server, epic 09).
+- More ways to search tracks: the Find a track screen (epic 17) lists published loops, most tried first, filtered by laps and author; left are search by track name (once names are in), by best time, by number of unique players and by time published, and listing only the newest version of each track.
 - Track versions list: opening a track shows all its versions (for example Nasty Donut and its v2), each with its own best time and counts; older versions are not listed in search (epic 12 keeps them stored).
 - Stats per version: each version keeps its own tries, unique players and best time; search sorts by the newest version's numbers; decide whether a track's totals across versions are shown too (needs the server, epic 09).
 - Old-version popup: opening a shared link to an older version of a track asks "a newer version of this track is available, race that one instead?"; the race of the old version still records its stats to that version (needs the server and the version in the link, epic 09).
