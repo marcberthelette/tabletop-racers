@@ -86,7 +86,7 @@ test("name a new track: the card offers a free list name, and the picked one is 
   await expect(page.locator("#save-dialog")).toBeHidden();
   const saved = Object.values(await stored(page));
   expect(saved.map((t) => t.name)).toEqual(["Sticky Toast Run"]);
-  await tap(page, "Menu");
+  await tap(page, "Back");
   // An unfinished track is never shown on the Race screen (spec 19-02).
   await expect(page.locator("#name-value")).toHaveText("Short loop");
 });

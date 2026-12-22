@@ -88,7 +88,7 @@ test("Back: from each section's first screen, the main menu shows", async ({ pag
   await tapId(page, "#track-editor");
   await expect.poll(() => screen(page)).toBe("builder");
   await settle(page);
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await expect.poll(() => screen(page)).toBe("home");
 });
 
@@ -118,17 +118,6 @@ test("a link to a track the phone has opens the Race screen on it", async ({ pag
   await expect.poll(() => screen(page)).toBe("menu");
   await expect(name(page)).toHaveText("Long loop");
   await expect(page.locator("#menu-message")).toContainText("You already have Long loop");
-});
-
-test("Track Builder opens the last raced track; a built-in one as an unsaved copy", async ({
-  page,
-}) => {
-  await open(page);
-  await settle(page);
-  await tapId(page, "#track-editor");
-  await expect.poll(() => screen(page)).toBe("builder");
-  await expect(page.locator("#grid [data-type]")).not.toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Delete track" })).toBeHidden();
 });
 
 test("nothing is asked of the server from the main menu", async ({ page }) => {

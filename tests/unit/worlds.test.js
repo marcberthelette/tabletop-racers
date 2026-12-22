@@ -178,13 +178,20 @@ test("every world's driving buttons are readable: each icon on its button, held 
   }
 });
 
-test("the builder's problem line is readable on its dark background (spec 07-03)", async () => {
+test("the builder's problem line is readable on the panel colour (specs 07-03 and 19-04)", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../../src/style.css", import.meta.url), "utf8");
-  const hex = (/** @type {string} */ name) => {
-    const m = new RegExp(`${name}:\\s*#([0-9a-f]{6})`, "i").exec(css);
-    assert.ok(m, `${name} is set in style.css`);
-    return parseInt(m[1], 16);
+  /** The declarations of the first rule that starts with this selector. @param {string} selector */
+  const rule = (selector) => {
+    const m = new RegExp(`^${selector} \\{([^}]*)\\}`, "m").exec(css);
+    assert.ok(m, `${selector} has a rule`);
+    return m[1];
   };
-  assert.ok(contrast(hex("--problem"), hex("--builder-bg")) >= 4.5, "problem text on the builder");
+  assert.match(rule("#builder"), /background: var\(--panel-bg\)/);
+  assert.match(rule("#builder"), /\scolor: var\(--panel-text\)/);
+  // The line takes the screen's colour, never one of its own.
+  assert.doesNotMatch(rule("#problems"), /color/);
+  for (const { id, panel } of [...WORLDS, TEST_WORLD]) {
+    assert.ok(contrast(panel.text, panel.background) >= 4.5, `${id}: problem text`);
+  }
 });

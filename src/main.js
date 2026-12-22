@@ -1,5 +1,6 @@
 // Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
 // pausing and saving.
+import { findBuilt } from "./game/builder.js";
 import { TILES_HIGH, menuLayout } from "./game/camera.js";
 import { RACE_BUTTON, makeCar } from "./game/cars.js";
 import { boxOf, writeCode, readCode } from "./game/code.js";
@@ -274,17 +275,24 @@ const records = createRecordCheck({
 /** Forget a kept track record, at every lap count. @param {string} code */
 const dropRecord = (code) => records.drop(code);
 
-/** Whether Publish is offered for a track by its code: a saved one among the choices, with Sync on. @param {string} code */
+/** Whether the Leaderboard offers Publish for a code: a saved one among the choices, with Sync on. @param {string} code */
 const publishableCode = (code) =>
   isSyncing(account.get()) && choices.some((c) => c.saved && c.code === code && canPublish(c));
 
 // Publish (spec 09-06): a track the player saved, with a best time, that is not published yet.
-/** @param {Choice} c */
+/** @param {Pick<Choice, "saved" | "from" | "valid" | "code" | "mode">} c */
 const canPublish = (c) => {
   const code = c.code;
   if (!c.saved || c.from === "link" || !c.valid || code === null) return false;
   if (published.published(code)) return false;
   return [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, c.mode, c.mode === "laps" ? n : 1)));
+};
+
+/** The builder's Publish, with the saved track read again. @param {string} id @param {string} code */
+const publishableTrack = (id, code) => {
+  const t = tracks.list().tracks.find((o) => o.id === id);
+  if (!t || t.code !== code) return false;
+  return canPublish({ ...t, saved: true, valid: checkTrack(t.track, t.mode).ok });
 };
 
 /** Short loop, 3 laps: what shows when nothing else can. */
@@ -339,7 +347,8 @@ const setShown = ({ code, laps: n, name }) => {
   laps = n;
 };
 
-const fillMenu = () => {
+/** The built-in and saved tracks, as they are now. */
+const readChoices = () => {
   const saved = tracks.list().tracks;
   choices = [
     ...TRACKS.map((t) => ({
@@ -356,6 +365,9 @@ const fillMenu = () => {
       valid: checkTrack(t.track, t.mode).ok,
     })),
   ];
+};
+const fillMenu = () => {
+  readChoices();
   // An online track saved since is the phone's own now.
   if (foreign && chosen === foreign.key) {
     const code = foreign.code;
@@ -642,44 +654,69 @@ const builder = createBuilder({
   onSaved: (id) => {
     const saved = tracks.list().tracks.find((t) => t.id === id);
     if (saved && checkTrack(saved.track, saved.mode).ok) chosen = `saved:${id}`;
+    rememberBuilt({ id });
   },
   onLeave: () => toHome(),
+  onOpen: (open) => pickForBuilder(open),
   // New track opens an empty grid; Delete track removes the saved track and goes to the main menu.
   onNew: () => build(null),
   onDelete: (id) => {
-    if (tracks.remove(id)) toHome();
-    else void tell("Could not delete on this phone");
+    if (!tracks.remove(id)) return void tell("Could not delete on this phone");
+    rememberBuilt(undefined);
+    toHome();
   },
   onShare: (code) => shareTrack(code),
+  publishable: publishableTrack,
+  onPublish: async (id, code) =>
+    publishableTrack(id, code) ? publishTrack(code) : "Not published: try again later",
   bestText,
   hasTimes: (code, mode) =>
     [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, mode, mode === "laps" ? n : 1)) !== null),
   isPublished: (code) => published.published(code),
   random: nameRandom,
+  guarded: () => guarded(),
+  arm: () => (guardUntil = performance.now() + TAP_GUARD),
 });
-/** @param {{ id?: string, name: string, mode: Mode, track: Track } | null} entry */
+/** The builder opens here next time, after a reload too. @param {import("./game/builder.js").BuiltRef | undefined} built */
+const rememberBuilt = (built) => {
+  settings = { ...settings, built };
+  saved.set({ built });
+};
+/**
+ * Show a track in the builder, or an empty grid; a built-in one is given with its code.
+ * @param {{ id?: string, code?: string | null, name: string, mode: Mode, track: Track } | null} entry
+ */
 const build = (entry) => {
+  rememberBuilt(entry?.id ? { id: entry.id } : entry?.code ? { code: entry.code } : undefined);
   builder.open(entry);
   updateNotice.cancel();
   // Behind the builder: the table and the track, never props (owner answer #1 of spec 02-05).
   showTrack(entry?.track ?? { cols: 12, rows: 8, tiles: [] }, false);
   screen("builder");
 };
-// Track Builder starts with the last raced track: a saved one to edit, any other as an unsaved copy,
-// offered under a random free name (spec 10-04).
+/** The last raced track, when the phone has it: what a lobby is created with. */
 const lastOwn = () => {
   const { code } = lastRaced();
   return loopWhere((c) => c.code === code);
 };
+/** The built-in tracks as the builder and the picker know them. */
+const BUILT_INS = TRACKS.map((t) => ({ ...t, code: CODES.get(t.id) ?? null, valid: true }));
+/**
+ * A saved track as itself, a built-in one as an unsaved copy under a random free name (spec 10-04),
+ * or null when the reference points to nothing.
+ * @param {import("./game/builder.js").BuiltRef | null} ref
+ */
+const builtEntry = (ref) => {
+  const found = findBuilt(ref, tracks.list().tracks, BUILT_INS);
+  if (!found) return null;
+  if ("saved" in found) return found.saved;
+  const { code, mode, track } = found.builtIn;
+  return { code, mode, track, name: tracks.freeName(nameRandom) };
+};
 onTap($("#track-editor"), () => {
   if (guarded() || document.body.dataset.screen !== "home" || document.body.dataset.dialog) return;
   lobbyScreen.drop();
-  const own = lastOwn();
-  if (own?.saved) return build(own);
-  const { code, mode } = lastRaced();
-  const read = readCode(code);
-  const track = own?.track ?? (read.ok ? read.track : null);
-  if (track) build({ name: tracks.freeName(nameRandom), mode, track });
+  build(builtEntry(settings.built ?? null));
 });
 
 // The main menu's Race tile and the Race screen's way back.
@@ -1052,7 +1089,7 @@ const openRace = (what = {}) => {
 // Change track opens the picker (spec 19-01): a card becomes the track shown.
 const { openPicker } = createPicker({
   world: () => world,
-  builtIn: () => TRACKS.map((t) => ({ ...t, code: CODES.get(t.id) ?? null, valid: true })),
+  builtIn: () => BUILT_INS,
   saved: () => choices.filter((c) => c.saved).map((c) => ({ ...c, id: c.key.slice(6) })),
   isPublished: (code) => published.published(code),
   best: (code, n) => bests.get(bestKey(code, "laps", n)),
@@ -1064,11 +1101,13 @@ const { openPicker } = createPicker({
   opened: () => {
     keys.releaseAll();
     $("#menu").inert = true;
+    $("#builder").inert = true;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     guardUntil = performance.now() + TAP_GUARD;
   },
   closed: () => {
     $("#menu").inert = false;
+    $("#builder").inert = false;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     guardUntil = performance.now() + TAP_GUARD;
   },
@@ -1081,7 +1120,6 @@ const changeTrack = () => {
     tab: source,
     laps,
     chosen: { source, id: c.saved ? c.key.slice(6) : null, code: c.code, laps },
-    allowUnfinished: true,
     resume: true,
     onPick: (picked) => {
       const key = picked.source === "mine" ? `saved:${picked.id}` : null;
@@ -1089,16 +1127,36 @@ const changeTrack = () => {
         if (picked.code !== null && picked.laps !== null) {
           setShown({ code: picked.code, laps: picked.laps, name: picked.name });
         }
-      } else if (key && picked.code === null) {
-        // Until the builder's section exists, an unfinished track opens in the builder.
-        const unfinished = choices.find((o) => o.key === key);
-        if (unfinished) return build(unfinished);
       } else {
         chosen = key ?? loopWhere((o) => !o.saved && o.code === picked.code)?.key ?? chosen;
       }
       showChoice();
     },
     onBack: () => showChoice(),
+  });
+};
+/** The builder's Open: the picker over the builder. @param {{ id: string | undefined, code: string | null }} open the track on the grid */
+const pickForBuilder = ({ id, code }) => {
+  readChoices();
+  const builtIn = id === undefined && BUILT_INS.some((t) => t.code === code);
+  const source = id === undefined ? "builtIn" : "mine";
+  const n = lastRaced().laps;
+  openPicker({
+    tabs: ["builtIn", "mine"],
+    tab: source,
+    laps: n,
+    chosen: id !== undefined || builtIn ? { source, id: id ?? null, code, laps: n } : null,
+    allowUnfinished: true,
+    // The Race screen's online list stays as it was.
+    resume: true,
+    onPick: (picked) => {
+      // Gone meanwhile: the grid stays as it was.
+      const entry = builtEntry(
+        picked.source === "mine" ? { id: picked.id ?? "" } : { code: picked.code ?? "" },
+      );
+      if (entry) build(entry);
+    },
+    onBack: () => {},
   });
 };
 onTap($("#change-track"), () => {
@@ -1215,7 +1273,7 @@ addEventListener(
       guarded() &&
       event.target instanceof Element &&
       event.target.closest(
-        "#home, #menu, #paused, #settings, #finish, #whatsnew, #car, #account, #login, #create, #board, #against",
+        "#home, #menu, #builder, #more, #confirm, #paused, #settings, #finish, #whatsnew, #car, #account, #login, #create, #board, #against",
       )
     ) {
       event.stopPropagation();
@@ -1245,7 +1303,7 @@ const backTo = (from) => {
   else delete document.body.dataset.dialog;
 };
 /** What Settings covers: unreachable with Tab while it shows. */
-const behind = () => document.querySelectorAll("#home, #menu, #paused, #lobby");
+const behind = () => document.querySelectorAll("#home, #menu, #builder, #paused, #lobby");
 /**
  * @param {"menu" | "pause" | "room"} [from] Settings from the pause menu has Back only; from the
  * lobby room, Back returns to the room.
@@ -1331,7 +1389,9 @@ onTap($("#open-car"), openCar);
 /** @param {"menu" | "panel" | "room"} from @param {string} [note] the first line the screen shows */
 const openAccount = (from, note) => {
   keys.releaseAll();
-  for (const el of document.querySelectorAll("#settings, #finish, #home, #menu, #paused, #lobby")) {
+  for (const el of document.querySelectorAll(
+    "#settings, #finish, #home, #menu, #builder, #paused, #lobby",
+  )) {
     /** @type {HTMLElement} */ (el).inert = true;
   }
   document.body.dataset.dialog = "account";
@@ -1342,7 +1402,9 @@ const openAccount = (from, note) => {
 const closeAccount = () => {
   if (document.body.dataset.dialog !== "account") return;
   backTo($("#account").dataset.from);
-  for (const el of document.querySelectorAll("#settings, #finish, #home, #menu, #paused, #lobby")) {
+  for (const el of document.querySelectorAll(
+    "#settings, #finish, #home, #menu, #builder, #paused, #lobby",
+  )) {
     /** @type {HTMLElement} */ (el).inert = false;
   }
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -1600,7 +1662,9 @@ const keyDown = (event) => {
   }
   const where = document.body.dataset.screen;
   if (event.key === "Tab") clicked = null;
-  if (where === "builder") return;
+  // The builder takes no keys of its own; Esc works on what opens over it.
+  const over = document.body.dataset.dialog;
+  if (where === "builder" && (!over || over === "save" || over === "confirm")) return;
   // While "Turn your phone" shows no key acts, but a driving key is still noted as held, as the
   // buttons are, so a control held through the pause stays held.
   const away = portrait();
@@ -1654,6 +1718,13 @@ const keyDown = (event) => {
       }
       return;
     }
+  }
+  if (document.body.dataset.dialog === "more") {
+    if (escape) {
+      event.preventDefault();
+      if (!event.repeat && !guarded()) press($("#more-close"));
+    }
+    return;
   }
   if (document.body.dataset.dialog === "picker") {
     if (escape) {

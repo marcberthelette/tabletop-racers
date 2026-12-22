@@ -54,6 +54,14 @@ const SCREENS = [
       await expect(page.locator("#board-rows li")).toHaveCount(10);
     },
   ],
+  ["builder", async (page) => tapId(page, "#track-editor")],
+  [
+    "builder, More",
+    async (page) => {
+      await tapId(page, "#track-editor");
+      await tapId(page, "#build-more");
+    },
+  ],
   ["picker, Built in", async (page) => tapId(page, "#change-track")],
   [
     "picker, Mine",
@@ -72,11 +80,13 @@ for (const [width, height] of SIZES) {
       await page.goto("/?test");
       await page.setViewportSize({ width, height });
       await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
-      // Every screen but the main menu is reached through the Race screen.
-      if (name !== "Main menu") await toRace(page);
+      // The builder is the one screen without the frame; it and the main menu start at home.
+      const builder = name.startsWith("builder");
+      if (name !== "Main menu" && !builder) await toRace(page);
       await openIt(page);
-      await expect(page.locator(".full:visible")).toHaveCount(1);
+      await expect(page.locator(".full:visible")).toHaveCount(builder ? 0 : 1);
       await expectFits(page);
+      if (builder) return;
       // Only the body scrolls.
       const scrolled = await page.locator(".full:visible").evaluate((full) =>
         [full, ...full.querySelectorAll("*")]

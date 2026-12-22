@@ -179,6 +179,7 @@ test("a dialog is a small card in the panel colours, with its own 30% dim", asyn
   await pick(page, "Sticky Toast");
   await settle(page);
   await toBuilder(page);
+  await tap(page, "More");
   await tap(page, "Delete track");
   const dialog = page.locator("#confirm-card");
   await expect(dialog).toBeVisible();
@@ -203,7 +204,7 @@ test("Discard changes? in the builder is the same card", async ({ page }) => {
   const cell = page.locator('#grid [data-x="1"][data-y="4"]');
   await touch(page, cell);
   await touch(page, cell);
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await expect(page.getByText("Discard changes?")).toBeVisible();
   expect(
     await page.locator("#confirm-card").evaluate((el) => getComputedStyle(el).backgroundColor),

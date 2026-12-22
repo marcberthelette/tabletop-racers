@@ -214,8 +214,10 @@ test("Track Editor on a saved track opens it to edit; on Short loop it opens an 
   await pick(page, "Sticky Toast");
   await toBuilder(page);
   await expect(page.locator("#problems")).toHaveText("Sticky Toast: ready to race");
+  await tap(page, "More");
   await expect(page.getByRole("button", { name: "Delete track" })).toBeVisible();
-  await tap(page, "Menu");
+  await tap(page, "Close");
+  await tap(page, "Back");
   await expect(page.locator("#home")).toBeVisible();
 
   await pick(page, "Short loop");
@@ -241,15 +243,19 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
   await pick(page, "Short loop");
   await toBuilder(page);
   // An unsaved copy cannot be deleted.
+  await tap(page, "More");
   await expect(page.getByRole("button", { name: "Delete track" })).toBeHidden();
   await tap(page, "New track");
   await expect(page.locator("#grid [data-type]")).toHaveCount(0);
   await expect(page.locator("#problems")).toContainText("New track");
+  await tap(page, "More");
   await expect(page.getByRole("button", { name: "Delete track" })).toBeHidden();
-  await tap(page, "Menu");
+  await tap(page, "Close");
+  await tap(page, "Back");
 
   await pick(page, "Sticky Toast");
   await toBuilder(page);
+  await tap(page, "More");
   await tap(page, "Delete track");
   await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
   await tap(page, "Cancel");
@@ -257,6 +263,7 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
     true,
   );
   await page.waitForFunction(() => !document.getElementById("builder").inert);
+  await tap(page, "More");
   await tap(page, "Delete track");
   await tap(page, "Delete");
   await expect(page.locator("#home")).toBeVisible();
@@ -270,11 +277,13 @@ test("New track asks before dropping changes, with the existing wording", async 
   await pick(page, "Short loop");
   await toBuilder(page);
   await touch(page, cell(page, 3, 4));
+  await tap(page, "More");
   await tap(page, "New track");
   await expect(page.getByText("Discard changes?")).toBeVisible();
   await tap(page, "Keep editing");
   await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
   await page.waitForFunction(() => !document.getElementById("builder").inert);
+  await tap(page, "More");
   await tap(page, "New track");
   await tap(page, "Discard");
   await expect(page.locator("#grid [data-type]")).toHaveCount(0);

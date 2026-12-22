@@ -151,8 +151,9 @@ test("a Built in or saved card sets the screen's track; unfinished ones are mark
   await open(page);
   await openTab(page, "mine");
   await expect(cards(page)).toHaveCount(2);
-  // Allowing unfinished tracks gives the builder's order: they come first (spec 19-01).
-  await expect(cards(page).nth(0)).toContainText("Unfinished");
+  // The Race screen's order: unfinished tracks come last and cannot be picked (spec 19-04).
+  await expect(cards(page).nth(1)).toContainText("Unfinished");
+  await expect(cards(page).nth(1)).toBeDisabled();
   await tapCard(page, "Fizzy Waffle");
   await expect(page.locator("#name-value")).toHaveText("Fizzy Waffle");
 });

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "19"
 updated: 2026-12-22
 ---
 # Spec 19-04: the Track Builder section
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-19]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the builder screen and its track actions
@@ -68,8 +68,8 @@ Changes: the Race screen's Change track no longer passes `allowUnfinished`, and 
 - **Publish.** Given Sync on and a finished saved track with a best time, when Publish is tapped, then it is published as today.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
-- [ ] `docs/current/` says how these screens work now
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
+- [x] `docs/current/` says how these screens work now
+- [x] `make check` passes
 - [x] The owner has approved a mockup of each screen (2026-12-22)

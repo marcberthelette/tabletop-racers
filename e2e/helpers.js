@@ -119,38 +119,42 @@ export async function sure(page) {
     .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
 }
 
-/** Race the track the Race screen shows, so it is the last one raced, and come back to it. */
-export async function raceShown(page) {
-  await tapId(page, "#go");
-  await expect.poll(() => current(page)).toBe("race");
-  await tap(page, "Pause");
-  await tap(page, "Menu");
-  await sure(page);
-  await expect.poll(() => current(page)).toBe("menu");
+/** From the main menu, open the builder: it has the last track opened or saved there (spec 19-04). */
+export async function openBuilder(page) {
+  await unguarded(page);
+  await tap(page, "Track Builder");
+  await expect.poll(() => current(page)).toBe("builder");
+}
+
+/** In the builder, open a built-in or saved track by its name with Open. */
+export async function openInBuilder(page, name) {
+  await tap(page, "Open");
+  await expect(page.locator("#picker")).toBeVisible();
+  await pickCard(page, name);
+  await unguarded(page);
 }
 
 /**
- * Open the builder from the main menu. It starts with the last raced track (spec 19-03), so from a
- * Race screen showing another one, that one is raced and left first.
+ * Open the builder on the track the Race screen shows: from there, back to the main menu, Track
+ * Builder, then Open. From the main menu it opens as it was left.
  */
 export async function toBuilder(page) {
-  if ((await current(page)) === "menu") {
-    const other = await page.evaluate(
-      () => window.__game.currentTrack().code !== window.__game.lastRaced().code,
-    );
-    if (other) await raceShown(page);
-    await toHome(page);
-  }
-  await tap(page, "Track Builder");
+  const name =
+    (await current(page)) === "menu"
+      ? await page.evaluate(() => window.__game.currentTrack().name)
+      : null;
+  await toHome(page);
+  await openBuilder(page);
+  if (name) await openInBuilder(page, name);
 }
 
-/**
- * Open the builder on an empty grid: Track Builder, then New track. The last raced track opens
- * first; its unchanged copy is left without a question.
- */
+/** Open the builder on an empty grid: Track Builder, then More and New track. */
 export async function newTrack(page) {
-  await toBuilder(page);
+  await toHome(page);
+  await openBuilder(page);
+  await tap(page, "More");
   await tap(page, "New track");
+  await unguarded(page);
 }
 
 /** Set a slider by its value, as a finger or a key would: the input event carries it. */
@@ -191,10 +195,8 @@ export const TINT_OFF = 6;
 /** In Settings, set Next tile by its percent (-60 dims, 60 tints; its slider counts the steps). */
 export const tintTo = (page, percent) => release(page, "slide-tint", TINT_OFF + percent / 10);
 
-/** On the Race screen, choose a track by its name with Change track (spec 19-02). */
-export async function pick(page, name) {
-  await toRace(page);
-  await tapId(page, "#change-track");
+/** In the open picker, tap the Built in or saved card with this name. */
+async function pickCard(page, name) {
   for (const tab of ["builtIn", "mine"]) {
     await tapId(page, `#picker [data-tab="${tab}"]`);
     const card = page
@@ -209,6 +211,13 @@ export async function pick(page, name) {
     }
   }
   throw new Error(`no track named ${name}`);
+}
+
+/** On the Race screen, choose a track by its name with Change track (spec 19-02). */
+export async function pick(page, name) {
+  await toRace(page);
+  await tapId(page, "#change-track");
+  await pickCard(page, name);
 }
 
 /** On the Race screen, step Laps to a number. */
@@ -270,6 +279,8 @@ async function point(target) {
 export async function drag(page, from, to) {
   const a = await point(from);
   const b = await point(to);
+  // A finger, like a tap, waits for a screen to settle.
+  await page.waitForFunction(() => !window.__game || !window.__game.guarded());
   await page.evaluate(
     ([ax, ay, bx, by]) => {
       const target = document.elementFromPoint(ax, ay) ?? document.body;

@@ -218,16 +218,15 @@
         <p id="problems" role="status"></p>
       </div>
       <div class="build-side card">
-        <button type="button" id="build-menu">Menu</button>
-        <button type="button" id="build-new">New track</button>
-        <button type="button" id="build-delete" hidden>Delete track</button>
+        <button type="button" id="build-menu"><span aria-hidden="true">← </span>Back</button>
+        <button type="button" id="build-open">Open</button>
         <div class="modes" role="group" aria-label="Mode" hidden>
           <button type="button" data-mode="laps">Laps</button>
           <button type="button" data-mode="aToB">A to B</button>
         </div>
         <button type="button" id="build-generate">Generate</button>
         <button type="button" id="build-save">Save</button>
-        <button type="button" id="build-share" hidden>Share</button>
+        <button type="button" id="build-more">More</button>
         <button type="button" id="build-race" class="main">
           <span aria-hidden="true">▶ </span>Race
         </button>
@@ -288,6 +287,15 @@
           <button type="button" id="back-to-lobby" class="main" hidden>Back to lobby</button>
           <button type="button" data-to-menu>Menu</button>
         </div>
+      </div>
+    </section>
+    <section id="more" class="screen">
+      <div id="more-card" class="card" role="dialog" aria-label="More">
+        <button type="button" id="build-new">New track</button>
+        <button type="button" id="build-share" hidden>Share</button>
+        <button type="button" id="build-publish" hidden>Publish</button>
+        <button type="button" id="build-delete" hidden>Delete track</button>
+        <button type="button" id="more-close" class="main">Close</button>
       </div>
     </section>
     <section id="save-dialog" class="screen">
