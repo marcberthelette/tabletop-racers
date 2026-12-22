@@ -2077,6 +2077,48 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
   text-overflow: ellipsis;
 }
 
+/* The host's badge: a suggestion is waiting (spec 15-06). */
+#lobby-map {
+  position: relative;
+}
+
+#map-badge {
+  position: absolute;
+  top: -6px;
+  right: 8px;
+  min-width: 22px;
+  border-radius: 11px;
+  background: var(--race);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+#map-badge[hidden],
+#map-card-suggestion[hidden],
+#map-suggestion-line[hidden],
+#map-result:empty {
+  display: none;
+}
+
+#map-card-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#map-card-suggestion p,
+#map-result {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#map-card-suggestion button {
+  min-height: 44px;
+  padding: 0 16px;
+}
+
 /* The Map window, over the dimmed room. */
 #lobby-window {
   position: absolute;

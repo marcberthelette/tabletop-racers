@@ -465,3 +465,138 @@ test("map: it stays open with its pick while others join, and a race start close
   await tapId(a.page, "#lobby-start");
   await expect(b.locator("#lobby-window")).toBeHidden();
 });
+
+// The suggestion screens (spec 15-06).
+const badge = (page) => page.locator("#map-badge");
+const card = (page) => page.locator("#map-card-suggestion");
+const result = (page) => page.locator("#map-result");
+const suggestion = (over = {}) => ({
+  type: "suggestion",
+  id: 1,
+  name: "Quick Fox",
+  track: writeCode(SHORT_LOOP, "laps"),
+  laps: 2,
+  ...over,
+});
+const NONE_PENDING = { type: "suggestion", id: null, name: null, track: null, laps: null };
+/** Longer than the time taps are ignored after the card changes. */
+const settle = (page) => page.waitForTimeout(400);
+
+/** A guest in the open window suggests Long loop. */
+const suggestLongLoop = async (page) => {
+  await openMap(page);
+  await pickMap(page, "Long loop");
+  await tapId(page, "#map-go");
+  await expect(result(page)).toHaveText("Waiting for the host to accept.");
+};
+
+test("suggestion: a badge and no pop-up; Accept sets the map and tells the guest", async ({
+  browser,
+}, testInfo) => {
+  const a = await host(browser, testInfo);
+  const b = await guest(browser, testInfo, a.code);
+  await suggestLongLoop(b);
+  await expect(badge(a.page)).toHaveText("1");
+  await expect(a.page.locator("#lobby-window")).toBeHidden();
+  await openMap(a.page);
+  await expect(card(a.page)).toContainText("suggests Long loop · 3 laps");
+  await settle(a.page);
+  await tapId(a.page, "#map-accept");
+  await expect(a.page.locator("#lobby-window")).toBeHidden();
+  await expect(a.page.locator("#lobby-track")).toContainText("Long loop");
+  await expect(badge(a.page)).toBeHidden();
+  await expect(result(b)).toHaveText("Accepted");
+});
+
+test("suggestion: Decline; the answer waits for a guest who closed the window, then clears", async ({
+  browser,
+}, testInfo) => {
+  const a = await host(browser, testInfo);
+  const b = await guest(browser, testInfo, a.code);
+  await suggestLongLoop(b);
+  await tapId(b, "#map-back");
+  await expect(badge(a.page)).toBeVisible();
+  await openMap(a.page);
+  await settle(a.page);
+  await tapId(a.page, "#map-decline");
+  await expect(card(a.page)).toBeHidden();
+  await expect(badge(a.page)).toBeHidden();
+  await expect(a.page.locator("#lobby-window")).toBeVisible();
+  await openMap(b);
+  await expect(result(b)).toHaveText("Declined");
+  await tapId(b, "#map-back");
+  await openMap(b);
+  await expect(result(b)).toHaveText("");
+});
+
+test("suggestion: a newer one replaces it, for the guest and on the host's card", async ({
+  browser,
+}, testInfo) => {
+  const a = await host(browser, testInfo);
+  const b = await guest(browser, testInfo, a.code);
+  const c = await guest(browser, testInfo, a.code);
+  await suggestLongLoop(b);
+  await openMap(a.page);
+  await expect(card(a.page)).toContainText("Long loop");
+  await openMap(c);
+  await pickMap(c, "Egg cup");
+  await tapId(c, "#map-go");
+  await expect(result(b)).toHaveText("Replaced by another suggestion");
+  await expect(card(a.page)).toContainText("Egg cup");
+  await settle(a.page);
+  await tapId(a.page, "#map-accept");
+  await expect(a.page.locator("#lobby-track")).toContainText("Egg cup");
+});
+
+test("suggestion: a tap just after the card changes sends nothing; a later one sends its id once", async ({
+  browser,
+}, testInfo) => {
+  const { server, page, sent } = await fakeRoom(browser, testInfo, {
+    host: "me",
+    track: writeCode(SHORT_LOOP, "laps"),
+  });
+  server.send(suggestion());
+  await openMap(page);
+  await settle(page);
+  server.send(suggestion({ id: 2, name: "Slow Owl", laps: 1 }));
+  await expect(card(page)).toContainText("Slow Owl suggests Short loop · 1 lap");
+  await tapId(page, "#map-accept");
+  await tapId(page, "#map-decline");
+  expect(sent).toEqual([]);
+  await settle(page);
+  await tapId(page, "#map-decline");
+  await tapId(page, "#map-decline");
+  await expect.poll(() => sent).toEqual([{ type: "decline", id: 2 }]);
+  server.send(NONE_PENDING);
+  await expect(card(page)).toBeHidden();
+  await server.close();
+});
+
+test("suggestion: a track this game cannot read has Accept off", async ({ browser }, testInfo) => {
+  const { server, page } = await fakeRoom(browser, testInfo, {
+    host: "me",
+    track: writeCode(SHORT_LOOP, "laps"),
+  });
+  server.send(suggestion({ track: "T2nonsense" }));
+  await openMap(page);
+  await expect(card(page)).toContainText("Shared track");
+  await expect(card(page)).toContainText("Update the game to race this");
+  await expect(page.locator("#map-accept")).toBeDisabled();
+  await expect(page.locator("#map-decline")).toBeEnabled();
+  await server.close();
+});
+
+test("suggestion: one that arrives before its host, or during the race, shows in the room", async ({
+  browser,
+}, testInfo) => {
+  const track = writeCode(SHORT_LOOP, "laps");
+  const { server, page } = await fakeRoom(browser, testInfo, { track });
+  server.send(suggestion());
+  await openMap(page);
+  await expect(card(page)).toBeHidden();
+  await expect(badge(page)).toBeHidden();
+  server.send(state({ host: "me", track }));
+  await expect(card(page)).toBeVisible();
+  await expect(badge(page)).toBeVisible();
+  await server.close();
+});

@@ -388,3 +388,19 @@ test("looks: every phone draws every car in the look the lobby gave it, no two a
     expect(drawn.remoteParts).toEqual(expected.filter((_, j) => j !== i));
   }
 });
+
+test("suggested during the results: Back to lobby shows the badge on the host's Map button", async ({
+  browser,
+}, testInfo) => {
+  const { server, page, state, start } = await stage(browser, testInfo);
+  server.send(state({ host: "me" }));
+  await start(Date.now() + 1000);
+  await racing(page);
+  server.send({ type: "results", results: [{ id: "boss", name: "Slow Owl", steps: 600 }] });
+  server.send(state({ host: "me" }));
+  await expect(page.locator("#back-to-lobby")).toBeVisible();
+  server.send({ type: "suggestion", id: 1, name: "Slow Owl", track: CODE, laps: 2 });
+  await tapId(page, "#back-to-lobby");
+  await expect(page.locator("#map-badge")).toHaveText("1");
+  await server.close();
+});
