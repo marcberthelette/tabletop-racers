@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "15"
 updated: 2026-12-21
 ---
 # Spec 15-02: a unique car look for each lobby member
 
-**Status:** Specified — 2026-12-19
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-15]]
 **Pass:** later (changes the shipped live contract)
 **Deliverable:** backend: the lobby rules and the socket's `create`, `join` and `state` messages. Guarded: it changes the live socket contract.
@@ -61,5 +61,5 @@ No two cars in a lobby look the same. A player who joins a lobby where their loo
 - **Two plain cars.** Given Ana's look is red, white, none, when Ben joins with red, yellow, none, then Ben's look is red, yellow, single and Ana's is unchanged.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (`tests/unit/lobby.test.js` and `tests/server/live.test.js`).
-- [ ] `make check` passes.
+- [x] Each scenario passes as a test, written first (`tests/unit/lobby.test.js` and `tests/server/live.test.js`).
+- [x] `make check` passes.

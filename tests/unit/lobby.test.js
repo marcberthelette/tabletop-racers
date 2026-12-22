@@ -1,3 +1,5 @@
+import { MAX_CODE } from "../../src/game/code.js";
+import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES } from "../../src/game/cars.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -129,7 +131,9 @@ test("create: a 4-letter code, the creator is host and not ready", () => {
   assert.equal(state.phase, "room");
   assert.equal(state.laps, 3);
   assert.equal(state.track, CODE);
-  assert.deepEqual(state.members, [{ id: state.you, name: NAMES[0], ready: false }]);
+  assert.deepEqual(state.members, [
+    { id: state.you, name: NAMES[0], ready: false, look: DEFAULT_LOOK },
+  ]);
   assert.match(state.you, /^[a-z0-9]{8}$/);
   assert.equal(PROTOCOL, 1);
 });
@@ -677,4 +681,76 @@ test("pure: lobby.js reaches no browser, clock, chance or engine", () => {
   for (const [, path] of text.matchAll(/from\s*["']([^"']+)["']/g)) {
     assert.ok(path.startsWith("./"), path);
   }
+});
+
+/** @param {string} secondary @param {string} [pattern] @param {string} [primary] */
+const look = (secondary, pattern = "single", primary = "red") => ({ primary, secondary, pattern });
+const RED = look("white");
+
+/** Ana hosts with `first`, then each look joins; answers the looks the lobby gave, in join order. */
+function looks(/** @type {unknown} */ first, /** @type {unknown[]} */ ...others) {
+  const w = world();
+  const code = codeOf(w.send("a", create({ look: first })));
+  others.forEach((l, i) => w.send("bcdefgh"[i], { ...join(code, NAMES[i + 1]), look: l }));
+  return lobbyOf(w, code).members.map((/** @type {any} */ m) => m.look);
+}
+
+test("looks: a clash changes the joiner's second colour, and never the host's", () => {
+  assert.deepEqual(looks(RED, RED), [RED, look("yellow")]);
+});
+
+test("looks: the next free second colour, wrapping", () => {
+  assert.deepEqual(looks(RED, RED, RED), [RED, look("yellow"), look("black")]);
+});
+
+test("looks: with all three colours taken the joiner gets the next pattern", () => {
+  assert.deepEqual(
+    looks(look("black"), look("white"), look("yellow"), look("black"))[3],
+    look("black", "double"),
+  );
+});
+
+test("looks: two plain cars of one body colour clash, and the joiner gets a stripe", () => {
+  assert.deepEqual(looks(look("white", "none"), look("yellow", "none")), [
+    look("white", "none"),
+    look("yellow"),
+  ]);
+});
+
+test("looks: a member who leaves frees the look", () => {
+  const w = world();
+  const code = codeOf(w.send("a", create({ look: RED })));
+  w.send("b", { ...join(code), look: look("yellow") });
+  w.send("b", { type: "leave" });
+  const out = w.send("d", { ...join(code, NAMES[2]), look: look("yellow") });
+  assert.deepEqual(to(out, "d")[0].members[1].look, look("yellow"));
+});
+
+test("looks: a missing or invalid look is the default, changed if taken, and only the three words are kept", () => {
+  const extra = { ...look("yellow", "cross", "blue"), junk: "x" };
+  assert.deepEqual(looks(undefined, { primary: "purple" }, extra), [
+    DEFAULT_LOOK,
+    look("yellow"),
+    look("yellow", "cross", "blue"),
+  ]);
+});
+
+test("looks: eight members of one look all look different", () => {
+  for (const primary of PRIMARIES) {
+    for (const pattern of PATTERNS) {
+      for (const secondary of SECONDARIES) {
+        const one = look(secondary, pattern, primary);
+        const given = looks(one, ...Array(7).fill(one));
+        const seenAs = given.map((/** @type {any} */ l) =>
+          [l.primary, l.pattern, l.pattern === "none" ? "" : l.secondary].join(),
+        );
+        assert.equal(new Set(seenAs).size, 8, seenAs.join(" | "));
+      }
+    }
+  }
+});
+
+test("looks: the longest create with a look fits in one frame", () => {
+  const long = { ...create({ look: look("yellow", "double", "violet") }), name: "x".repeat(24) };
+  assert.ok(JSON.stringify({ ...long, track: "x".repeat(MAX_CODE) }).length <= 256);
 });
