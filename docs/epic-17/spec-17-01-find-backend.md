@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "17"
 updated: 2026-12-22
 ---
 # Spec 17-01: find a track, server
 
-**Status:** Specified — 2026-12-20
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-17]]
 **Pass:** first
 **Deliverable:** backend
@@ -82,8 +82,8 @@ Search by track name (not sent to the server). Unpublished tracks. Best times or
 - **Speed.** Given 10,000 published tracks with results, when the first page is asked, then it answers within 200 ms on the test machine (server test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `api/openapi.json` has both calls and their answers
-- [ ] The privacy page says published tracks are listed
-- [ ] [[server]] in `docs/current/` describes both calls
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `api/openapi.json` has both calls and their answers
+- [x] The privacy page says published tracks are listed
+- [x] [[server]] in `docs/current/` describes both calls
+- [x] `make check` passes
