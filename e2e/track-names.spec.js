@@ -50,7 +50,7 @@ async function seed(page, items) {
 }
 async function edit(page, name) {
   await pick(page, name);
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await expect(page.locator("#grid")).toBeVisible();
 }
 /** Move the start/finish one cell along the bottom row: another valid track. */
@@ -85,7 +85,8 @@ test("name a new track: the card offers a free list name, and the picked one is 
   const saved = Object.values(await stored(page));
   expect(saved.map((t) => t.name)).toEqual(["Sticky Toast Run"]);
   await tap(page, "Menu");
-  await expect(page.locator("#name-value")).toHaveText("Sticky Toast Run · unfinished");
+  // An unfinished track is never shown on the Race screen (spec 19-02).
+  await expect(page.locator("#name-value")).toHaveText("Short loop");
 });
 
 test("Random draws another free name", async ({ page }) => {

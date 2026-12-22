@@ -90,7 +90,7 @@ test("the back arrow: Settings and Account turn their icon into Back; tapping it
   await expect(page.locator("#account")).toBeVisible();
   await expect(page.getByRole("button", { name: "Back", exact: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Account", exact: true })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Leaderboard", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Leaderboard", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
   await tap(page, "Back");
   await expect(page.locator("#menu")).toBeVisible();
@@ -100,7 +100,7 @@ test("the back arrow: Settings and Account turn their icon into Back; tapping it
   await expect(page.locator("#menu")).toBeVisible();
 });
 
-test("the icons move between screens: Settings to Account and back, and the Account screen's Leaderboard opens its board over the menu", async ({
+test("the icons move between screens: Settings to Account and back, and the Race screen's Leaderboard opens its board over it", async ({
   page,
 }) => {
   await open(page);
@@ -113,6 +113,8 @@ test("the icons move between screens: Settings to Account and back, and the Acco
   await tap(page, "Settings");
   await expect(page.locator("#settings")).toBeVisible();
   await tap(page, "Account");
+  await tap(page, "Back");
+  await page.waitForFunction(() => !window.__game.guarded());
   await tap(page, "Leaderboard");
   await expect(page.locator("#board")).toBeVisible();
   await tap(page, "Back");
@@ -198,14 +200,14 @@ test("Track Editor on a saved track opens it to edit; on Short loop it opens an 
   await open(page);
   await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", loops(1)[0]) });
   await pick(page, "Sticky Toast");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await expect(page.locator("#problems")).toHaveText("Sticky Toast: ready to race");
   await expect(page.getByRole("button", { name: "Delete track" })).toBeVisible();
   await tap(page, "Menu");
   await expect(page.locator("#menu")).toBeVisible();
 
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   // The copy has a random name from the lists, never "Short loop copy".
   const copy = (await page.locator("#problems").textContent()).split(":")[0];
   expect(copy).not.toBe("Short loop copy");
@@ -225,7 +227,7 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
   await open(page);
   await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN) });
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   // An unsaved copy cannot be deleted.
   await expect(page.getByRole("button", { name: "Delete track" })).toBeHidden();
   await tap(page, "New track");
@@ -235,7 +237,7 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
   await tap(page, "Menu");
 
   await pick(page, "Sticky Toast");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await tap(page, "Delete track");
   await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
   await tap(page, "Cancel");
@@ -253,7 +255,7 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
 test("New track asks before dropping changes, with the existing wording", async ({ page }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await touch(page, cell(page, 3, 4));
   await tap(page, "New track");
   await expect(page.getByText("Discard changes?")).toBeVisible();
@@ -270,7 +272,7 @@ test("the builder is loops only: no Laps or A to B row, and a saved A to B track
 }) => {
   await open(page);
   await seed(page, { "tabletop-racers:track:r": entry("Wobbly Jar", "aToB", RUN) });
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await expect(page.locator("#grid")).toBeVisible();
   await expect(page.getByRole("button", { name: "A to B", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "Laps", exact: true })).toBeHidden();

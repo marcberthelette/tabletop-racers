@@ -19,6 +19,15 @@ async function openAt(page, hash = "") {
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
 }
 
+/** Share is in the builder, which opens on the Race screen's track (spec 19-02). @param {import("@playwright/test").Page} page */
+async function share(page) {
+  await tap(page, "Track Builder");
+  await expect(page.locator("#build-share")).toBeVisible();
+  await tap(page, "Share");
+}
+const builderLine = (/** @type {import("@playwright/test").Page} */ page) =>
+  page.locator("#problems");
+
 /** The saved tracks, as stored. @param {import("@playwright/test").Page} page */
 const stored = (page) =>
   page.evaluate((prefix) => {
@@ -180,7 +189,7 @@ test("Share hands the link to the share sheet: address, #t= and the code", async
     window.sharedWith = null;
     navigator.share = async (data) => void (window.sharedWith = data);
   });
-  await tap(page, "Share");
+  await share(page);
   await expect.poll(() => page.evaluate(() => window.sharedWith)).not.toBeNull();
   const origin = new URL(page.url()).origin;
   expect(await page.evaluate(() => window.sharedWith)).toEqual({
@@ -189,7 +198,7 @@ test("Share hands the link to the share sheet: address, #t= and the code", async
   });
 });
 
-test("with no share sheet the link is copied and the menu says so", async ({ page }) => {
+test("with no share sheet the link is copied and the builder says so", async ({ page }) => {
   await openAt(page);
   await page.evaluate(() => {
     Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
@@ -198,8 +207,8 @@ test("with no share sheet the link is copied and the menu says so", async ({ pag
       configurable: true,
     });
   });
-  await tap(page, "Share");
-  await expect(menuLine(page)).toHaveText("Link copied");
+  await share(page);
+  await expect(builderLine(page)).toHaveText("Link copied");
   expect(await page.evaluate(() => window.copied)).toBe(
     `${new URL(page.url()).origin}/#t=${SHORT}`,
   );
@@ -218,7 +227,7 @@ test("when neither works the link is shown to copy by hand", async ({ page }) =>
       configurable: true,
     });
   });
-  await tap(page, "Share");
+  await share(page);
   await expect(page.locator("#confirm-field")).toBeVisible();
   await expect(page.locator("#confirm-field")).toHaveValue(
     `${new URL(page.url()).origin}/#t=${SHORT}`,
@@ -233,13 +242,13 @@ test("a closed share sheet does nothing", async ({ page }) => {
       throw new DOMException("closed", "AbortError");
     };
   });
-  await tap(page, "Share");
+  await share(page);
   await page.waitForTimeout(300);
   await expect(question(page)).toBeHidden();
-  await expect(menuLine(page)).toHaveText("");
+  await expect(builderLine(page)).not.toContainText("Link");
 });
 
-test("an unfinished track has no Share button on the menu or in the builder", async ({ page }) => {
+test("an unfinished track has no Share button in the builder", async ({ page }) => {
   await openAt(page);
   await newTrack(page);
   await expect(page.locator("#build-share")).toBeHidden();

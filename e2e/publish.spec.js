@@ -1,5 +1,5 @@
 // Publishing a track the player saved (spec 09-06 part b) against the real server, its database in
-// memory: the question after the first best time, the menu's Publish button, and Sync off.
+// memory: the question after the first best time, the Leaderboard's Publish button, and Sync off.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
 import { writeCode } from "../src/game/code.js";
@@ -42,15 +42,21 @@ async function drive(page) {
   await expect(page.locator("#finish")).toBeVisible();
 }
 
+/** Open the Race screen's board, as a player would a moment later. @param {import("@playwright/test").Page} page */
+async function board(page) {
+  await page.waitForFunction(() => !window.__game.guarded());
+  await tap(page, "Leaderboard");
+  await expect(page.locator("#board")).toBeVisible();
+}
+
 const question = (/** @type {import("@playwright/test").Page} */ page) =>
   page.locator("#confirm-text");
 
-test("the first best time on a saved track asks once, and Not now leaves the Publish button", async ({
+test("the first best time on a saved track asks once, and Not now leaves the board's Publish", async ({
   page,
 }) => {
   await open(page, OWN);
   await syncOn(page);
-  await expect(page.locator("#publish")).toBeHidden();
   await race(page, "Sticky Toast", 1);
   await drive(page);
   await expect(question(page)).toHaveText(
@@ -64,7 +70,8 @@ test("the first best time on a saved track asks once, and Not now leaves the Pub
   await page.waitForTimeout(500);
   await expect(question(page)).toBeHidden();
   await tap(page, "Menu");
-  await expect(page.locator("#publish")).toBeVisible();
+  await board(page);
+  await expect(page.locator("#board-publish")).toBeVisible();
 });
 
 test("the question's Publish puts the track on the server and says so", async ({ page }) => {
@@ -82,10 +89,12 @@ test("the question's Publish puts the track on the server and says so", async ({
   expect(answers).toEqual([201]);
   await tapId(page, "#confirm-ok");
   await tap(page, "Menu");
-  await expect(page.locator("#publish")).toBeHidden();
+  await board(page);
+  await expect(page.locator("#board-by")).toBeVisible();
+  await expect(page.locator("#board-publish")).toBeHidden();
 });
 
-test("the menu's Publish button publishes, and a second phone is told it is already published", async ({
+test("the board's Publish publishes, and a second phone is told it is already published", async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -95,9 +104,10 @@ test("the menu's Publish button publishes, and a second phone is told it is alre
   await drive(page);
   await tapId(page, "#confirm-cancel");
   await tap(page, "Menu");
-  await tap(page, "Publish");
-  await expect(page.locator("#menu-message")).toHaveText("Published: anyone can now race it");
-  await expect(page.locator("#publish")).toBeHidden();
+  await board(page);
+  await tapId(page, "#board-publish");
+  await expect(page.locator("#board-line")).toHaveText("Published: anyone can now race it");
+  await expect(page.locator("#board-publish")).toBeHidden();
 
   // Another phone, another player, the same layout: the first publisher stays the author.
   await page.evaluate(() => localStorage.clear());
@@ -105,25 +115,20 @@ test("the menu's Publish button publishes, and a second phone is told it is alre
   await syncOn(page, "512093");
   await race(page, "Sticky Toast", 1);
   await drive(page);
-  await tapId(page, "#confirm-cancel");
-  await tap(page, "Menu");
-  await tap(page, "Publish");
-  await expect(page.locator("#menu-message")).toContainText("Already published by ");
-  await expect(page.locator("#publish")).toBeHidden();
+  await tapId(page, "#confirm-ok");
+  await expect(question(page)).toContainText("Already published by ");
 });
 
-test("with Sync off Publish opens the Account screen: Turn Sync on to publish", async ({
-  page,
-}) => {
+test("with Sync off the board offers no Publish", async ({ page }) => {
   await open(page, OWN);
   await race(page, "Sticky Toast", 1);
   await drive(page);
   // A guest is never asked.
   await expect(question(page)).toBeHidden();
   await tap(page, "Menu");
-  await tap(page, "Publish");
-  await expect(page.locator("#account")).toBeVisible();
-  await expect(page.locator("#account-line")).toHaveText("Turn Sync on to publish");
+  await board(page);
+  await expect(page.locator("#board-line")).not.toHaveText("Loading…");
+  await expect(page.locator("#board-publish")).toBeHidden();
 });
 
 const TOUCH = { pointerType: "touch", isPrimary: true };

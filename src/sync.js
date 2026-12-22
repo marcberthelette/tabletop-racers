@@ -111,7 +111,7 @@ export function createSync({
    * @param {Record<string, string>} [extra] more headers
    * @returns {Promise<{ status: number, body: any } | null>}
    */
-  async function call(method, path, body, token, extra = {}) {
+  async function call(method, path, body, token, extra = {}, init = {}) {
     const control = new AbortController();
     const timer = setTimeout(() => control.abort(), TIMEOUT);
     try {
@@ -124,6 +124,7 @@ export function createSync({
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: control.signal,
+        ...init,
       });
       const text = await response.text();
       if ((response.status >= 500 && response.status !== 507) || response.status === 429) {
@@ -504,6 +505,27 @@ export function createSync({
         author: typeof answer.body.author === "string" ? answer.body.author : null,
         builtIn: answer.body.builtIn === true,
       };
+    },
+
+    /**
+     * A track's board for its record (spec 19-02): no player ID, and never from the browser's cache.
+     * @param {string} code @param {number} laps
+     * @returns {Promise<{ ok: true, top: import("./sync.js").BoardRow[] } | { ok: false, reason: "none" | "unavailable" }>}
+     */
+    async record(code, laps) {
+      let track;
+      try {
+        track = await fingerprint(code);
+      } catch {
+        return { ok: false, reason: "unavailable" };
+      }
+      const path = `/boards/${track}/${laps}`;
+      const answer = await call("GET", path, undefined, null, {}, { cache: "no-store" });
+      if (answer?.status === 404) return { ok: false, reason: "none" };
+      if (answer?.status !== 200 || !Array.isArray(answer.body?.top)) {
+        return { ok: false, reason: "unavailable" };
+      }
+      return { ok: true, top: answer.body.top };
     },
 
     /**

@@ -73,12 +73,22 @@ const finished = (name, track) => ({ version: 1, name, mode: "laps", ...track })
 const cards = (page) => page.locator("#picker-cards button");
 const tab = (page, name) => page.locator(`#picker [data-tab="${name}"]`);
 const open = async (page) => {
-  await tapId(page, "#find-track");
+  await tapId(page, "#change-track");
   await expect(page.locator("#picker")).toBeVisible();
 };
 const openTab = async (page, name) => {
   await tapId(page, `#picker [data-tab="${name}"]`);
   await expect(tab(page, name)).toHaveAttribute("aria-pressed", "true");
+};
+/** Change track opens on the shown track's tab (spec 19-02): move to Online. */
+const openOnline = async (page) => {
+  await open(page);
+  await openTab(page, "online");
+};
+/** Ask for the Online list, without waiting for the picker to stay up. */
+const openOnlineNoWait = async (page) => {
+  await open(page);
+  await tapId(page, '#picker [data-tab="online"]');
 };
 /** A real tap: a card takes a click, so the grid can scroll under a finger. */
 const tapCard = async (page, text) => {
@@ -98,7 +108,7 @@ test("a guest gets in on Built in, with Online off and told why", async ({ page 
   expect(asked).toEqual([]);
 });
 
-test("Built in shows every loop drawn, with the best for the menu's laps", async ({ page }) => {
+test("Built in shows every loop drawn, with the best for the screen's laps", async ({ page }) => {
   await menu(page, { guest: true });
   await page.evaluate(
     (code) => localStorage.setItem(`tabletop-racers:best:${code}:laps:3`, "600"),
@@ -125,7 +135,7 @@ test("Built in shows every loop drawn, with the best for the menu's laps", async
   );
 });
 
-test("a Built in or saved card sets the menu's track; unfinished ones are off", async ({
+test("a Built in or saved card sets the screen's track; unfinished ones are marked", async ({
   page,
 }) => {
   await save(page, [
@@ -136,21 +146,21 @@ test("a Built in or saved card sets the menu's track; unfinished ones are off", 
   await open(page);
   await tapCard(page, "Long loop");
   await expect(page.locator("#picker")).toBeHidden();
-  await expect(page.locator("#go-name")).toHaveText("Long loop");
+  await expect(page.locator("#name-value")).toHaveText("Long loop");
   await open(page);
   await openTab(page, "mine");
   await expect(cards(page)).toHaveCount(2);
-  await expect(cards(page).nth(1)).toContainText("Unfinished");
-  await expect(cards(page).nth(1)).toBeDisabled();
+  // Allowing unfinished tracks gives the builder's order: they come first (spec 19-01).
+  await expect(cards(page).nth(0)).toContainText("Unfinished");
   await tapCard(page, "Fizzy Waffle");
-  await expect(page.locator("#go-name")).toHaveText("Fizzy Waffle");
+  await expect(page.locator("#name-value")).toHaveText("Fizzy Waffle");
 });
 
 test("Online: one list call, no times, titles and authors", async ({ page }) => {
   const asked = await menu(page, {
     list: () => ({ tracks: [row({ code: tweakedCode(), laps: 2 }), ...three] }),
   });
-  await open(page);
+  await openOnline(page);
   await expect(tab(page, "online")).toHaveAttribute("aria-pressed", "true");
   await expect(cards(page)).toHaveCount(4);
   await expect(cards(page).nth(0)).toContainText("Zany Taco's track");
@@ -166,7 +176,7 @@ test("Online: one list call, no times, titles and authors", async ({ page }) => 
 
 test("Filter: the author box offers matches, and laps and author start again", async ({ page }) => {
   const asked = await menu(page, { authors: ["Goofy Yeti", "Zany Taco"] });
-  await open(page);
+  await openOnline(page);
   await expect(cards(page)).toHaveCount(3);
   await expect(page.locator("#picker-filters")).toBeHidden();
   await tapId(page, "#picker-filter");
@@ -189,7 +199,7 @@ test("More adds the next page without repeats", async ({ page }) => {
         ? { tracks: [three[0], row({ laps: 5 })], more: false }
         : { tracks: three, more: true },
   });
-  await open(page);
+  await openOnline(page);
   await expect(cards(page)).toHaveCount(3);
   await page.waitForFunction(() => !window.__game.guarded());
   await page.locator("#picker-more").tap();
@@ -197,12 +207,19 @@ test("More adds the next page without repeats", async ({ page }) => {
   await expect(page.locator("#picker-more")).toBeHidden();
 });
 
-test("an online card races, and Menu comes back to the picker as it was", async ({ page }) => {
+test("an online card shows on the Race screen, and Change track comes back to the list as it was", async ({
+  page,
+}) => {
   const asked = await menu(page);
-  await open(page);
+  await openOnline(page);
   await expect(cards(page)).toHaveCount(3);
   await page.waitForFunction(() => !window.__game.guarded());
   await cards(page).nth(2).tap();
+  await expect(page.locator("#picker")).toBeHidden();
+  await expect(page.locator("#name-value")).toHaveText("Long loop");
+  await expect(page.locator("#laps-value")).toHaveText("2");
+  await page.waitForFunction(() => !window.__game.guarded());
+  await tapId(page, "#go");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   const setup = await page.evaluate(() => window.__game.setup());
   expect(setup).toMatchObject({ code: LONG, laps: 2, mode: "laps", name: "Long loop" });
@@ -211,10 +228,12 @@ test("an online card races, and Menu comes back to the picker as it was", async 
   await tapId(page, "#pause");
   await tapId(page, "#paused [data-to-menu]");
   await tapId(page, "#confirm-ok");
-  await expect(page.locator("#picker")).toBeVisible();
-  await expect(tab(page, "online")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#name-value")).toHaveText("Long loop");
+  await page.waitForFunction(() => !window.__game.guarded());
+  await open(page);
+  await openTab(page, "online");
   await expect(cards(page)).toHaveCount(3);
-  expect(asked).toHaveLength(1);
+  expect(asked.filter((a) => a.query !== "authors")).toHaveLength(1);
   await page.waitForFunction(() => !window.__game.guarded());
   await page.keyboard.press("Escape");
   await expect(page.locator("#menu")).toBeVisible();
@@ -222,7 +241,7 @@ test("an online card races, and Menu comes back to the picker as it was", async 
 
 test("server off: Not available right now, and the menu still races", async ({ page }) => {
   await menu(page, { list: () => null });
-  await open(page);
+  await openOnline(page);
   await expect(page.locator("#picker-line")).toHaveText("Not available right now");
   await tapId(page, "#picker-back");
   await tapId(page, "#go");
@@ -231,7 +250,7 @@ test("server off: Not available right now, and the menu still races", async ({ p
 
 test("a refused token logs the phone out and shows the menu", async ({ page }) => {
   await menu(page, { list: () => ({ status: 401, body: { error: "unauthorised" } }) });
-  await tapId(page, "#find-track");
+  await openOnlineNoWait(page);
   await expect(page.locator("#menu")).toBeVisible();
   await expect(page.locator("#picker")).toBeHidden();
   expect(await page.evaluate(() => window.__game.account().token)).toBeNull();
@@ -239,37 +258,8 @@ test("a refused token logs the phone out and shows the menu", async ({ page }) =
 
 test("nothing found, and no saved tracks", async ({ page }) => {
   await menu(page, { list: () => ({ tracks: [] }) });
-  await open(page);
+  await openOnline(page);
   await expect(page.locator("#picker-line")).toHaveText("No tracks found");
   await openTab(page, "mine");
   await expect(page.locator("#picker-line")).toHaveText("No saved tracks");
 });
-
-// The menu's fullest row: Share and Publish beside the other three and Race.
-for (const [width, height] of [
-  [640, 320],
-  [915, 412],
-]) {
-  test(`the menu's buttons fit their words and do not overlap at ${width} by ${height}`, async ({
-    page,
-  }) => {
-    await menu(page, { guest: true });
-    await page.setViewportSize({ width, height });
-    await page.evaluate(() => (document.getElementById("publish").hidden = false));
-    const bad = await page.evaluate(() => {
-      const card = document.getElementById("menu-card").getBoundingClientRect();
-      const shown = [...document.querySelectorAll("#menu-actions button")].filter((b) => !b.hidden);
-      const boxes = shown.map((b) => b.getBoundingClientRect());
-      return shown.flatMap((b, i) => [
-        ...(b.scrollWidth > b.clientWidth ? [`${b.id} is cut`] : []),
-        ...(boxes[i].left < card.left || boxes[i].right > card.right ? [`${b.id} is out`] : []),
-        ...(i && boxes[i].left < boxes[i - 1].right ? [`${b.id} overlaps`] : []),
-        ...(boxes[i].height < 44 ? [`${b.id} is low`] : []),
-      ]);
-    });
-    expect(bad).toEqual([]);
-    const card = await page.locator("#menu-card").boundingBox();
-    expect(card.y).toBeGreaterThanOrEqual(0);
-    expect(card.y + card.height).toBeLessThanOrEqual(height);
-  });
-}

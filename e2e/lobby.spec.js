@@ -632,14 +632,14 @@ test("room buttons: Settings and Account come back to the room, by Back and by E
   expect(await names(a.page).allTextContents()).toEqual(before);
 });
 
-test("room buttons: from the menu, Account still has the Leaderboard and Back reaches the menu", async ({
+test("room buttons: from the menu, Account's Back reaches the menu, with no Leaderboard there", async ({
   browser,
 }, testInfo) => {
   const a = await host(browser, testInfo);
   await tapId(a.page, "#lobby-leave");
   await tapId(a.page, "#confirm-ok");
   await tapId(a.page, "#open-account");
-  await expect(a.page.locator("#account-board")).toBeVisible();
+  await expect(a.page.locator("#account-board")).toHaveCount(0);
   await tapId(a.page, "#account-back");
   await expect(a.page.locator("#menu")).toBeVisible();
   await expect(a.page.locator("#lobby")).toBeHidden();

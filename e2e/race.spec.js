@@ -12,6 +12,7 @@ import {
   timer,
   wait,
   pick,
+  tapId,
 } from "./helpers.js";
 
 /** Hide the tab, or show it again, as a phone does when the player switches apps. */
@@ -22,24 +23,32 @@ async function hide(page, hidden) {
   }, hidden);
 }
 
-/** Saved keys in this browser, but the account, which the game keeps from its first opening (spec 09-01). */
+/**
+ * Saved keys in this browser, but the account, which the game keeps from its first opening
+ * (spec 09-01), and the settings, which hold the last track raced (spec 19-02).
+ */
 const saved = (page) =>
-  page.evaluate(() => Object.keys(localStorage).filter((k) => k !== "tabletop-racers:account"));
+  page.evaluate(() =>
+    Object.keys(localStorage).filter(
+      (k) => !["tabletop-racers:account", "tabletop-racers:settings"].includes(k),
+    ),
+  );
 
-test("menu: Track name holds the eight loops and no A to B; a lap track asks for 1 to 5 laps, 3 by default", async ({
+test("menu: one track with its Laps and no track type; 1 to 5 laps, 3 by default", async ({
   page,
 }) => {
   const problems = await open(page);
-  // The eight loops are the stops of the one Track name slider.
-  expect(Number(await page.locator("#slide-name").getAttribute("max")) + 1).toBe(8);
+  const laps = page.locator("#laps-value");
+  await expect(page.locator("#name-value")).toHaveText("Short loop");
   await expect(page.locator("#slide-type")).toHaveCount(0);
-  const laps = page.locator("#slide-laps");
-  expect(await laps.getAttribute("min")).toBe("1");
-  expect(await laps.getAttribute("max")).toBe("5");
-  await expect(laps).toHaveValue("3");
-  await expect(page.locator("#laps-value")).toHaveText("3 laps");
+  await expect(laps).toHaveText("3");
+  await page.waitForFunction(() => !window.__game.guarded());
+  for (let i = 0; i < 4; i++) await tapId(page, "#laps-more");
+  await expect(laps).toHaveText("5");
+  for (let i = 0; i < 6; i++) await tapId(page, "#laps-less");
+  await expect(laps).toHaveText("1");
   await pick(page, "Long loop");
-  await expect(laps).toBeVisible();
+  await expect(laps).toHaveText("1");
   expect(problems).toEqual([]);
 });
 
@@ -130,7 +139,7 @@ test("quit: pause then Menu goes back to the menu and saves nothing", async ({ p
   await tap(page, "Pause");
   await tap(page, "Menu");
   await sure(page);
-  await expect(page.getByRole("button", { name: /^Race\b/ })).toBeVisible();
+  await expect(page.locator("#go")).toBeVisible();
   await expect(page.getByRole("button", { name: "Pause" })).toBeHidden();
   expect(await saved(page)).toEqual([]);
 });

@@ -53,7 +53,7 @@ async function seed(page, items) {
 }
 async function edit(page, name) {
   await pick(page, name);
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await expect(page.locator("#grid")).toBeVisible();
 }
 const told = (page) => page.locator("#confirm-text");
@@ -90,7 +90,7 @@ test("same track refused: a saved track's tiles name it with its best time, and 
   });
   // Short loop opened in the Track Editor and turned round is Soggy Spoon's tiles: Save says it exists.
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await settled(page);
   await touch(page, cell(page, 3, 4));
   await touch(page, cell(page, 3, 4));
@@ -108,7 +108,7 @@ test("copy opens unsaved: nothing is saved, saving it unchanged says it exists, 
 }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
   // The copy has a random name from the lists, never "Short loop copy".
   const copy = (await page.locator("#problems").textContent()).split(":")[0];
@@ -130,10 +130,10 @@ test("copy opens unsaved: nothing is saved, saving it unchanged says it exists, 
   // An untouched copy is left without a question.
   await tap(page, "Menu");
   await pick(page, "Long loop");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await tap(page, "Menu");
   await expect(page.getByText("Discard changes?")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Track Editor" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Track Builder" })).toBeVisible();
 });
 
 /** Move the start/finish one cell along the bottom row, a straight taking its place. */

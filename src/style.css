@@ -366,6 +366,7 @@ body[data-screen="finish"] #finish,
 body[data-paused] #paused,
 body[data-dialog="save"] #save-dialog,
 body[data-dialog="confirm"] #confirm,
+body[data-dialog="against"] #against,
 body[data-dialog="settings"] #settings,
 body[data-dialog="version"] #whatsnew,
 body[data-dialog="car"] #car,
@@ -433,11 +434,6 @@ body:is(
   font-weight: 700;
 }
 
-/* The menu: a card over the dimmed table, themed by the world's panel (spec 07-01). */
-#menu {
-  background: var(--dim);
-}
-
 .card {
   box-sizing: border-box;
   border: 1px solid var(--panel-border);
@@ -462,44 +458,12 @@ body:is(
   outline-color: var(--panel-accent);
 }
 
-/* Where the card goes and how wide is worked out by src/main.js from the screen and the car. */
-#menu-card {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 12px);
-  bottom: calc(env(safe-area-inset-bottom) + 12px);
-  left: var(--card-left, 50%);
-  width: var(--card-width, 640px);
-  height: fit-content;
-  max-height: calc(100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  margin: auto 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 20px;
-}
-
-#menu-card h1 {
-  font-size: 26px;
-  line-height: 1.1;
-}
-
-/* The sliders: Track type, Track name and Laps (spec 07-05). Under A to B, Laps hides and keeps its room. */
-#sliders {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
+/* A slider with its label and value, in Settings and Account (spec 07-05). */
 .slide-row {
   display: grid;
   grid-template-columns: 104px minmax(0, 1fr) 150px;
   align-items: center;
   gap: 8px;
-}
-
-#laps[hidden] {
-  display: grid;
-  visibility: hidden;
 }
 
 .slide-row label {
@@ -623,120 +587,12 @@ body:is(
   font-weight: 700;
 }
 
-#menu-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--panel-border);
-}
-
-/* Up to five buttons beside Race: words wrap between themselves, never inside one. */
-#share,
-#publish,
-#track-editor,
-#find-track,
-#multiplayer {
-  min-width: min-content;
-  min-height: 48px;
-  padding: 0 6px;
-  font-size: 15px;
-  line-height: 1.15;
-}
-
-#menu #go {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 200px;
-  min-height: 64px;
-  padding: 4px 12px;
-  border-radius: 32px;
-  color: #fff;
-  font-size: 26px;
-  line-height: 1.1;
-}
-
-#go-sub {
-  display: flex;
-  max-width: 100%;
-  font-size: 13px;
-  font-weight: 400;
-}
-
-#go-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#go-laps {
-  flex: none;
-  white-space: pre;
-}
-
-#menu #go:disabled {
-  background: #555;
-  border-color: #555;
-  opacity: 1;
-}
-
 button:disabled {
   opacity: 0.4;
 }
 
-#menu-message {
-  min-height: 16px;
-  margin-top: -4px;
-  color: var(--panel-muted);
-  font-size: 14px;
-}
-
-/* Short phones: the card gives up some room, so nothing scrolls. */
+/* Short phones: rows give up some room, so nothing scrolls. */
 @media (max-height: 340px), (max-width: 600px) {
-  #menu-card {
-    gap: 6px;
-    padding: 10px 14px;
-  }
-
-  #menu-card h1 {
-    font-size: 20px;
-  }
-
-  #menu-actions {
-    gap: 4px;
-    padding-top: 4px;
-  }
-
-  #share,
-  #publish,
-  #track-editor,
-  #find-track,
-  #multiplayer {
-    padding: 0 6px;
-    font-size: 14px;
-  }
-
-  #menu #go {
-    width: 140px;
-    min-height: 48px;
-    font-size: 20px;
-  }
-
-  #go-sub {
-    font-size: 11px;
-  }
-
-  #menu-message {
-    min-height: 14px;
-    font-size: 12px;
-  }
-
   .slide-row {
     grid-template-columns: 82px minmax(0, 1fr) 110px;
     gap: 6px;
@@ -775,7 +631,8 @@ body[data-fade="finish"] #finish-card {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body[data-fade] .card {
+  body[data-fade] .card,
+  body[data-fade] #menu-card {
     animation: none !important;
   }
 }
@@ -811,14 +668,6 @@ body[data-fade="finish"] #finish-card {
 /* One line for each track the move merged away (spec 10-03). */
 #saves-text {
   white-space: pre-line;
-}
-
-#menu[data-notice] {
-  background: transparent;
-}
-
-body[data-dialog="confirm"] #menu {
-  background: transparent;
 }
 
 #confirm,
@@ -1609,8 +1458,7 @@ body[data-dialog="confirm"] #paused-card {
 
 /* Settings from the pause menu, and the guest Account screen after the 8th race, have Back only. */
 #settings[data-from="pause"] .icon:not(.back),
-#account[data-from="panel"] .icon:not(.back),
-#account[data-from="room"] #account-board {
+#account[data-from="panel"] .icon:not(.back) {
   display: none;
 }
 
@@ -2293,6 +2141,7 @@ body[data-live] #paused-title {
   border-bottom: 2px solid var(--panel-border);
 }
 
+.full-head h1,
 .full-head h2 {
   flex: 1;
   min-width: 0;
@@ -2444,4 +2293,201 @@ body[data-live] #paused-title {
 #picker-more {
   display: block;
   margin: 8px auto 0;
+}
+
+/* The Race screen (spec 19-02): the times and options on the left, the track on the right. */
+.screen.full button.main {
+  border-color: var(--race);
+  background: var(--race);
+  color: #fff;
+  font-weight: 700;
+}
+
+.screen.full button:disabled {
+  opacity: 0.4;
+}
+
+#menu-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#menu .full-head {
+  position: relative;
+}
+
+#menu .full-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-content: start;
+  gap: 8px;
+}
+
+#race-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+#race-info {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel-border) 45%, var(--panel-bg));
+}
+
+#name-value {
+  margin: 0;
+  overflow: hidden;
+  font-size: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#menu .time-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.time-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.time-row strong {
+  font-size: 17px;
+}
+
+#race-holder:not(:empty)::before {
+  content: "· ";
+}
+
+#race-options .option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+#race-options .option > span {
+  flex: 1;
+  font-weight: 700;
+}
+
+#race-options button {
+  min-width: 48px;
+  padding: 0;
+  font-size: 24px;
+}
+
+#laps-value {
+  min-width: 1.5em;
+  font-weight: 700;
+  text-align: center;
+}
+
+#menu-message {
+  color: var(--panel-muted);
+  font-size: 13px;
+}
+
+/* The drawing stays in view while the left column scrolls. */
+#race-drawing {
+  position: sticky;
+  top: 0;
+  box-sizing: border-box;
+  align-self: start;
+  height: calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 10px;
+  border: 3px solid var(--rim);
+  border-radius: 12px;
+  background: var(--table);
+}
+
+#race-drawing svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#menu .full-bar button {
+  min-width: 0;
+  padding: 0 12px;
+  font-size: 15px;
+  line-height: 1.15;
+}
+
+#menu .full-bar #go {
+  min-width: 110px;
+  margin-left: auto;
+  font-size: 22px;
+}
+
+@media (max-width: 700px) {
+  #menu .full-bar {
+    gap: 4px;
+  }
+
+  #menu .full-bar button {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+
+  #menu .full-bar #go {
+    min-width: 88px;
+    font-size: 18px;
+  }
+}
+
+/* Race against (spec 19-02): a small card over the Race screen. */
+#against {
+  background: var(--dim);
+}
+
+#against-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(460px, calc(100vw - 24px));
+  max-height: calc(100% - 16px);
+  padding: 10px 16px;
+  overflow-y: auto;
+}
+
+#against .choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#against .row {
+  gap: 6px;
+}
+
+#against button {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+#against button.main {
+  color: #fff;
+}
+
+#against-picked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#against-picked[hidden] {
+  display: none;
 }

@@ -57,7 +57,7 @@ test("car on top: the car is drawn above every prop", async ({ page }) => {
 test("builder look: the table and toy-track tiles, with no props", async ({ page }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   const grid = page.locator("#grid");
   await expect(grid).toBeVisible();
   const look = await page.evaluate(() => ({
@@ -99,9 +99,12 @@ test("world as data: a test-only world races with its own colours and saves no b
     for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) r.step(pilot(r));
   }, autopilot.toString());
   await expect(page.locator("#finish")).toBeVisible();
-  // The account is kept from the game's first opening (spec 09-01); nothing else is saved.
+  // The account is kept from the game's first opening (spec 09-01), and the settings hold the last
+  // track raced (spec 19-02); no best or ghost is saved.
   const keys = await page.evaluate(() =>
-    Object.keys(localStorage).filter((k) => k !== "tabletop-racers:account"),
+    Object.keys(localStorage).filter(
+      (k) => !["tabletop-racers:account", "tabletop-racers:settings"].includes(k),
+    ),
   );
   expect(keys).toEqual([]);
 });

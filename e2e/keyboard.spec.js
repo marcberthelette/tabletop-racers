@@ -110,7 +110,7 @@ test("Esc during the countdown pauses", async ({ page }) => {
 
 test("Tab and Enter: Track Editor runs from the menu and no race starts", async ({ page }) => {
   await open(page);
-  await tabTo(page, "Track Editor");
+  await tabTo(page, "Track Builder");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("builder");
 });
@@ -125,10 +125,12 @@ test("Tab and Enter: the pause button works during a race", async ({ page }) => 
 
 test("click then Enter: the clicked track races", async ({ page }) => {
   await open(page);
-  // A click at the far end of Track name lands on Teapot, the last Loop stop; Enter then races it.
-  const slider = await page.locator("#slide-name").boundingBox();
-  await page.mouse.click(slider.x + slider.width - 4, slider.y + slider.height / 2);
+  // A mouse picks Teapot with Change track; Enter then races it.
+  await page.locator("#change-track").click();
+  await page.waitForFunction(() => !window.__game.guarded());
+  await page.locator("#picker-cards button", { hasText: "Teapot" }).click();
   await expect(page.locator("#name-value")).toHaveText("Teapot");
+  await page.waitForFunction(() => !window.__game.guarded());
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("race");
   expect(await page.evaluate(() => window.__game.race().path.length)).toBe(40);
@@ -244,7 +246,7 @@ test("Delete track in the builder asks: Cancel and Esc-free Enter delete nothing
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
   const saved = () => page.evaluate(() => localStorage.getItem("tabletop-racers:track:k") !== null);
   await pick(page, "Sticky Toast");
-  await tabTo(page, "Track Editor");
+  await tabTo(page, "Track Builder");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("builder");
   await page.getByRole("button", { name: "Delete track" }).click();

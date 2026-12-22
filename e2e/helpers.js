@@ -65,8 +65,8 @@ export async function open(page, orientation = "landscape") {
 
 /** Tap an on-screen button: the game reacts on pointerdown. */
 export async function tap(page, name) {
-  // The menu's Race button names its choice ("Race, Short loop, 3 laps"): match by its start.
-  const label = name === "Race" ? /^Race\b/ : name;
+  // The Race screen's button names its choice ("Race, Short loop, 3 laps"), beside "Race against".
+  const label = name === "Race" ? /^Race($|,)/ : name;
   // A player taps once a screen has settled; the game ignores taps for a moment after one changes.
   await page.waitForFunction(() => !window.__game || !window.__game.guarded());
   await page
@@ -105,15 +105,15 @@ export async function sure(page) {
 }
 
 /**
- * From the menu, open the builder on an empty grid: Track Editor, then New track. The track the menu
+ * From the menu, open the builder on an empty grid: Track Builder, then New track. The track the menu
  * shows opens first; its unchanged copy is left without a question.
  */
 export async function newTrack(page) {
-  await tap(page, "Track Editor");
+  await tap(page, "Track Builder");
   await tap(page, "New track");
 }
 
-/** Set a menu slider by its value, as a finger or a key would: the input event carries it. */
+/** Set a slider by its value, as a finger or a key would: the input event carries it. */
 export const slide = (page, id, value) =>
   page.evaluate(
     ([id, value]) => {
@@ -151,25 +151,33 @@ export const TINT_OFF = 6;
 /** In Settings, set Next tile by its percent (-60 dims, 60 tints; its slider counts the steps). */
 export const tintTo = (page, percent) => release(page, "slide-tint", TINT_OFF + percent / 10);
 
-/** On the menu, choose a track by its name: Track name goes through the loop tracks (spec 07-07). */
+/** On the Race screen, choose a track by its name with Change track (spec 19-02). */
 export async function pick(page, name) {
-  await page.waitForFunction(() => !window.__game || !window.__game.guarded());
-  const found = await page.evaluate((wanted) => {
-    const el = /** @type {HTMLInputElement} */ (document.getElementById("slide-name"));
-    const last = Number(el.max);
-    for (let i = 0; i <= last; i++) {
-      el.value = String(i);
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      const text = document.getElementById("name-value")?.textContent;
-      if (text === wanted || text === `${wanted} · unfinished`) return true;
+  await tapId(page, "#change-track");
+  for (const tab of ["builtIn", "mine"]) {
+    await tapId(page, `#picker [data-tab="${tab}"]`);
+    const card = page
+      .locator("#picker-cards button")
+      .filter({ has: page.getByText(name, { exact: true }) });
+    if (await card.count()) {
+      // A card takes a click, so the grid can scroll under a finger.
+      await page.waitForFunction(() => !window.__game || !window.__game.guarded());
+      await card.dispatchEvent("click");
+      await expect(page.locator("#picker")).toBeHidden();
+      return;
     }
-    return false;
-  }, name);
-  expect(found, `a track named ${name}`).toBe(true);
+  }
+  throw new Error(`no track named ${name}`);
 }
 
-/** On the menu, set the laps slider. */
-export const pickLaps = (page, laps) => slide(page, "slide-laps", laps);
+/** On the Race screen, step Laps to a number. */
+export async function pickLaps(page, laps) {
+  for (;;) {
+    const now = Number(await page.locator("#laps-value").textContent());
+    if (now === laps) return;
+    await tapId(page, now < laps ? "#laps-more" : "#laps-less");
+  }
+}
 
 /** From the menu, pick a track (and laps) and race. Stays in the countdown. */
 export async function race(page, track = "Short loop", laps) {

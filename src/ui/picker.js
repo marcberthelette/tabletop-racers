@@ -360,10 +360,9 @@ export function createPicker(deps) {
       if (fresh || !deps.syncing() || player !== owner) forget();
       owner = player;
       options = next;
-      const want = fresh ? next.tab : tab;
       tab =
-        next.tabs.includes(want) && (want !== "online" || deps.syncing())
-          ? want
+        next.tabs.includes(next.tab) && (next.tab !== "online" || deps.syncing())
+          ? next.tab
           : next.tabs.includes("builtIn")
             ? "builtIn"
             : next.tabs[0];
