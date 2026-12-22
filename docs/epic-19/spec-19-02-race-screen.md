@@ -20,6 +20,7 @@ Mirror, reverse, weather and other new options (only room is left for them), not
 ## Contract
 Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; the existing `GET /api/v1/boards/<fingerprint>/<laps>`.
 Provides: `openRace({ code, mode, laps, name, ghost, start })`, which [[spec-19-03-main-menu]], [[spec-19-08-leaderboard]] and later notifications call. `name` is optional, the title of a track the phone does not have. `ghost` is `{ time, samples, at, name }` or null. `start` (default false) starts the race at once. With no argument it opens the last track raced.
+Provides, to [[spec-19-08-leaderboard]]: `pickedGhost()` returns the picked ghost (`{ time, samples, at, name }` or null), `clearGhost()` removes it, also from a paused race, and `resumeWithGhost(ghost)` sets it and goes on with the paused race.
 
 ## Business rules
 - `public/privacy.html` says that with Sync on, choosing a track sends its fingerprint and lap count, without the player ID, even with Ghost off.

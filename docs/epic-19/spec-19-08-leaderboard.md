@@ -18,19 +18,36 @@ The leaderboard fills the screen, with the track's drawing beside the list and a
 Friends, other sort orders, any server change.
 
 ## Contract
-Needs: the frame and `trackSvg` of [[spec-19-01-track-picker]] and `openRace` of [[spec-19-02-race-screen]]. Takes the existing `GET /api/v1/boards/<fingerprint>/<laps>`, unchanged.
+Needs: the frame and `trackSvg` of [[spec-19-01-track-picker]] and `openRace` of [[spec-19-02-race-screen]]. From [[spec-19-02-race-screen]] also: `pickedGhost()` returns the picked ghost (`{ time, samples, at, name }` or null), `clearGhost()` removes it, also from a paused race, and `resumeWithGhost(ghost)` sets it and goes on with the paused race. Takes the existing `GET /api/v1/boards/<fingerprint>/<laps>`, `GET /api/v1/ghosts/<entry>` and the publish call behind Publish, all unchanged.
 
 ## Business rules
 - Opens from the Race screen and Race's pause menu only, for the track and laps being looked at or raced.
-- Each row with a ghost has "Race ghost"; it does what "Race its ghost" does today.
+- Each row with a ghost has one button that does what "Race its ghost" does today: it says "Race ghost", or "Resume" when the board is opened from the pause menu.
+- Each row shows rank, racer name, time and tries.
+- A ghost that arrives after Back, or after the board is reopened, starts and resumes nothing.
 - Publish and the states for an unpublished, unfinished or unavailable board stay as today.
 - The own row is marked, with the rank below the 10 when lower.
 
 ## Decided by the agent
+- While one ghost loads, the other buttons ignore taps; a failed download says "Not available right now" and the buttons work again.
+- The picked row gets no extra mark; Clear ghost keeps today's effect.
+- The own row below the top 10 ends the scrolling list, after a gap.
+- With no board (unpublished or unavailable) the drawing stays, and the message and Publish take the list's place.
+- The "Finish the track to see its board" state is removed: nothing reaches it now.
+- The header reads "Leaderboard" with the track and laps at the right; long names are cut; names are set as text.
+- The board, pause and publish e2e tests are updated for the per-row buttons.
 - Only the list scrolls; the drawing and the author line stay.
 - Rows are no longer selected before racing. Clear ghost sits in the header when a ghost is picked.
 
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Drop the tries column, as the mockup does? | No, keep tries |
+| 2 | What does a row's button say from pause? | "Resume" |
+| 3 | Fix today's late-ghost bug here? | Yes |
+
 ## Acceptance scenarios
+- **Back while loading.** Given a ghost still loading, when Back is tapped, then no race starts or resumes.
 - **One tap.** Given a board with entries, when "Race ghost" is tapped on a row, then the race starts with that ghost.
 - **From pause.** Given a paused race, when the board is opened and a ghost picked, then the same race goes on as today.
 - **Fits.** Given a full board on 568x320, then only the list scrolls.
