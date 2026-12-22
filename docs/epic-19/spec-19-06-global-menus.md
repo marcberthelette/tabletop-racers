@@ -29,6 +29,9 @@ Needs: the frame of [[spec-19-01-track-picker]]. [[spec-19-02-race-screen]] take
 - Car keeps today's colours and patterns; the mockup's are examples.
 
 ## Decided by the agent
+- Where the mockup and this text differ, the text wins.
+- A race start or a lobby's end closes these screens; Log in and Create account scroll so the fields stay reachable above the phone keyboard; a call left running finishes and Account shows the result.
+- Delete my times and Log out, like Opt out, check after the confirm that the player is still logged in; the privacy test looks for "Sync off stops sending".
 - Settings opened from pause shows only Back; from the lobby room it keeps today's icons. Account and Settings switch between each other, and Back returns to the screen that first opened them.
 - The switch is labelled "Sync my best times"; guests see no switch, Delete my times, Log out or Opt out.
 - The 8th-race question, Account's status lines and What's new's build time, newer-version line and tooltip stay as today.
@@ -36,6 +39,7 @@ Needs: the frame of [[spec-19-01-track-picker]]. [[spec-19-02-race-screen]] take
 - Log in and Create account are full screens; the PIN is 6 digits, cleared on every exit; the 300 ms tap guard and one call at a time stay.
 - Opt out checks after the confirm that the player is still logged in.
 - Next tile is three choices, Off, Dim and Tint, at one strength of 30% (the 13-stop slider goes, as in the approved mockup). A saved value below zero reads as Dim, above zero as Tint.
+- A guest's racer name shows as "<name> (guest)", the name other players see in a lobby.
 - "New" is renamed "Create account".
 - Changelog entries keep today's text; rewriting them for players is not part of this.
 
@@ -46,6 +50,7 @@ Needs: the frame of [[spec-19-01-track-picker]]. [[spec-19-02-race-screen]] take
 | 2 | Reword "Pause" on the privacy page? | Yes, "Sync off", in this spec |
 | 3 | Drop the line about this phone's times on Create account? | No, keep it |
 | 4 | Are the Car mockup's colours and patterns examples? | Yes |
+| 5 | What does a guest's racer name show? | Their name, marked "(guest)" |
 
 ## Acceptance scenarios
 - **Sync switch.** Given Sync on, when switched off, then the state is Pause and nothing is deleted.
