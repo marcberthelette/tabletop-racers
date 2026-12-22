@@ -285,12 +285,25 @@
             </div>
             <output id="size-value" for="slide-size">Normal</output>
           </div>
-          <div class="setting" id="controls-row" role="group" aria-label="On-screen controls">
+          <div
+            class="setting switch"
+            id="controls-row"
+            role="group"
+            aria-label="On-screen controls"
+          >
             <span class="setting-name" aria-hidden="true">On-screen controls</span>
             <div class="row">
               <button type="button" data-controls="auto">Auto</button>
               <button type="button" data-controls="always">Always</button>
               <button type="button" data-controls="never">Never</button>
+            </div>
+          </div>
+          <div class="setting switch" id="names-row" role="group" aria-label="Other racers' names">
+            <span class="setting-name" aria-hidden="true">Other racers' names</span>
+            <div class="row">
+              <button type="button" data-names="small">Small</button>
+              <button type="button" data-names="big">Big</button>
+              <button type="button" data-names="off">Off</button>
             </div>
           </div>
           <div class="slide-row" id="row-tint">

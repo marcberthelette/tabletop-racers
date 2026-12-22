@@ -1,6 +1,6 @@
 // Settings: the size of the driving buttons and when they show, from the menu and the pause menu.
 import { expect, test } from "@playwright/test";
-import { frames, open, race, sizeTo, skipCountdown, state, tap, wait } from "./helpers.js";
+import { frames, open, race, sizeTo, skipCountdown, state, tap, tapId, wait } from "./helpers.js";
 
 const screen = (page) => page.evaluate(() => window.__game.screen());
 const paused = (page) => page.evaluate(() => window.__game.paused());
@@ -248,4 +248,25 @@ test.describe("on a PC", () => {
     expect((await held(page)).gas).toBe(false);
     expect((await state(page)).speed).toBe(0);
   });
+});
+
+test("other racers' names: Big by default; Off is still Off after a reload", async ({ page }) => {
+  await open(page);
+  await tapId(page, "#open-settings");
+  await expect(page.getByRole("group", { name: "Other racers' names" })).toBeVisible();
+  await expect(page.locator('[data-names="big"]')).toHaveAttribute("aria-pressed", "true");
+  await tapId(page, '[data-names="off"]');
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await tapId(page, "#open-settings");
+  await expect(page.locator('[data-names="off"]')).toHaveAttribute("aria-pressed", "true");
+});
+
+test("other racers' names: a saved value nobody knows shows Big", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("tabletop-racers:settings", JSON.stringify({ v: 1, names: "huge" })),
+  );
+  await open(page);
+  await tapId(page, "#open-settings");
+  await expect(page.locator('[data-names="big"]')).toHaveAttribute("aria-pressed", "true");
 });

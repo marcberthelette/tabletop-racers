@@ -332,3 +332,26 @@ test("dropped: a connection that drops mid-race says Connection lost with a Menu
   await tapId(page, "#lobby-notice-menu");
   await expect(page.locator("#menu")).toBeVisible();
 });
+
+test("names: Big by default; Small and Off apply at once, from the pause panel", async ({
+  browser,
+}, testInfo) => {
+  const { pages, start } = await lobby(browser, testInfo);
+  const [a, b] = pages;
+  const nameA = await accountName(a);
+  await start();
+  await racing(a);
+  await racing(b);
+  const tags = () => b.evaluate(() => window.__game.scene().remoteNameTags);
+  await expect.poll(tags).toEqual([{ text: nameA, scale: 1 }]);
+  await tapId(b, "#pause");
+  await tapId(b, "#pause-settings");
+  await expect(b.locator('[data-names="big"]')).toHaveAttribute("aria-pressed", "true");
+  await tapId(b, '[data-names="small"]');
+  await expect.poll(tags).toEqual([{ text: nameA, scale: 0.6 }]);
+  await tapId(b, '[data-names="off"]');
+  await expect.poll(tags).toEqual([]);
+  expect((await b.evaluate(() => window.__game.scene())).remotes).toHaveLength(1);
+  await tapId(b, "#settings-back");
+  await expect(b.locator("#paused")).toBeVisible();
+});

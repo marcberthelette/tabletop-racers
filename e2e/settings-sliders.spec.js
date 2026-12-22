@@ -38,9 +38,12 @@ test("Settings sliders: Button size and Next tile are sliders, On-screen control
   for (const name of ["Auto", "Always", "Never"]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
-  // The old rows of buttons are gone.
+  // The old rows of buttons are gone. The names switch has its own Small and Off (spec 15-01).
   for (const name of [...SIZE_NAMES, "Off", "20%", "40%", "60%", "-40%"]) {
-    await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
+    const old = page
+      .getByRole("button", { name, exact: true })
+      .and(page.locator(":not([data-names])"));
+    await expect(old).toHaveCount(0);
   }
   // A tick at every stop, without number labels; each line at least 44 pixels high; no scrolling.
   await expect(page.locator("#row-size .ticks i")).toHaveCount(4);
@@ -54,14 +57,16 @@ test("Settings sliders: Button size and Next tile are sliders, On-screen control
   expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight)).toBe(
     false,
   );
-  // Rows keep the picture's order: Button size, On-screen controls, Next tile.
+  // Rows keep the picture's order: Button size, On-screen controls, the names row (spec 15-01)
+  // between it and Next tile.
   const ys = await page.evaluate(() =>
-    ["slide-size", "controls-row", "slide-tint"].map(
+    ["slide-size", "controls-row", "names-row", "slide-tint"].map(
       (id) => document.getElementById(id)?.getBoundingClientRect().top,
     ),
   );
   expect(ys[0]).toBeLessThan(ys[1]);
   expect(ys[1]).toBeLessThan(ys[2]);
+  expect(ys[2]).toBeLessThan(ys[3]);
   expect(problems).toEqual([]);
 });
 
