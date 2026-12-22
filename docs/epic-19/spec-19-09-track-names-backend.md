@@ -35,9 +35,22 @@ Takes: `readTrackName` and the word lists of `src/game/track-names.js`.
 - The server is updated (`make server`) before a game that sends names is published: today's server refuses the extra field.
 
 ## Decided by the agent
+- A database upgrade adds the column only if it is not there.
+- The name is checked with the other `bad body` checks, before anything is written; an unreadable name answers 400.
+- The server is also updated before a game with new name words is published.
+- A repeat publish writes, and clears only the list cache, when the name changes; the same publish twice does nothing.
+- Only the author's name is written, inside the publish transaction; the last write wins.
+- On a full database a repeat publish that would write a name answers 507; one that writes nothing answers 200.
+- `name` is added to `PublishBody` and the list row in `api/openapi.json`, and "No track name is sent" goes.
+- Tests also cover a built-in track, a republish without a name and an upgrade from an old database.
 - A stored name whose words are later removed from the lists is still returned.
 - The list's 10-second cache is dropped when a name changes, as after a publish.
 - The name is stored as `joinName` writes it.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Do others see the new name when an author renames a published track? | Yes; the old name is free for anyone else; no history of names is shown |
 
 ## Acceptance scenarios
 - **Publish with a name.** Given a new track, when it is published with a list-made name, then the list row has that name.
