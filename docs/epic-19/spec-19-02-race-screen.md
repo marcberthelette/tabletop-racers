@@ -19,9 +19,13 @@ Mirror, reverse, weather and other new options (only room is left for them), not
 
 ## Contract
 Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; the existing `GET /api/v1/boards/<fingerprint>/<laps>`.
-Provides: `openRace({ code, mode, laps, ghost })`, which [[spec-19-03-main-menu]] and later notifications call.
+Provides: `openRace({ code, mode, laps, name, ghost, start })`, which [[spec-19-03-main-menu]], [[spec-19-08-leaderboard]] and later notifications call. `name` is optional, the title of a track the phone does not have. `ghost` is `{ time, samples, at, name }` or null. `start` (default false) starts the race at once. With no argument it opens the last track raced.
 
 ## Business rules
+- The last track, laps and title raced are saved.
+- Until [[spec-19-04-builder-section]], the bar's Track Builder opens the shown track, as Track Editor does today.
+- Until [[spec-19-04-builder-section]], Change track also lists unfinished tracks (`allowUnfinished`), and picking one opens it in the builder.
+- Menu after any race returns to this screen, which replaces the return to the picker of [[spec-19-01-track-picker]].
 - Left column, top to bottom: track name, "Your best", "Track record" with its holder, then the track's options. Today's only option is Laps (1 to 5, a stepper). No control shows for an option that does not exist.
 - Track record: the board's first row for this track and laps. Asked only with Sync on, with no player ID, and only after the track and laps stay chosen for one second. Otherwise, or on an unpublished track or no answer, it shows a dash and the reason.
 - Action bar: Change track (the picker), Race against, Race.
@@ -31,12 +35,34 @@ Provides: `openRace({ code, mode, laps, ghost })`, which [[spec-19-03-main-menu]
 - A ghost picked on the leaderboard is named in Race against and can be cleared there.
 
 ## Decided by the agent
+- The picker's chosen card is worked out from the code; Change track passes the screen's laps and `resume`.
+- An online card sets the lap count, which the stepper can then change.
+- With Sync on the server's answer says whether a track is published (404 is not).
+- The record's dash says "Turn Sync on", "Not published", "No times yet" or "Not available right now".
+- A failed record request is not cached; an answer for an earlier track or laps is dropped; leaving cancels the one-second wait; the record is asked again after the player's own race on the track.
+- Race, Change track and Race against ignore double taps, as the menu does today.
+- "Last raced" ignores builder test drives and live races; a deleted or unreadable one falls back to Short loop.
+- The ghost download of [[spec-18-02-ghost-keep-fetch]] carries over; a picked ghost applies only to its own track and laps.
+- My ghost is the saved on/off value the pause menu uses.
+- Opponents offers None, 1, 2 and 3; the menu is titled "Race against".
+- Shared links, their messages and the saved-track notices show over this screen; a track saved in the builder is shown on return.
+- Multiplayer with an unsaved online track shown starts the room on Short loop.
 - The record is kept for the visit, so going back and forth does not ask twice.
 - The last track and laps raced are remembered across reloads, in the settings entry.
 - The options scroll when they do not fit, with a visible cue; Laps is first.
 - This screen replaces the menu card. Until [[spec-19-03-main-menu]] its action bar also holds Multiplayer and Track Builder.
 
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Does `openRace` open or start, and what is `ghost`? | `start` added (default false); `ghost` is `{ time, samples, at, name }` or null |
+| 2 | How does the screen know an online track's title? | `openRace` takes `name`, saved with the last track; no argument opens the last one |
+| 3 | How is a saved track edited before 19-04? | The bar's Track Builder opens the shown track |
+| 4 | How is an unfinished track reached before 19-04? | Change track lists them, and picking one opens the builder |
+
 ## Acceptance scenarios
+- **Unfinished.** Given an unfinished saved track, when it is picked with Change track, then it opens in the builder.
+- **Start at once.** Given `start`, when `openRace` is called with a ghost, then the race starts with that ghost.
 - **Record with Sync on.** Given a published track, when it stays chosen for a second, then the record and holder show.
 - **Nothing sent without Sync.** Given a guest, when a track is chosen, then no request is made and the record shows a dash.
 - **Laps.** Given 3 laps, when + is tapped, then 4 laps shows, with that lap count's best and record.
