@@ -21,7 +21,7 @@ Any server change ([[spec-19-10-suggestions-backend]]), room options.
 Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; `suggestions`, `back`, `accept` and `decline` of [[spec-19-10-suggestions-backend]]. The other socket messages of [[multiplayer]] are unchanged.
 
 ## Business rules
-- A guest sees every suggestion, their own marked, with today's accepted or declined line for the one they were behind.
+- A guest sees every suggestion, their own marked, with today's waiting, accepted or declined line for the one they are behind.
 - The room's picker offers Built in and Mine.
 - Account stays in the room's header, beside Settings.
 - The word is "Host": "Picked by <host name>".

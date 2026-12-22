@@ -22,7 +22,7 @@ Provides, to [[spec-19-05-multiplayer-section]] (changes [[spec-15-05-map-sugges
 - Client to server: `suggest { track, laps }` as today; `back { id }`, from a member who is not the host, puts that member behind a pending suggestion.
 - Server to every member: `suggestions { items }`, each item `{ id, name, track, laps, count, yours }`: `name` is who first suggested it, `count` how many players are behind it, `yours` whether this member is. Sent on every change and to a member who joins while any is pending; `items` is empty when none is.
 - Host: `accept { id }` and `decline { id }` answer any pending item.
-- `suggested { result }` goes to every member behind the item answered.
+- `suggested { result }`: `"pending"` to the member who suggested or backed; `"accepted"` or `"declined"` to every member behind the item answered. `"replaced"` is never sent.
 - Unchanged, so today's game keeps working: the `suggestion` message to the host carries the newest pending item (all null when none), and `PROTOCOL` stays 1.
 
 Takes: the lobby rules of [[spec-14-01-lobby-rules]] and the socket of [[spec-14-02-lobby-server]].
@@ -38,9 +38,20 @@ Takes: the lobby rules of [[spec-14-01-lobby-rules]] and the socket of [[spec-14
 - Anything invalid is ignored, as today.
 
 ## Decided by the agent
+- "Newest" in the old `suggestion` message is the item created last, not backed last.
+- `id` comes from the lobby's counter, stays while the count changes and is never reused; `name` stays after that member leaves or becomes host.
+- "Same track" is the same code and laps. `back` works only in the room.
+- Backing or suggesting the item one is already behind changes nothing; `suggest` still answers `pending`, `back` is ignored; a call dropped by the 2-second limit gets no reply.
+- A suggestion cannot be withdrawn without moving to another; the host's own `track` leaves every item pending.
+- The tests of replacement are rewritten; the 256-byte limit in [[multiplayer]] is for what phones send.
 - Items are listed by count, then oldest first.
 - Spectators may suggest and back, as they may suggest today.
 - A member who moves away from an item gets no message about the old one.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | What results does a player get? | `pending` to the one who moved, `accepted` or `declined` to all behind, never `replaced` |
 
 ## Acceptance scenarios
 - **Several.** Given two guests with different maps, then every member sees two items with a count of 1.
