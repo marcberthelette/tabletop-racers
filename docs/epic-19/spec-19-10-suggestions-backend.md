@@ -38,6 +38,10 @@ Takes: the lobby rules of [[spec-14-01-lobby-rules]] and the socket of [[spec-14
 - Anything invalid is ignored, as today.
 
 ## Decided by the agent
+- `suggestions` is sent whenever an item, a count or a `yours` changes, a host change included; the old `suggestion` when the newest item changes and to a new host.
+- On accept: `suggested`, `suggestions`, `suggestion`, then `state`. On race start the empty list and the null `suggestion`, with no `suggested`; on lobby close only `closed`.
+- Only a taken call starts the 2-second clock: a repeat `suggest` counts; an unknown `id` or a repeat `back` does not.
+- The browser test that expects "Replaced by another suggestion" is rewritten too.
 - "Newest" in the old `suggestion` message is the item created last, not backed last.
 - `id` comes from the lobby's counter, stays while the count changes and is never reused; `name` stays after that member leaves or becomes host.
 - "Same track" is the same code and laps. `back` works only in the room.

@@ -33,6 +33,12 @@ Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; `s
 - No Leaderboard anywhere in Multiplayer.
 
 ## Decided by the agent
+- `closePicker()` of [[spec-19-01-track-picker]] closes an open picker on a race start or lobby end, which also close the player list and laps stepper.
+- The picker gets the room's laps, with `chosen` matched from the room's code; laps are confirmed once, and the room's track can have its laps alone changed, a track this phone lacks ("Shared track") included.
+- "3/4 ready" counts racers, the host as ready, spectators not; the waiting and "Update the game" lines stay.
+- Change track or Suggest comes first in the action bar; Spectate stays hidden for the host.
+- Accept and Decline ignore taps for 300 ms after the list changes or reorders, and answer each `id` once; Suggest and back are off for 2 seconds after sending.
+- Create, Join, Ready, Start, Spectate and the picker send once per tap; other players' names are set as text.
 - The player list is a panel over the room, scrolling.
 - Laps are chosen with a stepper after a track is picked.
 - The entry and Join screens use the frame; the code field is large and centred.
