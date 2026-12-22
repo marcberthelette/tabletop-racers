@@ -54,10 +54,16 @@ export const lostLine = (code) =>
  *   hide: () => void,
  *   look: () => import("../game/cars.js").Look,
  *   say: (text: string) => void,
- * }} options `current` is the menu's track, `tracks` the lap tracks that can be raced, `show` and
+ *   uncover: () => void,
+ *   arm: () => void,
+ *   guarded: () => boolean,
+ * }} options `uncover` closes what the player opened over the room, `arm` starts the tap guard,
+ *   `current` is the menu's track, `tracks` the lap tracks that can be raced, `show` and
  *   `hide` put the screen over the menu and take it away, `say` writes the menu's own line
  */
-export function createLobbyScreen({ url, name, look, current, tracks, laps, show, hide, say }) {
+export function createLobbyScreen(options) {
+  const { url, name, look, current, tracks, laps, show, hide, say } = options;
+  const { uncover, arm, guarded } = options;
   const root = byId("lobby");
   const code = /** @type {HTMLInputElement} */ (byId("lobby-code"));
   const button = (/** @type {string} */ id) => /** @type {HTMLButtonElement} */ (byId(id));
@@ -89,7 +95,9 @@ export function createLobbyScreen({ url, name, look, current, tracks, laps, show
   /** @param {"entry" | "join" | "room" | "notice"} v */
   const view = (v) => {
     root.dataset.view = v;
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    // An update must not take the focus while another screen covers the room.
+    const covered = shown && document.body.dataset.dialog !== "lobby";
+    if (!covered && document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
   /** @param {string} id @param {string} text */
   const line = (id, text) => (byId(id).textContent = text);
@@ -129,6 +137,7 @@ export function createLobbyScreen({ url, name, look, current, tracks, laps, show
   /** @param {string} text */
   const notice = (text) => {
     if (!shown) return;
+    uncover();
     map.reset();
     byId("lobby-notice-text").textContent = text;
     view("notice");
@@ -240,6 +249,7 @@ export function createLobbyScreen({ url, name, look, current, tracks, laps, show
     mine.on("start", (/** @type {Message} */ message) => {
       if (!mineNow()) return;
       starting = true;
+      uncover();
       map.reset();
       button("lobby-map").disabled = true;
       byId("lobby-line").textContent = "Starting...";
@@ -314,7 +324,14 @@ export function createLobbyScreen({ url, name, look, current, tracks, laps, show
     if (!button("lobby-map").disabled) map.open();
   });
   onTap(button("lobby-leave"), async () => {
-    if (!(await ask("Leave the lobby?", "Leave", "Stay"))) return;
+    // The room stays behind the question, shut until it is answered (spec 15-07).
+    root.dataset.leaving = "";
+    root.inert = true;
+    arm();
+    const left = await ask("Leave the lobby?", "Leave", "Stay", null, guarded);
+    delete root.dataset.leaving;
+    root.inert = false;
+    if (!left) return;
     client?.leave();
     close();
   });

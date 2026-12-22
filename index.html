@@ -448,7 +448,24 @@
           </div>
         </div>
         <div id="lobby-room" class="lobby-view">
-          <p id="lobby-code-label">Lobby code</p>
+          <div class="card-head">
+            <p id="lobby-code-label">Lobby code</p>
+            <div class="icons">
+              <button
+                type="button"
+                id="lobby-account"
+                class="icon"
+                aria-label="Account"
+                aria-describedby="lobby-tip"
+              >
+                👤
+              </button>
+              <button type="button" id="lobby-settings" class="icon" aria-label="Settings">
+                ⚙
+              </button>
+            </div>
+            <span id="lobby-tip" class="tip" role="tooltip" hidden></span>
+          </div>
           <p id="lobby-code-big" aria-label="Lobby code"></p>
           <button type="button" id="lobby-map">
             <span id="lobby-track"

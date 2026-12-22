@@ -600,3 +600,120 @@ test("suggestion: one that arrives before its host, or during the race, shows in
   await expect(badge(page)).toBeVisible();
   await server.close();
 });
+
+// Settings and Account in the room, and the leave question (spec 15-07).
+const stillIn = async (page, people) => {
+  await expect(room(page)).toBeVisible();
+  await expect(names(page)).toHaveCount(people);
+};
+
+test("room buttons: Settings and Account come back to the room, by Back and by Esc", async ({
+  browser,
+}, testInfo) => {
+  const a = await host(browser, testInfo);
+  await guest(browser, testInfo, a.code);
+  const before = await names(a.page).allTextContents();
+  await tapId(a.page, "#lobby-settings");
+  await expect(a.page.locator("#settings")).toBeVisible();
+  await expect(a.page.locator("#menu")).toBeHidden();
+  await tapId(a.page, "#settings-back");
+  await stillIn(a.page, 2);
+  await tapId(a.page, "#lobby-account");
+  await expect(a.page.locator("#account")).toBeVisible();
+  await expect(a.page.locator("#account-board")).toBeHidden();
+  // Switching between the two keeps the way back to the room.
+  await tapId(a.page, "#account-settings");
+  await expect(a.page.locator("#settings")).toBeVisible();
+  await tapId(a.page, "#settings-account");
+  await expect(a.page.locator("#account")).toBeVisible();
+  await a.page.waitForFunction(() => !window.__game.guarded());
+  await a.page.keyboard.press("Escape");
+  await stillIn(a.page, 2);
+  expect(await names(a.page).allTextContents()).toEqual(before);
+});
+
+test("room buttons: from the menu, Account still has the Leaderboard and Back reaches the menu", async ({
+  browser,
+}, testInfo) => {
+  const a = await host(browser, testInfo);
+  await tapId(a.page, "#lobby-leave");
+  await tapId(a.page, "#confirm-ok");
+  await tapId(a.page, "#open-account");
+  await expect(a.page.locator("#account-board")).toBeVisible();
+  await tapId(a.page, "#account-back");
+  await expect(a.page.locator("#menu")).toBeVisible();
+  await expect(a.page.locator("#lobby")).toBeHidden();
+});
+
+test("leave question: the room stays behind it; Stay and Esc keep the lobby, Leave ends it", async ({
+  browser,
+}, testInfo) => {
+  const a = await host(browser, testInfo);
+  const b = await guest(browser, testInfo, a.code);
+  await tapId(a.page, "#lobby-leave");
+  await expect(a.page.locator("#confirm-text")).toHaveText("Leave the lobby?");
+  await expect(a.page.locator("#lobby-code-big")).toBeVisible();
+  await expect(a.page.locator("#menu")).toBeHidden();
+  for (const id of ["#confirm-ok", "#confirm-cancel"]) {
+    expect((await a.page.locator(id).boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
+  await tapId(a.page, "#confirm-cancel");
+  await stillIn(a.page, 2);
+  await tapId(a.page, "#lobby-leave");
+  await a.page.waitForFunction(() => !window.__game.guarded());
+  await a.page.keyboard.press("Escape");
+  await expect(a.page.locator("#confirm")).toBeHidden();
+  await stillIn(a.page, 2);
+  await tapId(a.page, "#lobby-leave");
+  await tapId(a.page, "#confirm-ok");
+  await expect(a.page.locator("#menu")).toBeVisible();
+  await expect(names(b)).toHaveCount(1);
+});
+
+test("the race wins: a start closes Settings and the leave question", async ({
+  browser,
+}, testInfo) => {
+  const a = await host(browser, testInfo);
+  const b = await guest(browser, testInfo, a.code);
+  const c = await guest(browser, testInfo, a.code);
+  await ready(b);
+  await ready(c);
+  await tapId(b, "#lobby-settings");
+  await expect(b.locator("#settings")).toBeVisible();
+  await tapId(c, "#lobby-leave");
+  await tapId(a.page, "#lobby-start");
+  for (const page of [b, c]) {
+    await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+    await expect(page.locator("#settings")).toBeHidden();
+    await expect(page.locator("#confirm")).toBeHidden();
+  }
+});
+
+test("the name waits: logging in from the room changes the member list at the next join", async ({
+  browser,
+  request,
+}, testInfo) => {
+  const other = { name: "Zany Walrus", pin: "552018" };
+  await expect
+    .poll(async () => {
+      const made = await request.put(`${API}/api/v1/players/${crypto.randomUUID()}`, {
+        data: other,
+      });
+      if (made.status() === 409) other.name = (await made.json()).suggestion;
+      return made.status();
+    })
+    .toBe(201);
+  const a = await host(browser, testInfo);
+  const before = await names(a.page).allTextContents();
+  await tapId(a.page, "#lobby-account");
+  await tapId(a.page, "#open-login");
+  const [adjective, noun] = other.name.split(" ");
+  await a.page.locator("#login-adjective").selectOption(adjective);
+  await a.page.locator("#login-noun").selectOption(noun);
+  await a.page.locator("#login-pin").fill(other.pin);
+  await tapId(a.page, "#login-go");
+  await expect(a.page.locator("#account-name")).toHaveText(other.name);
+  await tapId(a.page, "#account-back");
+  await stillIn(a.page, 1);
+  expect(await names(a.page).allTextContents()).toEqual(before);
+});
