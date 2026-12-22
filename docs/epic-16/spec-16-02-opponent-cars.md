@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "16"
 updated: 2026-12-22
 ---
 # Spec 16-02: opponent cars and finish place
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-16]]
 **Pass:** first
 **Deliverable:** frontend: the race screen and finish panel with opponents, from the stored choice
@@ -66,6 +66,6 @@ Browser tests store the choice in the settings entry before the game loads.
 - **Light on the phone.** Given 3 opponents, when a race runs, then the scene has 3 extra cars and its object count does not grow from frame to frame (browser test).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[racing]] in `docs/current/` describes the opponents and the place, and [[settings]] lists the two keys in its "Kept" entry
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[racing]] in `docs/current/` describes the opponents and the place, and [[settings]] lists the two keys in its "Kept" entry
+- [x] `make check` passes
