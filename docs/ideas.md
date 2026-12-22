@@ -35,6 +35,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Snowstorm: weather that is both, affecting driving and the visuals at once.
 - Car editor: allow the player to design their own car; a review process would be required before a design can be published.
 - UI overhaul: the owner's next effort; how a track is selected will likely change, and with it when ghosts are downloaded ([[epic-18]]).
+- UI Revamp - December 2026 (the UI overhaul above): full-screen menus, a track list with drawn previews, fixes to buttons pushed off small screens. The owner's review brief is [[ui-revamp-brief]], menu mockups are beside it in `docs/ui-revamp/`; mockups before any implementation.
 
 ## Flaky tests to watch
 
