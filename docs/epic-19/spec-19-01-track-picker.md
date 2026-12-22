@@ -37,6 +37,9 @@ Takes: the existing `GET /api/v1/tracks` and `/tracks/authors`, unchanged.
 - 20 online tracks a page, with More.
 
 ## Decided by the agent
+- `chosen` may be `null`; a second `openPicker` while one is open is ignored; a refused token calls `onBack` after logging out.
+- It opens on Built in when `tab` is not in `tabs`, or is Online with Sync off; a resumed picker drops kept online rows and filters if Sync is off or the account changed.
+- Cards and More act on `click`; `trackSvg` returns one SVG string with each tile turned; a card with no best says "No best yet".
 - Four cards across at 568 px, more on wider screens; the chosen card is outlined.
 - Order: built-in as listed, Mine by name with unfinished last (the builder's order is under Business rules), Online most tried first.
 - Until [[spec-19-02-race-screen]], the current menu's Find a track button opens the picker: on Online with Sync on, on Built in for a guest.
