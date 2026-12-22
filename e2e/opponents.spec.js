@@ -122,3 +122,82 @@ test("three opponents add the same objects to the scene on every frame", async (
   await wait(page, 30);
   expect(await objects()).toBe(first);
 });
+
+// The sliders in Settings (spec 16-03).
+const openSettings = async (page) => {
+  await tap(page, "Settings");
+  await expect(page.locator("#settings")).toBeVisible();
+  await page.waitForFunction(() => !window.__game.guarded());
+};
+const stored = (page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("tabletop-racers:settings") ?? "null"));
+/** Put a slider on a stop, as a drag and its release do. */
+const choose = (page, id, stop) =>
+  page.locator(id).evaluate((input, value) => {
+    input.value = String(value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }, stop);
+
+test("sliders: None and Medium at first; a choice is kept and the next race has it", async ({
+  page,
+}) => {
+  await open(page);
+  await openSettings(page);
+  await expect(page.locator("#opponents-value")).toHaveText("None");
+  await expect(page.locator("#level-value")).toHaveText("Medium");
+  await expect(page.locator("#row-opponents .ticks i")).toHaveCount(4);
+  await expect(page.locator("#row-level .ticks i")).toHaveCount(3);
+  await choose(page, "#slide-opponents", 2);
+  await choose(page, "#slide-level", 2);
+  await expect(page.locator("#slide-level")).toHaveAttribute("aria-valuetext", "Hard");
+  await page.reload();
+  await openSettings(page);
+  await expect(page.locator("#opponents-value")).toHaveText("2");
+  await expect(page.locator("#level-value")).toHaveText("Hard");
+  await tap(page, "Back");
+  await race(page);
+  await expect.poll(async () => (await bots(page)).length).toBe(2);
+});
+
+test("sliders: an arrow key moves one stop and saves it", async ({ page }) => {
+  await open(page);
+  await openSettings(page);
+  await page.locator("#slide-opponents").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#opponents-value")).toHaveText("1");
+  await expect.poll(async () => (await stored(page))?.opponents).toBe(1);
+});
+
+test("sliders: with storage off the choice still reaches the next race", async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("storage is off");
+      },
+    }),
+  );
+  await open(page);
+  await openSettings(page);
+  await choose(page, "#slide-opponents", 2);
+  await tap(page, "Back");
+  await race(page);
+  await expect.poll(async () => (await bots(page)).length).toBe(2);
+});
+
+test("sliders: on a 640 by 320 phone both rows can be reached and the page does not scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 320 });
+  await open(page);
+  await openSettings(page);
+  for (const id of ["#slide-opponents", "#slide-level"]) {
+    await page.locator(id).scrollIntoViewIfNeeded();
+    await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+  }
+  await choose(page, "#slide-level", 0);
+  await expect(page.locator("#level-value")).toHaveText("Easy");
+  expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight)).toBe(
+    false,
+  );
+});

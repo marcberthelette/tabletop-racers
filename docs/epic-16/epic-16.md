@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "16"
 updated: 2026-12-22
 ---
 # Epic 16: computer opponents
 
-**Status:** Specified — 2026-12-19
+**Status:** Complete — 2026-12-22
 **Kind:** Feature
 
 ## Goal

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "16"
 updated: 2026-12-22
 ---
 # Spec 16-03: opponent sliders
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-22
 **Epic:** [[epic-16]]
 **Pass:** first
 **Deliverable:** frontend: two sliders on the Settings screen
@@ -45,6 +45,6 @@ All are browser tests.
 - **Short phone.** Given a 640 by 320 phone, when Settings opens, then both rows can be scrolled to and used, and the page does not scroll.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[settings]] in `docs/current/` describes the two sliders, and `docs/product_overview.md` no longer lists computer opponents as not yet
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[settings]] in `docs/current/` describes the two sliders, and `docs/product_overview.md` no longer lists computer opponents as not yet
+- [x] `make check` passes
