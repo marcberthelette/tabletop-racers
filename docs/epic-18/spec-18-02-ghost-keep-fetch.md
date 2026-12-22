@@ -23,7 +23,7 @@ Downloading ghosts for tracks the player has not chosen, anything asked of the s
 **Provides:** None.
 
 ## Business rules
-- **Space** (owner answer #2): all ghosts together get at most 3,000,000 characters, counted as today. When a new or downloaded one does not fit, the ghosts raced longest ago are deleted until it does.
+- **Space** (owner answers #2 and #7): all ghosts together are kept to 3,000,000 characters, counted as today. A new or downloaded ghost is saved first; then the ghosts raced longest ago are deleted until the total is under it, never the one just saved. The total may be over it for that moment.
 - **Tracks and best times come first** ([[spec-04-01-ghost]], owner answer #4): when the browser refuses any write for lack of space, ghosts raced longest ago are deleted and the write is tried again.
 - **Sync off** (a guest, or Pause): nothing is asked of the server; the phone's own ghosts are all there is.
 - **When to check, with Sync on:** when the player has chosen a track and laps, with the ghost not Off. The phone asks with `have` set to its ghost's time, or without it when it has none. It never fetches for tracks not chosen.
@@ -44,12 +44,13 @@ Downloading ghosts for tracks the player has not chosen, anything asked of the s
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
-| 1 | What when the ghost space is full? | Delete the oldest, then download the ghost the player wants |
+| 1 | What when the ghost space is full? | Delete the oldest and keep the ghost the player wants |
 | 2 | How much space? | 3 MB |
 | 3 | Does the race wait? | No |
 | 4 | When is a ghost downloaded? | Not ahead of time: when the player chooses a track and the phone's ghost is missing or out of date (replaces answers 4, 5 and 7 of the epic) |
 | 5 | And with Sync off? | Never: everything comes from the phone |
 | 6 | Does the player see it? | A small "downloading latest ghost" message if it takes more than half a second |
+| 7 | Delete before or after the download? | After: download first, then delete the oldest until under the limit; going over 3 MB for a moment is fine |
 
 ## Acceptance scenarios
 - **The limit.** Given ghosts filling 3,000,000 characters, when a new one is saved, then the ones raced longest ago are gone and the rest and the new one stay (unit test).
@@ -59,7 +60,7 @@ Downloading ghosts for tracks the player has not chosen, anything asked of the s
 - **Out of date.** Given a phone ghost slower than the server's, when the track is chosen, then the server's replaces it (browser test).
 - **Up to date.** Given the answer 204, then the phone's ghost is kept and no message shows (browser test).
 - **Slow download.** Given an answer after 2 seconds, then the message shows after half a second and goes when it arrives; Race starts at once meanwhile (browser test).
-- **Room first.** Given full ghost space, when a ghost is downloaded, then the oldest is deleted and the new one saved (unit test).
+- **Save, then trim.** Given full ghost space, when a larger ghost is saved, then it is stored and as many of the oldest as needed are deleted until the total is under the limit (unit test).
 - **Sync off.** Given a guest or Pause, when a track is chosen and raced, then no ghost call is made (browser test).
 - **Offline, or Ghost Off.** Then the race runs as today with no message, and with Off nothing is asked (browser test).
 
