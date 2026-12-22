@@ -5,7 +5,7 @@ import { writeCode } from "../src/game/code.js";
 import { writeGhost, writeSamples } from "../src/game/ghost.js";
 import { RULES_VERSION } from "../src/game/rules.js";
 import { SHORT_LOOP } from "../src/game/tracks.js";
-import { hold, loops, pick, pickLaps, race, tap } from "./helpers.js";
+import { hold, loops, pick, pickLaps, race, tap, ready } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 const CODE = writeCode(SHORT_LOOP, "laps");
@@ -72,7 +72,7 @@ async function openWith(
     [account, stored],
   );
   await page.goto(`/?test&api=${API}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   return calls;
 }
 

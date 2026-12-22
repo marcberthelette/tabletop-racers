@@ -3,7 +3,17 @@
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { LONG_LOOP, SHORT_LOOP } from "../src/game/tracks.js";
-import { drag, open, pick, tap, touch, newTrack, confirmSave } from "./helpers.js";
+import {
+  drag,
+  open,
+  pick,
+  tap,
+  touch,
+  newTrack,
+  confirmSave,
+  ready,
+  toBuilder,
+} from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
 const keys = (page, prefix) =>
@@ -49,11 +59,11 @@ async function seed(page, items) {
     for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
   }, items);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 async function edit(page, name) {
   await pick(page, name);
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await expect(page.locator("#grid")).toBeVisible();
 }
 const told = (page) => page.locator("#confirm-text");
@@ -90,7 +100,7 @@ test("same track refused: a saved track's tiles name it with its best time, and 
   });
   // Short loop opened in the Track Editor and turned round is Soggy Spoon's tiles: Save says it exists.
   await pick(page, "Short loop");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await settled(page);
   await touch(page, cell(page, 3, 4));
   await touch(page, cell(page, 3, 4));
@@ -108,7 +118,7 @@ test("copy opens unsaved: nothing is saved, saving it unchanged says it exists, 
 }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
   // The copy has a random name from the lists, never "Short loop copy".
   const copy = (await page.locator("#problems").textContent()).split(":")[0];
@@ -130,7 +140,7 @@ test("copy opens unsaved: nothing is saved, saving it unchanged says it exists, 
   // An untouched copy is left without a question.
   await tap(page, "Menu");
   await pick(page, "Long loop");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await tap(page, "Menu");
   await expect(page.getByText("Discard changes?")).toBeHidden();
   await expect(page.getByRole("button", { name: "Track Builder" })).toBeVisible();
@@ -220,7 +230,7 @@ test("duplicates merged: one notice names each track removed, once", async ({ pa
     await page.evaluate((k) => localStorage.getItem(k), `tabletop-racers:best:${BACK}:laps:3`),
   ).toBe("2280");
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await expect(page.locator("#saves-notice")).toBeHidden();
   // The chosen track's code, for tests.
   await pick(page, "Soggy Spoon");

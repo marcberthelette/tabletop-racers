@@ -1,7 +1,19 @@
 // Spec 07-07: the menu rework. Three icons, one Track Editor button, Settings without the racer
 // name, the back arrow, the label on the Account icon, and the builder's New track and Delete track.
 import { expect, test } from "@playwright/test";
-import { KITCHEN, RUN, loops, open, pick, tap, touch, tapId } from "./helpers.js";
+import {
+  KITCHEN,
+  RUN,
+  loops,
+  open,
+  pick,
+  tap,
+  touch,
+  tapId,
+  ready,
+  toBuilder,
+  toRace,
+} from "./helpers.js";
 
 const entry = (name, mode, track) =>
   JSON.stringify({
@@ -17,7 +29,7 @@ async function seed(page, items) {
     for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
   }, items);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 const box = async (page, selector) => {
   const b = await page.locator(selector).boundingBox();
@@ -200,14 +212,14 @@ test("Track Editor on a saved track opens it to edit; on Short loop it opens an 
   await open(page);
   await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", loops(1)[0]) });
   await pick(page, "Sticky Toast");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await expect(page.locator("#problems")).toHaveText("Sticky Toast: ready to race");
   await expect(page.getByRole("button", { name: "Delete track" })).toBeVisible();
   await tap(page, "Menu");
-  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#home")).toBeVisible();
 
   await pick(page, "Short loop");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   // The copy has a random name from the lists, never "Short loop copy".
   const copy = (await page.locator("#problems").textContent()).split(":")[0];
   expect(copy).not.toBe("Short loop copy");
@@ -227,7 +239,7 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
   await open(page);
   await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN) });
   await pick(page, "Short loop");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   // An unsaved copy cannot be deleted.
   await expect(page.getByRole("button", { name: "Delete track" })).toBeHidden();
   await tap(page, "New track");
@@ -237,7 +249,7 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
   await tap(page, "Menu");
 
   await pick(page, "Sticky Toast");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await tap(page, "Delete track");
   await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
   await tap(page, "Cancel");
@@ -247,15 +259,16 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
   await page.waitForFunction(() => !document.getElementById("builder").inert);
   await tap(page, "Delete track");
   await tap(page, "Delete");
-  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#home")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("tabletop-racers:track:k"))).toBeNull();
+  await toRace(page);
   await expect(page.locator("#name-value")).toHaveText("Short loop");
 });
 
 test("New track asks before dropping changes, with the existing wording", async ({ page }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await touch(page, cell(page, 3, 4));
   await tap(page, "New track");
   await expect(page.getByText("Discard changes?")).toBeVisible();
@@ -272,7 +285,7 @@ test("the builder is loops only: no Laps or A to B row, and a saved A to B track
 }) => {
   await open(page);
   await seed(page, { "tabletop-racers:track:r": entry("Wobbly Jar", "aToB", RUN) });
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await expect(page.locator("#grid")).toBeVisible();
   await expect(page.getByRole("button", { name: "A to B", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "Laps", exact: true })).toBeHidden();

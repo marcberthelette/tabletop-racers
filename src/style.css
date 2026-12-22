@@ -361,6 +361,7 @@ button:focus-visible {
   color: #fff;
 }
 
+body[data-screen="home"] #home,
 body[data-screen="menu"] #menu,
 body[data-screen="finish"] #finish,
 body[data-paused] #paused,
@@ -391,7 +392,7 @@ body:is(
     [data-dialog="picker"],
     [data-dialog="lobby"]
   )
-  :is(#menu, #paused) {
+  :is(#home, #menu, #paused) {
   display: none;
 }
 
@@ -624,6 +625,7 @@ button:disabled {
   }
 }
 
+body[data-fade="home"] #home-card,
 body[data-fade="menu"] #menu-card,
 body[data-fade="paused"] #paused-card,
 body[data-fade="finish"] #finish-card {
@@ -632,6 +634,7 @@ body[data-fade="finish"] #finish-card {
 
 @media (prefers-reduced-motion: reduce) {
   body[data-fade] .card,
+  body[data-fade] #home-card,
   body[data-fade] #menu-card {
     animation: none !important;
   }
@@ -1931,7 +1934,7 @@ body[data-dialog="confirm"] #lobby[data-leaving] {
   display: flex;
 }
 
-body:has(#lobby[data-leaving]) #menu {
+body:has(#lobby[data-leaving]) :is(#home, #menu) {
   display: none;
 }
 
@@ -2557,4 +2560,78 @@ body[data-live] #paused-title {
   display: block;
   margin: 8px auto 0;
   min-width: 160px;
+}
+
+/* The main menu (spec 19-03): the Race tile is large, the other two sections beside it. */
+#home-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#home-card .full-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#home-tiles {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 200px;
+}
+
+/* A container, so a later notice's button is not inside a button. */
+#race-tile {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / -1;
+  gap: 8px;
+  min-width: 0;
+  border-radius: 12px;
+  background: var(--race);
+  color: #fff;
+}
+
+.screen.full #home-race {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  border-color: transparent;
+  color: #fff;
+}
+
+#home-word {
+  font-size: 36px;
+  font-weight: 700;
+}
+
+#home-track {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#home-notices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#home-notices:not(:empty) {
+  padding: 0 8px 8px;
+}
+
+#home-message:empty {
+  display: none;
 }

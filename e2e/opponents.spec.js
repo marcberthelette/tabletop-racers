@@ -2,7 +2,7 @@
 // is no control for it yet.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, skipCountdown, tap, tapId, wait } from "./helpers.js";
+import { open, race, skipCountdown, tap, tapId, wait, ready, toBuilder } from "./helpers.js";
 
 const NONE = { left: false, right: false, gas: false, brake: false };
 
@@ -104,7 +104,7 @@ test("a pause freezes them, and Restart puts them back on the line", async ({ pa
 
 test("the builder's test drive has no opponents", async ({ page }) => {
   await withOpponents(page, 3);
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   await wait(page);
@@ -146,7 +146,7 @@ test("Race against: None and Medium at first; a choice is kept and the next race
   await tapId(page, '#against [data-level="hard"]');
   await expect.poll(async () => (await stored(page))?.level).toBe("hard");
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await openAgainst(page);
   await expect(chosen(page, "opponents")).toHaveText("2");
   await expect(chosen(page, "level")).toHaveText("Hard");

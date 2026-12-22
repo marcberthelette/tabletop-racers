@@ -1,7 +1,7 @@
 // Every full-screen menu fits the smallest phones (spec 19-01). Add each new screen to `SCREENS`.
 import { expect, test } from "@playwright/test";
 import { expectFits, SIZES } from "./layout.js";
-import { hold, tapId } from "./helpers.js";
+import { hold, tapId, toRace } from "./helpers.js";
 import { BREAKFAST_NAMES, joinName, MAX_NAME_LENGTH } from "../src/game/track-names.js";
 
 /** 50 saved tracks with the longest names the lists make; unfinished ones need no tiles. */
@@ -30,6 +30,7 @@ function longest(count) {
 
 /** Each full screen: a name and the steps that open it from the menu. */
 const SCREENS = [
+  ["Main menu", async () => {}],
   ["Race", async () => {}],
   ["Race against", async (page) => tapId(page, "#open-against")],
   [
@@ -71,6 +72,8 @@ for (const [width, height] of SIZES) {
       await page.goto("/?test");
       await page.setViewportSize({ width, height });
       await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+      // Every screen but the main menu is reached through the Race screen.
+      if (name !== "Main menu") await toRace(page);
       await openIt(page);
       await expect(page.locator(".full:visible")).toHaveCount(1);
       await expectFits(page);

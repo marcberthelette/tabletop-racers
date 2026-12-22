@@ -168,14 +168,16 @@ const stopConfetti = () => {
   burst = null;
   confetti.draw(null, null);
 };
-/** @param {"menu" | "builder" | "race" | "finish"} name */
+/** `home` is the main menu (spec 19-03), `menu` the Race screen.
+ * @param {"home" | "menu" | "builder" | "race" | "finish"} name */
 const screen = (name) => {
   document.body.dataset.screen = name;
   // Leaving the Race screen cancels the record's one-second wait.
   if (name !== "menu") records.cancel();
   // The finish confetti never carries into another screen or the next race.
   if (name !== "finish") stopConfetti();
-  if (name === "menu" || name === "finish") guardUntil = performance.now() + TAP_GUARD;
+  if (name === "home" || name === "menu" || name === "finish")
+    guardUntil = performance.now() + TAP_GUARD;
   // Every screen starts with nothing focused.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 };
@@ -200,7 +202,7 @@ const layoutFinish = () => {
 };
 /** A panel fades in when it appears: the menu on coming back, the pause and finish panels. */
 let fading = 0;
-const fadeIn = (/** @type {"menu" | "paused" | "finish"} */ name) => {
+const fadeIn = (/** @type {"home" | "menu" | "paused" | "finish"} */ name) => {
   document.body.dataset.fade = name;
   clearTimeout(fading);
   // The marker goes when the fade ends, so a slow frame cannot remove it before the panel is drawn;
@@ -210,7 +212,7 @@ const fadeIn = (/** @type {"menu" | "paused" | "finish"} */ name) => {
 addEventListener("animationend", (event) => {
   if (
     event.target instanceof Element &&
-    event.target.matches("#menu-card, #paused-card, #finish-card")
+    event.target.matches("#home-card, #menu-card, #paused-card, #finish-card")
   ) {
     clearTimeout(fading);
     delete document.body.dataset.fade;
@@ -261,6 +263,7 @@ let pose = { x: 0, y: 0, heading: 0 };
 let shownKey = "";
 const go = /** @type {HTMLButtonElement} */ ($("#go"));
 const menuMessage = $("#menu-message");
+const homeMessage = $("#home-message");
 const raceScreen = createRaceScreen();
 const records = createRecordCheck({
   syncing: () => isSyncing(account.get()),
@@ -371,6 +374,7 @@ const showRecord = () => {
 const showChoice = () => {
   const c = choice();
   chosen = c.key;
+  write($("#home-track"), c.name);
   raceScreen.show({
     name: c.name,
     track: c.track,
@@ -385,7 +389,10 @@ const showChoice = () => {
     showTrack(c.track, true);
   }
   pose = startPose(c.track, c.mode);
-  if (c.code) checkGhost(c.code, c.mode, c.mode === "laps" ? laps : 1);
+  // The main menu downloads no ghost.
+  if (c.code && document.body.dataset.screen === "menu") {
+    checkGhost(c.code, c.mode, c.mode === "laps" ? laps : 1);
+  }
 };
 for (const [button, step] of /** @type {const} */ ([
   ["#laps-less", -1],
@@ -451,18 +458,21 @@ const publishTrack = async (code) => {
   const by = result.builtIn ? "Tabletop Racers" : (result.author ?? "a former racer");
   return `Already published by ${by}`;
 };
-const toMenu = () => {
+/** Show the main menu or the Race screen. @param {"home" | "menu"} name */
+const enter = (name) => {
   race = null;
   setPaused(false);
   say("");
+  write(homeMessage, "");
+  screen(name);
+  // After the switch: the Race screen asks for its record and ghost, the main menu for nothing.
   fillMenu();
-  screen("menu");
-  fadeIn("menu");
-  updateNotice.show("menu");
-  // The screen is shown only now: ask for its record.
-  showRecord();
+  fadeIn(name);
+  if (name === "home") updateNotice.show("menu");
   void openLink();
 };
+const toMenu = () => enter("menu");
+const toHome = () => enter("home");
 
 // Saved tracks that cannot be read, or that a newer version wrote: told once per load.
 const { broken, newer } = tracks.list();
@@ -477,10 +487,10 @@ const lines = [
 $("#saves-text").textContent = [lines.join(". "), ...merged].filter(Boolean).join("\n");
 deleteBroken.hidden = broken.length === 0;
 deleteBroken.textContent = broken.length > 1 ? "Delete them" : "Delete it";
-/** The notice is a dialog over the menu: the card behind it cannot be reached. */
+/** The notice is a dialog over the main menu: the card behind it cannot be reached. */
 const showNotice = (/** @type {boolean} */ on) => {
   savesNotice.hidden = !on;
-  $("#menu-card").inert = on;
+  $("#home-card").inert = on;
 };
 const hasSaves = lines.length > 0 || merged.length > 0;
 // The rename notice comes first, in the same overlay: pages of five lines, then the saves notice.
@@ -517,7 +527,7 @@ onTap(deleteBroken, async () => {
     broken.length > 1 ? "the tracks that could not be read" : "the track that could not be read";
   if (!(await ask(`Delete ${what}?`, "Delete", "Cancel"))) return;
   if (tracks.removeBroken()) showNotice(false);
-  else say("Could not delete on this phone");
+  else write(homeMessage, "Could not delete on this phone");
 });
 
 // The best time for the laps last chosen on the menu (3 at first), as a save and a link say it.
@@ -530,17 +540,26 @@ const bestText = (code, mode) => {
   return `best ${formatTime(best)}${count}`;
 };
 
-// Opening a link (spec 09-05): `#t=<code>` in the address. Handled on the menu only; a link that
-// arrives in a race or the builder waits there, in the address, until the menu shows.
+// Opening a link (spec 09-05): `#t=<code>` in the address. Handled on the main menu and the Race
+// screen only: a link that arrives elsewhere, over a dialog or while a lobby connects waits, in the
+// address. A track added or already there is shown on the Race screen.
 let linking = false;
+/** Open the Race screen on a track of the phone's, with the laps last raced. @param {string} code */
+const showShared = (code) => {
+  toMenu();
+  setShown({ code, laps: lastRaced().laps });
+  showChoice();
+};
 const clearLink = () => history.replaceState(null, "", location.pathname + location.search);
 const openLink = async () => {
   const read = readLink(location.hash);
   if (!read || linking) return;
+  const where = document.body.dataset.screen;
   if (
-    document.body.dataset.screen !== "menu" ||
+    (where !== "home" && where !== "menu") ||
     document.body.dataset.dialog ||
-    !savesNotice.hidden
+    !savesNotice.hidden ||
+    lobbyScreen.connecting()
   )
     return;
   linking = true;
@@ -563,10 +582,7 @@ const openLink = async () => {
     const have = tracks.existing(undefined, read.mode, read.track);
     if (have) {
       clearLink();
-      fillMenu();
-      const known = choices.find((c) => c.code === have.code);
-      if (known) chosen = known.key;
-      showChoice();
+      showShared(/** @type {string} */ (have.code));
       say(
         `You already have ${have.name} · ${bestText(have.code, read.mode) ?? "no best time yet"}`,
       );
@@ -592,9 +608,9 @@ const openLink = async () => {
     clearLink();
     fillMenu();
     if (result.ok) {
-      chosen = `saved:${result.id}`;
-      showChoice();
-      say(`New track from a link: ${choices.find((c) => c.key === chosen)?.name ?? ""}`);
+      const added = choices.find((c) => c.key === `saved:${result.id}`);
+      if (added?.code) showShared(added.code);
+      say(`New track from a link: ${added?.name ?? ""}`);
     } else if (result.reason === "exists") say(`You already have ${result.name}`);
     else if (result.reason === "full") {
       await tell("Your phone is full of tracks: delete one first");
@@ -627,11 +643,11 @@ const builder = createBuilder({
     const saved = tracks.list().tracks.find((t) => t.id === id);
     if (saved && checkTrack(saved.track, saved.mode).ok) chosen = `saved:${id}`;
   },
-  onLeave: toMenu,
-  // New track opens an empty grid; Delete track removes the saved track and goes back to the menu.
+  onLeave: () => toHome(),
+  // New track opens an empty grid; Delete track removes the saved track and goes to the main menu.
   onNew: () => build(null),
   onDelete: (id) => {
-    if (tracks.remove(id)) toMenu();
+    if (tracks.remove(id)) toHome();
     else void tell("Could not delete on this phone");
   },
   onShare: (code) => shareTrack(code),
@@ -649,11 +665,32 @@ const build = (entry) => {
   showTrack(entry?.track ?? { cols: 12, rows: 8, tiles: [] }, false);
   screen("builder");
 };
-// Track Editor opens the chosen track: a saved one to edit, a built-in one as an unsaved copy,
+// Track Builder starts with the last raced track: a saved one to edit, any other as an unsaved copy,
 // offered under a random free name (spec 10-04).
+const lastOwn = () => {
+  const { code } = lastRaced();
+  return loopWhere((c) => c.code === code);
+};
 onTap($("#track-editor"), () => {
-  const c = choice();
-  build(c.saved ? c : { name: tracks.freeName(nameRandom), mode: c.mode, track: c.track });
+  if (guarded() || document.body.dataset.screen !== "home" || document.body.dataset.dialog) return;
+  lobbyScreen.drop();
+  const own = lastOwn();
+  if (own?.saved) return build(own);
+  const { code, mode } = lastRaced();
+  const read = readCode(code);
+  const track = own?.track ?? (read.ok ? read.track : null);
+  if (track) build({ name: tracks.freeName(nameRandom), mode, track });
+});
+
+// The main menu's Race tile and the Race screen's way back.
+onTap($("#home-race"), () => {
+  if (guarded() || document.body.dataset.screen !== "home" || document.body.dataset.dialog) return;
+  lobbyScreen.drop();
+  toMenu();
+});
+onTap($("#race-back"), () => {
+  if (guarded() || document.body.dataset.screen !== "menu" || document.body.dataset.dialog) return;
+  toHome();
 });
 
 // The race. A test drive from the builder saves no best time and goes back to the builder.
@@ -799,11 +836,11 @@ const leave = () => {
   if (liveRace.active()) {
     liveRace.leave();
     lobbyScreen.release();
-    toMenu();
+    toHome();
     return;
   }
   // A second tap on Menu, after a live race has been left, does nothing.
-  if (setup?.live && document.body.dataset.screen === "menu") return;
+  if (setup?.live && document.body.dataset.screen === "home") return;
   // Quitting a race from the pause menu is a try; Menu on the finish panel is not, it was counted.
   if (document.body.dataset.screen === "race" && race?.state.phase !== "finished") countTry();
   if (setup?.fromBuilder) {
@@ -995,7 +1032,10 @@ const resumeWithGhost = (ghost) => {
  */
 const openRace = (what = {}) => {
   if (document.body.dataset.screen === "race") return;
-  if (document.body.dataset.screen !== "menu") toMenu();
+  if (document.body.dataset.screen !== "menu") {
+    lobbyScreen.drop();
+    toMenu();
+  }
   const last = lastRaced();
   const { code, laps: n, name } = what.code ? { laps: last.laps, ...what } : last;
   setShown({ code: /** @type {string} */ (code), laps: /** @type {number} */ (n), name });
@@ -1165,7 +1205,6 @@ document.addEventListener("visibilitychange", () => {
 layoutFinish();
 fillMenu();
 check();
-void openLink();
 
 // Settings: from the menu's gear or the pause menu. Back returns to whichever it came from, which
 // is still there underneath; a race opened from the pause menu stays paused.
@@ -1176,7 +1215,7 @@ addEventListener(
       guarded() &&
       event.target instanceof Element &&
       event.target.closest(
-        "#menu, #paused, #settings, #finish, #whatsnew, #car, #account, #login, #create, #board, #against",
+        "#home, #menu, #paused, #settings, #finish, #whatsnew, #car, #account, #login, #create, #board, #against",
       )
     ) {
       event.stopPropagation();
@@ -1206,7 +1245,7 @@ const backTo = (from) => {
   else delete document.body.dataset.dialog;
 };
 /** What Settings covers: unreachable with Tab while it shows. */
-const behind = () => document.querySelectorAll("#menu, #paused, #lobby");
+const behind = () => document.querySelectorAll("#home, #menu, #paused, #lobby");
 /**
  * @param {"menu" | "pause" | "room"} [from] Settings from the pause menu has Back only; from the
  * lobby room, Back returns to the room.
@@ -1229,6 +1268,7 @@ const closeSettings = () => {
   showPad();
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
+  void openLink();
 };
 // "What's new": from the "?" in Settings; Back and Esc return to Settings. The live check only runs
 // on the real address (a local server would always say Latest), and under ?test for the tests.
@@ -1291,7 +1331,7 @@ onTap($("#open-car"), openCar);
 /** @param {"menu" | "panel" | "room"} from @param {string} [note] the first line the screen shows */
 const openAccount = (from, note) => {
   keys.releaseAll();
-  for (const el of document.querySelectorAll("#settings, #finish, #menu, #paused, #lobby")) {
+  for (const el of document.querySelectorAll("#settings, #finish, #home, #menu, #paused, #lobby")) {
     /** @type {HTMLElement} */ (el).inert = true;
   }
   document.body.dataset.dialog = "account";
@@ -1302,11 +1342,12 @@ const openAccount = (from, note) => {
 const closeAccount = () => {
   if (document.body.dataset.dialog !== "account") return;
   backTo($("#account").dataset.from);
-  for (const el of document.querySelectorAll("#settings, #finish, #menu, #paused, #lobby")) {
+  for (const el of document.querySelectorAll("#settings, #finish, #home, #menu, #paused, #lobby")) {
     /** @type {HTMLElement} */ (el).inert = false;
   }
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
+  void openLink();
 };
 /** Made once the functions it calls exist; sync reports to it after the page has loaded. */
 const accountScreen = createAccountScreen({
@@ -1342,6 +1383,15 @@ onTap(
     openSettings(from);
   }),
 );
+onTap(
+  $("#home-settings"),
+  unguarded(() => (lobbyScreen.drop(), openSettings("menu"))),
+);
+onTap(
+  $("#home-account"),
+  unguarded(() => (lobbyScreen.drop(), openAccount("menu"))),
+);
+labelAccountIcon($("#home-account"), $("#home-tip"), account);
 labelAccountIcon($("#open-account"), $("#account-tip"), account);
 labelAccountIcon($("#settings-account"), $("#settings-tip"), account);
 labelAccountIcon($("#lobby-account"), $("#lobby-tip"), account);
@@ -1417,16 +1467,18 @@ const boardScreen = createBoardScreen({
 });
 onTap($("#open-board"), () => openLeaderboard(currentTrack()));
 
-// Multiplayer (specs 14-03 and 14-04): the lobby screens over the menu; the socket opens when the
+// Multiplayer (specs 14-03 and 14-04): the lobby screens over the main menu; the socket opens when the
 // button is tapped. The live race starts from the server's `start` message.
 const lobbyScreen = createLobbyScreen({
   url: () => `${apiBase.replace(/^http/, "ws")}/live`,
   name: () => account.get().name,
   look: () => settings.look,
-  current: () => (choice() === foreign ? choices[0] : choice()),
+  // Create starts with the last raced track and laps; Short loop when the phone does not have it.
+  current: () => lastOwn() ?? choices[0],
   tracks: () => stops().filter((c) => c.valid && c.code !== null && c.mode === "laps"),
-  laps: () => laps,
-  say: (text) => write(menuMessage, text),
+  laps: () => lastRaced().laps,
+  say: (text) => write(homeMessage, text),
+  settled: () => void openLink(),
   guarded,
   arm: () => (guardUntil = performance.now() + TAP_GUARD),
   // The race or the lobby's end: whatever the player opened over the room goes at once.
@@ -1440,23 +1492,30 @@ const lobbyScreen = createLobbyScreen({
   },
   show: () => {
     keys.releaseAll();
+    $("#home").inert = true;
     $("#menu").inert = true;
     document.body.dataset.dialog = "lobby";
     guardUntil = performance.now() + TAP_GUARD;
   },
   hide: () => {
-    // A live race that ends on its panel (the lobby closed, the connection lost) goes to the menu.
+    // A live race that ends on its panel (the lobby closed, the connection lost) goes to the main menu.
     if (liveRace.active()) {
       liveRace.abandon();
-      toMenu();
+      toHome();
     }
     if (document.body.dataset.dialog === "lobby") delete document.body.dataset.dialog;
+    $("#home").inert = false;
     $("#menu").inert = false;
     $("#paused").inert = false;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     guardUntil = performance.now() + TAP_GUARD;
+    // Once the screen is gone, so a link that waited behind it is read.
+    queueMicrotask(() => void openLink());
   },
 });
+
+// A link in the address at load: read once the lobby it may have to wait for exists.
+void openLink();
 
 // The live race (spec 14-04): started by the server's `start`, it is the solo race with the lights on
 // the server's clock, the other cars drawn, and the results on the finish panel.
@@ -1464,7 +1523,7 @@ const liveRace = createLiveRace({
   scene,
   getRace: () => race,
   start: (next) => start(next),
-  toMenu: () => toMenu(),
+  toMenu: () => toHome(),
   unpause: () => setPaused(false),
   showFinish: () => {
     screen("finish");
@@ -1645,14 +1704,24 @@ const keyDown = (event) => {
     } else if (keys.keyDown(event)) event.preventDefault();
     return;
   }
-  if (where === "menu" && escape && !savesNotice.hidden) {
+  if (where === "home" && escape && !savesNotice.hidden) {
     event.preventDefault();
     if (!event.repeat && !guarded()) press(renamedCard.hidden ? $("#saves-ok") : $("#renamed-ok"));
     return;
   }
+  if (where === "home" && event.key === "Enter") {
+    event.preventDefault();
+    if (!event.repeat && !guarded() && savesNotice.hidden) press($("#home-race"));
+    return;
+  }
+  if (where === "menu" && escape) {
+    event.preventDefault();
+    if (!event.repeat && !guarded()) press($("#race-back"));
+    return;
+  }
   if (where === "menu" && event.key === "Enter") {
     event.preventDefault();
-    if (!event.repeat && !guarded() && savesNotice.hidden && !go.disabled) press(go);
+    if (!event.repeat && !guarded() && !go.disabled) press(go);
   }
 };
 addEventListener("keydown", keyDown);

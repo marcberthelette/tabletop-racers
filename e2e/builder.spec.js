@@ -17,6 +17,8 @@ import {
   openSave,
   saveAs,
   confirmSave,
+  ready,
+  toBuilder,
 } from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
@@ -33,14 +35,14 @@ async function seed(page, items) {
     for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
   }, items);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 
 /** Open a saved track from the menu in the builder. An unfinished one opens there when picked. */
 async function edit(page, name) {
   await pick(page, name);
   if ((await page.evaluate(() => window.__game.screen())) !== "builder") {
-    await tap(page, "Track Builder");
+    await toBuilder(page);
   }
   await expect(page.locator("#grid")).toBeVisible();
 }
@@ -138,7 +140,7 @@ test("save and reopen: a saved track comes back with the same tiles after a relo
   await expect(page.getByText("Discard changes?")).toBeHidden();
 
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await edit(page, "Sticky Toast");
   await expect(cell(page, 2, 3)).toHaveAttribute("data-type", "curve");
   await expect(cell(page, 2, 3)).toHaveAttribute("data-rotation", "90");
@@ -196,7 +198,7 @@ test("copy built-in, change it, then race it: its best time is kept under its ow
 }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
   // Turned round, it is another track: Short loop raced the other way.
   await touch(page, cell(page, 3, 4));
@@ -218,7 +220,7 @@ test("copy built-in, change it, then race it: its best time is kept under its ow
   // The built-in track is still there, unchanged.
   await tap(page, "Menu");
   await pick(page, "Short loop");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await expect(cell(page, 3, 4)).toHaveAttribute("data-rotation", "270");
   expect(checkTrack(SHORT_LOOP, "laps").ok).toBe(true);
 });
@@ -231,15 +233,15 @@ test("broken save: the other tracks show, a notice offers Delete it, and the gam
     "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN),
     "tabletop-racers:track:bad": "{not a track",
   });
-  // The readable track is a stop on Track name; the broken one is not.
-  await pick(page, "Sticky Toast");
-  await expect(page.locator("#name-value")).toHaveText("Sticky Toast");
   await expect(page.getByText("1 saved track could not be read")).toBeVisible();
   expect(await keys(page, "tabletop-racers:track:bad")).toHaveLength(1);
   await tap(page, "Delete it");
   await tap(page, "Delete");
   await expect(page.locator("#saves-notice")).toBeHidden();
   expect(await keys(page, "tabletop-racers:track:")).toEqual(["tabletop-racers:track:k"]);
+  // The readable track is a stop on Track name; the broken one is not.
+  await pick(page, "Sticky Toast");
+  await expect(page.locator("#name-value")).toHaveText("Sticky Toast");
   expect(problems).toEqual([]);
 });
 
@@ -251,12 +253,13 @@ test("newer save: the notice says to reload, offers no Delete, and the entry sta
     "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN),
     "tabletop-racers:track:new": entry("Future", "laps", SHORT_LOOP, 3),
   });
-  // The readable track is a stop on Track name; the broken one is not.
-  await pick(page, "Sticky Toast");
-  await expect(page.locator("#name-value")).toHaveText("Sticky Toast");
   await expect(page.getByText("Saved by a newer version: reload")).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete it" })).toBeHidden();
   expect(await keys(page, "tabletop-racers:track:new")).toHaveLength(1);
+  // The readable track is a stop on Track name; the newer one is not.
+  await tap(page, "OK");
+  await pick(page, "Sticky Toast");
+  await expect(page.locator("#name-value")).toHaveText("Sticky Toast");
 });
 
 test("small phone: the whole grid shows, with palette and buttons of at least 44 pixels", async ({

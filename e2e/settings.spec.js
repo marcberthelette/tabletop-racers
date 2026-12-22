@@ -1,6 +1,17 @@
 // Settings: the size of the driving buttons and when they show, from the menu and the pause menu.
 import { expect, test } from "@playwright/test";
-import { frames, open, race, sizeTo, skipCountdown, state, tap, tapId, wait } from "./helpers.js";
+import {
+  frames,
+  open,
+  race,
+  sizeTo,
+  skipCountdown,
+  state,
+  tap,
+  tapId,
+  wait,
+  ready,
+} from "./helpers.js";
 
 const screen = (page) => page.evaluate(() => window.__game.screen());
 const paused = (page) => page.evaluate(() => window.__game.paused());
@@ -116,7 +127,7 @@ test("kept: Large survives a reload, in Settings and in the race", async ({ page
   await settle(page);
   await sizeTo(page, "Large");
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await tap(page, "Settings");
   await expect(page.locator("#size-value")).toHaveText("Large");
   await settle(page);
@@ -257,7 +268,7 @@ test("other racers' names: Big by default; Off is still Off after a reload", asy
   await expect(page.locator('[data-names="big"]')).toHaveAttribute("aria-pressed", "true");
   await tapId(page, '[data-names="off"]');
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await tapId(page, "#open-settings");
   await expect(page.locator('[data-names="off"]')).toHaveAttribute("aria-pressed", "true");
 });

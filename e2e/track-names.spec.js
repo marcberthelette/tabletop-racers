@@ -16,6 +16,8 @@ import {
   newTrack,
   drag,
   loops,
+  ready,
+  toBuilder,
 } from "./helpers.js";
 
 const SAVED = "tabletop-racers:track:";
@@ -46,11 +48,11 @@ async function seed(page, items) {
     for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
   }, items);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 async function edit(page, name) {
   await pick(page, name);
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await expect(page.locator("#grid")).toBeVisible();
 }
 /** Move the start/finish one cell along the bottom row: another valid track. */
@@ -243,7 +245,7 @@ test("old names are renamed at load, once, with a notice that lists them", async
   for (const t of Object.values(saved)) expect(readTrackName(t.name)).not.toBeNull();
   // A second load changes nothing and shows nothing.
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await expect(page.locator("#saves-notice")).toBeHidden();
   expect(await stored(page)).toEqual(saved);
 });
@@ -252,7 +254,7 @@ test("many renames are paged five to a page and OK closes from any page", async 
   await hold(page, "landscape");
   await page.setViewportSize({ width: 640, height: 320 });
   await page.goto("/?test");
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   const some = loops(12);
   const items = {};
   some.forEach((track, i) => (items[`${SAVED}t${i}`] = entry(`Old ${i}`, track)));
@@ -299,7 +301,7 @@ test("the longest name fits the menu on the narrowest phone", async ({ page }) =
   await hold(page, "landscape");
   await page.setViewportSize({ width: 640, height: 320 });
   await page.goto("/?test");
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   const longest = "Crumbly Crunchy Toaster Circuit";
   expect(longest).toHaveLength(31);
   expect(readTrackName(longest)).not.toBeNull();

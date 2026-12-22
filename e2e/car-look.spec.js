@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { TOY_CAR, makeCar } from "../src/game/cars.js";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, skipCountdown, tap, wait } from "./helpers.js";
+import { open, race, skipCountdown, tap, wait, ready } from "./helpers.js";
 
 const SETTINGS = "tabletop-racers:settings";
 const VIOLET = { primary: "violet", secondary: "yellow", pattern: "cross" };
@@ -20,7 +20,7 @@ async function openWith(page, look) {
       [SETTINGS, { v: 1, look }],
     );
     await page.reload();
-    await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+    await ready(page);
   }
   return problems;
 }
@@ -46,7 +46,7 @@ test("in the menu and in the race: the kept look is the car", async ({ page }) =
 test("kept: the same look shows after the page is loaded again", async ({ page }) => {
   await openWith(page, { primary: "green", secondary: "black", pattern: "double" });
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   const green = makeCar({ primary: "green", secondary: "black", pattern: "double" }).parts;
   expect(await parts(page)).toEqual(green);
   await race(page);

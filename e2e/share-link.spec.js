@@ -5,7 +5,7 @@ import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
 import { BREAKFAST_NAMES, readTrackName } from "../src/game/track-names.js";
 import { A_TO_B, SHORT_LOOP } from "../src/game/tracks.js";
-import { hold, loops, newTrack, tap, tapId } from "./helpers.js";
+import { hold, loops, newTrack, tap, tapId, ready, toBuilder, toRace } from "./helpers.js";
 
 const [TRACK, OTHER] = loops(2);
 const CODE = String(writeCode(TRACK, "laps"));
@@ -16,12 +16,12 @@ const SAVED = "tabletop-racers:track:";
 async function openAt(page, hash = "") {
   await hold(page, "landscape");
   await page.goto(`/?test${hash}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 
 /** Share is in the builder, which opens on the Race screen's track (spec 19-02). @param {import("@playwright/test").Page} page */
 async function share(page) {
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await expect(page.locator("#build-share")).toBeVisible();
   await tap(page, "Share");
 }
@@ -90,7 +90,7 @@ test("a reload after an import saves nothing again", async ({ page }) => {
   await tapId(page, "#confirm-ok");
   await expect(menuLine(page)).toContainText("New track from a link");
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await expect(question(page)).toBeHidden();
   expect(await stored(page)).toHaveLength(1);
 });
@@ -128,6 +128,7 @@ for (const [what, hash] of /** @type {const} */ ([
     await expect(question(page)).toBeHidden();
     expect(await stored(page)).toEqual([]);
     expect(await hashNow(page)).toBe("");
+    await toRace(page);
     await tap(page, "Race");
     await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   });
@@ -177,7 +178,7 @@ test("with 50 saved tracks a new link is not saved and says the phone is full", 
     [many, SAVED, BREAKFAST_NAMES.prefixes],
   );
   await page.goto(`/?test#t=${writeCode(many[51], "laps")}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await expect(question(page)).toHaveText("Your phone is full of tracks: delete one first");
   await tapId(page, "#confirm-ok");
   expect(await stored(page)).toHaveLength(50);

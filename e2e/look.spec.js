@@ -2,7 +2,18 @@ import { expect, test } from "@playwright/test";
 import { BREAKFAST } from "../src/game/worlds.js";
 import { autopilot } from "../tests/autopilot.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { open, press, race, skipCountdown, sure, tap, wait, pick, newTrack } from "./helpers.js";
+import {
+  open,
+  press,
+  race,
+  skipCountdown,
+  sure,
+  tap,
+  wait,
+  pick,
+  newTrack,
+  toBuilder,
+} from "./helpers.js";
 
 const scene = (page) => page.evaluate(() => window.__game.scene());
 
@@ -57,7 +68,7 @@ test("car on top: the car is drawn above every prop", async ({ page }) => {
 test("builder look: the table and toy-track tiles, with no props", async ({ page }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   const grid = page.locator("#grid");
   await expect(grid).toBeVisible();
   const look = await page.evaluate(() => ({

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
 import { LONG_LOOP, SHORT_LOOP } from "../src/game/tracks.js";
-import { RUN, hold, pick, syncOn, tap, tapId } from "./helpers.js";
+import { RUN, hold, pick, syncOn, tap, tapId, ready, toBuilder, pastNotice } from "./helpers.js";
 import { API } from "./lobby-helpers.js";
 
 const LONG = writeCode(LONG_LOOP, "laps");
@@ -24,7 +24,7 @@ async function open(page, { board = () => ({ status: 404 }), guest = true } = {}
   });
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   if (!guest) await syncOn(page);
   return asked;
 }
@@ -42,7 +42,7 @@ const save = (page, entry) =>
   }, JSON.stringify(entry));
 const again = async (page) => {
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 };
 const fizzy = () => {
   const { cols, rows, tiles } = generateLap(1, SHORT_LOOP);
@@ -58,7 +58,7 @@ test("first opened: Short loop, 3 laps, drawn, with no best and no options but L
   await expect(best(page)).toHaveText("–");
   await expect(page.locator("#race-drawing svg > g")).toHaveCount(SHORT_LOOP.tiles.length);
   await expect(page.locator("#race-options .option")).toHaveCount(1);
-  for (const hidden of ["Share", "Publish", "Back"]) {
+  for (const hidden of ["Share", "Publish", "Track Builder", "Multiplayer"]) {
     await expect(page.getByRole("button", { name: hidden, exact: true })).toHaveCount(0);
   }
 });
@@ -123,6 +123,7 @@ test("Unfinished: picked with Change track, it opens in the builder", async ({ p
     rows: 8,
   });
   await open(page);
+  await pastNotice(page);
   await tapId(page, "#change-track");
   await tapId(page, '#picker [data-tab="mine"]');
   await page.waitForFunction(() => !window.__game.guarded());
@@ -192,7 +193,7 @@ test("openRace: an online track under its name, a message, and Track Builder cop
     laps: 5,
     name: "<b>Theirs</b>",
   });
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await expect.poll(() => screen(page)).toBe("builder");
 });
 
@@ -237,7 +238,7 @@ test("the shown track deleted in the builder gives way to Short loop, table and 
   const short = await table();
   await pick(page, "Fizzy Waffle");
   expect(await table()).not.toBe(short);
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await tap(page, "Delete track");
   await page.waitForFunction(() => !window.__game.guarded());
   await tap(page, "Delete");

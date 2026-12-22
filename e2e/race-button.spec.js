@@ -2,7 +2,18 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
-import { open, race, skipCountdown, tap, pick, pickLaps, KITCHEN } from "./helpers.js";
+import {
+  open,
+  race,
+  skipCountdown,
+  tap,
+  pick,
+  pickLaps,
+  KITCHEN,
+  ready,
+  toBuilder,
+  toHome,
+} from "./helpers.js";
 
 const go = (page) => page.locator("#go");
 const screen = (page) => page.evaluate(() => window.__game.screen());
@@ -22,7 +33,7 @@ async function seed(page, items) {
     for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
   }, items);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 
 test("obvious: Race is filled, at the bottom right, and names the choice", async ({ page }) => {
@@ -109,6 +120,7 @@ test("the secondary button is plainer than Race: Track Builder is at least 44 ta
   page,
 }) => {
   await open(page);
+  await toHome(page);
   const button = page.getByRole("button", { name: "Track Builder", exact: true });
   expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
   expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
@@ -121,7 +133,7 @@ test("builder matches: its Race has the menu's colour and label", async ({ page 
   await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast") });
   const menuColour = await go(page).evaluate((el) => getComputedStyle(el).backgroundColor);
   await pick(page, "Sticky Toast");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   const build = page.locator("#build-race");
   await expect(build).toBeEnabled();
   await expect(build).toContainText("▶ Race");

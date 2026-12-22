@@ -57,13 +57,14 @@ export const lostLine = (code) =>
  *   uncover: () => void,
  *   arm: () => void,
  *   guarded: () => boolean,
- * }} options `uncover` closes what the player opened over the room, `arm` starts the tap guard,
+ *   settled: () => void,
+ * }} options `settled` is called when a connection is given up, `uncover` closes what the player opened over the room, `arm` starts the tap guard,
  *   `current` is the menu's track, `tracks` the lap tracks that can be raced, `show` and
  *   `hide` put the screen over the menu and take it away, `say` writes the menu's own line
  */
 export function createLobbyScreen(options) {
   const { url, name, look, current, tracks, laps, show, hide, say } = options;
-  const { uncover, arm, guarded } = options;
+  const { uncover, arm, guarded, settled } = options;
   const root = byId("lobby");
   const code = /** @type {HTMLInputElement} */ (byId("lobby-code"));
   const button = (/** @type {string} */ id) => /** @type {HTMLButtonElement} */ (byId(id));
@@ -241,6 +242,7 @@ export function createLobbyScreen(options) {
       client = null;
       enter.disabled = false;
       say(UNAVAILABLE);
+      settled();
     }, CONNECT_WAIT);
     mine.on("ready", () => {
       clearTimeout(giveUp);
@@ -283,6 +285,7 @@ export function createLobbyScreen(options) {
       if (!shown) {
         enter.disabled = false;
         say(lostLine(closeCode) === "Connection lost" ? UNAVAILABLE : lostLine(closeCode));
+        settled();
       } else if (root.dataset.view !== "notice") notice(lostLine(closeCode));
       enter.disabled = false;
     });
@@ -380,6 +383,12 @@ export function createLobbyScreen(options) {
       waiting = false;
       handed = false;
       enter.disabled = false;
+    },
+    /** Whether a socket is open or opening for a screen not shown yet. */
+    connecting: () => client !== null && !shown && !handed,
+    /** The player went elsewhere while connecting: close it, and Multiplayer works again. */
+    drop() {
+      if (client && !shown && !handed) close();
     },
     /** Whether the lobby screen is over the menu. */
     isOpen: () => shown,

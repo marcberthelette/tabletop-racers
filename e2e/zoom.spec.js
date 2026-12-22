@@ -1,7 +1,7 @@
 // Safari on iPhone ignores `user-scalable=no` (issue #247): the page itself has to refuse the zoom.
 // No emulated phone can pinch, so these hold what stops one.
 import { expect, test } from "@playwright/test";
-import { open, tap } from "./helpers.js";
+import { open, tap, toBuilder } from "./helpers.js";
 
 /** The elements that would let a double tap or a pinch zoom the page. */
 const zoomable = (page) =>
@@ -36,7 +36,7 @@ test("zoom: a Safari pinch gesture is refused, on the menu, in a race and in the
   await tap(page, "Pause");
   await tap(page, "Menu");
   await tap(page, "Leave");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   expect(await refused()).toEqual([true, true]);
 });
 
@@ -69,7 +69,7 @@ test("portrait: Turn your phone covers the menu and the builder", async ({ page 
   await expect(page.getByText("Turn your phone")).toBeVisible();
   expect(await covered()).toBe(true);
   await turn();
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await turn();
   await expect(page.getByText("Turn your phone")).toBeVisible();
   expect(await covered()).toBe(true);

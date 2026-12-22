@@ -11,6 +11,7 @@ import {
   slide,
   tap,
   tintTo,
+  ready,
 } from "./helpers.js";
 
 const settle = (page) => page.waitForTimeout(350);
@@ -146,7 +147,7 @@ test("saved values: 40% and Large show on the sliders; 35 reads as Off", async (
     );
   const reload = async () => {
     await page.reload();
-    await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+    await ready(page);
     await openSettings(page);
   };
   await seed(40);

@@ -1,7 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { checkTrack } from "../src/game/track.js";
 import { autopilot } from "../tests/autopilot.js";
-import { drag, open, pick, skipCountdown, tap, touch, newTrack, saveAs } from "./helpers.js";
+import {
+  drag,
+  open,
+  pick,
+  skipCountdown,
+  tap,
+  touch,
+  newTrack,
+  saveAs,
+  toBuilder,
+} from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
 const generate = (page, seed) => page.evaluate((s) => window.__game.generate(s), seed);
@@ -150,7 +160,7 @@ test("a saved track opened in the builder is asked about before Generate replace
   await saveAs(page, "Silly Toast");
   await tap(page, "Menu");
   await pick(page, "Silly Toast");
-  await tap(page, "Track Builder");
+  await toBuilder(page);
   await expect(page.locator("#grid")).toBeVisible();
   await tap(page, "Generate");
   await replace(page);

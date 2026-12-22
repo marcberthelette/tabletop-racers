@@ -3,7 +3,18 @@
 // is cached for 10 seconds, and a board another test filled would hide this test's time.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { KITCHEN, hold, pick, pickLaps, race, release, sure, tap, syncOn } from "./helpers.js";
+import {
+  KITCHEN,
+  hold,
+  pick,
+  pickLaps,
+  race,
+  release,
+  sure,
+  tap,
+  syncOn,
+  ready,
+} from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 
@@ -11,7 +22,7 @@ const API = "http://127.0.0.1:4174";
 async function open(page) {
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 
 /**
@@ -197,7 +208,7 @@ test("Tries count on a player's own track too, sent by its fingerprint (spec 09-
     );
   }, KITCHEN);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await syncOn(page);
   /** @type {string[]} */
   const sent = [];
