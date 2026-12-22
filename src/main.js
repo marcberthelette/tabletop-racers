@@ -143,6 +143,7 @@ const PANEL_AFTER = 8;
 document.documentElement.style.setProperty("--race", css(RACE_BUTTON));
 let settings = saved.get();
 document.body.dataset.size = settings.size;
+scene.setNameSize(settings.names);
 
 /** Taps on the menu, its dialogs and Settings are ignored this long after one of them appears, so a
  * second tap never lands on the button underneath. */
@@ -950,6 +951,7 @@ const settingsScreen = createSettingsScreen({
   onChange: (patch) => {
     settings = { ...settings, ...patch };
     document.body.dataset.size = settings.size;
+    scene.setNameSize(settings.names);
   },
   onCommit: (patch) => saved.set(patch),
   onBack: () => closeSettings(),

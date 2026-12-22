@@ -57,6 +57,8 @@ const REMOTE_ALPHA = 0.6;
 const REMOTE_DIM = 0.5;
 /** A racer's name over its car: a size in tiles, drawn large and scaled down, and how high above. */
 const TAG = { size: 0.24, lift: 0.5, longest: 24 };
+/** The names setting's choices, as a part of `TAG.size`; 0 draws no name. */
+const TAG_SIZES = { small: 0.6, big: 1, off: 0 };
 
 /**
  * A Graphics of shapes, in tiles from its middle.
@@ -266,6 +268,8 @@ export async function createScene(host) {
   let names = [];
   /** The other cars join the stage when a live race first draws one, so a solo scene has none. */
   let remotesIn = false;
+  /** The names' size, as a part of `TAG.size` (spec 15-01). */
+  let nameScale = TAG_SIZES.big;
   // The next-tile mark: one square, moved to the tile, given its strength and its colour.
   let tint = new Graphics();
   // The tyre marks: a fixed pool of dashes made when the scene is built, moved and faded as needed.
@@ -533,6 +537,8 @@ export async function createScene(host) {
         r.body.alpha = o.dim ? REMOTE_DIM : 1;
         r.tag.position.set(o.x, o.y - TAG.lift);
         r.tag.alpha = o.dim ? REMOTE_DIM : 1;
+        r.tag.scale.set(nameScale / FINE);
+        r.tag.visible = r.body.visible && nameScale > 0;
       }
       car.shadow.rotation = pose.heading;
       car.body.rotation = pose.heading;
@@ -550,6 +556,12 @@ export async function createScene(host) {
       drawn = null;
     },
 
+    /** How big the names are drawn (spec 15-01). Draws again. @param {keyof typeof TAG_SIZES} size */
+    setNameSize(size) {
+      nameScale = TAG_SIZES[size];
+      drawn = null;
+    },
+
     /** What the browser tests check: the layers in drawing order and how much is drawn. */
     info() {
       return {
@@ -560,6 +572,9 @@ export async function createScene(host) {
         rivalColour: RIVAL,
         remotes: remotes.filter((r) => r.body.visible).map((r) => r.body.label),
         remoteNames: remotes.filter((r) => r.body.visible).map((r) => r.tag.text),
+        remoteNameTags: remotes
+          .filter((r) => r.tag.visible)
+          .map((r) => ({ text: r.tag.text, scale: Math.round(r.tag.scale.x * FINE * 100) / 100 })),
         ghostVisible: ghost.root.visible,
         rivalVisible: rival.root.visible,
         marks: dashesShown,
