@@ -22,11 +22,17 @@ Needs: `openRace` and `lastRaced()` and `currentTrack()` (both `{ code, mode, la
 Provides: `#home-notices`, a list inside the Race tile, empty and taking no room until a later epic fills it. Each entry there will have its own button.
 
 ## Business rules
+- `public/privacy.html` says the record request is sent when the Race screen shows a track; opening the game no longer sends it.
 - Race is the large tile; Multiplayer and Track Builder are beside it. Header: the title, Account, Settings.
 - Back from any section returns here.
 - A shared link, the update notice, the renamed-tracks and unreadable-save notices still show, over this screen.
 
 ## Decided by the agent
+- The main menu makes no record request or ghost download; the shared-link lines show on the Race screen's message line.
+- A dropped lobby connection is closed and Multiplayer works again at once; an old attempt's answer changes nothing.
+- A held or repeated Enter does not also start a race; with two tabs a tap opens what `currentTrack()` gives then.
+- Create's fallback to Short loop keeps the last raced laps; an online last track the phone lacks opens in the builder as an unsaved copy.
+- The main menu has no What's new button; it stays in Settings.
 - A built-in track counts as saved for Create; a deleted track on the tile falls back to the last raced, then Short loop.
 - Opening Account or Settings while a lobby connects drops the connection.
 - Saved-track notices make the screen behind them inert; a shared link waits while any dialog is open.
@@ -50,6 +56,7 @@ Provides: `#home-notices`, a list inside the Race tile, empty and taking no room
 | 3 | Which track opens after picking one without racing it? | The picked one for the rest of the visit, then the last raced |
 | 4 | A shared link for a track already on the phone? | The Race screen opens on it |
 | 5 | Which track does the tile show after a save in the builder? | The saved one |
+| 6 | Correct the privacy sentence about opening the game? | Yes, in this spec |
 
 ## Acceptance scenarios
 - **Picked, not raced.** Given a track picked but not raced, when Back and then Race are tapped, then that track shows.
@@ -63,4 +70,5 @@ Provides: `#home-notices`, a list inside the Race tile, empty and taking no room
 - [ ] Each scenario passes as a test, written first
 - [ ] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
 - [ ] `docs/current/` says how these screens work now
+- [ ] `public/privacy.html` matches when the record request is sent
 - [ ] `make check` passes
