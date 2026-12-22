@@ -41,6 +41,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Friends: add and remove friends, and see who has the best time on a track among them (needs the server and holds personal data).
 - Challenge someone: a button under More in the Track Builder that publishes the track, creates a multiplayer lobby on it and gives a link that joins that lobby; today publishing needs Sync on and a best time on the track.
 - Multiplayer room options: the room will need options of its own (not designed; dropped from the room mockup of epic 19 for now).
+- Levels, ramps and bridges (owner, 2026-12-22; next after epic 20): first a layer for tracks with a few basic new tiles; then height on those tiles while the game stays 2D, with ramps up and down and racing under the raised track, built as a level system on top of the layer system; needs more design (see New tile kinds, Surfaces and objects, Waypoint layer; the track code, track check, computer cars and ghosts all feel it).
 
 ## Flaky tests to watch
 
