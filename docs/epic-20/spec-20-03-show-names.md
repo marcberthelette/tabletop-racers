@@ -22,9 +22,9 @@ Needs, from [[spec-20-02-names-server]]: `name` on each row of `GET /tracks` and
 Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], in `src/storage.js`:
 - A saved track entry may hold `pub`: the code of the published layout it is, or was before its tiles changed.
 - `pub` is an optional field of the format 2 entry, kept by load, move and rewrite.
-- `tracks.adopt(code, name, id?)`: the saved track `id`, else the one whose tiles are that code, else one whose `pub` is it (the earliest saved), takes the name and `pub = code`; answers `{ changed, renamed }`. Saving changed tiles over an entry keeps `pub`; `save` with `dropPub: true` removes it; "Save as new track" does not copy it.
+- `tracks.adopt(code, name, id?)`: the saved track `id`, else the one whose tiles are that code, else one whose `pub` is it (the earliest saved), takes the name; only the `id` form moves an existing `pub`, and a tile match skips entries linked to another layout (an entry with no `pub` gets `pub = code`). Answers `{ changed, renamed }`. Saving changed tiles over an entry keeps `pub`; `save` with `dropPub: true` removes it; "Save as new track" does not copy it.
 - `tracks.claimName(name, exceptId)`: another saved track with that name and no `pub` gets a random free one; answers `{ free, renamed: { old, name } | null }`, `free` false when a track with `pub` holds the name. `adopt` calls it.
-- `notice.renamed({ old, name })`: queues that line for the "Your tracks have new names" notice.
+Also provides, in the screen code (the rename notice of `src/ui/renamed.js`, not storage): `notice.renamed({ old, name })`, which queues that line for the "Your tracks have new names" notice; callers of `adopt` or `claimName` pass `renamed` to it.
 - `tracks.list()` returns `pub`, the one taken from the old published mark included (`createTracks` is given `isPublished(code)`).
 - `tracks.unlink(id)`: removes `pub` without saving the track, and the old mark does not give it back.
 
@@ -41,6 +41,8 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 - The load-time renaming of names not made from the lists leaves entries with `pub` alone.
 - A saved track the phone already marked as published counts as having `pub` = its code.
 - Adopting changes no code, time or ghost. A storage failure changes nothing and the next sighting tries again.
+- Seeing a list or a board never moves a saved track's link to another layout; only publishing or renaming does.
+- The game is not published with this spec but without [[spec-20-04-author-actions]]: the owner runs `make publish` only after that is merged, else a publish sends no name and a drawn one replaces the player's.
 
 ## Decided by the agent
 - Adopted names are kept, so they show offline.
@@ -71,6 +73,11 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 - The contract names the call that queues a rename for the notice, which [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]] use too.
 - An adopted name is also written to the stored last-raced track.
 - A draft follows its name through a list or board answer for its `pub` layout.
+- `tracks.list()` leaves `pub` out when there is none; `null` is only in storage.
+- `adopt` with an `id` that no longer exists changes nothing.
+- `changed` is true when the entry's name or `pub` was written.
+- The pending notice shows on the home screen (`home`), not the Race screen.
+- A track `claimName` renames also gets the new name in the stored last-raced entry.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -83,6 +90,8 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 | 28 | Two copies of one published track: which has the name? | The one that already has it |
 | 33 | Another published track holds an old name this one now has? | It keeps it until the phone sees it again |
 | 35 | Is a saved track renamed because an unsaved Online track has its name? | No, only when a saved track takes the name |
+| 36 | May viewing a list or board move a saved track's published link? | No |
+| 37 | May the game be published with this but without 20-04? | No |
 
 ## Acceptance scenarios
 - **Online.** Given Sync on and a listed track named "Sticky Toast", then its card says so, though the phone saved it as "Soggy Waffle".
@@ -91,6 +100,7 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 - **Older version.** Given a saved older version, when its leaderboard is opened, then it takes the current name.
 - **Clash.** Given another saved track with that name and no `pub`, then it gets a new random name and the notice says so.
 - **Two copies.** Given a published copy that holds the name, when another copy is sighted, then both keep their names and no notice shows.
+- **Link kept.** Given a saved track linked to one layout whose tiles match another, when a board answers for the other, then its link and name stay.
 - **Browsing.** Given an unsaved Online track with the name of my unpublished track, when the list shows, then mine keeps its name.
 - **Draft.** Given a saved track with changed tiles and `pub`, when the board answers a new name, then it has it.
 - **Fits.** Given a 31-character name on 568x320, then every control is on screen.
