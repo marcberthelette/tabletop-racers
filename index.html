@@ -199,6 +199,13 @@
             <button type="button" data-start="random">Random</button>
           </div>
         </div>
+        <div class="choice" role="group" aria-label="Collision">
+          <span aria-hidden="true">Collision</span>
+          <div class="row">
+            <button type="button" data-collision="off">Off</button>
+            <button type="button" data-collision="on">On</button>
+          </div>
+        </div>
         <div class="choice" role="group" aria-label="My ghost">
           <span aria-hidden="true">My ghost</span>
           <div class="row">
@@ -294,6 +301,7 @@
               <dd></dd>
             </div>
           </dl>
+          <p id="finish-collision" hidden>Collision on: time not saved</p>
           <p id="live-wait" hidden>Waiting for others</p>
           <p id="finish-update" class="update-line" hidden>
             <span>New version available</span><span aria-hidden="true"> · </span>

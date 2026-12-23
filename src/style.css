@@ -912,6 +912,7 @@ body:is(
 #confirm-cancel[hidden],
 #ghost[hidden],
 #new-best[hidden],
+#finish-collision[hidden],
 #finish dl div[hidden] {
   display: none;
 }
@@ -1020,6 +1021,14 @@ body[data-dialog="confirm"] #paused-card {
   justify-content: space-between;
   font-size: 18px;
   font-variant-numeric: tabular-nums;
+}
+
+#finish-collision {
+  align-self: center;
+  margin: 0;
+  color: var(--panel-muted);
+  font-size: 14px;
+  text-align: center;
 }
 
 #finish dt {

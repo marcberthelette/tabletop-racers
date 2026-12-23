@@ -20,6 +20,7 @@ const DEFAULTS = {
   opponents: 0,
   level: "medium",
   start: "front",
+  collision: false,
 };
 
 /** A stand-in for the browser's localStorage. */
@@ -62,6 +63,7 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     opponents: 0,
     level: "medium",
     start: "front",
+    collision: false,
   });
   assert.deepEqual([...store.items.keys()], [KEY]);
   assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
@@ -75,6 +77,7 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     opponents: 0,
     level: "medium",
     start: "front",
+    collision: false,
   });
 });
 
@@ -90,6 +93,7 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     opponents: 0,
     level: "medium",
     start: "front",
+    collision: false,
   });
   const edited = memory({ [KEY]: JSON.stringify({ v: 1, size: "small", controls: 7 }) });
   assert.deepEqual(createSettings(() => edited).get(), {
@@ -102,6 +106,7 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     opponents: 0,
     level: "medium",
     start: "front",
+    collision: false,
   });
 });
 
@@ -154,6 +159,7 @@ test("a change reads what is saved first, so another tab's other setting is not 
     opponents: 0,
     level: "medium",
     start: "front",
+    collision: false,
   });
 });
 
@@ -186,6 +192,7 @@ test("Next tile: Off by default, Dim and Tint kept, text reads Off, the rest kep
     opponents: 0,
     level: "medium",
     start: "front",
+    collision: false,
   });
   // "-40" (and one with a true minus) is text, never converted.
   for (const bad of ["40", "-40", "\u221240", null, undefined]) {
@@ -204,6 +211,7 @@ test("Next tile: Off by default, Dim and Tint kept, text reads Off, the rest kep
         opponents: 0,
         level: "medium",
         start: "front",
+        collision: false,
       },
       String(bad),
     );
@@ -219,6 +227,7 @@ test("Next tile: Off by default, Dim and Tint kept, text reads Off, the rest kep
     opponents: 0,
     level: "medium",
     start: "front",
+    collision: false,
   });
 });
 
@@ -365,4 +374,14 @@ test("the start is Front, Back or Random; anything else reads as Front (spec 23-
   assert.equal(createSettings(() => store).get().start, "back");
   settings.set({ start: "random" });
   assert.equal(JSON.parse(store.items.get(KEY) ?? "").start, "random");
+});
+
+test("collision is off unless it was turned on (spec 23-02)", () => {
+  for (const collision of [undefined, "true", 1, false]) {
+    const store = memory({ [KEY]: JSON.stringify({ v: 1, collision }) });
+    assert.equal(createSettings(() => store).get().collision, false, String(collision));
+  }
+  const store = memory();
+  createSettings(() => store).set({ collision: true });
+  assert.equal(createSettings(() => store).get().collision, true);
 });

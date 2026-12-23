@@ -1118,7 +1118,7 @@ export const NEXT_TILE_STEPS = /** @type {const} */ ([-30, 0, 30]);
 export const NAME_SIZES = /** @type {const} */ (["small", "big", "off"]);
 /** Where the player starts against the computer (spec 23-06). */
 export const START_CHOICES = /** @type {const} */ (["front", "back", "random"]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
 const DEFAULTS = {
@@ -1131,6 +1131,7 @@ const DEFAULTS = {
   opponents: 0,
   level: "medium",
   start: "front",
+  collision: false,
 };
 
 /** A stored look: only the known words match, each part on its own, so anything else reads as today's. @param {any} stored @returns {import("./game/cars.js").Look} */
@@ -1144,7 +1145,7 @@ const sameLook = (a, b) =>
   a.primary === b.primary && a.secondary === b.secondary && a.pattern === b.pattern;
 
 /**
- * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost, look, names, opponents, level, start }`. A value that is not one of the
+ * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost, look, names, opponents, level, start, collision }`. A value that is not one of the
  * known choices falls back to its default on its own (a look, part by part); storage that fails gives the defaults.
  * @param {() => Store} open gives the storage; it may throw
  * @returns {{ get: () => Settings, set: (patch: Partial<Settings>) => void }}
@@ -1176,6 +1177,7 @@ export function createSettings(open) {
       opponents: [1, 2, 3].find((n) => n === data?.opponents) ?? DEFAULTS.opponents,
       level: OPPONENT_LEVELS.find((l) => l === data?.level) ?? DEFAULTS.level,
       start: START_CHOICES.find((s) => s === data?.start) ?? DEFAULTS.start,
+      collision: data?.collision === true,
       ...(last ? { last } : {}),
       ...(built ? { built } : {}),
     };
@@ -1203,6 +1205,7 @@ export function createSettings(open) {
           next.opponents === now.opponents &&
           next.level === now.level &&
           next.start === now.start &&
+          next.collision === now.collision &&
           sameLook(next.look, now.look) &&
           JSON.stringify(next.last) === JSON.stringify(now.last) &&
           JSON.stringify(next.built) === JSON.stringify(now.built);

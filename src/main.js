@@ -16,6 +16,7 @@ import {
 } from "./game/ghost.js";
 import { createMarks } from "./game/marks.js";
 import { randomName, readName } from "./game/names.js";
+import { bump, createContacts } from "./game/collision.js";
 import { startPlace } from "./game/grid.js";
 import { createOpponents, finishPlace } from "./game/opponents.js";
 import { sizeOf } from "./game/pieces.js";
@@ -1015,6 +1016,9 @@ let computer = null;
 /** Their cars as the scene takes them, made once for the race. */
 /** @type {import("./game/drive.js").DriveState[]} */
 let computerCars = [];
+/** The hits of this race, or null when collision does not act in it (spec 23-02). */
+/** @type {ReturnType<typeof createContacts> | null} */
+let contacts = null;
 /** The finished race's place among its cars, or null when there is none to show. @type {number | null} */
 let place = null;
 /** One step of the race, recorded when this run may become the ghost. @param {import("./game/drive.js").Controls} input */
@@ -1024,6 +1028,9 @@ const advance = (input) => {
   const over = race.state.phase === "finished";
   race.step(input);
   if (!over) computer?.step();
+  // Every car has driven: now they hit each other. Never once the player has finished.
+  if (contacts && computer && race.state.phase === "racing")
+    bump(contacts, race, computer, currentCar());
   recorder?.record(race.state);
   if (race.state.car.sliding && race.state.phase === "racing")
     marks.add(race.state.car, race.state.time);
@@ -1066,6 +1073,8 @@ const start = (entry) => {
   keys.releaseKeys();
   // The choices are read here, so a change made while paused waits for the next start.
   const count = next.fromBuilder || next.live ? 0 : settings.opponents;
+  // Whether collision acts is fixed here, not read again at the finish (spec 23-02).
+  contacts = count && settings.collision ? createContacts() : null;
   // Against the computer a lap race starts on the grid (spec 23-06).
   const playerPlace =
     count && next.mode === "laps"
@@ -1086,7 +1095,7 @@ const start = (entry) => {
   });
   // The best run so far plays beside this one; this one is recorded to maybe replace it.
   ghost = next.ghost ? ghosts.start(next.ghost, next.at) : null;
-  recorder = next.ghost ? createRecorder() : null;
+  recorder = next.ghost && !contacts ? createRecorder() : null;
   rival = rivalFor(next);
   // Leaderboard is a choice only while this race has that ghost.
   if (ghostChoice === "board" && !rival) ghostChoice = "own";
@@ -1146,7 +1155,8 @@ const finish = (done) => {
   // A time is kept only if the waypoints did not change while it was run; those kept beside the
   // code's times are this run's.
   let keep = true;
-  const code = setup?.best ? writeCode(setup.track, setup.mode) : null;
+  // With collision no time is saved, nor the track's waypoints touched (spec 23-02).
+  const code = setup?.best && !contacts ? writeCode(setup.track, setup.mode) : null;
   if (setup && code !== null) {
     keep = currentLayers(code) === writeLayers(setup.track, setup.mode);
     // An online track's waypoints are the server's: a time on them keeps them so.
@@ -1154,7 +1164,9 @@ const finish = (done) => {
     if (keep && tracks.setTimesLayers(code, setup.track, setup.mode, online)) timesCleared();
   }
   const { best, isNew } =
-    setup?.best && keep ? bests.finish(setup.best, time) : { best: null, isNew: false };
+    setup?.best && keep && !contacts
+      ? bests.finish(setup.best, time)
+      : { best: setup?.best && contacts ? bests.get(setup.best) : null, isNew: false };
   // Its own comparison with what is stored: saved even if the best time could not be.
   const run = setup?.ghost ? recorder?.samples(time) : null;
   if (setup?.ghost && run && keep) ghosts.finish(setup.ghost, time, run, setup.at);
@@ -1162,6 +1174,7 @@ const finish = (done) => {
   $("#finish-time").textContent = formatTime(time);
   place = computer ? finishPlace(time, computer.states) : null;
   $("#finish-place").hidden = place === null;
+  $("#finish-collision").hidden = !contacts;
   if (place !== null)
     $("#finish-place dd").textContent =
       `${["1st", "2nd", "3rd", "4th"][place - 1]} of ${computerCars.length + 1}`;
@@ -2265,6 +2278,16 @@ if (params.has("test")) {
       scene: () => ({ ...scene.info(), confetti: confetti.shown() }),
       opponents: () => scene.info().opponents,
       place: () => place,
+      /** The computer's cars as they are now; `opponents` is what was last drawn. */
+      computer: () => computer?.states.map((s) => ({ ...s.car })) ?? [],
+      /**
+       * Put a car somewhere: 0 is the player's, 1 to 3 the computer's.
+       * @param {number} slot @param {Partial<import("./game/drive.js").DriveState>} pose
+       */
+      put: (slot, pose) => {
+        const state = slot ? computer?.states[slot - 1] : race?.state;
+        if (state) Object.assign(state.car, pose);
+      },
       /** Fix the random start's draw. @param {number} value */
       useDraw: (value) => {
         startDraw = () => value;

@@ -109,3 +109,24 @@ export function createContacts() {
     },
   };
 }
+
+/**
+ * One racing step's hits in a race against the computer (spec 23-02), after every car has driven:
+ * the player and the computer's cars are solid while racing and not falling, and each takes its
+ * push.
+ * @param {ReturnType<typeof createContacts>} contacts
+ * @param {{ state: import("./race.js").RaceState, push: (by: Push) => void }} race
+ * @param {{ states: import("./race.js").RaceState[], push: (slot: number, by: Push) => void }} computer
+ * @param {{ length: number, width: number }} car
+ */
+export function bump(contacts, race, computer, { length, width }) {
+  const bodies = [race.state, ...computer.states].map((state, key) => {
+    const { x, y, heading, vx, vy, falling } = state.car;
+    const solid = state.phase === "racing" && !falling;
+    return { key, x, y, heading, vx, vy, length, width, solid };
+  });
+  for (const [key, push] of contacts.step(bodies)) {
+    if (key === 0) race.push(push);
+    else computer.push(Number(key) - 1, push);
+  }
+}

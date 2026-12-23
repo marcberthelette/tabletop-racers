@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "23"
 updated: 2026-12-23
 ---
 # Spec 23-02: collision against the computer
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-23]]
 **Pass:** first: builds something not shipped yet, off until the player turns it on
 **Deliverable:** frontend: the choice, and bumping in a solo race
@@ -58,6 +58,6 @@ Provides: a setting `collision` (boolean, default false) in `createSettings` (`s
 - **Fits.** Given a 568 by 320 phone, then every choice in Race against and its Done button can be reached.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first, on both phones for the screen ones
-- [ ] `docs/current/` ([[racing]], [[settings]], [[driving]]) describes it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first, on both phones for the screen ones
+- [x] `docs/current/` ([[racing]], [[settings]], [[driving]]) describes it
+- [x] `make check` passes

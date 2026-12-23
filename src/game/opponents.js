@@ -36,6 +36,8 @@ const GRID = [
   { back: 0.14, side: 0.09 },
   { back: 0.2, side: -0.06 },
 ];
+/** How far past the middle of the tile it waits for a car may aim, in points of the road. */
+const PAST = 2;
 /** The steering error left alone, in radians, so the car does not weave. */
 const DEAD = 0.05;
 /**
@@ -118,20 +120,40 @@ export function createOpponents({
       return best;
     }
 
+    /**
+     * The point to steer for: `ahead` on from the nearest one, but hardly past the middle of the
+     * tile it waits for, so a car knocked beyond that tile turns back for it (spec 23-02).
+     * @param {number} here
+     */
+    function steerFor(here) {
+      const n = path.length;
+      const t = mode === "laps" ? state.next % n : Math.min(state.next, n - 1);
+      const by = Math.round(ahead * CUTS);
+      // Waiting for the line, it drives on past the middle, to cross it.
+      const last = Math.floor((starts[t] + starts[t + 1]) / 2) + (state.next < n ? PAST : by);
+      // How far on from `here` that is, round the loop; behind it counts as below zero.
+      let room = last - here;
+      if (mode === "laps") {
+        room = ((room % line.length) + line.length) % line.length;
+        if (room > line.length / 2) room -= line.length;
+      }
+      return room < by ? line[(here + room + line.length) % line.length] : on(here, by);
+    }
+
     function drive() {
       const here = nearest();
-      const aim = on(here, Math.round(ahead * CUTS));
+      const aim = steerFor(here);
       const sway =
         ((wobble * Math.PI) / 180) * Math.sin(phase + body.tick * STEP * rate * 2 * Math.PI);
       const want = Math.atan2(aim.x - body.x, body.y - aim.y) + sway;
       const turn = Math.atan2(Math.sin(want - body.heading), Math.cos(want - body.heading));
       let bend = false;
       for (let i = 0; i <= BEFORE_BEND * CUTS; i++) bend ||= on(here, i).curve;
-      const target = bend ? cornering * share : top;
+      const pace = bend ? cornering * share : top;
       controls.left = turn < -DEAD;
       controls.right = turn > DEAD;
-      controls.brake = body.speed > target + 0.2;
-      controls.gas = !controls.brake && body.speed < target;
+      controls.brake = body.speed > pace + 0.2;
+      controls.gas = !controls.brake && body.speed < pace;
     }
 
     function step() {
