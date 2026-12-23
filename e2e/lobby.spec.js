@@ -5,20 +5,24 @@ import { expect, test } from "@playwright/test";
 import { ADJECTIVES, NOUNS, makeName } from "../src/game/names.js";
 import { writeCode } from "../src/game/code.js";
 import { SHORT_LOOP } from "../src/game/tracks.js";
-import { tapId, hold } from "./helpers.js";
+import { tapId, hold, pickCard } from "./helpers.js";
 import {
   API,
   LIVE,
   accountName,
+  chooseTrack,
+  confirmLaps,
   fake,
   guest,
   host,
   leaveAll,
   names,
+  openPick,
   phone,
   raw,
   ready,
   room,
+  settle,
   tapMultiplayer,
 } from "./lobby-helpers.js";
 
@@ -26,16 +30,11 @@ test.afterEach(({ browser }) => leaveAll(browser));
 
 const LATE = makeName(ADJECTIVES[3], NOUNS[3], false);
 
-/** The room's Map button, then the window (spec 15-04). */
-const openMap = async (page) => {
-  await tapId(page, "#lobby-map");
-  await expect(page.locator("#lobby-window")).toBeVisible();
-};
-const row = (page, name) => page.locator("#map-list").getByRole("button", { name, exact: true });
-/** Choose a track in the open window. */
-const pickMap = async (page, name) => {
-  await row(page, name).click();
-  await expect(row(page, name)).toHaveAttribute("aria-pressed", "true");
+/** Open the laps stepper from the room's laps (spec 19-05). */
+const openLaps = async (page) => {
+  await settle(page);
+  await tapId(page, "#room-laps");
+  await expect(page.locator("#room-stepper")).toBeVisible();
 };
 /** Short loop raced the other way round: a readable track that is not in anyone's list. */
 const STRANGE = writeCode(
@@ -145,14 +144,13 @@ test("track change: the member sees the new laps and is no longer ready", async 
   await ready(b);
   await expect(b.locator("#lobby-ready")).toHaveAttribute("aria-pressed", "true");
   await expect(b.locator("#lobby-track")).toContainText("3 laps");
-  await openMap(a.page);
-  await tapId(a.page, "#map-more");
-  await tapId(a.page, "#map-go");
+  await openLaps(a.page);
+  await tapId(a.page, "#stepper-more");
+  await confirmLaps(a.page);
   await expect(b.locator("#lobby-track")).toContainText("4 laps");
   await expect(b.locator("#lobby-ready")).toHaveAttribute("aria-pressed", "false");
-  await openMap(a.page);
-  await pickMap(a.page, "Long loop");
-  await tapId(a.page, "#map-go");
+  await chooseTrack(a.page, "Long loop");
+  await confirmLaps(a.page);
   await expect(b.locator("#lobby-track")).not.toContainText("Short loop");
 });
 
@@ -359,22 +357,24 @@ test("code field: a pasted code is upper-cased and keeps only the letters of the
   await expect(page.locator("#lobby-join-go")).toBeDisabled();
 });
 
-// The map window (spec 15-04).
-test("map: the host sets a track and laps, and everyone's Ready is cleared", async ({
+// The room's track and suggestions (spec 19-05).
+test("track: the host picks a track and laps, and everyone's Ready is cleared", async ({
   browser,
 }, testInfo) => {
   const a = await host(browser, testInfo);
   const b = await guest(browser, testInfo, a.code);
   await ready(b);
   await expect(a.page.locator("#lobby-start")).toBeEnabled();
-  await openMap(a.page);
-  await expect(row(a.page, "Short loop")).toHaveAttribute("aria-pressed", "true");
-  await expect(a.page.locator("#map-laps")).toHaveText("3 laps");
-  await pickMap(a.page, "Long loop");
-  await tapId(a.page, "#map-fewer");
-  await expect(a.page.locator("#map-go")).toHaveText("Set this map for the lobby");
-  await tapId(a.page, "#map-go");
-  await expect(a.page.locator("#lobby-window")).toBeHidden();
+  await openPick(a.page);
+  await expect(a.page.locator('#picker [data-tab="online"]')).toBeHidden();
+  await expect(a.page.locator('#picker-cards button[aria-current="true"]')).toContainText(
+    "Short loop",
+  );
+  await pickCard(a.page, "Long loop");
+  await expect(a.page.locator("#stepper-laps")).toHaveText("3 laps");
+  await settle(a.page);
+  await tapId(a.page, "#stepper-fewer");
+  await confirmLaps(a.page);
   for (const page of [a.page, b]) {
     await expect(page.locator("#lobby-track")).toContainText("Long loop");
     await expect(page.locator("#lobby-track")).toContainText("2 laps");
@@ -382,208 +382,117 @@ test("map: the host sets a track and laps, and everyone's Ready is cleared", asy
   await expect(b.locator("#lobby-ready")).toHaveAttribute("aria-pressed", "false");
 });
 
-test("map: choosing, Back, Esc and Set with no change send nothing", async ({
+test("track: picking, Back, Esc, Cancel and the same map send nothing", async ({
   browser,
 }, testInfo) => {
   const { server, page, sent } = await fakeRoom(browser, testInfo, {
     host: "me",
     track: writeCode(SHORT_LOOP, "laps"),
   });
-  await openMap(page);
-  await pickMap(page, "Long loop");
-  await tapId(page, "#map-back");
-  await expect(page.locator("#lobby-window")).toBeHidden();
-  await openMap(page);
-  await expect(row(page, "Short loop")).toHaveAttribute("aria-pressed", "true");
-  await pickMap(page, "Long loop");
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#lobby-window")).toBeHidden();
+  await openPick(page);
+  await settle(page);
+  await tapId(page, "#picker-back");
   await expect(room(page)).toBeVisible();
-  await openMap(page);
-  await tapId(page, "#map-go");
-  await expect(page.locator("#lobby-window")).toBeHidden();
+  await openPick(page);
+  await page.waitForFunction(() => !window.__game.guarded());
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#picker")).toBeHidden();
+  await chooseTrack(page, "Long loop");
+  await settle(page);
+  await tapId(page, "#stepper-cancel");
+  await expect(page.locator("#room-stepper")).toBeHidden();
+  await openLaps(page);
+  await settle(page);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#room-stepper")).toBeHidden();
+  await chooseTrack(page, "Short loop");
+  await confirmLaps(page);
   await expect(page.locator("#lobby-track")).toContainText("Short loop");
   expect(sent).toEqual([]);
   await server.close();
 });
 
-test("map: a guest suggests, and the room is unchanged", async ({ browser }, testInfo) => {
+test("suggest: a guest suggests, and the room is unchanged", async ({ browser }, testInfo) => {
   const { server, page, sent } = await fakeRoom(browser, testInfo, {
     track: writeCode(SHORT_LOOP, "laps"),
   });
-  await openMap(page);
-  await pickMap(page, "Long loop");
-  await expect(page.locator("#map-go")).toHaveText("Suggest to host");
-  await tapId(page, "#map-go");
+  await chooseTrack(page, "Long loop");
+  await confirmLaps(page);
   await expect.poll(() => sent.map((m) => [m.type, m.laps])).toEqual([["suggest", 3]]);
   expect(sent[0].track).not.toBe(writeCode(SHORT_LOOP, "laps"));
-  await expect(page.locator("#lobby-window")).toBeVisible();
   await expect(page.locator("#lobby-track")).toContainText("Short loop");
   await server.close();
 });
 
-test("map: a track this game cannot read has Set and Suggest off", async ({
+test("track: one this game cannot read has Set and Suggest off until another is picked", async ({
   browser,
 }, testInfo) => {
   const { server, page } = await fakeRoom(browser, testInfo, { track: "T2nonsense" });
-  await openMap(page);
-  await expect(row(page, "Shared track")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#map-line")).toHaveText("Update the game to race this");
-  await expect(page.locator("#map-go")).toBeDisabled();
-  await pickMap(page, "Long loop");
-  await expect(page.locator("#map-line")).toHaveText("");
-  await expect(page.locator("#map-go")).toBeEnabled();
+  await expect(page.locator("#lobby-track")).toContainText("Shared track");
+  await openLaps(page);
+  await expect(page.locator("#stepper-line")).toHaveText("Update the game to race this");
+  await expect(page.locator("#stepper-go")).toBeDisabled();
+  await settle(page);
+  await tapId(page, "#stepper-cancel");
+  await chooseTrack(page, "Long loop");
+  await expect(page.locator("#stepper-line")).toHaveText("");
+  await expect(page.locator("#stepper-go")).toBeEnabled();
   await server.close();
 });
 
-test("map: the lobby's track is not on this phone, so only the laps change", async ({
+test("track: the room's is not on this phone, so only the laps change", async ({
   browser,
 }, testInfo) => {
   const { server, page, sent } = await fakeRoom(browser, testInfo, { host: "me", track: STRANGE });
-  await openMap(page);
-  await expect(row(page, "Shared track")).toHaveAttribute("aria-pressed", "true");
-  await tapId(page, "#map-fewer");
-  await tapId(page, "#map-go");
+  await openPick(page);
+  await expect(page.locator('#picker-cards button[aria-current="true"]')).toHaveCount(0);
+  await settle(page);
+  await tapId(page, "#picker-back");
+  await openLaps(page);
+  await expect(page.locator("#stepper-name")).toHaveText("Shared track");
+  await tapId(page, "#stepper-fewer");
+  await confirmLaps(page);
   await expect.poll(() => sent).toEqual([{ type: "track", track: STRANGE, laps: 2 }]);
   await server.close();
 });
 
-test("map: it stays open with its pick while others join, and a race start closes it", async ({
-  browser,
-}, testInfo) => {
-  const a = await host(browser, testInfo);
-  const b = await guest(browser, testInfo, a.code);
-  await ready(b);
-  await openMap(b);
-  await pickMap(b, "Long loop");
-  const late = await raw(a.code, LATE);
-  await expect(names(a.page)).toHaveCount(3);
-  await expect(b.locator("#lobby-window")).toBeVisible();
-  await expect(row(b, "Long loop")).toHaveAttribute("aria-pressed", "true");
-  late.socket.close();
-  await expect(a.page.locator("#lobby-start")).toBeEnabled();
-  await tapId(a.page, "#lobby-start");
-  await expect(b.locator("#lobby-window")).toBeHidden();
-});
-
-// The suggestion screens (spec 15-06).
-const badge = (page) => page.locator("#map-badge");
-const card = (page) => page.locator("#map-card-suggestion");
-const result = (page) => page.locator("#map-result");
-const suggestion = (over = {}) => ({
-  type: "suggestion",
-  id: 1,
-  name: "Quick Fox",
-  track: writeCode(SHORT_LOOP, "laps"),
-  laps: 2,
-  ...over,
-});
-const NONE_PENDING = { type: "suggestion", id: null, name: null, track: null, laps: null };
-/** Longer than the time taps are ignored after the card changes. */
-const settle = (page) => page.waitForTimeout(400);
-
-/** A guest in the open window suggests Long loop. */
-const suggestLongLoop = async (page) => {
-  await openMap(page);
-  await pickMap(page, "Long loop");
-  await tapId(page, "#map-go");
-  await expect(result(page)).toHaveText("Waiting for the host to accept.");
-};
-
-test("suggestion: a badge and no pop-up; Accept sets the map and tells the guest", async ({
-  browser,
-}, testInfo) => {
-  const a = await host(browser, testInfo);
-  const b = await guest(browser, testInfo, a.code);
-  await suggestLongLoop(b);
-  await expect(badge(a.page)).toHaveText("1");
-  await expect(a.page.locator("#lobby-window")).toBeHidden();
-  await openMap(a.page);
-  await expect(card(a.page)).toContainText("suggests Long loop · 3 laps");
-  await settle(a.page);
-  await tapId(a.page, "#map-accept");
-  await expect(a.page.locator("#lobby-window")).toBeHidden();
-  await expect(a.page.locator("#lobby-track")).toContainText("Long loop");
-  await expect(badge(a.page)).toBeHidden();
-  await expect(result(b)).toHaveText("Accepted");
-});
-
-test("suggestion: Decline; the answer waits for a guest who closed the window, then clears", async ({
-  browser,
-}, testInfo) => {
-  const a = await host(browser, testInfo);
-  const b = await guest(browser, testInfo, a.code);
-  await suggestLongLoop(b);
-  await tapId(b, "#map-back");
-  await expect(badge(a.page)).toBeVisible();
-  await openMap(a.page);
-  await settle(a.page);
-  await tapId(a.page, "#map-decline");
-  await expect(card(a.page)).toBeHidden();
-  await expect(badge(a.page)).toBeHidden();
-  await expect(a.page.locator("#lobby-window")).toBeVisible();
-  await openMap(b);
-  await expect(result(b)).toHaveText("Declined");
-  await tapId(b, "#map-back");
-  await openMap(b);
-  await expect(result(b)).toHaveText("");
-});
-
-test("suggestion: a newer one replaces it, for the guest and on the host's card", async ({
+test("stepper: it keeps its pick while others join, and a race start closes it and the picker", async ({
   browser,
 }, testInfo) => {
   const a = await host(browser, testInfo);
   const b = await guest(browser, testInfo, a.code);
   const c = await guest(browser, testInfo, a.code);
-  await suggestLongLoop(b);
-  await openMap(a.page);
-  await expect(card(a.page)).toContainText("Long loop");
-  await openMap(c);
-  await pickMap(c, "Egg cup");
-  await tapId(c, "#map-go");
-  await expect(result(b)).toHaveText("Replaced by another suggestion");
-  await expect(card(a.page)).toContainText("Egg cup");
-  await settle(a.page);
-  await tapId(a.page, "#map-accept");
-  await expect(a.page.locator("#lobby-track")).toContainText("Egg cup");
+  await ready(b);
+  await ready(c);
+  await chooseTrack(b, "Long loop");
+  await openPick(c);
+  const late = await raw(a.code, LATE);
+  await expect(names(a.page)).toHaveCount(4);
+  await expect(b.locator("#room-stepper")).toBeVisible();
+  await expect(b.locator("#stepper-name")).toHaveText("Long loop");
+  await expect(c.locator("#picker")).toBeVisible();
+  late.socket.close();
+  await expect(a.page.locator("#lobby-start")).toBeEnabled();
+  await tapId(a.page, "#lobby-start");
+  await expect(b.locator("#room-stepper")).toBeHidden();
+  await expect(c.locator("#picker")).toBeHidden();
 });
 
-test("suggestion: a tap just after the card changes sends nothing; a later one sends its id once", async ({
+test("suggestion: Decline, and the guest's line stays until they suggest again", async ({
   browser,
 }, testInfo) => {
-  const { server, page, sent } = await fakeRoom(browser, testInfo, {
-    host: "me",
-    track: writeCode(SHORT_LOOP, "laps"),
-  });
-  server.send(suggestion());
-  await openMap(page);
-  await settle(page);
-  server.send(suggestion({ id: 2, name: "Slow Owl", laps: 1 }));
-  await expect(card(page)).toContainText("Slow Owl suggests Short loop · 1 lap");
-  await tapId(page, "#map-accept");
-  await tapId(page, "#map-decline");
-  expect(sent).toEqual([]);
-  await settle(page);
-  await tapId(page, "#map-decline");
-  await tapId(page, "#map-decline");
-  await expect.poll(() => sent).toEqual([{ type: "decline", id: 2 }]);
-  server.send(NONE_PENDING);
-  await expect(card(page)).toBeHidden();
-  await server.close();
-});
-
-test("suggestion: a track this game cannot read has Accept off", async ({ browser }, testInfo) => {
-  const { server, page } = await fakeRoom(browser, testInfo, {
-    host: "me",
-    track: writeCode(SHORT_LOOP, "laps"),
-  });
-  server.send(suggestion({ track: "T2nonsense" }));
-  await openMap(page);
-  await expect(card(page)).toContainText("Shared track");
-  await expect(card(page)).toContainText("Update the game to race this");
-  await expect(page.locator("#map-accept")).toBeDisabled();
-  await expect(page.locator("#map-decline")).toBeEnabled();
-  await server.close();
+  const a = await host(browser, testInfo);
+  const b = await guest(browser, testInfo, a.code);
+  await chooseTrack(b, "Long loop");
+  await confirmLaps(b);
+  const item = a.page.locator("#room-suggestions li");
+  await expect(item).toContainText("Long loop");
+  await settle(a.page);
+  await item.getByRole("button", { name: "Decline" }).dispatchEvent("pointerdown");
+  await expect(item).toHaveCount(0);
+  await expect(b.locator("#room-result")).toHaveText("Declined");
+  await ready(b);
+  await expect(b.locator("#room-result")).toHaveText("Declined");
 });
 
 test("suggestion: one that arrives before its host, or during the race, shows in the room", async ({
@@ -591,13 +500,11 @@ test("suggestion: one that arrives before its host, or during the race, shows in
 }, testInfo) => {
   const track = writeCode(SHORT_LOOP, "laps");
   const { server, page } = await fakeRoom(browser, testInfo, { track });
-  server.send(suggestion());
-  await openMap(page);
-  await expect(card(page)).toBeHidden();
-  await expect(badge(page)).toBeHidden();
+  const item = { id: 1, name: "Quick Fox", track, laps: 2, count: 1, yours: false };
+  server.send({ type: "suggestions", items: [item] });
+  await expect(page.locator("#room-suggestions li")).toContainText("Me too");
   server.send(state({ host: "me", track }));
-  await expect(card(page)).toBeVisible();
-  await expect(badge(page)).toBeVisible();
+  await expect(page.locator("#room-suggestions li")).toContainText("Accept");
   await server.close();
 });
 

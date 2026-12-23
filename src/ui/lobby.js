@@ -1,5 +1,5 @@
-// The lobby screens (spec 14-03): Multiplayer (Create or Join), the code to join with, the room and
-// the notice that ends a lobby. Page elements over the menu, one card with four views. The socket
+// The lobby screens (specs 14-03 and 19-05): Multiplayer (Create or Join), the code to join with,
+// the room and the notice that ends a lobby. Full screens over the menu, one with four views. The socket
 // is `src/live.js`; this file opens it when Multiplayer is tapped and closes it when the player
 // leaves. Names come from other players and are only ever set as text.
 import { readCode } from "../game/code.js";
@@ -7,7 +7,7 @@ import { CODE_LETTERS } from "../game/lobby.js";
 import { onTap, press } from "../input/tap.js";
 import { connect, getClient, hooks } from "../live.js";
 import { ask } from "./dialog.js";
-import { createMapWindow, lapsText } from "./lobby-map.js";
+import { createRoom } from "./room.js";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -55,16 +55,20 @@ export const lostLine = (code) =>
  *   look: () => import("../game/cars.js").Look,
  *   say: (text: string) => void,
  *   uncover: () => void,
+ *   world: () => import("../game/worlds.js").World,
+ *   pick: (chosen: { code: string, laps: number, onPick: (code: string) => void }) => void,
+ *   closePicker: () => void,
  *   arm: () => void,
  *   guarded: () => boolean,
  *   settled: () => void,
  * }} options `settled` is called when a connection is given up, `uncover` closes what the player opened over the room, `arm` starts the tap guard,
+ *   `pick` opens the track picker over the room and `closePicker` shuts it,
  *   `current` is the menu's track, `tracks` the lap tracks that can be raced, `show` and
  *   `hide` put the screen over the menu and take it away, `say` writes the menu's own line
  */
 export function createLobbyScreen(options) {
   const { url, name, look, current, tracks, laps, show, hide, say } = options;
-  const { uncover, arm, guarded, settled } = options;
+  const { uncover, arm, guarded, settled, world, pick, closePicker } = options;
   const root = byId("lobby");
   const code = /** @type {HTMLInputElement} */ (byId("lobby-code"));
   const button = (/** @type {string} */ id) => /** @type {HTMLButtonElement} */ (byId(id));
@@ -88,11 +92,15 @@ export function createLobbyScreen(options) {
   /** The race has the socket: these screens stay quiet until `showRoom` brings the room back. */
   let handed = false;
 
-  const map = createMapWindow({
+  const panel = createRoom({
+    world,
     tracks,
     set: (track, count) => !starting && client?.setTrack(track, count),
     suggest: (track, count) => !starting && client?.suggest(track, count),
+    back: (id) => !starting && client?.back(id),
     answer: (id, yes) => !starting && client?.[yes ? "accept" : "decline"](id),
+    pick,
+    guarded,
   });
 
   /** @param {"entry" | "join" | "room" | "notice"} v */
@@ -126,7 +134,7 @@ export function createLobbyScreen(options) {
   };
   /** Leave the screen: the socket ends and the menu is back. */
   const close = () => {
-    map.reset();
+    panel.reset();
     client?.close();
     client = null;
     last = null;
@@ -141,16 +149,18 @@ export function createLobbyScreen(options) {
   const notice = (text) => {
     if (!shown) return;
     uncover();
-    map.reset();
+    panel.reset();
     byId("lobby-notice-text").textContent = text;
     view("notice");
   };
 
-  /** The track's name from the menu's list, else a stranger's track. @param {string} track */
-  const trackName = (track) => tracks().find((t) => t.code === track)?.name ?? "Shared track";
-
   /** @param {Message} state */
   function room(state) {
+    // A new host picks: what was being chosen under the old one goes.
+    if (last && last.host !== state.host) {
+      closePicker();
+      panel.hidePanels();
+    }
     last = state;
     starting = state.phase !== "room";
     const list = /** @type {any[]} */ (state.members);
@@ -158,14 +168,13 @@ export function createLobbyScreen(options) {
     const host = me?.id === state.host;
     const readable = readCode(/** @type {string} */ (state.track)).ok;
     byId("lobby-code-big").textContent = /** @type {string} */ (state.code);
-    const lapCount = /** @type {number} */ (state.laps);
-    const [name_, count] = byId("lobby-track").children;
-    name_.textContent = trackName(/** @type {string} */ (state.track));
-    count.textContent = ` · ${lapsText(lapCount)}`;
-    byId("lobby-map").dataset.label = `Map: ${name_.textContent}${count.textContent}`;
-    /** @type {HTMLButtonElement} */ (byId("lobby-map")).disabled = starting;
-    if (starting) map.close();
-    map.update({ track: /** @type {string} */ (state.track), laps: lapCount, host });
+    panel.update({
+      track: /** @type {string} */ (state.track),
+      laps: /** @type {number} */ (state.laps),
+      host,
+      by: list.find((m) => m.id === state.host)?.name ?? "",
+      starting,
+    });
     members.replaceChildren(
       ...list.map((m) => {
         const li = document.createElement("li");
@@ -174,11 +183,18 @@ export function createLobbyScreen(options) {
         who.className = "name";
         who.textContent = m.name;
         li.append(who);
+        if (m.id === state.you) {
+          const you = document.createElement("span");
+          you.className = "you";
+          you.textContent = "(you)";
+          li.append(you);
+        }
         if (m.id === state.host) {
           const mark = document.createElement("span");
           mark.className = "mark";
           mark.textContent = "Host";
           li.append(mark);
+          return li;
         }
         const mood = document.createElement("span");
         mood.className = "state";
@@ -190,6 +206,10 @@ export function createLobbyScreen(options) {
     // The host waits on racers only.
     const racers = list.filter((m) => !m.spectating);
     const waitingOn = racers.filter((m) => m.id !== state.host && !m.ready).map((m) => m.name);
+    // The host counts as ready.
+    const count = `${racers.length - waitingOn.length}/${racers.length} ready`;
+    byId("lobby-count").textContent = count;
+    button("lobby-players").setAttribute("aria-label", `Players: ${count}`);
     spectate.hidden = host;
     spectate.textContent = me?.spectating ? "Race" : "Spectate";
     spectate.dataset.on = String(!me?.spectating);
@@ -256,14 +276,15 @@ export function createLobbyScreen(options) {
     });
     mine.on("state", (/** @type {Message} */ state) => mineNow() && room(state));
     // Kept also while the race has the screen: a guest may suggest while the host reads the results.
-    mine.on("suggestion", (/** @type {Message} */ m) => client === mine && map.suggestion(m));
-    mine.on("suggested", (/** @type {Message} */ m) => client === mine && map.suggested(m));
+    mine.on("suggestions", (/** @type {Message} */ m) => client === mine && panel.suggestions(m));
+    mine.on("suggested", (/** @type {Message} */ m) => client === mine && panel.suggested(m));
     mine.on("start", (/** @type {Message} */ message) => {
       if (!mineNow()) return;
       starting = true;
       uncover();
-      map.reset();
-      button("lobby-map").disabled = true;
+      panel.reset();
+      button("lobby-change").disabled = true;
+      button("room-laps").disabled = true;
       byId("lobby-line").textContent = "Starting...";
       ready.disabled = true;
       start.disabled = true;
@@ -324,26 +345,24 @@ export function createLobbyScreen(options) {
     client.join(code.value, name(), look(), watch.checked);
   });
   onTap(ready, () => {
-    if (waiting || !client || !last || starting) return;
+    if (waiting || !client || !last || starting || panel.hushed()) return;
     const me = /** @type {any[]} */ (last.members).find((m) => m.id === last?.you);
     waiting = true;
     ready.disabled = true;
     client.ready(!me?.ready);
   });
   onTap(start, () => {
-    if (!client || starting || start.disabled) return;
+    if (!client || starting || start.disabled || panel.hushed()) return;
     client.start();
   });
-  onTap(button("lobby-map"), () => {
-    if (!button("lobby-map").disabled) map.open();
-  });
   onTap(spectate, () => {
-    if (spectate.disabled) return;
+    if (spectate.disabled || panel.hushed()) return;
     // One message a tap: the next `state` turns the button on again.
     spectate.disabled = true;
     client?.spectate(spectate.dataset.on === "true");
   });
-  onTap(button("lobby-leave"), async () => {
+  const leave = async () => {
+    if (panel.hushed()) return;
     // The room stays behind the question, shut until it is answered (spec 15-07).
     root.dataset.leaving = "";
     root.inert = true;
@@ -354,7 +373,8 @@ export function createLobbyScreen(options) {
     if (!left) return;
     client?.leave();
     close();
-  });
+  };
+  for (const id of ["lobby-leave", "lobby-room-back"]) onTap(button(id), () => void leave());
   onTap(button("lobby-notice-menu"), close);
   addEventListener("pagehide", () => client?.close());
 
@@ -377,6 +397,7 @@ export function createLobbyScreen(options) {
     },
     /** The player left the race and its socket is closed: Multiplayer can be tapped again. */
     release() {
+      panel.reset();
       client = null;
       last = null;
       starting = false;
@@ -390,11 +411,13 @@ export function createLobbyScreen(options) {
     drop() {
       if (client && !shown && !handed) close();
     },
+    /** Something over the room has just gone: the second tap of a double one reaches nothing. */
+    hush: () => panel.hush(),
     /** Whether the lobby screen is over the menu. */
     isOpen: () => shown,
     /** Esc and the browser's Back: the same as the button that goes back from this view. */
     back() {
-      if (map.isOpen()) return map.back();
+      if (panel.back()) return;
       const v = root.dataset.view;
       press(
         byId(

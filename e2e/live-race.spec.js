@@ -389,7 +389,28 @@ test("looks: every phone draws every car in the look the lobby gave it, no two a
   }
 });
 
-test("suggested during the results: Back to lobby shows the badge on the host's Map button", async ({
+test("leaving a race takes its suggestions with it: the next room starts with none", async ({
+  browser,
+}, testInfo) => {
+  const { server, page, state, start } = await stage(browser, testInfo);
+  server.send(state({ host: "me" }));
+  await start(Date.now() + 1000);
+  await racing(page);
+  server.send({ type: "results", results: [{ id: "boss", name: "Slow Owl", steps: 600 }] });
+  server.send(state({ host: "me" }));
+  const item = { id: 1, name: "Slow Owl", track: CODE, laps: 2, count: 1, yours: false };
+  server.send({ type: "suggestions", items: [item] });
+  await tapId(page, "#finish [data-to-menu]");
+  await tapMultiplayer(page);
+  await tapId(page, "#lobby-join");
+  await page.locator("#lobby-code").fill("ABCD");
+  await tapId(page, "#lobby-join-go");
+  await expect(page.locator("#lobby-room")).toBeVisible();
+  await expect(page.locator("#room-suggestions li")).toHaveCount(0);
+  await server.close();
+});
+
+test("suggested during the results: Back to lobby shows it in the host's room", async ({
   browser,
 }, testInfo) => {
   const { server, page, state, start } = await stage(browser, testInfo);
@@ -399,9 +420,10 @@ test("suggested during the results: Back to lobby shows the badge on the host's 
   server.send({ type: "results", results: [{ id: "boss", name: "Slow Owl", steps: 600 }] });
   server.send(state({ host: "me" }));
   await expect(page.locator("#back-to-lobby")).toBeVisible();
-  server.send({ type: "suggestion", id: 1, name: "Slow Owl", track: CODE, laps: 2 });
+  const item = { id: 1, name: "Slow Owl", track: CODE, laps: 2, count: 1, yours: false };
+  server.send({ type: "suggestions", items: [item] });
   await tapId(page, "#back-to-lobby");
-  await expect(page.locator("#map-badge")).toHaveText("1");
+  await expect(page.locator("#room-suggestions li")).toContainText("2 laps · from Slow Owl");
   await server.close();
 });
 

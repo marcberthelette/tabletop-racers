@@ -464,7 +464,7 @@ test("looks: create and join carry a look, and every member of the state has one
   );
 });
 
-test("suggestions: over the socket, each message reaches only the member it is for", async (t) => {
+test("suggestions: over the socket, every member gets the list and the host the newest", async (t) => {
   const s = await setup(t);
   const { host, guest, code } = await pair(s);
   const third = await s.connect();
@@ -474,12 +474,19 @@ test("suggestions: over the socket, each message reaches only the member it is f
   await guest.until("state");
   guest.send({ type: "suggest", track: CODE, laps: 2 });
   assert.deepEqual(await guest.next(), { type: "suggested", result: "pending" });
-  const offer = await host.next();
   // "Slow Owl" is not a racer name of the word lists, so the lobby calls them Racer.
+  const item = { id: 1, name: "Racer", track: CODE, laps: 2, count: 1, yours: false };
+  assert.deepEqual(await host.until("suggestions"), { type: "suggestions", items: [item] });
+  const offer = await host.next();
   assert.deepEqual(offer, { type: "suggestion", id: 1, name: "Racer", track: CODE, laps: 2 });
+  assert.deepEqual(await third.next(), { type: "suggestions", items: [item] });
   assert.equal(await third.quiet(), true);
+  third.send({ type: "back", id: 1 });
+  assert.deepEqual(await third.until("suggested"), { type: "suggested", result: "pending" });
+  assert.equal((await host.until("suggestions")).items[0].count, 2);
   host.send({ type: "accept", id: offer.id });
   assert.deepEqual(await guest.until("suggested"), { type: "suggested", result: "accepted" });
+  assert.deepEqual(await third.until("suggested"), { type: "suggested", result: "accepted" });
   assert.equal((await third.until("state")).laps, 2);
 });
 
