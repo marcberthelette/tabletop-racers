@@ -30,6 +30,14 @@ Provides: `tileSvg(type, world, flip)` draws a piece unturned in a box of its co
 
 ## Decided by the agent
 - Version 3 entries, so a tab with the old game never calls a wide track broken.
+- Versions 2 and 3 are both read, by code or by tiles.
+- `move()` rewrites only version 1 entries, so a version 3 entry never loses `from: "link"` and offers Publish on someone else's track.
+- `remove()` refuses a newer entry. An old tab that already had the track open can still delete it: accepted.
+- The five old pieces are drawn as today; "comes from `borders`" applies to the new pieces.
+- The next-tile mark is the footprint's rectangle.
+- `placeProps` excludes every footprint cell.
+- `flip` defaults to false in `tileSvg`.
+- Border shapes are computed once per picture or scene, never per frame.
 
 ## Acceptance scenarios
 - **Link.** Given a `T2` link, when opened and added, then the track shows its wide road and can be raced to the finish.
