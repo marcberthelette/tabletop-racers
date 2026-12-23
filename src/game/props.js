@@ -1,5 +1,6 @@
 // Where a world's props go: on empty cells only, never on the road and never off the table (its
 // edge is the grid's), and the same for the same tiles every time. Pure: the chance comes from a seed.
+import { footprint } from "./pieces.js";
 import { mulberry32 } from "./rng.js";
 
 /** @typedef {import("./track.js").Track} Track */
@@ -12,7 +13,9 @@ import { mulberry32 } from "./rng.js";
 export function trackSeed(track) {
   const text = [
     `${track.cols}x${track.rows}`,
-    ...track.tiles.map((t) => `${t.x},${t.y},${t.type},${t.rotation}`).sort(),
+    ...track.tiles
+      .map((t) => `${t.x},${t.y},${t.type},${t.rotation}${t.flip ? ",flip" : ""}`)
+      .sort(),
   ].join(";");
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
@@ -31,7 +34,7 @@ export function placeProps(track, world) {
   const props = [];
 
   // Each prop is kept inside an empty cell.
-  const filled = new Set(track.tiles.map((t) => t.y * track.cols + t.x));
+  const filled = new Set(track.tiles.flatMap(footprint).map((c) => c.y * track.cols + c.x));
   const empty = [];
   for (let i = 0; i < track.cols * track.rows; i++) if (!filled.has(i)) empty.push(i);
   for (let i = empty.length - 1; i > 0; i--) {

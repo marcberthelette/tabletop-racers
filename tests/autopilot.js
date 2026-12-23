@@ -34,3 +34,28 @@ export function waypoints(race, cells) {
     return autopilot({ mode: "aToB", path: [cells[i], cells[i]], state: { car, next: 1 } });
   };
 }
+
+/**
+ * Drive along these points, in order and round again: the middle of a road with pieces bigger than
+ * a cell, which has no tile centre to steer for.
+ * @param {{ state: any }} race
+ * @param {{ x: number, y: number }[]} points about a tenth of a tile apart
+ */
+export function follow(race, points) {
+  let i = 0;
+  return () => {
+    const { car } = race.state;
+    const n = points.length;
+    const near = (/** @type {number} */ k) =>
+      Math.hypot(points[k % n].x - car.x, points[k % n].y - car.y);
+    // The nearest of the points just ahead, then aim half a tile beyond it.
+    let best = i;
+    for (let k = i + 1; k <= i + 10; k++) if (near(k) < near(best)) best = k;
+    i = best;
+    const aim = points[(i + 5) % n];
+    const want = Math.atan2(aim.x - car.x, car.y - aim.y);
+    const turn = Math.atan2(Math.sin(want - car.heading), Math.cos(want - car.heading));
+    const fast = car.speed > 1.1;
+    return { left: turn < -0.05, right: turn > 0.05, gas: !fast, brake: car.speed > 1.4 };
+  };
+}

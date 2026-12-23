@@ -1,6 +1,7 @@
 // Driving one car on a tile track: arcade handling on a fixed clock. Pure rules: no browser,
 // clock or chance, so the same inputs always give the same drive.
-import { checkTrack, edges } from "./track.js";
+import { borders, footprint, isWide } from "./pieces.js";
+import { STEP as STEP_OF, checkTrack, edges } from "./track.js";
 import { BREAKFAST } from "./worlds.js";
 
 export const STEP = 1 / 60;
@@ -38,6 +39,41 @@ const MID = [
 ];
 
 /**
+ * @typedef {{ tile: import("./track.js").Tile, outline: { x: number, y: number }[] | null }} Covering
+ *   the piece on a cell, with the outline of its road when it is bigger than the cell
+ * @type {WeakMap<Track, Map<string, Covering>>}
+ */
+const covered = new WeakMap();
+
+/** Every cell's piece, worked out once for a track. @param {Track} track */
+function cellsOf(track) {
+  let cells = covered.get(track);
+  if (!cells) {
+    cells = new Map();
+    for (const tile of track.tiles) {
+      let outline = null;
+      if (isWide(tile.type)) {
+        const [left, right] = borders(tile);
+        outline = [...left, ...right.reverse()];
+      }
+      for (const c of footprint(tile)) cells.set(`${c.x},${c.y}`, { tile, outline });
+    }
+    covered.set(track, cells);
+  }
+  return cells;
+}
+
+/** Whether a point is inside a closed line of points. @param {{ x: number, y: number }[]} line */
+function within(line, /** @type {number} */ x, /** @type {number} */ y) {
+  let inside = false;
+  for (let i = 0, j = line.length - 1; i < line.length; j = i++) {
+    const [a, b] = [line[i], line[j]];
+    if (a.y > y !== b.y > y && x < a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y)) inside = !inside;
+  }
+  return inside;
+}
+
+/**
  * Whether (x, y), in tiles, is on the road: a lane down the middle of a tile, round its curves.
  * @param {Track} track
  * @param {number} x
@@ -46,8 +82,10 @@ const MID = [
 export function onRoad(track, x, y) {
   const tx = Math.floor(x);
   const ty = Math.floor(y);
-  const tile = track.tiles.find((t) => t.x === tx && t.y === ty);
-  if (!tile) return false;
+  const found = cellsOf(track).get(`${tx},${ty}`);
+  if (!found) return false;
+  const { tile, outline } = found;
+  if (outline) return within(outline, x, y);
   const u = x - tx;
   const v = y - ty;
   const open = edges(tile);
@@ -84,11 +122,12 @@ export function offTable(track, x, y) {
 export function startPose(track, mode) {
   const result = checkTrack(track, mode);
   if (!result.ok) throw new Error("startPose needs a valid track");
-  const [first, next] = result.path;
+  const [first] = result.path;
+  const out = result.links[0].out?.dir ?? 0;
   return {
     x: first.x + 0.5,
     y: first.y + 0.5,
-    heading: Math.atan2(next.x - first.x, first.y - next.y),
+    heading: Math.atan2(STEP_OF[out][0], -STEP_OF[out][1]),
   };
 }
 

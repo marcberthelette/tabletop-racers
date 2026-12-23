@@ -9,8 +9,8 @@ How the game and the server talk for live play: lobbies, ready, start and ghost 
 **Built:** the rules, the server side, the lobby screens ([[spec-14-03-lobby-screens]]) and the live race ([[spec-14-04-live-race]]). The main menu's Multiplayer button shows for every player.
 
 ## The channel
-- A WebSocket at `/api/v1/live` on the same server and port as the REST calls (through the Cloudflare Tunnel, which upgrades it). One JSON object per text frame, each with a string `type`, at most **256 bytes**; a bigger frame closes the socket (1009), binary frames and anything that is not an object with a `type` are dropped.
-- **First frame:** `{ "type": "hello", "protocol": 1 }`. The server answers the same. A different number closes the socket with 4000 `update`. Nothing else is taken before the first valid `hello`, and a socket with no valid `hello` in 10 seconds closes with 4001 `handshake`.
+- A WebSocket at `/api/v1/live` on the same server and port as the REST calls (through the Cloudflare Tunnel, which upgrades it). One JSON object per text frame, each with a string `type`, at most **512 bytes** (spec 22-01); a bigger frame closes the socket (1009), binary frames and anything that is not an object with a `type` are dropped.
+- **First frame:** `{ "type": "hello", "protocol": 2 }`. The server answers the same. A different number closes the socket with 4000 `update`. Nothing else is taken before the first valid `hello`, and a socket with no valid `hello` in 10 seconds closes with 4001 `handshake`.
 - **Clock:** `{ "type": "time", "t": <client ms> }` is answered `{ "type": "time", "t": <the same>, "s": <server ms, whole> }`, on request only. The phone asks 3 times and takes the offset with `offsetFrom` in `src/game/lobby.js`.
 - **Messages** (defined once, in [[spec-14-01-lobby-rules]]): client to server `create {name, track, layers, laps, mode, look}`, `join {code, name, look, spectate}`, `spectate {on}`, `ready {ready}`, `track {track, layers, laps}`, `start`, `pos {x, y, h, f, n}`, `finish {steps}`, `leave`, `suggest {track, layers, laps}`, `back {id}`, `accept {id}`, `decline {id}`; to one member only: `suggested {result}`, `suggestion {id, name, track, layers, laps}` and `suggestions {items}`; server to client `state`, `start {at, members}`, `pos {id, x, y, h, f, n}`, `finished {id, steps}`, `results`, `refused {reason}`, `closed {reason}`. The reasons the rules use are `none, full, started, busy, bad_track, bad_laps, not_host, not_ready, alone, ignored`; the server adds `limit` (below). `closed` reasons are `empty`, `idle`, `expired` and, from the server, `shutdown`.
 - **Looks** ([[spec-15-02-looks-in-lobby]]): `look` is `{primary, secondary, pattern}` in the words of [[look]]; missing or invalid reads as red, white, single. Each `state.members` item carries the `look` the lobby gave. No two cars in a lobby look the same (same body colour and pattern, and the same second colour unless the pattern is none): a joiner whose look is taken gets the next free second colour, else the next pattern, and a taken plain car gets a stripe. Members never change once in; a left member's look is free again, and no account is changed. `PROTOCOL` stays 1.
@@ -23,7 +23,7 @@ How the game and the server talk for live play: lobbies, ready, start and ghost 
 ## Close codes
 | Code | Reason | When |
 | --- | --- | --- |
-| 4000 | `update` | the `hello` protocol number is not 1 |
+| 4000 | `update` | the `hello` protocol number is not 2 (spec 22-03) |
 | 4001 | `handshake` | no valid `hello` in 10 seconds |
 | 4002 | `origin` | the `Origin` is not in the CORS allow-list (the game's address, localhost on any port); a missing `Origin` is accepted, so this stops other websites, not scripts |
 | 4003 | `busy` | 200 sockets are open, or 8 from this address |

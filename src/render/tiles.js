@@ -3,6 +3,7 @@
 // the page the world's table colours.
 
 import { boxOf } from "../game/code.js";
+import { borders, isWide, sizeOf } from "../game/pieces.js";
 
 /** The road's width, in tiles. */
 export const LANE = 0.5;
@@ -10,7 +11,10 @@ export const LANE = 0.5;
 /** @param {number} colour */
 export const css = (colour) => `#${colour.toString(16).padStart(6, "0")}`;
 
-/** @type {Record<import("../game/track.js").TileType, string>} */
+/**
+ * The roads of the five pieces of one cell; the bigger ones are drawn from their borders.
+ * @type {Partial<Record<import("../game/track.js").TileType, string>>}
+ */
 const ROADS = {
   straight: "M.5 0V1",
   curve: "M.5 1A.5 .5 0 0 1 1 .5",
@@ -37,11 +41,37 @@ function tilePaths(type, world) {
 }
 
 /**
+ * The road of a piece bigger than a cell, in the track's coordinates: what is drawn as road is what
+ * drives as road, both from the piece's borders.
+ * @param {import("../game/track.js").Tile} tile @param {import("../game/worlds.js").World} world
+ */
+function widePaths(tile, world) {
+  const { road, edge } = world.colours;
+  const [left, right] = borders(tile);
+  const path = (/** @type {{ x: number, y: number }[]} */ points) =>
+    points.map((p, i) => `${i ? "L" : "M"}${+p.x.toFixed(3)} ${+p.y.toFixed(3)}`).join("");
+  // Each border's raised edge is stroked first, and the road covers its inner half.
+  const sides = [left, right]
+    .map(
+      (side) =>
+        `<path d="${path(side)}" fill="none" stroke="${css(edge)}" stroke-width="${2 * world.track.edge}"/>`,
+    )
+    .join("");
+  return `${sides}<path d="${path([...left, ...[...right].reverse()])}Z" fill="${css(road)}"/>`;
+}
+
+/**
+ * A piece unturned, in a box of its columns by rows.
  * @param {import("../game/track.js").TileType} type
  * @param {import("../game/worlds.js").World} world
+ * @param {boolean} [flip] mirrored left to right
  */
-export function tileSvg(type, world) {
-  return `<svg viewBox="0 0 1 1" aria-hidden="true">${tilePaths(type, world)}</svg>`;
+export function tileSvg(type, world, flip = false) {
+  const { cols, rows } = sizeOf({ type, rotation: 0 });
+  const paths = isWide(type)
+    ? widePaths({ x: 0, y: 0, type, rotation: 0, flip }, world)
+    : tilePaths(type, world);
+  return `<svg viewBox="0 0 ${cols} ${rows}" aria-hidden="true">${paths}</svg>`;
 }
 
 /**
@@ -51,9 +81,10 @@ export function tileSvg(type, world) {
  */
 export function trackSvg(track, world) {
   const { x, y, cols, rows } = boxOf(track);
-  const tiles = track.tiles.map(
-    (t) =>
-      `<g transform="translate(${t.x} ${t.y}) rotate(${t.rotation} .5 .5)">${tilePaths(t.type, world)}</g>`,
+  const tiles = track.tiles.map((t) =>
+    isWide(t.type)
+      ? widePaths(t, world)
+      : `<g transform="translate(${t.x} ${t.y}) rotate(${t.rotation} .5 .5)">${tilePaths(t.type, world)}</g>`,
   );
   return `<svg viewBox="${x} ${y} ${cols} ${rows}" aria-hidden="true">${tiles.join("")}</svg>`;
 }

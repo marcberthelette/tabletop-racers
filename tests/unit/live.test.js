@@ -58,8 +58,8 @@ function start(clock = { t: 1000 }) {
 function greeted(offset = 500) {
   const world = start();
   world.socket.open();
-  assert.deepEqual(world.socket.messages, [{ type: "hello", protocol: 1 }]);
-  world.socket.say({ type: "hello", protocol: 1 });
+  assert.deepEqual(world.socket.messages, [{ type: "hello", protocol: 2 }]);
+  world.socket.say({ type: "hello", protocol: 2 });
   for (let i = 0; i < 3; i++) {
     const asked = world.socket.messages.at(-1);
     assert.equal(asked.type, "time");
@@ -77,7 +77,7 @@ test("connect returns at once, says hello, takes three time samples and tells re
   let ready = 0;
   client.on("ready", () => ready++);
   socket.open();
-  socket.say({ type: "hello", protocol: 1 });
+  socket.say({ type: "hello", protocol: 2 });
   assert.equal(socket.messages.filter((m) => m.type === "time").length, 1);
   for (let i = 0; i < 3; i++) {
     const asked = socket.messages.at(-1);
@@ -97,7 +97,7 @@ test("unusable samples are asked for again, and ready comes after a few rounds w
   let ready = 0;
   client.on("ready", () => ready++);
   socket.open();
-  socket.say({ type: "hello", protocol: 1 });
+  socket.say({ type: "hello", protocol: 2 });
   let rounds = 0;
   while (ready === 0 && rounds < 30) {
     const asked = socket.messages.at(-1);
@@ -113,7 +113,7 @@ test("unusable samples are asked for again, and ready comes after a few rounds w
 test("a time answer that is not ours is ignored", () => {
   const { client, socket } = start();
   socket.open();
-  socket.say({ type: "hello", protocol: 1 });
+  socket.say({ type: "hello", protocol: 2 });
   socket.say({ type: "time", t: -5, s: 3 });
   socket.say({ type: "time", t: "x" });
   assert.equal(client.offset, null);
@@ -143,12 +143,12 @@ test("every send is a message of the rules, laps clamped to 1 to 5", () => {
   ]);
 });
 
-test("the largest create message stays under 256 bytes", () => {
+test("the largest create message stays under 512 bytes", () => {
   const { client, socket } = greeted();
   const look = /** @type {const} */ ({ primary: "violet", secondary: "yellow", pattern: "double" });
   client.create("n".repeat(24), "c".repeat(MAX_CODE), 5, look);
   const text = /** @type {string} */ (socket.sent.at(-1));
-  assert.ok(new TextEncoder().encode(text).length <= 256, String(text.length));
+  assert.ok(new TextEncoder().encode(text).length <= 512, String(text.length));
   assert.deepEqual(JSON.parse(text).look, look);
 });
 

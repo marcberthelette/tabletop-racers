@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "22"
 updated: 2026-12-23
 ---
 # Spec 22-04: drawing and keeping
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — the iPhone browser run is CI's (2026-12-23)
 **Epic:** [[epic-22]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the frontend that shows and keeps wide tracks: the race scene, track pictures and storage
@@ -46,6 +46,6 @@ Provides: `tileSvg(type, world, flip)` draws a piece unturned in a box of its co
 - **Newer entry.** Given a version 4 entry, then it is kept and reported as newer.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[tracks]], [[racing]] and [[look]] in `docs/current/` describe it
+- [x] Each scenario passes as a test, written first
+- [x] [[tracks]], [[racing]] and [[look]] in `docs/current/` describe it
 - [ ] `make check` passes

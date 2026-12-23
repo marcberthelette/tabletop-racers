@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "22"
 updated: 2026-12-23
 ---
 # Spec 22-03: server
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — the iPhone browser run is CI's (2026-12-23)
 **Epic:** [[epic-22]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the backend: publishing, boards, judging and lobbies for wide tracks
@@ -41,6 +41,6 @@ Provides to the game: every call that takes a track code takes a `T2` code, with
 - **Old game.** Given a `hello` with protocol 1, then the socket closes with 4000.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[server]] and [[multiplayer]] in `docs/current/` describe it
+- [x] Each scenario passes as a test, written first
+- [x] [[server]] and [[multiplayer]] in `docs/current/` describe it
 - [ ] `make check` passes

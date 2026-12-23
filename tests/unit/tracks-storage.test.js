@@ -6,7 +6,14 @@ import { generateLap } from "../../src/game/generate.js";
 import { A_TO_B } from "../../src/game/tracks.js";
 import { mulberry32 } from "../../src/game/rng.js";
 import { BREAKFAST_NAMES, readTrackName } from "../../src/game/track-names.js";
-import { FORMAT, MAX_TRACKS, bestKey, createBests, createTracks } from "../../src/storage.js";
+import {
+  FORMAT,
+  MAX_TRACKS,
+  WIDE_FORMAT,
+  bestKey,
+  createBests,
+  createTracks,
+} from "../../src/storage.js";
 
 /** A stand-in for the browser's localStorage, shared by every "tab" made from it. */
 const memory = () => {
@@ -145,7 +152,10 @@ test("older tab: saving over a track a newer version rewrote is refused and stor
   const tracks = tab(store);
   const saved = id(tracks.save(kitchen));
   const key = `tabletop-racers:track:${saved}`;
-  store.items.set(key, JSON.stringify({ version: FORMAT + 1, name: "Sticky Toast", shape: "new" }));
+  store.items.set(
+    key,
+    JSON.stringify({ version: WIDE_FORMAT + 1, name: "Sticky Toast", shape: "new" }),
+  );
   const before = new Map(store.items);
   assert.deepEqual(tracks.save({ ...kitchen, id: saved, track: A_TO_B }), {
     ok: false,
@@ -209,7 +219,7 @@ test("newer save: skipped and kept, reported apart from broken ones, and not cou
   const tracks = tab(store);
   store.items.set(
     "tabletop-racers:track:future",
-    JSON.stringify({ version: FORMAT + 1, name: "From the future" }),
+    JSON.stringify({ version: WIDE_FORMAT + 1, name: "From the future" }),
   );
   id(tracks.save(kitchen));
   const { tracks: list, broken, newer } = tracks.list();
@@ -419,7 +429,10 @@ test("two tabs loading at once rename a track once: the second finds it already 
 
 test("a track a newer version wrote, or one that cannot be read, is not renamed", () => {
   const store = memory();
-  store.items.set("tabletop-racers:track:n", JSON.stringify({ version: FORMAT + 1, name: "Mine" }));
+  store.items.set(
+    "tabletop-racers:track:n",
+    JSON.stringify({ version: WIDE_FORMAT + 1, name: "Mine" }),
+  );
   store.items.set("tabletop-racers:track:b", "{ nope");
   const before = new Map(store.items);
   assert.deepEqual(tab(store).renameOld(mulberry32(1)), []);

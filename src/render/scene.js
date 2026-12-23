@@ -9,6 +9,7 @@ import { OPPONENT_CARS, makeCar } from "../game/cars.js";
 import { OTHERS } from "../game/liverace.js";
 import { POOL } from "../game/marks.js";
 import { strength } from "./flames.js";
+import { borders, isWide, ports } from "../game/pieces.js";
 import { edges } from "../game/track.js";
 import { LANE } from "./tiles.js";
 
@@ -175,6 +176,7 @@ function drawTable(track, world) {
  * @param {Graphics} g @param {import("../game/track.js").Tile} tile @param {World} world
  */
 function drawTile(g, tile, world) {
+  if (isWide(tile.type)) return drawWide(g, tile, world);
   const { road, edge, line, shadow } = world.colours;
   const open = edges(tile);
   const { x, y } = tile;
@@ -232,6 +234,37 @@ function drawTile(g, tile, world) {
         size,
       ).fill(dark ? shadow : line);
     }
+  }
+}
+
+/**
+ * A piece bigger than a cell: its road between its borders, the raised edges along them, and the
+ * seam of a joint across each end, as wide as the road there.
+ * @param {Graphics} g @param {import("../game/track.js").Tile} tile @param {World} world
+ */
+function drawWide(g, tile, world) {
+  const { road, edge, shadow } = world.colours;
+  const [left, right] = borders(tile);
+  // Each edge is stroked first, and the road covers its inner half.
+  for (const side of [left, right]) {
+    g.moveTo(side[0].x, side[0].y);
+    for (const p of side.slice(1)) g.lineTo(p.x, p.y);
+    g.stroke({ width: 2 * world.track.edge, color: edge });
+  }
+  g.poly([...left, ...[...right].reverse()]).fill(road);
+  for (const port of ports(tile)) {
+    // The two border ends that lie on this port's side.
+    const side = port.dir % 2 === 0 ? "y" : "x";
+    const at =
+      port.dir === 0 || port.dir === 3
+        ? Math.min(...port.cells.map((c) => c[side]))
+        : Math.max(...port.cells.map((c) => c[side])) + 1;
+    const [a, b] = [left, right].map((list) =>
+      Math.abs(list[0][side] - at) < Math.abs(list[list.length - 1][side] - at)
+        ? list[0]
+        : list[list.length - 1],
+    );
+    g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.015, color: shadow, alpha: 0.35 });
   }
 }
 
@@ -451,7 +484,8 @@ export async function createScene(host) {
      *   and how big: it shrinks as it falls off the table
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [other] where the
      *   ghost is, if there is one
-     * @param {{ x: number, y: number, alpha: number, look: "tint" | "dim" } | null} [mark] the
+     * @param {{ x: number, y: number, cols: number, rows: number, alpha: number,
+     *   look: "tint" | "dim" } | null} [mark] the
      *   tile to mark, how strongly, and whether it is tinted or darkened
      * @param {{ marks: ReturnType<typeof import("../game/marks.js").createMarks>, time: number } | null} [trail]
      *   the tyre marks and the race's step count, which fades them
@@ -501,6 +535,8 @@ export async function createScene(host) {
         mark?.x ?? 0,
         mark?.y ?? 0,
         mark?.alpha ?? 0,
+        mark?.cols ?? 0,
+        mark?.rows ?? 0,
         // Marks fading change the picture every step; once they are gone it stays still.
         trail?.marks.fading(trail.time) || dashesShown > 0 ? (trail?.time ?? -2) : -1,
         // The flames change every step while there is a boost, and are off otherwise.
@@ -528,6 +564,7 @@ export async function createScene(host) {
       tint.visible = mark !== null;
       if (mark) {
         tint.position.set(mark.x, mark.y);
+        tint.scale.set(mark.cols, mark.rows);
         tint.alpha = mark.alpha;
         tint.tint = mark.look === "dim" ? DIM : TINT;
       }
