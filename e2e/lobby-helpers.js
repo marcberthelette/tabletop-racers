@@ -2,7 +2,7 @@
 // with no screen, and a fake server for what the real one never says.
 import { expect } from "@playwright/test";
 import { WebSocket, WebSocketServer } from "ws";
-import { hold, tapId } from "./helpers.js";
+import { hold, pickCard, tapId } from "./helpers.js";
 
 export const API = "http://127.0.0.1:4174";
 export const LIVE = "ws://127.0.0.1:4174/api/v1/live";
@@ -100,4 +100,28 @@ export async function fake(onMessage) {
       return new Promise((done) => server.close(done));
     },
   };
+}
+
+/** Wait until a screen that just changed takes taps again: a finger is never that quick. */
+export const settle = (page) => page.waitForTimeout(400);
+
+/** In the room, open the picker (Change track for the host, Suggest for the others). */
+export async function openPick(page) {
+  await settle(page);
+  await tapId(page, "#lobby-change");
+  await expect(page.locator("#picker")).toBeVisible();
+}
+
+/** Pick a track by name in the room's picker: the laps stepper opens. */
+export async function chooseTrack(page, name) {
+  await openPick(page);
+  await pickCard(page, name);
+  await expect(page.locator("#room-stepper")).toBeVisible();
+}
+
+/** Confirm the laps stepper: Set for the host, Suggest to host for the others. */
+export async function confirmLaps(page) {
+  await settle(page);
+  await tapId(page, "#stepper-go");
+  await expect(page.locator("#room-stepper")).toBeHidden();
 }

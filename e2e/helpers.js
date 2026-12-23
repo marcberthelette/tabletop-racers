@@ -196,7 +196,7 @@ export const TINT_OFF = 6;
 export const tintTo = (page, percent) => release(page, "slide-tint", TINT_OFF + percent / 10);
 
 /** In the open picker, tap the Built in or saved card with this name. */
-async function pickCard(page, name) {
+export async function pickCard(page, name) {
   for (const tab of ["builtIn", "mine"]) {
     await tapId(page, `#picker [data-tab="${tab}"]`);
     const card = page

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { expectFits, SIZES } from "./layout.js";
 import { hold, tapId, toRace } from "./helpers.js";
 import { BREAKFAST_NAMES, joinName, MAX_NAME_LENGTH } from "../src/game/track-names.js";
+import { API, settle, tapMultiplayer } from "./lobby-helpers.js";
 
 /** 50 saved tracks with the longest names the lists make; unfinished ones need no tiles. */
 const fill = (page) =>
@@ -27,6 +28,14 @@ function longest(count) {
         }
   return names;
 }
+
+/** Create a room, ready for a tap. */
+const createRoom = async (page) => {
+  await tapMultiplayer(page);
+  await tapId(page, "#lobby-create");
+  await expect(page.locator("#lobby-room")).toBeVisible();
+  await settle(page);
+};
 
 /** Each full screen: a name and the steps that open it from the menu. */
 const SCREENS = [
@@ -62,6 +71,30 @@ const SCREENS = [
       await tapId(page, "#build-more");
     },
   ],
+  ["Multiplayer", async (page) => tapMultiplayer(page)],
+  [
+    "Multiplayer, Join",
+    async (page) => {
+      await tapMultiplayer(page);
+      await settle(page);
+      await tapId(page, "#lobby-join");
+    },
+  ],
+  ["Multiplayer, room", createRoom],
+  [
+    "Multiplayer, players",
+    async (page) => {
+      await createRoom(page);
+      await tapId(page, "#lobby-players");
+    },
+  ],
+  [
+    "Multiplayer, laps",
+    async (page) => {
+      await createRoom(page);
+      await tapId(page, "#room-laps");
+    },
+  ],
   ["picker, Built in", async (page) => tapId(page, "#change-track")],
   [
     "picker, Mine",
@@ -77,12 +110,14 @@ for (const [width, height] of SIZES) {
     test(`${name} fits ${width}x${height}`, async ({ page }) => {
       await fill(page);
       await hold(page, "landscape");
-      await page.goto("/?test");
+      // The lobby screens talk to the local server.
+      const lobby = name.startsWith("Multiplayer");
+      await page.goto(lobby ? `/?test&api=${API}` : "/?test");
       await page.setViewportSize({ width, height });
       await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
       // The builder is the one screen without the frame; it and the main menu start at home.
       const builder = name.startsWith("builder");
-      if (name !== "Main menu" && !builder) await toRace(page);
+      if (name !== "Main menu" && !builder && !lobby) await toRace(page);
       await openIt(page);
       await expect(page.locator(".full:visible")).toHaveCount(builder ? 0 : 1);
       await expectFits(page);

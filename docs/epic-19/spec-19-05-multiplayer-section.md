@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "19"
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 # Spec 19-05: the Multiplayer section
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-19]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the lobby screens
@@ -52,6 +52,9 @@ Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; `s
 - Change track or Suggest comes first in the action bar; Spectate stays hidden for the host.
 - Accept and Decline ignore taps for 300 ms after the list changes or reorders, and answer each `id` once; Suggest and back are off for 2 seconds after sending.
 - Create, Join, Ready, Start, Spectate and the picker send once per tap; other players' names are set as text.
+- Taps on the room's buttons are ignored for 300 ms after the picker, the player list or the laps control closes; the client's lock is 2.1 seconds.
+- In the player list the host's row shows "Host" alone, and the player's own "(you)".
+- A count shows as "👥 2"; the guest's own row says "Yours ✓".
 - The player list is a panel over the room, scrolling.
 - Laps are chosen with a stepper after a track is picked.
 - The entry and Join screens use the frame; the code field is large and centred.
@@ -76,8 +79,8 @@ Needs: the frame, `trackSvg` and `openPicker` of [[spec-19-01-track-picker]]; `s
 - **Ready count.** Given 3 of 4 ready, then the header button says so.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
-- [ ] `docs/current/` says how these screens work now
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
+- [x] `docs/current/` says how these screens work now
+- [x] `make check` passes
 - [x] The owner has approved a mockup of the entry, join and player list screens (2026-12-22)

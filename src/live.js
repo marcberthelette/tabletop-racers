@@ -20,6 +20,7 @@ const ROUNDS = 4;
  *   spectate: (on: boolean) => void,
  *   ready: (on: boolean) => void,
  *   suggest: (track: string, laps: number) => void,
+ *   back: (id: number) => void,
  *   accept: (id: number) => void,
  *   decline: (id: number) => void,
  *   setTrack: (track: string, laps: number) => void,
@@ -129,6 +130,8 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     /** @param {string} track @param {number} laps */
     suggest: (track, laps) =>
       send({ type: "suggest", track, laps: Math.min(5, Math.max(1, laps)) }),
+    /** @param {number} id */
+    back: (id) => send({ type: "back", id }),
     /** @param {number} id */
     accept: (id) => send({ type: "accept", id }),
     /** @param {number} id */
