@@ -242,6 +242,8 @@ test("sliding in a skid earns no boost", () => {
   assert.equal(car.sliding, true, "it shows as a slide");
   for (let i = 0; i < 90; i++) {
     race.step(GAS);
+    // The slide counts towards a boost only once the tyres have gripped again.
+    if (car.skid > 0) assert.equal(car.slideSteps, 0);
     assert.equal(car.boost, 0);
   }
 });

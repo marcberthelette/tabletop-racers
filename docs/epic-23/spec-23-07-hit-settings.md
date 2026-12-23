@@ -30,7 +30,7 @@ Provides, all additive:
 - **The choices** are a "Hits" row (Light, Normal, Strong) and a "Skid" row (None, Short, Long) in Race against, under Collision. Each applies and is saved on the tap, and is read when a race starts. They do something only when collision acts.
 - **Hits** multiplies the speed two cars exchange in a hit. How far overlapping cars are moved apart does not change.
 - **Skid.** A hit closing faster than 0.2 tiles per second gives both cars the chosen steps of skid, in which a car keeps a fifth of its grip. A new knock never shortens a skid, and steps do not add up. A slower contact gives none.
-- **No boost from a knock.** A slide during a skid earns no drift boost.
+- **No boost from a knock.** A slide during a skid earns no drift boost, and a knock during the player's own drift loses the boost progress built up.
 - A car put back after a fall has no skid.
 - Times are not saved with collision on, whatever these say ([[spec-23-02-solo-collision]]).
 
@@ -57,4 +57,4 @@ Provides, all additive:
 - [ ] `make check` passes
 
 ## Status notes
-Written after the code, on the owner's request (2026-12-23); its tests were written first. Not design reviewed.
+Written after the code, on the owner's request (2026-12-23); its tests were written first. Design reviewed the same day: one round, no open questions.
