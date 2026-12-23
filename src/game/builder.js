@@ -110,7 +110,9 @@ export function move(track, fromX, fromY, x, y) {
 const key = (track) =>
   [
     `${track.cols}x${track.rows}`,
-    ...track.tiles.map((t) => `${t.x},${t.y},${t.type},${t.rotation}${t.flip ? ",flip" : ""}`).sort(),
+    ...track.tiles
+      .map((t) => `${t.x},${t.y},${t.type},${t.rotation}${t.flip ? ",flip" : ""}`)
+      .sort(),
   ].join(";");
 
 /**

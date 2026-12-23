@@ -38,7 +38,9 @@ export const WIDE_LAP = {
 };
 
 const turns = (/** @type {Tile["type"]} */ type, /** @type {number} */ degrees) =>
-  /** @type {Tile["rotation"]} */ (((degrees % 360) + 360) % (type === "wideStraight" || type === "straight" ? 180 : 360));
+  /** @type {Tile["rotation"]} */ (
+    ((degrees % 360) + 360) % (type === "wideStraight" || type === "straight" ? 180 : 360)
+  );
 
 /** The whole layout turned a quarter clockwise. @param {Track} track @returns {Track} */
 export const turned = (track) => ({

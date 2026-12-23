@@ -4,7 +4,8 @@
 import { STEP } from "./drive.js";
 import { createRace } from "./race.js";
 import { mulberry32 } from "./rng.js";
-import { edges } from "./track.js";
+import { isBend, isWide, lane, spaced } from "./pieces.js";
+import { linksOf } from "./track.js";
 import { BREAKFAST } from "./worlds.js";
 
 /**
@@ -58,19 +59,20 @@ const MID = [
 function roadLine(path, mode) {
   /** @type {Point[]} */
   const line = [];
-  const n = path.length;
+  /** Where each piece's points start. @type {number[]} */
+  const starts = [];
+  const links = linksOf(path, mode);
   path.forEach((tile, i) => {
-    const before = mode === "laps" ? path[(i + n - 1) % n] : path[i - 1];
-    const after = mode === "laps" ? path[(i + 1) % n] : path[i + 1];
-    /** The open edge towards a neighbour. @param {Tile} other */
-    const towards = (other) =>
-      edges(tile).find(
-        (d) => tile.x + [0, 1, 0, -1][d] === other.x && tile.y + [-1, 0, 1, 0][d] === other.y,
-      );
-    const from = before ? MID[/** @type {number} */ (towards(before))] : [0.5, 0.5];
+    starts.push(line.length);
+    const { in: into, out } = links[i];
+    const curve = isBend(tile.type);
+    if (isWide(tile.type)) {
+      for (const p of spaced(lane(tile, into), 1 / CUTS)) line.push({ ...p, tile: i, curve });
+      return;
+    }
+    const from = into ? MID[into.dir] : [0.5, 0.5];
     // Past the finish's middle the line goes straight on, so a car aims across it.
-    const to = after ? MID[/** @type {number} */ (towards(after))] : [1 - from[0], 1 - from[1]];
-    const curve = tile.type === "curve";
+    const to = out ? MID[out.dir] : [1 - from[0], 1 - from[1]];
     for (let k = 0; k < CUTS; k++) {
       const t = k / CUTS;
       let u = from[0] + (to[0] - from[0]) * t;
@@ -88,7 +90,8 @@ function roadLine(path, mode) {
       line.push({ x: tile.x + u, y: tile.y + v, tile: i, curve });
     }
   });
-  return line;
+  starts.push(line.length);
+  return { line, starts };
 }
 
 /**
@@ -105,12 +108,12 @@ export function createOpponents({ track, mode, laps, car, world = BREAKFAST, cou
   // Computer cars keep to the road, so every tile is a waypoint to them (spec 21-02).
   const road = {
     ...track,
-    tiles: track.tiles.map(({ x, y, type, rotation }) => ({ x, y, type, rotation })),
+    tiles: track.tiles.map(({ skip, ...tile }) => tile),
   };
   const setup = { track: road, mode, laps, car, world };
   // Made even for no opponents, so a track that cannot be raced always throws.
   const { path } = createRace(setup);
-  const line = roadLine(path, mode);
+  const { line, starts } = roadLine(path, mode);
   const { speed, bend: cornering, ahead, wobble } = LEVELS[level];
 
   /** A point `by` places on from `i`, round the loop or stopping at the end. @param {number} i @param {number} by */
@@ -141,8 +144,8 @@ export function createOpponents({ track, mode, laps, car, world = BREAKFAST, cou
       let close = Infinity;
       for (let t = state.next - 2; t <= state.next; t++) {
         if (mode !== "laps" && (t < 0 || t >= n)) continue;
-        const from = ((t + n) % n) * CUTS;
-        for (let i = from; i < from + CUTS; i++) {
+        const at = (t + n) % n;
+        for (let i = starts[at]; i < starts[at + 1]; i++) {
           const d = Math.hypot(line[i].x - body.x, line[i].y - body.y);
           if (d < close) [best, close] = [i, d];
         }

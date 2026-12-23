@@ -2,7 +2,8 @@
 // Pure rules: the same controls step for step give the same times.
 import { STEP, createDrive, offTable, startPose } from "./drive.js";
 import { nextWaypoint, previousWaypoint } from "./layers.js";
-import { checkTrack } from "./track.js";
+import { footprint, halfway, isWide, lane } from "./pieces.js";
+import { STEP as DIRECTIONS, checkTrack, linksOf } from "./track.js";
 
 /** Steps of countdown: 3 seconds at 60 steps a second, the time the five lights take. */
 export const COUNTDOWN = 180;
@@ -33,6 +34,12 @@ export const GONE_STEPS = 30;
  */
 
 /**
+ * Whether (x, y) is on a cell of a piece.
+ * @param {import("./track.js").Tile} tile @param {number} x @param {number} y
+ */
+const covers = (tile, x, y) => footprint(tile).some((c) => c.x === x && c.y === y);
+
+/**
  * Where the car comes back after a fall: the middle of the lane on the last waypoint passed (the
  * start when none), facing along it towards the next tile. Off the finish tile before the line, it is the tile before. Shared
  * with the server's check of a run, which must find the car exactly there.
@@ -44,11 +51,16 @@ export function respawnPose(path, mode, next) {
   const last = path.length - 1;
   const n = mode === "aToB" && next > last ? last : next;
   const i = previousWaypoint(path, n);
-  const tile = path[i];
-  const after = path[i + 1] ?? path[0];
-  const before = i > 0 ? path[i - 1] : mode === "laps" ? path[last] : null;
-  const out = { x: after.x - tile.x, y: after.y - tile.y };
-  const into = before ? { x: tile.x - before.x, y: tile.y - before.y } : out;
+  const pieces = /** @type {import("./track.js").Tile[]} */ (path);
+  const tile = pieces[i];
+  const link = linksOf(pieces, mode)[i];
+  if (isWide(tile.type)) {
+    const { point, heading } = halfway(lane(tile, link.in));
+    return { ...point, heading, next: n };
+  }
+  const step = (/** @type {number} */ d) => ({ x: DIRECTIONS[d][0], y: DIRECTIONS[d][1] });
+  const out = step(link.out?.dir ?? 0);
+  const into = link.in ? step((link.in.dir + 2) % 4) : out;
   let x = tile.x + 0.5;
   let y = tile.y + 0.5;
   if (into.x !== out.x || into.y !== out.y) {
@@ -66,17 +78,17 @@ export function respawnPose(path, mode, next) {
 export function createRace({ track, mode, laps, car, world }) {
   const check = checkTrack(track, mode);
   if (!check.ok) throw new Error("This track cannot be raced");
-  const { path } = check;
+  const { path, links } = check;
   const last = path.length - 1;
   const drive = createDrive({ track, car, start: startPose(track, mode), world });
 
   // The line is across the middle of the start/finish tile, or of the finish tile. `along` is
   // how far past it the car is, in the direction the race crosses it.
   const line = mode === "laps" ? path[0] : path[last];
-  const [from, to] = mode === "laps" ? [path[0], path[1]] : [path[last - 1], path[last]];
+  const heading = mode === "laps" ? (links[0].out?.dir ?? 0) : ((links[last].in?.dir ?? 0) + 2) % 4;
+  const [dx, dy] = DIRECTIONS[heading];
   /** @param {{ x: number, y: number }} p */
-  const along = (p) =>
-    (p.x - line.x - 0.5) * (to.x - from.x) + (p.y - line.y - 0.5) * (to.y - from.y);
+  const along = (p) => (p.x - line.x - 0.5) * dx + (p.y - line.y - 0.5) * dy;
   let lapStart = 0;
   // Off the line's tile since the race started or the line was last crossed: a wobble on the
   // start line is not a missed tile.
@@ -169,7 +181,7 @@ export function createRace({ track, mode, laps, car, world }) {
   function progress(before) {
     const x = Math.floor(state.car.x);
     const y = Math.floor(state.car.y);
-    if (state.next <= last && x === path[state.next].x && y === path[state.next].y) {
+    if (state.next <= last && covers(path[state.next], x, y)) {
       state.next = nextWaypoint(path, state.next);
     }
     const onLine = x === line.x && y === line.y;

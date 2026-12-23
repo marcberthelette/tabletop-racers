@@ -23,12 +23,12 @@ export const VERSION = 1;
  */
 
 // Directions clockwise from north; x grows east, y grows south.
-const STEP = [
+export const STEP = /** @type {const} */ ([
   [0, -1],
   [1, 0],
   [0, 1],
   [-1, 0],
-];
+]);
 const N = 0;
 const E = 1;
 const S = 2;
@@ -54,6 +54,34 @@ export function edges(tile) {
 
 /** @param {Tile} tile */
 const cellOf = (tile) => ({ x: tile.x, y: tile.y });
+
+/** Whether two ends join: the same width, on exactly the facing cells. @param {Port} a @param {Port} b */
+const faces = (a, b) =>
+  b.dir === (a.dir + 2) % 4 &&
+  b.width === a.width &&
+  b.cells.every(
+    (c, i) => c.x === a.cells[i].x + STEP[a.dir][0] && c.y === a.cells[i].y + STEP[a.dir][1],
+  );
+
+/**
+ * The ends each piece of a path is entered and left by, as `checkTrack` gives them, for a caller
+ * that holds only the path.
+ * @param {readonly Tile[]} path @param {Mode} mode @returns {Link[]}
+ */
+export function linksOf(path, mode) {
+  /** @type {Link[]} */
+  const links = path.map(() => ({ in: null, out: null }));
+  const joints = mode === "laps" ? path.length : path.length - 1;
+  for (let i = 0; i < joints; i++) {
+    const n = (i + 1) % path.length;
+    const next = ports(path[n]);
+    for (const out of ports(path[i])) {
+      const into = next.find((p) => faces(out, p));
+      if (into) [links[i].out, links[n].in] = [out, into];
+    }
+  }
+  return links;
+}
 
 /**
  * Check a track for a mode: the tiles in race order from the start tile, or every problem found.
@@ -82,21 +110,9 @@ export function checkTrack(track, mode) {
    * @param {Port} port
    */
   const joint = (port) => {
-    const facing = port.cells.map((c) => ({
-      x: c.x + STEP[port.dir][0],
-      y: c.y + STEP[port.dir][1],
-    }));
-    const tile = at.get(`${facing[0].x},${facing[0].y}`);
-    const other = tile
-      ? shapes
-          .get(tile)
-          ?.find(
-            (p) =>
-              p.dir === (port.dir + 2) % 4 &&
-              p.width === port.width &&
-              p.cells.every((c, i) => c.x === facing[i].x && c.y === facing[i].y),
-          )
-      : undefined;
+    const [cell] = port.cells;
+    const tile = at.get(`${cell.x + STEP[port.dir][0]},${cell.y + STEP[port.dir][1]}`);
+    const other = tile ? shapes.get(tile)?.find((p) => faces(port, p)) : undefined;
     return tile && other ? { tile, port: other } : undefined;
   };
 

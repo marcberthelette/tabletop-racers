@@ -191,3 +191,54 @@ export function centre(tile) {
   const [left, right] = borders(tile);
   return left.map((p, i) => ({ x: (p.x + right[i].x) / 2, y: (p.y + right[i].y) / 2 }));
 }
+
+/** The pieces the computer's cars slow down for. @param {TileType} type */
+export const isBend = (type) =>
+  type === "curve" || type === "wideCurve" || type === "outerTurn" || type === "innerTurn";
+
+/**
+ * Where a lane's points lie, about `gap` apart from its first. @param {Point[]} list @param {number} gap
+ * @returns {Point[]} without the last point, which the next piece begins with
+ */
+export function spaced(list, gap) {
+  const lengths = [0];
+  for (let i = 1; i < list.length; i++) {
+    lengths.push(lengths[i - 1] + Math.hypot(list[i].x - list[i - 1].x, list[i].y - list[i - 1].y));
+  }
+  const total = lengths[lengths.length - 1];
+  const count = Math.max(1, Math.round(total / gap));
+  return Array.from({ length: count }, (_, k) => along(list, lengths, (total * k) / count).point);
+}
+
+/**
+ * The point `far` along a line of points, and the heading there (radians, 0 north, clockwise).
+ * @param {Point[]} list @param {number[]} lengths the distance to each point @param {number} far
+ */
+function along(list, lengths, far) {
+  let i = 1;
+  while (i < list.length - 1 && lengths[i] < far) i++;
+  const [a, b] = [list[i - 1], list[i]];
+  const t = (far - lengths[i - 1]) / (lengths[i] - lengths[i - 1] || 1);
+  return {
+    point: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
+    heading: Math.atan2(b.x - a.x, a.y - b.y),
+  };
+}
+
+/** Half way along a lane, and the way it runs there. @param {Point[]} list */
+export function halfway(list) {
+  const lengths = [0];
+  for (let i = 1; i < list.length; i++) {
+    lengths.push(lengths[i - 1] + Math.hypot(list[i].x - list[i - 1].x, list[i].y - list[i - 1].y));
+  }
+  return along(list, lengths, lengths[lengths.length - 1] / 2);
+}
+
+/**
+ * The middle of the road as it is driven, from the end it is entered by. A start or finish piece
+ * always runs from its middle to its end. @param {Tile} tile @param {Port | null} from
+ */
+export function lane(tile, from) {
+  const list = centre(tile);
+  return !from || from.dir === (2 + tile.rotation / 90) % 4 ? list : list.reverse();
+}
