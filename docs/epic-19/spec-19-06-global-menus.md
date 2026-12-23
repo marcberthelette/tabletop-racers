@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "19"
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 # Spec 19-06: Account and Settings
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-19]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the global menus and the screens under them
@@ -42,6 +42,7 @@ Needs: the frame of [[spec-19-01-track-picker]]. [[spec-19-02-race-screen]] take
 - A guest's racer name shows as "<name> (guest)", the name other players see in a lobby.
 - "New" is renamed "Create account".
 - Changelog entries keep today's text; rewriting them for players is not part of this.
+- The Next tile row is reached by scrolling at 568x320: the preview keeps its real size.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -59,9 +60,9 @@ Needs: the frame of [[spec-19-01-track-picker]]. [[spec-19-02-race-screen]] take
 - **Preview.** Given 568x320, then Settings shows the button preview.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
-- [ ] `docs/current/` says how these screens work now
-- [ ] `public/privacy.html` says "Sync off"
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
+- [x] `docs/current/` says how these screens work now
+- [x] `public/privacy.html` says "Sync off"
+- [x] `make check` passes
 - [x] The owner has approved a mockup of each screen (2026-12-22)

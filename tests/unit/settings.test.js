@@ -42,11 +42,7 @@ const broken = {
 test("the four sizes and three control choices, Normal and Auto first by default", () => {
   assert.deepEqual(SIZES, ["small", "normal", "large", "xlarge"]);
   assert.deepEqual(CONTROL_MODES, ["auto", "always", "never"]);
-  assert.deepEqual(
-    NEXT_TILE_STEPS,
-    [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60],
-    "13 stops: dim to the left of Off, tint to the right",
-  );
+  assert.deepEqual(NEXT_TILE_STEPS, [-30, 0, 30], "Dim, Off and Tint, each at 30%");
   assert.deepEqual(createSettings(() => memory()).get(), DEFAULTS);
 });
 
@@ -104,6 +100,21 @@ test("an unknown value falls back on its own and the other setting is kept", () 
   });
 });
 
+test("a Next tile strength saved by the old slider reads as Dim or Tint (spec 19-06)", () => {
+  for (const [kept, read] of [
+    [-60, -30],
+    [-10, -30],
+    [10, 30],
+    [35, 30],
+    [60, 30],
+    [0, 0],
+    ["40", 0],
+  ]) {
+    const store = memory({ [KEY]: JSON.stringify({ v: 1, nextTile: kept }) });
+    assert.equal(createSettings(() => store).get().nextTile, read, String(kept));
+  }
+});
+
 test("garbage, a wrong shape or no entry gives the defaults", () => {
   for (const text of ["not json", "null", "[]", "42", '"large"', "{}"]) {
     const store = memory({ [KEY]: text });
@@ -150,30 +161,27 @@ test("choosing the value already saved writes nothing", () => {
   assert.equal(writes, 0);
 });
 
-test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), any other value reads Off, the rest kept", () => {
+test("Next tile: Off by default, Dim and Tint kept, text reads Off, the rest kept", () => {
   const store = memory();
   const settings = createSettings(() => store);
-  for (const step of [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60]) {
+  for (const step of [-30, 30, 0, -30]) {
     settings.set({ nextTile: step });
     assert.equal(createSettings(() => store).get().nextTile, step, String(step));
   }
-  settings.set({ nextTile: 40 });
-  assert.equal(createSettings(() => store).get().nextTile, 40);
-  settings.set({ nextTile: 60 });
-  assert.equal(createSettings(() => store).get().nextTile, 60);
+  settings.set({ nextTile: 30 });
   assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
     v: 1,
     size: "normal",
     controls: "auto",
-    nextTile: 60,
+    nextTile: 30,
     ghost: true,
     look: LOOK,
     names: "big",
     opponents: 0,
     level: "medium",
   });
-  // 35, -35 and -70 are not steps; "-40" (and one with a true minus) is text, never converted.
-  for (const bad of [35, -35, -70, 100, "40", "-40", "\u221240", null, 20.5, -20.5, undefined]) {
+  // "-40" (and one with a true minus) is text, never converted.
+  for (const bad of ["40", "-40", "\u221240", null, undefined]) {
     const edited = memory({
       [KEY]: JSON.stringify({ v: 1, size: "large", controls: "never", nextTile: bad }),
     });

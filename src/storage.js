@@ -679,9 +679,7 @@ export const SIZES = /** @type {const} */ (["small", "normal", "large", "xlarge"
 /** When the driving buttons show: Auto follows the device (touch screen or not). */
 export const CONTROL_MODES = /** @type {const} */ (["auto", "always", "never"]);
 /** How strong the next-tile mark is, in percent: 0 is Off, above it tints, below it dims. */
-export const NEXT_TILE_STEPS = /** @type {const} */ ([
-  -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60,
-]);
+export const NEXT_TILE_STEPS = /** @type {const} */ ([-30, 0, 30]);
 /** How the other racers' names show in a live race (spec 15-01). */
 export const NAME_SIZES = /** @type {const} */ (["small", "big", "off"]);
 /** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
@@ -725,7 +723,9 @@ export function createSettings(open) {
     }
     const size = SIZES.find((s) => s === data?.size);
     const controls = CONTROL_MODES.find((c) => c === data?.controls);
-    const nextTile = NEXT_TILE_STEPS.find((n) => n === data?.nextTile);
+    // A strength kept from the old slider reads by its side: below 0 dims, above tints (spec 19-06).
+    const side = typeof data?.nextTile === "number" ? Math.sign(data.nextTile) : 0;
+    const nextTile = NEXT_TILE_STEPS.find((n) => Math.sign(n) === side);
     const last = readLast(data?.last);
     const built = readBuilt(data?.built);
     return {

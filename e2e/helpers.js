@@ -98,7 +98,7 @@ export async function tapId(page, selector) {
 }
 
 /**
- * From the menu, make an account with Sync on: Account, New, the PIN twice, Create; then Back to the
+ * From the menu, make an account with Sync on: Account, Create account, the PIN twice, Create; then Back to the
  * menu. Waits for the name to be claimed.
  */
 export async function syncOn(page, pin = "402913") {
@@ -157,43 +157,16 @@ export async function newTrack(page) {
   await unguarded(page);
 }
 
-/** Set a slider by its value, as a finger or a key would: the input event carries it. */
-export const slide = (page, id, value) =>
-  page.evaluate(
-    ([id, value]) => {
-      const el = /** @type {HTMLInputElement} */ (document.getElementById(id));
-      el.value = String(value);
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-    },
-    [id, value],
-  );
-
-/** The names of Button size, smallest first; its slider's value is the position in this list. */
+/** The names of Button size, smallest first, and each one's value. */
 export const SIZE_NAMES = ["Small", "Normal", "Large", "Extra large"];
+const SIZE_VALUES = ["small", "normal", "large", "xlarge"];
 
-/** Set a Settings slider and let go, as a finger or a key would: the input event, then change. */
-export const release = async (page, id, value) => {
-  // A player moves a handle once a screen has settled; the game ignores touches for a moment after.
-  await page.waitForFunction(() => !window.__game || !window.__game.guarded());
-  await page.evaluate(
-    ([id, value]) => {
-      const el = /** @type {HTMLInputElement} */ (document.getElementById(id));
-      el.value = String(value);
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    },
-    [id, value],
-  );
-};
+/** In Settings, choose a Button size by its name. */
+export const sizeTo = (page, name) =>
+  tapId(page, `#settings [data-button-size="${SIZE_VALUES[SIZE_NAMES.indexOf(name)]}"]`);
 
-/** In Settings, set Button size by its name. */
-export const sizeTo = (page, name) => release(page, "slide-size", SIZE_NAMES.indexOf(name));
-
-/** Next tile's 13 stops, left to right: dim 60% to 10%, Off, tint 10% to 60%. Off is in the middle. */
-export const TINT_OFF = 6;
-
-/** In Settings, set Next tile by its percent (-60 dims, 60 tints; its slider counts the steps). */
-export const tintTo = (page, percent) => release(page, "slide-tint", TINT_OFF + percent / 10);
+/** In Settings, choose Next tile: 0 is Off, -30 Dim and 30 Tint. */
+export const tintTo = (page, percent) => tapId(page, `#settings [data-tint="${percent}"]`);
 
 /** In the open picker, tap the Built in or saved card with this name. */
 export async function pickCard(page, name) {
