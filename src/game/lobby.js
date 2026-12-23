@@ -32,7 +32,7 @@ import { TRACKS } from "./tracks.js";
  * @typedef {{ sent: number, server: number, received: number }} Sample
  */
 
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 export const MAX_MEMBERS = 8;
 export const MAX_LOBBIES = 10;
 /** Four of these make a lobby code: no I, O or Q, so no lookalikes. */

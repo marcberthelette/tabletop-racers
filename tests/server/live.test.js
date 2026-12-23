@@ -4,6 +4,7 @@ import WebSocket from "ws";
 import { writeCode } from "../../src/game/code.js";
 import { mulberry32 } from "../../src/game/rng.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { WIDE_LAP } from "../wide.js";
 import { GAME, start } from "./helpers.js";
 
 const CODE = /** @type {string} */ (writeCode(SHORT_LOOP, "laps"));
@@ -38,8 +39,8 @@ async function setup(t, live = {}) {
     opened.push(client);
     await client.ready;
     if (hello) {
-      client.send({ type: "hello", protocol: 1 });
-      assert.deepEqual(await client.next(), { type: "hello", protocol: 1 });
+      client.send({ type: "hello", protocol: 2 });
+      assert.deepEqual(await client.next(), { type: "hello", protocol: 2 });
     }
     return client;
   }
@@ -139,7 +140,7 @@ test("create and join: both are told the members and the code", async (t) => {
 test("protocol: a different number is answered with 4000 update and the socket closes", async (t) => {
   const s = await setup(t);
   const client = await s.connect({ hello: false });
-  client.send({ type: "hello", protocol: 2 });
+  client.send({ type: "hello", protocol: 1 });
   assert.deepEqual(await client.closed, { code: 4000, reason: "update" });
 });
 
@@ -154,8 +155,8 @@ test("protocol: a frame before hello is dropped and the socket stays open", asyn
   const client = await s.connect({ hello: false });
   client.send(create());
   client.send("not json");
-  client.send({ type: "hello", protocol: 1 });
-  assert.deepEqual(await client.next(), { type: "hello", protocol: 1 });
+  client.send({ type: "hello", protocol: 2 });
+  assert.deepEqual(await client.next(), { type: "hello", protocol: 2 });
 });
 
 test("clock: time is answered with the same t and the server's whole milliseconds", async (t) => {
@@ -515,4 +516,21 @@ test("spectators over the socket: joins to watch, start lists the racers, empty 
   a.send({ type: "leave" });
   assert.deepEqual(await c.until("closed"), { type: "closed", reason: "empty" });
   assert.equal((await c.closed).code, 1000);
+});
+
+test("wide: a host picks a T2 track, every member gets the code and the race starts", async (t) => {
+  const s = await setup(t);
+  const wide = /** @type {string} */ (writeCode(WIDE_LAP, "laps"));
+  assert.ok(wide.startsWith("T2"));
+  const host = await s.connect();
+  host.send(create({ track: wide }));
+  const { code } = await host.until("state");
+  const guest = await s.connect();
+  guest.send({ type: "join", code, name: "Slow Owl" });
+  assert.equal((await guest.until("state")).track, wide);
+  guest.send({ type: "ready", ready: true });
+  await host.until("state");
+  await host.until("state");
+  host.send({ type: "start" });
+  assert.equal((await guest.until("start")).type, "start");
 });

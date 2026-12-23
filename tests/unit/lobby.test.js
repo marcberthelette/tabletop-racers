@@ -141,7 +141,7 @@ test("create: a 4-letter code, the creator is host and not ready", () => {
     { id: state.you, name: NAMES[0], ready: false, look: DEFAULT_LOOK, spectating: false },
   ]);
   assert.match(state.you, /^[a-z0-9]{8}$/);
-  assert.equal(PROTOCOL, 1);
+  assert.equal(PROTOCOL, 2);
 });
 
 test("create: a bad track, a mode that is off or laps of 9 are refused and no lobby exists", () => {
