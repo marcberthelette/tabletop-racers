@@ -21,7 +21,7 @@ The server's waypoints ([[spec-21-06-server-waypoints-on-phone]]), the lobby ([[
 Needs: [[spec-21-01-layer-format]] and [[spec-21-02-race-waypoints]].
 Provides to [[spec-21-06-server-waypoints-on-phone]], [[spec-21-07-lobby-screens]] and [[spec-21-08-builder-waypoints]]:
 - A saved entry may hold `layers` (format 2); `tracks.list()` returns its track with `skip` set, and `tracks.save` writes them from the track.
-- Beside each code's times the phone keeps, under its own key, the waypoints they were set with (nothing kept means every tile) and a mark for "these are the server's", which only [[spec-21-06-server-waypoints-on-phone]] sets.
+- For each code the phone keeps, under the key `tabletop-racers:layers:<code>`, as JSON `{ layers, server, cleared }`: the waypoints its times were set with (nothing kept means every tile), whether they are the server's (only [[spec-21-06-server-waypoints-on-phone]] sets it) and whether times were cleared here. Saved entries hold no such mark.
 - `tracks.timesLayers(code)`: those waypoints, as a layers string (`""` for every tile), or null when no time or ghost is kept.
 - `tracks.save` removes the times and ghosts of the code when the saved waypoints differ from them, and answers `cleared: true` when it did.
 - Race setup gives `createRace` the track with its `skip` tiles.
@@ -31,6 +31,8 @@ Provides to [[spec-21-06-server-waypoints-on-phone]], [[spec-21-07-lobby-screens
 - Every race of a track uses its waypoints: from Race, the builder's test, a board's ghost and a link.
 - Best times and ghosts stay under the track code. They were all set with one set of waypoints, kept beside them. Saving a track of that code with other waypoints (a removal included, a new or linked track too) removes them; only the server's waypoints can keep them, when they only remove. Whenever they are removed outside the builder's own warning, the player is told.
 - A link whose waypoints differ from those kept beside the layout's times says on the Add card that the times will be cleared; Cancel keeps them.
+- When a change of waypoints removes the times of an unpublished track, the phone marks the code `cleared` and never fetches its own ghost for it, so the server's old one does not come back. Publishing the track drops the mark.
+- `tracks.save` keeps the server mark only when the new waypoints only remove.
 - Deleting a track's times removes the waypoints kept beside them.
 - A link to a layout the phone already has changes nothing, as today. A link with layers that do not read says "This link does not work", or for `newer` the existing newer-game message.
 - Built-in tracks always have every waypoint.
@@ -47,10 +49,15 @@ Provides to [[spec-21-06-server-waypoints-on-phone]], [[spec-21-07-lobby-screens
 - `save` writes the entry first, then clears times; the next save repairs an interrupted one.
 - `adopt`, `move`, `renameOld` and `claimName` keep `layers` and the mark, with a test.
 - The share link stays `#t=<code>.<layers>`; layers are versioned, so it can grow.
-- Saved entries stay format 2 with optional `layers` and a server mark; the waypoints beside times have their own key per code.
+- Saved entries stay format 2 with optional `layers`; the rest has its own key per code.
 - A ghost with no best time still counts as times.
 - The Add card reads "Add <name>? Your best times for this track will be cleared".
 - When times are cleared outside the builder's warning, the player reads "Its waypoints changed: your best times were cleared", on the existing card, once no dialog or race is up.
+- A finish whose waypoints differ from those kept clears the old times, keeps the new one and tells the player.
+- A link that differs from a server set, on a layout not saved, uses the server's set and clears nothing.
+- An Add that already warned shows no second card; the kept waypoints are checked again when Add is tapped, and it asks again if a warning is now needed.
+- A built-in code shared from the builder's grid gets a plain link.
+- A link ending in a dot with no layers does not work.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -58,6 +65,7 @@ Provides to [[spec-21-06-server-waypoints-on-phone]], [[spec-21-07-lobby-screens
 | 6 | Best times when an unpublished track's waypoints change? | Cleared, after a confirmation |
 | 8 | How does the game know which waypoints a layout's times were set with? | They are saved with each layout's times |
 | 9 | May a link clear best times of a layout not saved on the phone? | The Add card says so first; Cancel keeps them |
+| 11 | The server still holds a cleared ghost: fetch it again? | No: the phone remembers it was cleared and does not fetch it |
 
 ## Acceptance scenarios
 - **Kept.** Given a saved track with a corner removed, when the game reloads, then it still is, and a race skips it.
@@ -65,6 +73,7 @@ Provides to [[spec-21-06-server-waypoints-on-phone]], [[spec-21-07-lobby-screens
 - **Cleared.** Given a best time on an unpublished track, when a waypoint is removed or added back and saved, then the time and ghost are gone.
 - **Old layout.** Given times set with a corner removed, when a track of that layout is saved with every waypoint, then they are removed and the player is told.
 - **Ask on link.** Given times on an unsaved layout set with every tile, when a link with a removed corner is opened and cancelled, then the times stay.
+- **Gone for good.** Given Sync on and an unpublished track whose times were cleared, when it is chosen again, then no own ghost is fetched.
 - **Phone.** Given a saved track with a removed corner, when driven through the shortcut on an emulated phone, then the finish shows a time.
 
 ## Definition of done

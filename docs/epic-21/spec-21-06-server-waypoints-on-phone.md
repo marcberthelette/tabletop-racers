@@ -18,13 +18,13 @@ A published track's waypoints reach every phone, and go up when a track is publi
 The server's side ([[spec-21-03-server-waypoints]]). Removing waypoints in the builder ([[spec-21-08-builder-waypoints]]). The lobby ([[spec-21-07-lobby-screens]]). Sending unpublished tracks to the server.
 
 ## Contract
-Needs: [[spec-21-05-keep-and-share]], [[spec-21-03-server-waypoints]] (mocked until built), [[spec-20-03-show-names]] (`adopt`), [[spec-20-04-author-actions]] (`ask`), [[spec-20-05-my-tracks-server]] and [[spec-20-06-my-tracks-builder]].
+Needs: [[spec-21-01-layer-format]] (`readLayers`, `onlyRemoves`), [[spec-21-02-race-waypoints]] (`checkRun`), [[spec-21-05-keep-and-share]], [[spec-21-03-server-waypoints]] (mocked until built), [[spec-20-03-show-names]] (`adopt`), [[spec-20-04-author-actions]] (`ask`), [[spec-20-05-my-tracks-server]] and [[spec-20-06-my-tracks-builder]].
 Provides to [[spec-21-08-builder-waypoints]]:
 - `tracks.published(code, layers)`: takes the server's waypoints for every saved entry of that code, keeps times when that only removes from the waypoints they were set with, and answers whether best times were cleared (a boolean). It works for a code with times and no saved entry, and updates the waypoints kept beside the times and their mark.
-- `sync.ask(code)`: the `ask` call of [[spec-20-04-author-actions]], answering `yours`, `name` and `layers`.
+- `sync.ask(code)`: the `ask` call of [[spec-20-04-author-actions]], answering `{ ok: true, yours, name, layers }` or `{ ok: false, reason }`, `reason` being `sync`, `loggedOut`, `none` (no such track) or `unavailable`.
 
 ## Business rules
-- A published track's waypoints replace the phone's when an answer for it first arrives (publish, ask, board, list, my tracks). The entry is marked as holding them, and from then on a later answer is taken only when it removes more; one that adds a waypoint back changes nothing. A change of tiles drops the mark.
+- A published track's waypoints replace the phone's when an answer for it first arrives (publish, ask, board, list, my tracks). The code is marked as holding them (`server`, the key of [[spec-21-05-keep-and-share]]), and from then on a later answer is taken only when it removes more; one that adds a waypoint back changes nothing. Other tiles are another code, with its own mark.
 - An online track not saved on the phone follows the same rules as a saved copy: the server's waypoints are taken when they first arrive, then only further removals, which keep its times; a list row that adds a waypoint back is ignored and the kept set is raced.
 - A downloaded ghost that does not pass the track's current waypoints (`checkRun`) is neither shown nor kept.
 - A publish sends `layers`.
@@ -50,6 +50,14 @@ Provides to [[spec-21-08-builder-waypoints]]:
 - `tracks.published` writes the entry first, then clears times; the next answer repairs an interrupted one.
 - A publish takes the waypoints from the saved entry.
 - `adopt` keeps `layers` and the mark when it rewrites an entry.
+- A race on an online track that keeps a time sets the `server` mark.
+- A downloaded ghost that is kept writes its waypoints under the code.
+- Own ghosts of unpublished tracks go through `checkRun` even with every tile a waypoint (amends the line above).
+- "Removes more" means `onlyRemoves(kept, answer)` with different strings; a mix of add and remove is ignored.
+- A publish that answers `already` also forgets the `synced:` marks.
+- After waypoints change the Race screen is redrawn and a picked board ghost that no longer passes is dropped.
+- A failing own ghost is not downloaded twice in one visit.
+- `public/privacy.html` is checked to cover waypoints sent on publish; the pull request is `guarded`.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -67,4 +75,5 @@ Provides to [[spec-21-08-builder-waypoints]]:
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
 - [ ] `docs/current/tracks.md` describes published waypoints
+- [ ] `docs/current/server.md` notes the flagged honest runs
 - [ ] `make check` passes
