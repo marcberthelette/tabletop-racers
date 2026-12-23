@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS names (
   author TEXT REFERENCES players(id) ON DELETE SET NULL,
   current INTEGER NOT NULL UNIQUE REFERENCES tracks(id)
 ) STRICT;
+CREATE INDEX IF NOT EXISTS names_author ON names(author);
 -- A player's best time and tries on a track, per laps and layer (0: no layer). A result with only
 -- tries has no time. Tries are empty for a time with no count on record.
 CREATE TABLE IF NOT EXISTS results (

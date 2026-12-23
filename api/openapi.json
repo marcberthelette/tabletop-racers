@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Tabletop Racers server",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in. Limits (spec 09-01): 60 calls a minute per address (an IPv6 /64), 5 new players a day per address (an IPv6 /48) and 200 a day server-wide, 5 renames a day per player, about 2 MB and so many runs per player (413), and a 500 MB database past which every write is refused (507). Address limits are counted in memory only; the server's log, kept by Docker, names the address and the player ID of each call. Boards (spec 09-02): the top 10 of a built-in track and laps is public and cached for 10 seconds; with the player ID in `X-Player-ID` the answer also holds that player's own rank, never cached. A run on a built-in track is checked against the game's rules when it is sent (spec 09-02, part b): one that fails is kept off the boards and answered like any other. Tries and rules (spec 09-02, part c): every send carries the game's rules version; a different one from the server's is refused with 409 and nothing of it is counted. Each send may carry the tries counted since the last one, under a random send ID kept 30 days, so a resend is not counted twice. Publishing (spec 09-06, part b): `PUT /tracks/{track}` with the player's token sends a saved track's code once, the only call that ever carries one; the server reads it, checks it against the fingerprint, stores it, checks the runs it already holds and makes the first publisher the track's author. 10 publishes an hour per player (429), refused codes counted. Boards (spec 09-06, part c): a published track has a board like a built-in one, naming its author. The car's look (spec 13-02): one look per player, three known words, kept with the account; `PUT /players/{id}/look` with the player's token sets it (the same look again changes nothing), a login answers it, a new claim may carry it as the first. It is in no board or ghost answer and never in the log.",
     "license": {
       "name": "Proprietary",
@@ -979,6 +979,48 @@
           }
         }
       }
+    },
+    "/players/{id}/tracks": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlayerId"
+        }
+      ],
+      "get": {
+        "operationId": "getOwnTracks",
+        "tags": ["players"],
+        "summary": "The tracks the player published, each at its newest version",
+        "description": "Only the token's own player. Every named track whose author this is, by name; `code` and `mode` are the newest version's. Its own limit of 30 calls a minute per player. It changes nothing. Never stored by caches.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tracks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnTracks"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1536,6 +1578,40 @@
         "properties": {
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "OwnTracks": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tracks"],
+        "properties": {
+          "tracks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "code", "mode", "versions"],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": ["laps", "aToB"]
+                },
+                "versions": {
+                  "type": "array",
+                  "description": "The fingerprints of every version, the newest included, in no promised order.",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
           }
         }
       }

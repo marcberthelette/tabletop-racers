@@ -27,6 +27,14 @@ export function createNames(db, random) {
     join: db.prepare("UPDATE tracks SET named = ?, author = ? WHERE id = ?"),
     newest: db.prepare("UPDATE names SET current = ? WHERE id = ?"),
     rename: db.prepare("UPDATE names SET name = ?, name_key = ? WHERE id = ?"),
+    mine: db.prepare(
+      `SELECT n.id, n.name, c.code, c.mode, c.fingerprint AS newest, v.fingerprint AS version
+        FROM names n
+        JOIN tracks c ON c.id = n.current
+        JOIN tracks v ON v.named = n.id
+        WHERE n.author = ?
+        ORDER BY n.name_key, v.id`,
+    ),
   };
 
   const free = () =>
@@ -51,6 +59,31 @@ export function createNames(db, random) {
 
   return {
     published,
+
+    /**
+     * The named tracks a player is the author of, by name, each at its newest version (spec 20-05).
+     * One that a built-in now matches is left out.
+     * @param {string} player @param {(fingerprint: string) => boolean} isBuiltIn
+     */
+    mine(player, isBuiltIn) {
+      /** @type {Map<unknown, { name: string, code: string, mode: string, versions: string[] }>} */
+      const tracks = new Map();
+      for (const r of sql.mine.all(player)) {
+        if (isBuiltIn(String(r.newest))) continue;
+        let track = tracks.get(r.id);
+        if (!track) {
+          track = {
+            name: String(r.name),
+            code: String(r.code),
+            mode: String(r.mode),
+            versions: [],
+          };
+          tracks.set(r.id, track);
+        }
+        track.versions.push(String(r.version));
+      }
+      return [...tracks.values()];
+    },
 
     /**
      * What a publish would do: with `of`, a new version of that named track; without it, a first

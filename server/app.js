@@ -28,6 +28,8 @@ export const MAX_BODY = 256 * 1024;
 export const CALLS_PER_MINUTE = 10;
 /** A player's own limit for ghost checks, so choosing tracks never uses up the other one. */
 const GHOST_CALLS_PER_MINUTE = 30;
+/** The same for asking for one's own published tracks (spec 20-05). */
+const OWN_TRACK_CALLS_PER_MINUTE = 30;
 /** Tokens kept for one player: past this the oldest is dropped. */
 const MAX_TOKENS = 10;
 /** The most laps a run may have. */
@@ -261,6 +263,7 @@ export function createApp({
   const renames = createWindow(max.renamesPerDay, DAY);
   const publishes = createWindow(max.publishesPerHour, HOUR);
   const ghostChecks = createWindow(GHOST_CALLS_PER_MINUTE, MINUTE);
+  const ownTracks = createWindow(OWN_TRACK_CALLS_PER_MINUTE, MINUTE);
 
   /** The address the call came from: Cloudflare's header, else the socket's. @param {import("node:http").IncomingMessage} req */
   const addressOf = (req) => {
@@ -287,7 +290,7 @@ export function createApp({
   const sweep = setInterval(() => {
     const at = now();
     for (const [id, times] of calls) if (times.every((t) => t <= at - MINUTE)) calls.delete(id);
-    for (const window of [ipCalls, ipNew, newPlayers, renames, publishes, ghostChecks]) {
+    for (const window of [ipCalls, ipNew, newPlayers, renames, publishes, ghostChecks, ownTracks]) {
       window.sweep(at);
     }
   }, MINUTE);
@@ -739,6 +742,25 @@ export function createApp({
   }
 
   /**
+   * GET /players/<id>/tracks (spec 20-05): the tracks this player published, each as its newest
+   * version.
+   * @param {import("node:http").IncomingMessage} req @param {string} id
+   * @param {{ id: string | null }} ctx
+   */
+  function myTracks(req, id, ctx) {
+    if (!ID.test(id)) throw new Refusal(400, "bad id");
+    ctx.id = id;
+    if (req.method !== "GET") throw new Refusal(405, "method not allowed");
+    if (!ownTracks.hit(id, now())) throw new Refusal(429, "too many calls");
+    authorise(req, id);
+    return {
+      status: 200,
+      body: { tracks: names.mine(id, isBuiltIn) },
+      headers: { "Cache-Control": "private, no-store" },
+    };
+  }
+
+  /**
    * Find what a call asks for and answer it.
    * @param {import("node:http").IncomingMessage} req
    * @param {() => Promise<unknown>} readBody
@@ -778,6 +800,8 @@ export function createApp({
       }
       throw new Refusal(405, "method not allowed");
     }
+    const theirs = /^\/api\/v1\/players\/([^/]+)\/tracks$/.exec(path);
+    if (theirs) return myTracks(req, theirs[1], ctx);
     const own = /^\/api\/v1\/players\/([^/]+)\/ghosts\/([^/]+)\/([^/]+)$/.exec(path);
     if (own) return ownGhost(req, own[1], own[2], own[3], ctx);
     const boardCall = /^\/api\/v1\/boards\/([^/]+)\/([^/]+)$/.exec(path);
