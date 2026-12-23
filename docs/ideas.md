@@ -16,7 +16,6 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Gap to the ghost at each lap: in a multi-lap race, when a lap is completed, show for a moment how many seconds (to a tenth or hundredth) the player is ahead of or behind the ghost, like an F1 timing checkpoint; needs a ghost, so it follows spec 04-01.
 - Level-up choices, like Vampire Survivors: you level up and are offered 3 choices that give an ability or level up one you have; maybe tournament style, picking after every race, or after a lap in single player; the what and where need more thought, to explore once the game has more stuff.
 - Daily race challenge: a race to beat each day, which could have a limit of tries.
-- Collision between racers: an option the player can turn on and off; if collision is on with no other car, no impact will be seen.
 - Weapons on cars: the owner plans guns; when designed, revisit the privacy page's line that the game is not aimed at children under 13 (spec 09-01, owner answer #39).
 - Centralized logging, light weight: Prometheus, Loki and Grafana, added beside the Dockerized server (spec 09-03) to see player count, peak players and server errors; unique IPs and client errors still to decide (the no-IP rule in epic 09; a new endpoint).
 - Racer line on the main menu: a "Racer - Guest" line beside the title, to see at a glance who is logged in; the login itself is behind the Account button in the header (epic 19). The owner was not sure about the layout and the flow.
@@ -57,14 +56,13 @@ Scored by the owner's son, 2026-12-18 (out of 10). Highest first; ties keep the 
 |---|------|-------|
 | 1 | New tile kinds | 8 |
 | 2 | Tile surface stuff | 7 |
-| 3 | Collision | 6 |
-| 4 | Gap to the ghost at each lap | 6 |
-| 5 | Weather | 6 |
-| 6 | Rank track menu | 5 |
-| 7 | Sound stuff | 4 |
-| 8 | More worlds | 4 |
-| 9 | Menu | 3 |
-| 10 | Car editor | 3 |
-| 11 | Mirror/reverse | 3 |
+| 3 | Gap to the ghost at each lap | 6 |
+| 4 | Weather | 6 |
+| 5 | Rank track menu | 5 |
+| 6 | Sound stuff | 4 |
+| 7 | More worlds | 4 |
+| 8 | Menu | 3 |
+| 9 | Car editor | 3 |
+| 10 | Mirror/reverse | 3 |
 - Overwrite only your own tracks: once saved tracks follow an account across devices, only the track's author may replace it, and another player's copy offers Save as new track only (spec 12-01, replaced by 10-04, did not build it).
 - Merged tracks keep the name of the one saved first (spec 10-03): let the player choose which name a merge keeps, or keep both.
