@@ -1,0 +1,54 @@
+---
+type: spec
+status: Specified
+epic: "20"
+updated: 2026-12-23
+---
+# Spec 20-01: the database holds names and versions
+
+**Status:** Specified — 2026-12-23
+**Epic:** [[epic-20]]
+**Pass:** later: changes something shipped (publishing, [[spec-09-06-shared-boards]])
+**Deliverable:** database schema: format 9 and its move
+
+## Outcome
+The server's database can hold a published track's unique name, its author and its versions. Every track already published has a name.
+
+## Out of scope
+New calls and new answers ([[spec-20-02-names-server]]). Any history of names.
+
+## Contract
+Provides to [[spec-20-02-names-server]], in `server/db.js` (`DB_VERSION` 9):
+- Table `names`, one row per named published track: `id INTEGER PRIMARY KEY`, `name TEXT NOT NULL`, `name_key TEXT NOT NULL UNIQUE` (the name in lower case), `author TEXT REFERENCES players(id) ON DELETE SET NULL`, `current INTEGER NOT NULL UNIQUE REFERENCES tracks(id)` (the newest version).
+- Column `tracks.named INTEGER REFERENCES names(id)`: the named track this layout is a version of, or null. An index on it.
+- `nameUnnamed(db, random)`: gives every published track that is not built in and has `named` null its own `names` row, with a free name drawn by `freeName` of `src/game/track-names.js`, the track's author and `current` the track. Answers how many it named.
+
+Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/game/`).
+
+## Business rules
+- A built-in track never has a `names` row. An unpublished track never has one.
+- A layout belongs to at most one named track; a named track's `current` is one of its own versions.
+- Two names never differ only in case.
+- `nameUnnamed` runs at every server start, so a track published by the server of format 9 before [[spec-20-02-names-server]] also gets a name. Run twice, it changes nothing.
+- The move adds the column only if it is not there, in one transaction, and loses no player, track, result or ghost.
+- A deleted player (Opt out, cleanup) leaves the row, its name and its versions, with `author` empty.
+
+## Decided by the agent
+- A separate `names` table rather than a name on each version: a rename is one row.
+- The newest version is a column, not the latest publish time, so going back to an earlier layout is possible.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Tracks already published? | A random free name each; the author can rename |
+| 8 | The author opts out or is cleaned up? | The name stays on the track, shown as a former racer; nobody can reuse it or add versions |
+
+## Acceptance scenarios
+- **Move.** Given a format 8 database with two published tracks and one built-in, when the server starts, then both published tracks have different names, the built-in has none and every result and ghost is there.
+- **Twice.** Given that database, when the server starts again, then no name changes.
+- **Opt out.** Given a named track, when its author opts out, then the row and its name stay with no author.
+
+## Definition of done
+- [ ] Each scenario passes as a test, written first
+- [ ] `docs/current/server.md` describes format 9
+- [ ] `make check` passes
