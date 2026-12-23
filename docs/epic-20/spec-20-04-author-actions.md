@@ -18,8 +18,8 @@ A player publishes a track under its name; the author updates it under the same 
 Getting a published track back after Delete track or on a new phone ([[spec-20-06-my-tracks-builder]]). Unpublishing. Version numbers.
 
 ## Contract
-Needs: the two `PUT` calls of [[spec-20-02-names-server]] (mocked until built), and `pub`, `tracks.adopt`, `claimName` and `dropPub` of [[spec-20-03-show-names]].
-Provides to [[spec-20-06-my-tracks-builder]], in `src/storage.js`: `owners.get(code, playerId)` answering `{ yours } | null`, and `owners.set(code, playerId, { yours })`, keyed by the `pub` code and the account's player ID; and the new-version question, which [[spec-20-06-my-tracks-builder]] can tell that the version replaces a newer one.
+Needs: the two `PUT` calls of [[spec-20-02-names-server]] (mocked until built), and `pub`, `tracks.adopt`, `claimName`, `unlink` and `dropPub` of [[spec-20-03-show-names]].
+Provides to [[spec-20-06-my-tracks-builder]], in `src/storage.js`: `owners.get(code, playerId)` answering `{ yours } | null`, and `owners.set(code, playerId, { yours })`, keyed by the `pub` code and the account's player ID. Also the new-version question, which takes an optional flag "replaces a newer version", and a callback fired after each publish and rename; [[spec-20-06-my-tracks-builder]] uses both.
 
 ## Business rules
 - **Yours.** A saved track with `pub` asks who it belongs to with `PUT /tracks/<pub's fingerprint>` and `{ id, code: pub, ask: true }`, which never writes, when More opens, Sync is on and the phone does not know yet. The answer's `yours` and `name` are kept. While unknown, Save treats it as yours: no name boxes, the name and `pub` kept. Until known, More offers Rename, and Publish when the tiles are changed; with Sync on a tap asks first and then follows the table, so it never publishes or renames on a guess.
@@ -46,6 +46,7 @@ Provides to [[spec-20-06-my-tracks-builder]], in `src/storage.js`: `owners.get(c
 - Only 404 `no player` (or 401) logs out. 404 `no track` says "Not published" or "Not renamed".
 - **Ask first:** publishing a new version, by any button, asks first, naming the track and saying the new version starts an empty board. So does Rename when the tiles changed. A rename that changes no tiles does not ask.
 - **Save** on your changed published track shows a card with **Replace <name>** and **Save as new track**, with no name boxes; the copy gets a random free name.
+- **Another author's changed track:** Save fills in a random free name, for both Replace and Save as new track.
 
 ## Decided by the agent
 - "Publish as" is a first publish of a new track, so it keeps today's need for a best time.
@@ -65,6 +66,13 @@ Provides to [[spec-20-06-my-tracks-builder]], in `src/storage.js`: `owners.get(c
 - An `ask` answering 404 `no track` makes the track unpublished, so it can be published again.
 - One guard covers Publish, Publish as and Rename, the name card's button included.
 - The name card for Publish as and Rename is the save card with its own title and button.
+- A 200 with `already` on a call with `of` is a successful new version, not "Already published by...".
+- A built-in answer (null `name`) sets no name, `pub` or ownership; after `exists` the phone changes nothing.
+- An ownership answer is stored under the player ID that asked; one `ask` per track is in flight.
+- A failed `ask` shows "Not published" or "Not renamed"; one answering "not yours" after a tap shows "Only its author can change this track". Nothing else changes.
+- The Leaderboard offers Publish for your changed track with no best time too.
+- Publishing still sends the owed times first.
+- The save card keeps its line about best times and the board staying with the old layout.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -77,6 +85,7 @@ Provides to [[spec-20-06-my-tracks-builder]], in `src/storage.js`: `owners.get(c
 | 29 | Does Rename on a changed track publish the changes? | Yes |
 | 30 | Does publishing a new version ask first? | Only when the tiles change; a plain rename by the author does not |
 | 31 | What does Save show for your changed published track? | Replace and Save as new track |
+| 34 | Which name is filled in on Save of another author's changed track? | A random free one |
 
 ## Acceptance scenarios
 - **Publish.** Given a finished saved track with a best time and Sync on, when Publish is tapped, then its name is sent.

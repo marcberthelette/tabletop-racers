@@ -24,7 +24,8 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 - `pub` is an optional field of the format 2 entry, kept by load, move and rewrite.
 - `tracks.adopt(code, name, id?)`: the saved track `id`, else the one whose tiles are that code, else one whose `pub` is it (the earliest saved), takes the name and `pub = code`; answers `{ changed, renamed }`. Saving changed tiles over an entry keeps `pub`; `save` with `dropPub: true` removes it; "Save as new track" does not copy it.
 - `tracks.claimName(name, exceptId)`: another saved track with that name and no `pub` gets a random free one; answers `{ free, renamed: { old, name } | null }`, `free` false when a track with `pub` holds the name. `adopt` calls it.
-- `tracks.list()` returns `pub`, the one taken from the old published mark included (the marks are passed in to storage).
+- `tracks.list()` returns `pub`, the one taken from the old published mark included (`createTracks` is given `isPublished(code)`).
+- `tracks.unlink(id)`: removes `pub` without saving the track, and the old mark does not give it back.
 
 ## Business rules
 - An Online card's title is the published name; a built-in keeps its built-in name. This replaces the phone's own name coming first ([[spec-19-01-track-picker]]).
@@ -34,7 +35,7 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 - The Race screen, the picker's Mine and the builder show the adopted name.
 - A name that `readTrackName` refuses is ignored: the card says "<author>'s track".
 - Two saved tracks never share a name. A track with no `pub` holding a published name gets a random free one, and the "Your tracks have new names" notice says so when the main menu next shows.
-- A published copy that already has the name keeps it; the other copy keeps a name of its own (a download gets a random one).
+- A published copy that already has the name keeps it, also when it is another track whose author has since renamed it, until the phone sees that track again; the other copy keeps a name of its own (a download gets a random one).
 - A saved track follows the published name by its code or its `pub`, so a changed draft follows too.
 - The load-time renaming of names not made from the lists leaves entries with `pub` alone.
 - A saved track the phone already marked as published counts as having `pub` = its code.
@@ -57,6 +58,12 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 - A refused name on an Online card falls back to the phone's saved name, then "<author>'s track".
 - One list answer scans storage once and redraws only if something changed.
 - `sync.board`, `sync.record` and `FoundTrack` pass `name` through.
+- `adopt`'s `renamed` is what `claimName` answered; when the name is not free it still writes `pub`.
+- A track renamed while open in the builder keeps the stored name when saved.
+- When the load-time merge joins duplicates, the entry kept takes `pub`.
+- A `pub` entry whose name left the word lists can still be saved under it.
+- A pending notice shows the next time the main menu is free of dialogs, on the existing card.
+- A null `name` (built-in) counts as no name.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -67,6 +74,7 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 | 17 | Does a changed draft follow the published name? | Yes; a non-author's saved changes cut the link |
 | 21 | Another saved track already has that name? | It must not be possible: the other one gets a new random name |
 | 28 | Two copies of one published track: which has the name? | The one that already has it |
+| 33 | Another published track holds an old name this one now has? | It keeps it until the phone sees it again |
 
 ## Acceptance scenarios
 - **Online.** Given Sync on and a listed track named "Sticky Toast", then its card says so, though the phone saved it as "Soggy Waffle".
