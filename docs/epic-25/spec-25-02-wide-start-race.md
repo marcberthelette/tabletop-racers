@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "25"
 updated: 2026-12-23
 ---
 # Spec 25-02: wide start race rules
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-25]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the race, run check, grid, computer cars and live-race rules over the wide start
@@ -44,5 +44,5 @@ Provides: `createRace`, `startPose`, `respawnPose`, `gridPose`, `freeLap`, `chec
 - **Unchanged.** Given today's recorded-controls tests, then the times are the same.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `make check` passes

@@ -121,7 +121,7 @@ export function createRemotes(path) {
         m.passed++;
       }
       const now = along(p);
-      const onLine = x === path[0].x && y === path[0].y;
+      const onLine = tiles.get(`${x},${y}`) === 0;
       if (laps && onLine && before < 0 && now >= 0 && m.passed * 2 >= waypoints) {
         m.lap++;
         m.next = first;

@@ -8,30 +8,12 @@ import { readLink } from "../../src/game/link.js";
 import { borders, canFlip, footprint, isStartFinish, ports } from "../../src/game/pieces.js";
 import { checkTrack, readTrack, writeTrack } from "../../src/game/track.js";
 import { TRACKS } from "../../src/game/tracks.js";
+import { wideStartLoop as loop } from "../wide.js";
 
 /** @typedef {import("../../src/game/track.js").Tile} Tile */
 
 /** @param {number} x @param {number} y @param {Tile["type"]} type @param {Tile["rotation"]} [rotation] */
 const at = (x, y, type, rotation = 0) => ({ x, y, type, rotation });
-
-/** A 5 by 5 loop of wide road, the start/finish on the side that makes the race run that way. */
-function loop(/** @type {Tile["rotation"]} */ run) {
-  const sides = [
-    at(0, 2, "wideStraight"), // left
-    at(2, 0, "wideStraight", 90), // top
-    at(3, 2, "wideStraight"), // right
-    at(2, 3, "wideStraight", 90), // bottom
-  ];
-  const side = run / 90;
-  sides[side] = { ...sides[side], type: "wideStartFinish", rotation: run };
-  const corners = [
-    at(0, 0, "wideCurve"),
-    at(3, 0, "wideCurve", 90),
-    at(3, 3, "wideCurve", 180),
-    at(0, 3, "wideCurve", 270),
-  ];
-  return { cols: 5, rows: 5, tiles: [...corners, ...sides] };
-}
 
 /** @param {ReturnType<typeof loop>} track */
 const laid = (track) =>

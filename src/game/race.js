@@ -208,7 +208,7 @@ export function createRace({ track, mode, laps, car, world, place }) {
     if (state.next <= last && covers(path[state.next], x, y)) {
       state.next = nextWaypoint(path, state.next);
     }
-    const onLine = x === line.x && y === line.y;
+    const onLine = covers(line, x, y);
     if (!onLine) away = true;
     if (!onLine || before >= 0 || along(state.car) < 0) return false;
     if (state.next > last) {
