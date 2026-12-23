@@ -14,12 +14,13 @@ import { readName } from "./names.js";
  *   finished: number | null, rate: number[], look: import("./cars.js").Look,
  *   suggestedAt: number | null, spectating: boolean, nameless: boolean,
  * }} Member
- * @typedef {{ id: number, from: string, track: string, laps: number }} Suggestion
+ * A suggested map: who first suggested it, and the IDs of the members behind it.
+ * @typedef {{ id: number, name: string, track: string, laps: number, backers: string[] }} Suggestion
  * @typedef {{
  *   code: string, track: string, laps: number, cols: number, rows: number,
  *   phase: "room" | "countdown" | "race", host: string, members: Member[],
  *   created: number, active: number, at: number | null, firstFinish: number | null,
- *   racers: Racer[], finishes: number, suggestion: Suggestion | null, suggestions: number,
+ *   racers: Racer[], finishes: number, items: Suggestion[], suggestions: number,
  * }} Lobby
  * @typedef {{ lobbies: Record<string, Lobby>, banned: Record<string, number> }} State
  * @typedef {{ to: string, message: Record<string, unknown> }} Reply
@@ -54,7 +55,7 @@ const MAX_LAPS = 5;
 const MARGIN = 300;
 const NAME_LENGTH = 24;
 const TRIES = 20;
-/** The least time between two suggestions taken from one member (spec 15-05). */
+/** The least time between two calls to suggest or back taken from one member (spec 19-10). */
 const SUGGEST_EVERY = 2 * SECOND;
 const MAX_ROUND_TRIP = 2 * SECOND;
 // Control characters, zero-width characters and direction overrides.
@@ -182,23 +183,49 @@ function readTrack(track, laps, mode) {
   };
 }
 
+/** The pending items as one member sees them: the most backed first, then the oldest. @param {Lobby} lobby @param {Member} member */
+const itemsFor = (lobby, member) =>
+  lobby.items
+    .map(({ id, name, track, laps, backers }) => ({
+      id,
+      name,
+      track,
+      laps,
+      count: backers.length,
+      yours: backers.includes(member.id),
+    }))
+    .sort((a, b) => b.count - a.count || a.id - b.id);
+
+/** What each member was last told of the suggestions, to compare with after a change. @param {Lobby} lobby */
+const suggested = (lobby) => ({
+  host: lobby.host,
+  newest: lobby.items.at(-1)?.id,
+  views: new Map(lobby.members.map((m) => [m.key, JSON.stringify(itemsFor(lobby, m))])),
+});
+
 /**
- * The pending suggestion as the host sees it, or the clear message when there is none. Only the
- * host is ever told (spec 15-05): `state` carries no suggestion.
- * @param {Out} out @param {Lobby} lobby
+ * Tell what changed since `before` (spec 19-10): the list to every member whose view of it did,
+ * and the newest item alone to the host (spec 15-05, all null when none), when it is another one
+ * or the host is new. `state` carries no suggestion.
+ * @param {Out} out @param {Lobby} lobby @param {ReturnType<typeof suggested>} before
  */
-function tellHost(out, lobby) {
+function tellSuggestions(out, lobby, before) {
+  for (const member of lobby.members) {
+    const items = itemsFor(lobby, member);
+    if (JSON.stringify(items) !== (before.views.get(member.key) ?? "[]"))
+      say(out, member.key, { type: "suggestions", items });
+  }
+  const newest = lobby.items.at(-1);
+  if (newest?.id === before.newest && (!newest || lobby.host === before.host)) return;
   const host = /** @type {Member} */ (lobby.members.find((m) => m.id === lobby.host));
-  const s = lobby.suggestion;
-  const name = s ? lobby.members.find((m) => m.id === s.from)?.name : null;
-  const { id = null, track = null, laps = null } = s ?? {};
+  const { id = null, name = null, track = null, laps = null } = newest ?? {};
   say(out, host.key, { type: "suggestion", id, name, track, laps });
 }
 
-/** Drop the pending suggestion and tell the host. @param {Out} out @param {Lobby} lobby */
-function dropSuggestion(out, lobby) {
-  lobby.suggestion = null;
-  tellHost(out, lobby);
+/** Take a member from behind every item: one with nobody behind it goes. @param {Lobby} lobby @param {string} id */
+function unback(lobby, id) {
+  for (const item of lobby.items) item.backers = item.backers.filter((b) => b !== id);
+  lobby.items = lobby.items.filter((item) => item.backers.length > 0);
 }
 
 /** Close a lobby and ban its code for a while. @param {State} state @param {Lobby} lobby @param {number} now @param {Out} out @param {string | null} reason */
@@ -244,6 +271,7 @@ const allFinished = (lobby) => racing(lobby).every((m) => m.finished !== null);
 
 /** Take a member out (left or silent) and settle what that changes. @param {State} state @param {Lobby} lobby @param {Member} member @param {number} now @param {Out} out */
 function remove(state, lobby, member, now, out) {
+  const before = suggested(lobby);
   lobby.members = lobby.members.filter((m) => m !== member);
   if (lobby.members.length === 0) {
     close(state, lobby, now, out, null);
@@ -255,15 +283,11 @@ function remove(state, lobby, member, now, out) {
     close(state, lobby, now, out, "empty");
     return;
   }
-  const hostLeft = lobby.host === member.id;
-  if (hostLeft) lobby.host = drivers[0].id;
-  // A suggestion ends with its maker, or when its maker becomes the host; else a new host gets it.
-  const pending = lobby.suggestion;
-  if (pending && (pending.from === member.id || pending.from === lobby.host)) {
-    dropSuggestion(out, lobby);
-  } else if (pending && hostLeft) {
-    tellHost(out, lobby);
-  }
+  if (lobby.host === member.id) lobby.host = drivers[0].id;
+  // Nobody who left, or who is now the host, is behind a suggestion.
+  unback(lobby, member.id);
+  unback(lobby, lobby.host);
+  tellSuggestions(out, lobby, before);
   if (lobby.phase === "countdown" && drivers.length < 2) {
     toRoom(lobby);
     tellAll(out, lobby);
@@ -316,7 +340,7 @@ function create(state, from, m, now, random, out) {
     firstFinish: null,
     racers: [],
     finishes: 0,
-    suggestion: null,
+    items: [],
     suggestions: 0,
   };
   state.lobbies[code] = lobby;
@@ -335,6 +359,7 @@ function join(state, from, m, now, random, out) {
     random,
     lobby.members.map((x) => x.id),
   );
+  const before = suggested(lobby);
   lobby.members.push({
     id,
     key: from,
@@ -349,6 +374,7 @@ function join(state, from, m, now, random, out) {
     spectating: m.spectate === true,
   });
   tellAll(out, lobby);
+  tellSuggestions(out, lobby, before);
 }
 
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
@@ -385,41 +411,63 @@ function setTrack(lobby, member, m, now, out) {
   tellAll(out, lobby);
 }
 
+/** May this member suggest or back now? @param {Lobby} lobby @param {Member} member @param {number} now */
+const maySuggest = (lobby, member, now) =>
+  lobby.phase === "room" &&
+  lobby.host !== member.id &&
+  (member.suggestedAt === null || now - member.suggestedAt >= SUGGEST_EVERY);
+
+/** Put a member behind this item, and so behind no other. @param {Lobby} lobby @param {Member} member @param {Suggestion} item @param {number} now @param {Out} out */
+function moveTo(lobby, member, item, now, out) {
+  const before = suggested(lobby);
+  member.suggestedAt = now;
+  if (!item.backers.includes(member.id)) {
+    unback(lobby, member.id);
+    item.backers.push(member.id);
+    if (!lobby.items.includes(item)) lobby.items.push(item);
+  }
+  say(out, member.key, { type: "suggested", result: "pending" });
+  tellSuggestions(out, lobby, before);
+}
+
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
 function suggest(lobby, member, m, now, out) {
-  if (lobby.phase !== "room" || lobby.host === member.id) return;
-  if (member.suggestedAt !== null && now - member.suggestedAt < SUGGEST_EVERY) return;
+  if (!maySuggest(lobby, member, now)) return;
   const read = readTrack(m.track, m.laps, "laps");
   if (typeof read === "string") return;
-  const before = lobby.suggestion;
-  if (before && before.from !== member.id) {
-    const old = lobby.members.find((x) => x.id === before.from);
-    if (old) say(out, old.key, { type: "suggested", result: "replaced" });
-  }
-  member.suggestedAt = now;
-  lobby.suggestion = {
+  const { track, laps } = read;
+  const item = lobby.items.find((i) => i.track === track && i.laps === laps) ?? {
     id: ++lobby.suggestions,
-    from: member.id,
-    track: read.track,
-    laps: read.laps,
+    name: member.name,
+    track,
+    laps,
+    backers: [],
   };
-  say(out, member.key, { type: "suggested", result: "pending" });
-  tellHost(out, lobby);
+  moveTo(lobby, member, item, now, out);
+}
+
+/** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
+function back(lobby, member, m, now, out) {
+  if (!maySuggest(lobby, member, now)) return;
+  const item = lobby.items.find((i) => i.id === m.id);
+  if (item && !item.backers.includes(member.id)) moveTo(lobby, member, item, now, out);
 }
 
 /**
- * The host's yes or no to the pending suggestion. Its `id` must be that one's, so an answer to a
- * suggestion that was replaced changes nothing.
+ * The host's yes or no to a pending item, heard by everyone behind it.
  * @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out
  */
 function answerSuggestion(lobby, member, m, now, out) {
-  const pending = lobby.suggestion;
-  if (lobby.phase !== "room" || lobby.host !== member.id || !pending || m.id !== pending.id) return;
-  const from = lobby.members.find((x) => x.id === pending.from);
+  const item = lobby.items.find((i) => i.id === m.id);
+  if (lobby.phase !== "room" || lobby.host !== member.id || !item) return;
   const accepted = m.type === "accept";
-  if (from) say(out, from.key, { type: "suggested", result: accepted ? "accepted" : "declined" });
-  dropSuggestion(out, lobby);
-  if (accepted) setTrack(lobby, member, pending, now, out);
+  const result = accepted ? "accepted" : "declined";
+  for (const other of lobby.members)
+    if (item.backers.includes(other.id)) say(out, other.key, { type: "suggested", result });
+  const before = suggested(lobby);
+  lobby.items = lobby.items.filter((i) => i !== item);
+  tellSuggestions(out, lobby, before);
+  if (accepted) setTrack(lobby, member, item, now, out);
 }
 
 /** @param {Lobby} lobby @param {Member} member @param {number} now @param {Out} out */
@@ -435,7 +483,9 @@ function start(lobby, member, now, out) {
   lobby.at = now + START_DELAY;
   lobby.active = now;
   lobby.racers = drivers.map(({ id, name }) => ({ id, name, steps: null, order: null }));
-  if (lobby.suggestion) dropSuggestion(out, lobby);
+  const before = suggested(lobby);
+  lobby.items = [];
+  tellSuggestions(out, lobby, before);
   tellAll(out, lobby);
   const members = drivers.map((m) => m.id);
   for (const to of lobby.members) say(out, to.key, { type: "start", at: lobby.at, members });
@@ -520,6 +570,7 @@ export function handle(state, from, message, now, random) {
     else if (m.type === "track") setTrack(lobby, member, m, now, out);
     else if (m.type === "start") start(lobby, member, now, out);
     else if (m.type === "suggest") suggest(lobby, member, m, now, out);
+    else if (m.type === "back") back(lobby, member, m, now, out);
     else if (m.type === "accept" || m.type === "decline")
       answerSuggestion(lobby, member, m, now, out);
     else if (m.type === "pos") position(lobby, member, m, now, out);

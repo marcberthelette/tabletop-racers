@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "19"
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 # Spec 19-10: several suggestions, and backing one
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-19]]
 **Pass:** later: changes something shipped
 **Deliverable:** backend: the lobby's rules and socket messages for map suggestions
@@ -65,6 +65,6 @@ Takes: the lobby rules of [[spec-14-01-lobby-rules]] and the socket of [[spec-14
 - **Old game.** Given a host on today's game, then they still see the newest suggestion and can accept it.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[multiplayer]] in `docs/current/` describes the messages
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[multiplayer]] in `docs/current/` describes the messages
+- [x] `make check` passes
