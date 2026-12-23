@@ -1835,22 +1835,19 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
   }
 }
 
-/* The lobby screens (spec 14-03): Multiplayer, Join, the room and the notice, one card. */
+/* The lobby screens (specs 14-03 and 19-05): Multiplayer, Join, the room and the notice. */
 #lobby-card {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 10px;
-  width: min(560px, calc(100% - 24px));
-  max-height: calc(100% - 24px);
-  padding: 14px 20px;
-  overflow-y: auto;
-  touch-action: pan-y;
+  min-height: 0;
 }
 
 .lobby-view {
   display: none;
+  flex: 1;
   flex-direction: column;
-  gap: 10px;
+  min-height: 0;
 }
 
 #lobby[data-view="entry"] #lobby-entry,
@@ -1860,22 +1857,59 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
   display: flex;
 }
 
-#lobby-card h2 {
-  font-size: 24px;
-  line-height: 1.1;
+#lobby p {
+  margin: 0;
 }
 
-#lobby-card .row {
-  flex-wrap: wrap;
+#lobby-line:empty,
+#lobby-join-line:empty,
+#lobby-entry-line:empty,
+#room-result:empty,
+#stepper-line:empty {
+  display: none;
+}
+
+#lobby .full-head {
+  position: relative;
+}
+
+#lobby-entry .full-body,
+#lobby-join-view .full-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#lobby-tiles {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#lobby-tiles button {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+#lobby-join-view .full-body {
+  align-items: center;
+}
+
+#lobby-join-view :is(#lobby-code, .check, #lobby-join-go) {
+  box-sizing: border-box;
+  flex: none;
+  width: min(280px, 100%);
 }
 
 #lobby-code {
-  box-sizing: border-box;
-  width: 8ch;
-  min-height: 48px;
+  min-height: 56px;
+  border: 2px solid var(--panel-border);
+  border-radius: 12px;
   font: inherit;
-  font-size: 28px;
-  letter-spacing: 0.2em;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
   text-align: center;
   text-transform: uppercase;
 }
@@ -1886,6 +1920,8 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
   justify-content: center;
   gap: 10px;
   min-height: 44px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
 }
 
 #lobby-watch {
@@ -1893,28 +1929,202 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
   height: 24px;
 }
 
-#lobby-spectate[hidden] {
-  display: none;
-}
-
-#lobby-code-label {
-  font-size: 14px;
-}
-
 #lobby-code-big {
-  font-size: 44px;
-  font-weight: 700;
-  letter-spacing: 0.25em;
-  line-height: 1;
+  letter-spacing: 0.1em;
 }
 
-#lobby-members {
+#lobby-players {
+  padding: 0 12px;
+}
+
+/* The room: the track and the suggestions on the left, its drawing on the right. */
+#room-main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(268px, 2fr) minmax(0, 3fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+#room-side {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  min-width: 0;
+}
+
+#room-side > * {
+  flex: none;
+}
+
+#lobby-track {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel-border) 45%, var(--panel-bg));
+}
+
+#room-name,
+#room-by {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#room-name {
+  font-size: 18px;
+}
+
+#room-by {
+  grid-column: 1;
+  font-size: 13px;
+}
+
+.screen.full #room-laps {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  padding: 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+#room-result {
+  font-weight: 700;
+}
+
+#room-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+#room-suggestions li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+#room-suggestions .drawing {
+  display: block;
+  height: 36px;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--table);
+}
+
+#room-suggestions svg,
+#room-drawing svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#room-suggestions .what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+#room-suggestions strong {
+  font-size: 15px;
+}
+
+#room-suggestions .count {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+#room-suggestions .acts {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 14px;
+}
+
+#room-suggestions button {
+  min-width: 88px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+#room-drawing {
+  min-width: 0;
+  min-height: 0;
+  margin: 8px;
+  padding: 10px;
+  border: 3px solid var(--rim);
+  border-radius: 12px;
+  background: var(--table);
+}
+
+#lobby-room .full-bar button {
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+#lobby-room .full-bar .main {
+  min-width: 120px;
+  margin-left: auto;
+}
+
+#lobby-room .full-bar [hidden] {
+  display: none;
+}
+
+#lobby[data-view="notice"] #lobby-notice {
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  text-align: center;
+}
+
+#lobby-notice-menu {
+  min-width: 160px;
+}
+
+/* The players panel and the laps stepper, over the dimmed room. */
+.lobby-over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 45%);
+}
+
+.lobby-over[hidden] {
+  display: none;
+}
+
+.lobby-over .card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 12px 16px;
+  text-align: center;
+}
+
+#lobby-members {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  touch-action: pan-y;
 }
 
 #lobby-members li {
@@ -1931,11 +2141,11 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
   white-space: nowrap;
 }
 
-#lobby-members .mark {
+#lobby-members .you {
   font-size: 13px;
-  opacity: 0.8;
 }
 
+#lobby-members .mark,
 #lobby-members .state {
   margin-left: auto;
   font-size: 14px;
@@ -1945,34 +2155,33 @@ body:is([data-dialog="login"], [data-dialog="create"]) #account {
   font-weight: 700;
 }
 
-#lobby-card p {
+#stepper-name {
   margin: 0;
-}
-
-#lobby-line:empty,
-#lobby-join-line:empty,
-#lobby-entry-line:empty {
-  display: none;
-}
-
-/* The room's Map button: the name is cut, never the laps (spec 15-04). */
-#lobby-map {
-  min-height: 48px;
-  padding: 0 16px;
-  font-size: 17px;
-}
-
-#lobby-track {
-  display: flex;
-  justify-content: center;
-  min-width: 0;
-  white-space: pre;
-}
-
-#lobby-track .map-name {
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#stepper-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+#stepper-row button {
+  min-width: 56px;
+  font-size: 24px;
+}
+
+#room-stepper .row {
+  justify-content: center;
+}
+
+#room-stepper button:disabled {
+  opacity: 0.4;
 }
 
 /* "Leave the lobby?" is asked over the room, which stays on screen, dimmed (spec 15-07). */
@@ -1986,115 +2195,6 @@ body:has(#lobby[data-leaving]) :is(#home, #menu) {
 
 body:has(#lobby[data-leaving]) #confirm {
   z-index: 2;
-}
-
-/* The host's badge: a suggestion is waiting (spec 15-06). */
-#lobby-map {
-  position: relative;
-}
-
-#map-badge {
-  position: absolute;
-  top: -6px;
-  right: 8px;
-  min-width: 22px;
-  border-radius: 11px;
-  background: var(--race);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 22px;
-}
-
-#map-badge[hidden],
-#map-card-suggestion[hidden],
-#map-suggestion-line[hidden],
-#map-result:empty {
-  display: none;
-}
-
-#map-card-suggestion {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-#map-card-suggestion p,
-#map-result {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-#map-card-suggestion button {
-  min-height: 44px;
-  padding: 0 16px;
-}
-
-/* The Map window, over the dimmed room. */
-#lobby-window {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(0 0 0 / 45%);
-}
-
-#lobby-window[hidden] {
-  display: none;
-}
-
-#map-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(420px, calc(100% - 24px));
-  max-height: calc(100% - 24px);
-  padding: 12px 16px;
-}
-
-#map-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-height: 48px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-  touch-action: pan-y;
-}
-
-#map-list button {
-  width: 100%;
-  min-height: 44px;
-  flex-shrink: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#map-list button[aria-pressed="true"] {
-  font-weight: 700;
-  outline: 3px solid var(--race);
-  outline-offset: -3px;
-}
-
-#map-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-#map-stepper button {
-  min-width: 48px;
-  min-height: 44px;
-  font-size: 22px;
-}
-
-#map-line:empty {
-  display: none;
 }
 
 /* The live race (spec 14-04): the pause panel's title in the accent colour, and the results. */

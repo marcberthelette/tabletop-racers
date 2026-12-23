@@ -1087,7 +1087,7 @@ const openRace = (what = {}) => {
 };
 
 // Change track opens the picker (spec 19-01): a card becomes the track shown.
-const { openPicker } = createPicker({
+const { openPicker, closePicker } = createPicker({
   world: () => world,
   builtIn: () => BUILT_INS,
   saved: () => choices.filter((c) => c.saved).map((c) => ({ ...c, id: c.key.slice(6) })),
@@ -1102,12 +1102,20 @@ const { openPicker } = createPicker({
     keys.releaseAll();
     $("#menu").inert = true;
     $("#builder").inert = true;
+    $("#lobby").inert = true;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     guardUntil = performance.now() + TAP_GUARD;
   },
   closed: () => {
-    $("#menu").inert = false;
+    $("#lobby").inert = false;
     $("#builder").inert = false;
+    // Over the lobby room, the room comes back and the menus stay shut.
+    if (lobbyScreen.isOpen()) {
+      document.body.dataset.dialog = "lobby";
+      lobbyScreen.hush();
+    } else {
+      $("#menu").inert = false;
+    }
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     guardUntil = performance.now() + TAP_GUARD;
   },
@@ -1155,6 +1163,29 @@ const pickForBuilder = ({ id, code }) => {
         picked.source === "mine" ? { id: picked.id ?? "" } : { code: picked.code ?? "" },
       );
       if (entry) build(entry);
+    },
+    onBack: () => {},
+  });
+};
+/**
+ * The room's Change track or Suggest (spec 19-05): the picker over the room.
+ * @param {{ code: string, laps: number, onPick: (code: string) => void }} room
+ */
+const pickForRoom = ({ code, laps: n, onPick }) => {
+  readChoices();
+  const builtIn = BUILT_INS.some((t) => t.code === code);
+  const saved = tracks.list().tracks.find((t) => t.code === code);
+  const source = !builtIn && saved ? "mine" : "builtIn";
+  openPicker({
+    tabs: ["builtIn", "mine"],
+    tab: source,
+    laps: n,
+    // A track this phone lacks outlines no card.
+    chosen: builtIn || saved ? { source, id: saved?.id ?? null, code, laps: n } : null,
+    // The Race screen's online list stays as it was.
+    resume: true,
+    onPick: (picked) => {
+      if (picked.code !== null) onPick(picked.code);
     },
     onBack: () => {},
   });
@@ -1456,15 +1487,22 @@ onTap(
 labelAccountIcon($("#home-account"), $("#home-tip"), account);
 labelAccountIcon($("#open-account"), $("#account-tip"), account);
 labelAccountIcon($("#settings-account"), $("#settings-tip"), account);
-labelAccountIcon($("#lobby-account"), $("#lobby-tip"), account);
-onTap(
-  $("#lobby-account"),
-  unguarded(() => openAccount("room")),
-);
-onTap(
-  $("#lobby-settings"),
-  unguarded(() => openSettings("room")),
-);
+for (const [icon, tip] of /** @type {const} */ ([
+  ["#lobby-account", "#lobby-tip"],
+  ["#lobby-entry-account", "#lobby-entry-tip"],
+])) {
+  labelAccountIcon($(icon), $(tip), account);
+  onTap(
+    $(icon),
+    unguarded(() => openAccount("room")),
+  );
+}
+for (const icon of ["#lobby-settings", "#lobby-entry-settings"]) {
+  onTap(
+    $(icon),
+    unguarded(() => openSettings("room")),
+  );
+}
 
 // The leaderboard: a dialog over the menu, for the track chosen there. Race its ghost closes it and
 // starts the race; the ghost stays in memory until it is cleared or the page is closed.
@@ -1544,7 +1582,11 @@ const lobbyScreen = createLobbyScreen({
   guarded,
   arm: () => (guardUntil = performance.now() + TAP_GUARD),
   // The race or the lobby's end: whatever the player opened over the room goes at once.
+  world: () => world,
+  pick: pickForRoom,
+  closePicker: () => closePicker(),
   uncover: () => {
+    closePicker();
     dismissQuestion();
     accountScreen.dismiss();
     closeCar();

@@ -504,68 +504,100 @@
         <button type="button" id="picker-more" hidden>More</button>
       </div>
     </section>
-    <section id="lobby" class="screen" data-view="entry">
-      <div id="lobby-card" class="card">
+    <section id="lobby" class="screen full" data-view="entry">
+      <div id="lobby-card">
         <div id="lobby-entry" class="lobby-view">
-          <h2>Multiplayer</h2>
-          <p id="lobby-entry-line" role="status"></p>
-          <div class="row">
-            <button type="button" id="lobby-create" class="main">Create</button>
-            <button type="button" id="lobby-join">Join</button>
-            <button type="button" id="lobby-entry-back">Back</button>
+          <header class="full-head">
+            <button type="button" id="lobby-entry-back" class="icon back" aria-label="Back">
+              ←
+            </button>
+            <h2>Multiplayer</h2>
+            <button
+              type="button"
+              id="lobby-entry-account"
+              class="icon"
+              aria-label="Account"
+              aria-describedby="lobby-entry-tip"
+            >
+              👤
+            </button>
+            <button type="button" id="lobby-entry-settings" class="icon" aria-label="Settings">
+              ⚙
+            </button>
+            <span id="lobby-entry-tip" class="tip" role="tooltip" hidden></span>
+          </header>
+          <div class="full-body">
+            <p>Race friends live. One player creates a room and shares its 4-letter code.</p>
+            <p id="lobby-entry-line" role="status"></p>
+            <div id="lobby-tiles">
+              <button type="button" id="lobby-create" class="main">Create a room</button>
+              <button type="button" id="lobby-join">Join with a code</button>
+            </div>
           </div>
         </div>
         <div id="lobby-join-view" class="lobby-view">
-          <h2>Join a lobby</h2>
-          <label for="lobby-code">Code</label>
-          <input
-            type="text"
-            id="lobby-code"
-            autocomplete="off"
-            autocapitalize="characters"
-            spellcheck="false"
-            inputmode="text"
-          />
-          <label class="check"><input type="checkbox" id="lobby-watch" /> Watch only</label>
-          <p id="lobby-join-line" role="status"></p>
-          <div class="row">
+          <header class="full-head">
+            <button type="button" id="lobby-join-back" class="icon back" aria-label="Back">
+              ←
+            </button>
+            <h2>Join a room</h2>
+          </header>
+          <div class="full-body">
+            <input
+              type="text"
+              id="lobby-code"
+              aria-label="Code"
+              placeholder="CODE"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              inputmode="text"
+            />
+            <label class="check"><input type="checkbox" id="lobby-watch" /> Watch only</label>
             <button type="button" id="lobby-join-go" class="main">Join</button>
-            <button type="button" id="lobby-join-back">Back</button>
+            <p id="lobby-join-line" role="status"></p>
           </div>
         </div>
         <div id="lobby-room" class="lobby-view">
-          <div class="card-head">
-            <p id="lobby-code-label">Lobby code</p>
-            <div class="icons">
-              <button
-                type="button"
-                id="lobby-account"
-                class="icon"
-                aria-label="Account"
-                aria-describedby="lobby-tip"
-              >
-                👤
-              </button>
-              <button type="button" id="lobby-settings" class="icon" aria-label="Settings">
-                ⚙
-              </button>
-            </div>
+          <header class="full-head">
+            <button type="button" id="lobby-room-back" class="icon back" aria-label="Back">
+              ←
+            </button>
+            <h2>Room <span id="lobby-code-big"></span></h2>
+            <button type="button" id="lobby-players" aria-haspopup="dialog">
+              <span aria-hidden="true">👥</span> <span id="lobby-count"></span>
+            </button>
+            <button
+              type="button"
+              id="lobby-account"
+              class="icon"
+              aria-label="Account"
+              aria-describedby="lobby-tip"
+            >
+              👤
+            </button>
+            <button type="button" id="lobby-settings" class="icon" aria-label="Settings">⚙</button>
             <span id="lobby-tip" class="tip" role="tooltip" hidden></span>
+          </header>
+          <div id="room-main">
+            <div id="room-side" class="full-body">
+              <div id="lobby-track">
+                <strong id="room-name" dir="auto"></strong>
+                <span id="room-by"></span>
+                <button type="button" id="room-laps"></button>
+              </div>
+              <p id="lobby-line" role="status"></p>
+              <p id="room-result" role="status"></p>
+              <ul id="room-suggestions" aria-label="Suggestions"></ul>
+            </div>
+            <div id="room-drawing"></div>
           </div>
-          <p id="lobby-code-big" aria-label="Lobby code"></p>
-          <button type="button" id="lobby-map">
-            <span id="lobby-track"
-              ><span class="map-name"></span><span class="map-laps"></span
-            ></span>
-            <span id="map-badge" aria-hidden="true" hidden>1</span>
-          </button>
-          <ul id="lobby-members"></ul>
-          <p id="lobby-line" role="status"></p>
-          <div class="row">
-            <button type="button" id="lobby-ready" class="main" aria-pressed="false">Ready</button>
-            <button type="button" id="lobby-start" class="main" hidden>Start</button>
+          <div class="full-bar">
+            <button type="button" id="lobby-change">Change track</button>
             <button type="button" id="lobby-spectate" hidden>Spectate</button>
             <button type="button" id="lobby-leave">Leave</button>
+            <button type="button" id="lobby-ready" class="main" aria-pressed="false">Ready</button>
+            <button type="button" id="lobby-start" class="main" hidden>▶ Start</button>
           </div>
         </div>
         <div id="lobby-notice" class="lobby-view">
@@ -573,31 +605,25 @@
           <button type="button" id="lobby-notice-menu" class="main">Menu</button>
         </div>
       </div>
-      <div id="lobby-window" hidden>
-        <div id="map-card" class="card" role="dialog" aria-label="Map">
-          <div class="card-head">
-            <h2>Map</h2>
-            <div class="icons">
-              <button type="button" id="map-back" class="icon back" aria-label="Back">←</button>
-            </div>
+      <div id="room-players" class="lobby-over" hidden>
+        <div class="card" role="dialog" aria-label="Players">
+          <ul id="lobby-members" class="full-body"></ul>
+          <button type="button" id="players-close" class="main">Close</button>
+        </div>
+      </div>
+      <div id="room-stepper" class="lobby-over" hidden>
+        <div class="card" role="dialog" aria-label="Laps">
+          <h3 id="stepper-name" dir="auto"></h3>
+          <div id="stepper-row">
+            <button type="button" id="stepper-fewer" aria-label="Fewer laps">−</button>
+            <span id="stepper-laps" role="status"></span>
+            <button type="button" id="stepper-more" aria-label="More laps">+</button>
           </div>
-          <div id="map-card-suggestion" role="group" aria-label="Suggestion" hidden>
-            <p id="map-suggestion" role="status"></p>
-            <p id="map-suggestion-line" hidden>Update the game to race this</p>
-            <div class="row">
-              <button type="button" id="map-decline">Decline</button>
-              <button type="button" id="map-accept" class="main">Accept</button>
-            </div>
+          <p id="stepper-line" role="status"></p>
+          <div class="row">
+            <button type="button" id="stepper-cancel">Cancel</button>
+            <button type="button" id="stepper-go" class="main"></button>
           </div>
-          <ul id="map-list"></ul>
-          <div id="map-stepper">
-            <button type="button" id="map-fewer" aria-label="Fewer laps">−</button>
-            <span id="map-laps" role="status"></span>
-            <button type="button" id="map-more" aria-label="More laps">+</button>
-          </div>
-          <p id="map-line" role="status"></p>
-          <p id="map-result" role="status"></p>
-          <button type="button" id="map-go" class="main"></button>
         </div>
       </div>
     </section>
