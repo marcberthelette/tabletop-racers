@@ -12,6 +12,7 @@ import {
 } from "./game/track-names.js";
 import { boxOf, readCode, writeCode } from "./game/code.js";
 import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js";
+import { isWide } from "./game/pieces.js";
 import { VERSION, readTrack, writeTrack } from "./game/track.js";
 import { onlyRemoves, readLayers, writeLayers } from "./game/layers.js";
 import { TRACKS } from "./game/tracks.js";
@@ -179,6 +180,13 @@ const TRACK = `${PREFIX}track:`;
 const MODES = ["laps", "aToB"];
 /** The format of a saved track: 2 since tracks are kept by their code (spec 10-03). */
 export const FORMAT = 2;
+/**
+ * The format of a track with a piece bigger than a cell (spec 22-04): the same fields, under
+ * another number, so that an older game keeps it as a newer one's instead of calling it broken.
+ */
+export const WIDE_FORMAT = 3;
+/** @param {Track} track */
+const formatOf = (track) => (track.tiles.some((t) => isWide(t.type)) ? WIDE_FORMAT : FORMAT);
 
 /**
  * @typedef {Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">} TrackStore
@@ -208,7 +216,7 @@ const modeOf = (track, saved) => {
 };
 
 /**
- * One saved entry: a track (format 1 or 2), one written by a newer version of the game, or one
+ * One saved entry: a track (format 1, 2 or 3), one written by a newer version of the game, or one
  * that cannot be read.
  * @param {string} text
  * @returns {{ kind: "track", version: number, name: string, mode: Mode, track: Track, code: string | null, from?: "link", pub?: string | null } | { kind: "newer" | "broken" }}
@@ -222,7 +230,7 @@ function readEntry(text) {
     return broken;
   }
   if (typeof data !== "object" || data === null) return broken;
-  if (typeof data.version === "number" && data.version > FORMAT) return { kind: "newer" };
+  if (typeof data.version === "number" && data.version > WIDE_FORMAT) return { kind: "newer" };
   // Any text of 1 to 31 characters reads, a typed name an older version saved included: it is
   // renamed at load (`renameOld`), never refused here.
   const name = typeof data.name === "string" ? data.name.trim() : "";
@@ -232,7 +240,8 @@ function readEntry(text) {
     typeof data.pub === "string" || data.pub === null
       ? { pub: /** @type {string | null} */ (data.pub) }
       : {};
-  if (data.version === FORMAT && typeof data.code === "string") {
+  const current = data.version === FORMAT || data.version === WIDE_FORMAT;
+  if (current && typeof data.code === "string") {
     const { cols, rows, x, y } = data;
     const read = [cols, rows, x, y].every(Number.isInteger)
       ? readCode(data.code, { cols, rows, x, y })
@@ -243,7 +252,7 @@ function readEntry(text) {
     if (!layers.ok && layers.reason === "newer") return { kind: "newer" };
     return {
       kind: "track",
-      version: FORMAT,
+      version: data.version,
       name,
       mode: read.mode,
       track: layers.ok ? layers.track : read.track,
@@ -253,7 +262,7 @@ function readEntry(text) {
     };
   }
   // Tiles: an unfinished track (format 2), or any track of format 1.
-  if (data.version !== FORMAT && data.version !== 1) return broken;
+  if (!current && data.version !== 1) return broken;
   const read = readTrack(JSON.stringify({ ...data, version: VERSION }));
   if (!read.ok) return broken;
   const mode = data.version === 1 ? modeOf(read.track, data.mode) : data.mode;
@@ -313,12 +322,12 @@ function entryText(name, mode, track, code, from, pub) {
   const link = pub === undefined ? {} : { pub };
   if (code === null) {
     const { cols, rows, tiles } = JSON.parse(writeTrack(track));
-    return JSON.stringify({ version: FORMAT, name, mode, tiles, cols, rows, ...link });
+    return JSON.stringify({ version: formatOf(track), name, mode, tiles, cols, rows, ...link });
   }
   const { x, y } = boxOf(track);
   const layers = writeLayers(track, mode);
   return JSON.stringify({
-    version: FORMAT,
+    version: formatOf(track),
     name,
     mode,
     code,
@@ -849,7 +858,9 @@ export function createTracks(
     remove(id) {
       try {
         const store = open();
-        const { tracks } = scan(store);
+        const { tracks, newer } = scan(store);
+        // A newer version's entry is never deleted by this one.
+        if (newer.includes(TRACK + id)) return false;
         const gone = tracks.find((t) => t.id === id);
         if (gone?.code && !sameAs(tracks, id, gone.code)) {
           for (const key of timesOf(store, gone.code)) store.removeItem(key);
@@ -929,7 +940,7 @@ export function createTracks(
           lines.push(`${t.name} is the same as ${kept.name}: its times joined it`);
         }
         for (const t of tracks) {
-          if (t.version === FORMAT || store.getItem(TRACK + t.id) === null) continue;
+          if (t.version !== 1 || store.getItem(TRACK + t.id) === null) continue;
           writeSure(
             store,
             TRACK + t.id,
