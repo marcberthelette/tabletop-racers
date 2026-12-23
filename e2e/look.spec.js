@@ -2,7 +2,18 @@ import { expect, test } from "@playwright/test";
 import { BREAKFAST } from "../src/game/worlds.js";
 import { autopilot } from "../tests/autopilot.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { open, press, race, skipCountdown, sure, tap, wait, pick, newTrack } from "./helpers.js";
+import {
+  open,
+  press,
+  race,
+  skipCountdown,
+  sure,
+  tap,
+  wait,
+  pick,
+  newTrack,
+  toBuilder,
+} from "./helpers.js";
 
 const scene = (page) => page.evaluate(() => window.__game.scene());
 
@@ -57,7 +68,7 @@ test("car on top: the car is drawn above every prop", async ({ page }) => {
 test("builder look: the table and toy-track tiles, with no props", async ({ page }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await toBuilder(page);
   const grid = page.locator("#grid");
   await expect(grid).toBeVisible();
   const look = await page.evaluate(() => ({
@@ -99,9 +110,12 @@ test("world as data: a test-only world races with its own colours and saves no b
     for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) r.step(pilot(r));
   }, autopilot.toString());
   await expect(page.locator("#finish")).toBeVisible();
-  // The account is kept from the game's first opening (spec 09-01); nothing else is saved.
+  // The account is kept from the game's first opening (spec 09-01), and the settings hold the last
+  // track raced (spec 19-02); no best or ghost is saved.
   const keys = await page.evaluate(() =>
-    Object.keys(localStorage).filter((k) => k !== "tabletop-racers:account"),
+    Object.keys(localStorage).filter(
+      (k) => !["tabletop-racers:account", "tabletop-racers:settings"].includes(k),
+    ),
   );
   expect(keys).toEqual([]);
 });
@@ -145,7 +159,7 @@ test("a still screen is not drawn again; a moving car is drawn every frame", asy
   await newTrack(page);
   await expect(page.locator("#grid")).toBeVisible();
   await still(page);
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await race(page);
   await still(page);
 

@@ -1,7 +1,19 @@
 // Spec 07-07: the menu rework. Three icons, one Track Editor button, Settings without the racer
 // name, the back arrow, the label on the Account icon, and the builder's New track and Delete track.
 import { expect, test } from "@playwright/test";
-import { KITCHEN, RUN, loops, open, pick, tap, touch, tapId } from "./helpers.js";
+import {
+  KITCHEN,
+  RUN,
+  loops,
+  open,
+  pick,
+  tap,
+  touch,
+  tapId,
+  ready,
+  toBuilder,
+  toRace,
+} from "./helpers.js";
 
 const entry = (name, mode, track) =>
   JSON.stringify({
@@ -17,7 +29,7 @@ async function seed(page, items) {
     for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
   }, items);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 const box = async (page, selector) => {
   const b = await page.locator(selector).boundingBox();
@@ -27,7 +39,7 @@ const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`
 const settle = (page) => page.waitForFunction(() => !window.__game.guarded());
 const noScroll = (page) =>
   page.evaluate(() => {
-    const cards = ["menu-card", "settings-card", "account-card"]
+    const cards = ["menu-card", "settings-rows", "account"]
       .map((id) => document.getElementById(id))
       .filter((el) => el && el.getClientRects().length > 0);
     return (
@@ -72,10 +84,10 @@ test("the back arrow: Settings and Account turn their icon into Back; tapping it
   const back = page.getByRole("button", { name: "Back", exact: true });
   await expect(back).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeHidden();
-  const card = await box(page, "#settings-card");
+  // Back is at the start of the head bar.
   const b = await back.boundingBox();
-  expect(b.y).toBeLessThan(card.y + 80);
-  expect(b.x + b.width).toBeLessThanOrEqual(card.right);
+  expect(b.y).toBeLessThan(48);
+  expect(b.x).toBeLessThan(60);
   await expect(page.getByRole("button", { name: "What's new", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Account", exact: true })).toBeVisible();
   await tap(page, "Back");
@@ -90,7 +102,7 @@ test("the back arrow: Settings and Account turn their icon into Back; tapping it
   await expect(page.locator("#account")).toBeVisible();
   await expect(page.getByRole("button", { name: "Back", exact: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Account", exact: true })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Leaderboard", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Leaderboard", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
   await tap(page, "Back");
   await expect(page.locator("#menu")).toBeVisible();
@@ -100,7 +112,7 @@ test("the back arrow: Settings and Account turn their icon into Back; tapping it
   await expect(page.locator("#menu")).toBeVisible();
 });
 
-test("the icons move between screens: Settings to Account and back, and the Account screen's Leaderboard opens its board over the menu", async ({
+test("the icons move between screens: Settings to Account and back, and the Race screen's Leaderboard opens its board over it", async ({
   page,
 }) => {
   await open(page);
@@ -113,13 +125,15 @@ test("the icons move between screens: Settings to Account and back, and the Acco
   await tap(page, "Settings");
   await expect(page.locator("#settings")).toBeVisible();
   await tap(page, "Account");
+  await tap(page, "Back");
+  await page.waitForFunction(() => !window.__game.guarded());
   await tap(page, "Leaderboard");
   await expect(page.locator("#board")).toBeVisible();
   await tap(page, "Back");
   await expect(page.locator("#menu")).toBeVisible();
 });
 
-test("Settings is smaller: no Racer name row and no Sync control; the ? is in the title row, in place of Leaderboard", async ({
+test("Settings has no racer name and no Sync control; What's new and Account are in the head bar", async ({
   page,
 }) => {
   await open(page);
@@ -128,17 +142,14 @@ test("Settings is smaller: no Racer name row and no Sync control; the ? is in th
   await expect(page.locator("#settings").getByText("Sync")).toHaveCount(0);
   await expect(page.locator("#settings").getByRole("link", { name: "Privacy" })).toHaveCount(0);
   for (const name of ["Button size", "On-screen controls", "Next tile"]) {
-    await expect(page.locator("#settings-card").getByText(name).first()).toBeVisible();
+    await expect(page.locator("#settings-rows").getByText(name).first()).toBeVisible();
   }
-  // The title row holds ?, Account and Back, in that order, and no Leaderboard.
+  // The head bar holds Back, What's new and Account, in that order, and no Leaderboard.
   const names = await page
-    .locator("#settings-card .card-head .icons button")
-    .evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label")));
-  expect(names).toEqual(["What's new", "Account", "Back"]);
-  await expect(page.locator("#settings").getByRole("button", { name: "Leaderboard" })).toHaveCount(
-    0,
-  );
-  const head = await box(page, "#settings-card .card-head");
+    .locator("#settings .full-head button")
+    .evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent));
+  expect(names).toEqual(["Back", "What's new", "Account"]);
+  const head = await box(page, "#settings .full-head");
   const q = await box(page, "#open-version");
   expect(q.y).toBeGreaterThanOrEqual(head.y - 1);
   expect(q.bottom).toBeLessThanOrEqual(head.bottom + 1);
@@ -146,28 +157,15 @@ test("Settings is smaller: no Racer name row and no Sync control; the ? is in th
   expect(q.height).toBeGreaterThanOrEqual(44);
 });
 
-test("the Settings window is drawn over the gas and brake buttons", async ({ page }) => {
+test("the rows end where the button preview starts: neither covers the other", async ({ page }) => {
   await open(page);
   await tap(page, "Settings");
-  // Where the card and the gas button overlap, the card is what a touch would hit.
-  const card = await box(page, "#settings-card");
+  const rows = await box(page, "#settings-rows");
+  const preview = await box(page, "#settings-preview");
   const gas = await box(page, '#settings [data-look="gas"]');
-  const x = Math.round(Math.max(card.x, gas.x) + 4);
-  const y = Math.round(Math.max(card.y, gas.y) + 4);
-  const overlap = card.x + card.width > gas.x && card.y + card.height > gas.y;
-  if (overlap) {
-    const top = await page.evaluate(
-      ([px, py]) => document.elementFromPoint(px, py)?.closest("#settings-card") !== null,
-      [x, y],
-    );
-    expect(top).toBe(true);
-  }
-  // The card keeps no room for the pads: it may reach down to the bottom of the screen.
-  const zs = await page.evaluate(() => {
-    const z = (sel) => Number(getComputedStyle(document.querySelector(sel)).zIndex);
-    return [z("#settings-card"), z("#settings .pad-right")];
-  });
-  expect(zs[0]).toBeGreaterThan(zs[1]);
+  expect(rows.bottom).toBeLessThanOrEqual(preview.y + 1);
+  expect(gas.y).toBeGreaterThanOrEqual(preview.y);
+  expect(gas.bottom).toBeLessThanOrEqual(preview.bottom);
 });
 
 test("the label: the pointer resting on the Account icon says Guest, or the racer name once logged in", async ({
@@ -198,14 +196,16 @@ test("Track Editor on a saved track opens it to edit; on Short loop it opens an 
   await open(page);
   await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", loops(1)[0]) });
   await pick(page, "Sticky Toast");
-  await tap(page, "Track Editor");
+  await toBuilder(page);
   await expect(page.locator("#problems")).toHaveText("Sticky Toast: ready to race");
+  await tap(page, "More");
   await expect(page.getByRole("button", { name: "Delete track" })).toBeVisible();
-  await tap(page, "Menu");
-  await expect(page.locator("#menu")).toBeVisible();
+  await tap(page, "Close");
+  await tap(page, "Back");
+  await expect(page.locator("#home")).toBeVisible();
 
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await toBuilder(page);
   // The copy has a random name from the lists, never "Short loop copy".
   const copy = (await page.locator("#problems").textContent()).split(":")[0];
   expect(copy).not.toBe("Short loop copy");
@@ -225,17 +225,21 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
   await open(page);
   await seed(page, { "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN) });
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await toBuilder(page);
   // An unsaved copy cannot be deleted.
+  await tap(page, "More");
   await expect(page.getByRole("button", { name: "Delete track" })).toBeHidden();
   await tap(page, "New track");
   await expect(page.locator("#grid [data-type]")).toHaveCount(0);
   await expect(page.locator("#problems")).toContainText("New track");
+  await tap(page, "More");
   await expect(page.getByRole("button", { name: "Delete track" })).toBeHidden();
-  await tap(page, "Menu");
+  await tap(page, "Close");
+  await tap(page, "Back");
 
   await pick(page, "Sticky Toast");
-  await tap(page, "Track Editor");
+  await toBuilder(page);
+  await tap(page, "More");
   await tap(page, "Delete track");
   await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
   await tap(page, "Cancel");
@@ -243,23 +247,27 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
     true,
   );
   await page.waitForFunction(() => !document.getElementById("builder").inert);
+  await tap(page, "More");
   await tap(page, "Delete track");
   await tap(page, "Delete");
-  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#home")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("tabletop-racers:track:k"))).toBeNull();
+  await toRace(page);
   await expect(page.locator("#name-value")).toHaveText("Short loop");
 });
 
 test("New track asks before dropping changes, with the existing wording", async ({ page }) => {
   await open(page);
   await pick(page, "Short loop");
-  await tap(page, "Track Editor");
+  await toBuilder(page);
   await touch(page, cell(page, 3, 4));
+  await tap(page, "More");
   await tap(page, "New track");
   await expect(page.getByText("Discard changes?")).toBeVisible();
   await tap(page, "Keep editing");
   await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
   await page.waitForFunction(() => !document.getElementById("builder").inert);
+  await tap(page, "More");
   await tap(page, "New track");
   await tap(page, "Discard");
   await expect(page.locator("#grid [data-type]")).toHaveCount(0);
@@ -270,7 +278,7 @@ test("the builder is loops only: no Laps or A to B row, and a saved A to B track
 }) => {
   await open(page);
   await seed(page, { "tabletop-racers:track:r": entry("Wobbly Jar", "aToB", RUN) });
-  await tap(page, "Track Editor");
+  await toBuilder(page);
   await expect(page.locator("#grid")).toBeVisible();
   await expect(page.getByRole("button", { name: "A to B", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "Laps", exact: true })).toBeHidden();
@@ -311,19 +319,14 @@ for (const [width, height] of [
     await settle(page);
     expect(await noScroll(page)).toBe(false);
     expect(await small()).toEqual([]);
-    const card = await box(page, "#account-card");
-    expect(card.bottom).toBeLessThanOrEqual(height);
-    // The pop-ups fit, too.
+    // The other screens fit, too.
     await tapId(page, "#open-login");
-    expect(await box(page, "#login-card")).toMatchObject({ y: expect.any(Number) });
-    expect((await box(page, "#login-card")).bottom).toBeLessThanOrEqual(height);
+    expect((await box(page, "#login-go")).bottom).toBeLessThanOrEqual(height);
     await tapId(page, "#login-back");
     await tapId(page, "#open-create");
     await page.locator("#create-pin").fill("402913");
     await page.locator("#create-again").fill("402914");
-    const create = await box(page, "#create-card");
-    expect(create.y).toBeGreaterThanOrEqual(0);
-    expect(create.bottom).toBeLessThanOrEqual(height);
+    expect((await box(page, "#create-go")).bottom).toBeLessThanOrEqual(height);
     for (const id of ["#create-pin", "#create-again", "#create-go", "#create-back"]) {
       const b = await box(page, id);
       expect(b.height, id).toBeGreaterThanOrEqual(44);

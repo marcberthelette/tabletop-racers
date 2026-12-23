@@ -11,15 +11,16 @@ let sharing = false;
  * Share the link to a track's code. Answers what the player is told: "Link copied", or null when
  * the share sheet took it, was closed, or the link is shown in a dialog instead.
  * @param {string} code
+ * @param {string} [layers] the track's removed waypoints (spec 21-05)
  * @param {Pick<Navigator, "share" | "clipboard"> & { canShare?: Navigator["canShare"] }} [nav]
  * @param {string} [origin]
  * @returns {Promise<string | null>}
  */
-export async function shareTrack(code, nav = navigator, origin = location.origin) {
+export async function shareTrack(code, layers = "", nav = navigator, origin = location.origin) {
   if (sharing) return null;
   sharing = true;
   try {
-    const link = makeLink(origin, code);
+    const link = makeLink(origin, code, layers);
     if (typeof nav.share === "function") {
       try {
         await nav.share({ text: TEXT, url: link });

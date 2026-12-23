@@ -1,3 +1,7 @@
+import { generateLap } from "../../src/game/generate.js";
+import { emptyTrack } from "../../src/game/builder.js";
+import { MAX_CODE } from "../../src/game/code.js";
+import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES } from "../../src/game/cars.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -14,9 +18,12 @@ import {
   seen,
   tick,
   toLocal,
+  roomTrack,
 } from "../../src/game/lobby.js";
 import { ADJECTIVES, NOUNS, makeName } from "../../src/game/names.js";
 import { mulberry32 } from "../../src/game/rng.js";
+import { MAX_LAYERS, writeLayers } from "../../src/game/layers.js";
+import { checkTrack } from "../../src/game/track.js";
 import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
 
 const CODE = /** @type {string} */ (writeCode(SHORT_LOOP, "laps"));
@@ -30,6 +37,7 @@ const create = (over = {}) => ({
   type: "create",
   name: NAMES[0],
   track: CODE,
+  layers: "",
   laps: 3,
   mode: "laps",
   ...over,
@@ -129,9 +137,11 @@ test("create: a 4-letter code, the creator is host and not ready", () => {
   assert.equal(state.phase, "room");
   assert.equal(state.laps, 3);
   assert.equal(state.track, CODE);
-  assert.deepEqual(state.members, [{ id: state.you, name: NAMES[0], ready: false }]);
+  assert.deepEqual(state.members, [
+    { id: state.you, name: NAMES[0], ready: false, look: DEFAULT_LOOK, spectating: false },
+  ]);
   assert.match(state.you, /^[a-z0-9]{8}$/);
-  assert.equal(PROTOCOL, 1);
+  assert.equal(PROTOCOL, 2);
 });
 
 test("create: a bad track, a mode that is off or laps of 9 are refused and no lobby exists", () => {
@@ -536,7 +546,7 @@ test("bad messages: wrong types, a repeated start and messages before create or 
   const circular = /** @type {any} */ ({});
   circular.type = circular;
   assert.equal(w.send("a", circular).replies.length, 0);
-  assert.equal(w.send("a", { ...ready(true), pad: "x".repeat(300) }).replies.length, 0);
+  assert.equal(w.send("a", { ...ready(true), pad: "x".repeat(600) }).replies.length, 0);
   assert.equal(JSON.stringify(w.state.lobbies), before);
   assert.deepEqual(to(w.send("stranger", { type: "start" }), "stranger")[0], {
     type: "refused",
@@ -677,4 +687,621 @@ test("pure: lobby.js reaches no browser, clock, chance or engine", () => {
   for (const [, path] of text.matchAll(/from\s*["']([^"']+)["']/g)) {
     assert.ok(path.startsWith("./"), path);
   }
+});
+
+/** @param {string} secondary @param {string} [pattern] @param {string} [primary] */
+const look = (secondary, pattern = "single", primary = "red") => ({ primary, secondary, pattern });
+const RED = look("white");
+
+/** Ana hosts with `first`, then each look joins; answers the looks the lobby gave, in join order. */
+function looks(/** @type {unknown} */ first, /** @type {unknown[]} */ ...others) {
+  const w = world();
+  const code = codeOf(w.send("a", create({ look: first })));
+  others.forEach((l, i) => w.send("bcdefgh"[i], { ...join(code, NAMES[i + 1]), look: l }));
+  return lobbyOf(w, code).members.map((/** @type {any} */ m) => m.look);
+}
+
+test("looks: a clash changes the joiner's second colour, and never the host's", () => {
+  assert.deepEqual(looks(RED, RED), [RED, look("yellow")]);
+});
+
+test("looks: the next free second colour, wrapping", () => {
+  assert.deepEqual(looks(RED, RED, RED), [RED, look("yellow"), look("black")]);
+});
+
+test("looks: with all three colours taken the joiner gets the next pattern", () => {
+  assert.deepEqual(
+    looks(look("black"), look("white"), look("yellow"), look("black"))[3],
+    look("black", "double"),
+  );
+});
+
+test("looks: two plain cars of one body colour clash, and the joiner gets a stripe", () => {
+  assert.deepEqual(looks(look("white", "none"), look("yellow", "none")), [
+    look("white", "none"),
+    look("yellow"),
+  ]);
+});
+
+test("looks: a member who leaves frees the look", () => {
+  const w = world();
+  const code = codeOf(w.send("a", create({ look: RED })));
+  w.send("b", { ...join(code), look: look("yellow") });
+  w.send("b", { type: "leave" });
+  const out = w.send("d", { ...join(code, NAMES[2]), look: look("yellow") });
+  assert.deepEqual(to(out, "d")[0].members[1].look, look("yellow"));
+});
+
+test("looks: a missing or invalid look is the default, changed if taken, and only the three words are kept", () => {
+  const extra = { ...look("yellow", "cross", "blue"), junk: "x" };
+  assert.deepEqual(looks(undefined, { primary: "purple" }, extra), [
+    DEFAULT_LOOK,
+    look("yellow"),
+    look("yellow", "cross", "blue"),
+  ]);
+});
+
+test("looks: eight members of one look all look different", () => {
+  for (const primary of PRIMARIES) {
+    for (const pattern of PATTERNS) {
+      for (const secondary of SECONDARIES) {
+        const one = look(secondary, pattern, primary);
+        const given = looks(one, ...Array(7).fill(one));
+        const seenAs = given.map((/** @type {any} */ l) =>
+          [l.primary, l.pattern, l.pattern === "none" ? "" : l.secondary].join(),
+        );
+        assert.equal(new Set(seenAs).size, 8, seenAs.join(" | "));
+      }
+    }
+  }
+});
+
+test("looks: the longest create with a look fits in one frame", () => {
+  const long = { ...create({ look: look("yellow", "double", "violet") }), name: "x".repeat(24) };
+  assert.ok(JSON.stringify({ ...long, track: "x".repeat(MAX_CODE) }).length <= 512);
+});
+
+// Map suggestions (spec 15-05): a guest suggests, only the host sees it and answers it.
+const suggest = (over = {}) => ({ type: "suggest", track: CODE, laps: 2, ...over });
+const answer = (/** @type {string} */ type, /** @type {unknown} */ id) => ({ type, id });
+const CLEAR = {
+  type: "suggestion",
+  id: null,
+  name: null,
+  track: null,
+  layers: "",
+  laps: null,
+};
+
+/** Ana (a, host), Ben (b) and Cleo (c), with Ben's suggestion pending under id 1. */
+function suggesting(/** @type {number} */ n = 3) {
+  const r = room(n);
+  r.w.send("b", suggest());
+  return r;
+}
+const back = (/** @type {unknown} */ id) => ({ type: "back", id });
+/** One kind of message one connection got. @param {any} out @param {string} key @param {string} type */
+const of = (out, key, type) => to(out, key).filter((/** @type {any} */ m) => m.type === type);
+/** Today's message to the host. @param {any} out @param {string} key */
+const old = (out, key) => of(out, key, "suggestion");
+/** @param {any} out @param {string} key @returns {any[][]} the items of each list sent */
+const lists = (out, key) => of(out, key, "suggestions").map((/** @type {any} */ m) => m.items);
+/** @param {any} out @param {string} key */
+const results = (out, key) => of(out, key, "suggested").map((/** @type {any} */ m) => m.result);
+/** The last list sent, as id and count. @param {any} out @param {string} key */
+const counts = (out, key) =>
+  lists(out, key)
+    .at(-1)
+    ?.map((i) => [i.id, i.count]);
+
+test("suggest: the host hears who and what, the guest hears pending, nobody else hears", () => {
+  const { w } = room(3);
+  const out = w.send("b", suggest());
+  assert.deepEqual(old(out, "a"), [
+    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, layers: "", laps: 2 },
+  ]);
+  assert.deepEqual(results(out, "b"), ["pending"]);
+  assert.deepEqual(old(out, "b"), []);
+  assert.deepEqual(results(out, "c"), []);
+  const item = { id: 1, name: NAMES[1], track: CODE, layers: "", laps: 2, count: 1 };
+  assert.deepEqual(lists(out, "a"), [[{ ...item, yours: false }]]);
+  assert.deepEqual(lists(out, "b"), [[{ ...item, yours: true }]]);
+  assert.deepEqual(lists(out, "c"), [[{ ...item, yours: false }]]);
+});
+
+test("accept: the lobby takes the map and laps, nobody is ready, the guest hears accepted", () => {
+  const { w, code } = suggesting();
+  const out = w.send("a", answer("accept", 1));
+  assert.equal(lobbyOf(w, code).laps, 2);
+  const state = to(out, "c").find((/** @type {any} */ m) => m.type === "state");
+  assert.equal(state.laps, 2);
+  assert.ok(state.members.every((/** @type {any} */ m) => !m.ready));
+  assert.deepEqual(results(out, "b"), ["accepted"]);
+  assert.deepEqual(old(out, "a"), [CLEAR]);
+  assert.deepEqual(results(out, "c"), []);
+  assert.deepEqual(lists(out, "c"), [[]]);
+  assert.equal(w.send("a", answer("accept", 1)).replies.length, 0, "nothing is pending");
+});
+
+test("decline: the guest hears declined, the host hears it is gone, the track stays", () => {
+  const { w, code } = suggesting();
+  const out = w.send("a", answer("decline", 1));
+  assert.deepEqual(results(out, "b"), ["declined"]);
+  assert.deepEqual(old(out, "a"), [CLEAR]);
+  assert.equal(lobbyOf(w, code).laps, 3);
+});
+
+test("several: two guests with different maps make two items, each with one behind it", () => {
+  const { w } = suggesting();
+  const out = w.send("c", suggest({ laps: 4 }));
+  assert.deepEqual(results(out, "c"), ["pending"]);
+  assert.deepEqual(results(out, "b"), [], "nothing is replaced");
+  for (const key of ["a", "b", "c"]) {
+    assert.deepEqual(counts(out, key), [
+      [1, 1],
+      [2, 1],
+    ]);
+  }
+  // Today's host sees the newest.
+  assert.deepEqual(old(out, "a"), [
+    { type: "suggestion", id: 2, name: NAMES[2], track: CODE, layers: "", laps: 4 },
+  ]);
+});
+
+test("back: the item gains one, the backer's own item goes, and today's host sees what is newest", () => {
+  const { w } = suggesting();
+  w.send("c", suggest({ laps: 4 }));
+  w.wait(2 * SECOND);
+  const out = w.send("c", back(1));
+  assert.deepEqual(results(out, "c"), ["pending"]);
+  assert.deepEqual(counts(out, "a"), [[1, 2]]);
+  assert.deepEqual(lists(out, "c")[0][0].yours, true);
+  assert.deepEqual(old(out, "a"), [
+    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, layers: "", laps: 2 },
+  ]);
+});
+
+test("back: an item stays while anyone is behind it, its first suggester moved on or gone", () => {
+  const { w } = suggesting(4);
+  w.send("c", back(1));
+  w.wait(2 * SECOND);
+  const moved = w.send("b", suggest({ laps: 4 }));
+  assert.deepEqual(counts(moved, "a"), [
+    [1, 1],
+    [2, 1],
+  ]);
+  assert.equal(lists(moved, "a")[0][0].name, NAMES[1]);
+});
+
+test("same map: suggesting a pending track at the same laps backs it", () => {
+  const { w } = suggesting();
+  const out = w.send("c", suggest());
+  assert.deepEqual(results(out, "c"), ["pending"]);
+  assert.deepEqual(counts(out, "a"), [[1, 2]]);
+  assert.deepEqual(old(out, "a"), [], "the newest is the same item");
+});
+
+test("order: by count, then oldest first", () => {
+  const { w } = suggesting(4);
+  w.send("c", suggest({ laps: 4 }));
+  const out = w.send("d", back(2));
+  assert.deepEqual(counts(out, "a"), [
+    [2, 2],
+    [1, 1],
+  ]);
+});
+
+test("back: ignored from the host, for an unknown id, twice, or outside the room", () => {
+  const { w, code } = suggesting();
+  for (const [from, message] of /** @type {const} */ ([
+    ["a", back(1)],
+    ["c", back(7)],
+    ["c", back("1")],
+    ["b", back(1)],
+  ])) {
+    assert.equal(w.send(from, message).replies.length, 0, JSON.stringify(message));
+  }
+  // None of those started the 2 seconds.
+  assert.deepEqual(results(w.send("c", back(1)), "c"), ["pending"]);
+  w.send("a", { type: "start" });
+  w.wait(2 * SECOND);
+  assert.equal(w.send("c", suggest({ laps: 4 })).replies.length, 0);
+  assert.deepEqual(lobbyOf(w, code).items, []);
+});
+
+test("repeat: suggesting one's own item again answers pending and changes nothing", () => {
+  const { w } = suggesting();
+  w.wait(2 * SECOND);
+  const out = w.send("b", suggest());
+  assert.deepEqual(to(out, "b"), [{ type: "suggested", result: "pending" }]);
+  assert.equal(out.replies.length, 1);
+  assert.equal(w.send("b", suggest({ laps: 5 })).replies.length, 0, "it started the 2 seconds");
+});
+
+test("answer: every member behind the item hears it, the others stay", () => {
+  const { w, code } = suggesting(4);
+  w.send("c", back(1));
+  w.send("d", suggest({ laps: 4 }));
+  const out = w.send("a", answer("accept", 1));
+  assert.deepEqual(results(out, "b"), ["accepted"]);
+  assert.deepEqual(results(out, "c"), ["accepted"]);
+  assert.deepEqual(results(out, "d"), []);
+  assert.deepEqual(counts(out, "d"), [[2, 1]]);
+  assert.equal(lobbyOf(w, code).laps, 2);
+  assert.deepEqual(types(out, "b").slice(0, 3), ["suggested", "suggestions", "state"]);
+});
+
+test("answer: declining the newest leaves today's host the one before", () => {
+  const { w } = suggesting();
+  w.send("c", suggest({ laps: 4 }));
+  const out = w.send("a", answer("decline", 2));
+  assert.deepEqual(results(out, "c"), ["declined"]);
+  assert.deepEqual(old(out, "a"), [
+    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, layers: "", laps: 2 },
+  ]);
+});
+
+test("join: a member who joins is sent the pending items", () => {
+  const { w, code } = suggesting();
+  const out = w.send("d", { type: "join", code, name: "Zed" });
+  assert.deepEqual(counts(out, "d"), [[1, 1]]);
+});
+
+test("too soon: back and suggest share the 2 seconds", () => {
+  const { w } = suggesting();
+  w.send("c", suggest({ laps: 4 }));
+  assert.equal(w.send("c", back(1)).replies.length, 0);
+});
+
+test("suggest: the host's, a bad track, A to B, laps of 9 and outside the room are all ignored", () => {
+  const { w, code } = room(3);
+  for (const [from, message] of /** @type {const} */ ([
+    ["a", suggest()],
+    ["b", suggest({ track: "T1nonsense" })],
+    ["b", suggest({ track: A_TO_B_CODE })],
+    ["b", suggest({ laps: 9 })],
+    ["b", suggest({ laps: 0 })],
+  ])) {
+    assert.equal(w.send(from, message).replies.length, 0, JSON.stringify(message));
+  }
+  w.send("a", { type: "start" });
+  assert.equal(w.send("b", suggest()).replies.length, 0);
+  assert.deepEqual(lobbyOf(w, code).items, []);
+});
+
+test("answers: only the host's count, and only for the pending id", () => {
+  const { w, code } = suggesting();
+  for (const [from, message] of /** @type {const} */ ([
+    ["b", answer("accept", 1)],
+    ["c", answer("decline", 1)],
+    ["a", answer("accept", 7)],
+    ["a", answer("accept", "1")],
+    ["a", { type: "decline" }],
+  ])) {
+    assert.equal(w.send(from, message).replies.length, 0, JSON.stringify(message));
+  }
+  assert.equal(lobbyOf(w, code).items[0].id, 1);
+});
+
+test("too soon: one suggestion from a member each 2 seconds", () => {
+  const { w, code } = suggesting();
+  w.wait(2 * SECOND - 1);
+  assert.equal(w.send("b", suggest({ laps: 5 })).replies.length, 0);
+  assert.equal(lobbyOf(w, code).items[0].laps, 2);
+  w.wait(1);
+  assert.deepEqual(results(w.send("b", suggest({ laps: 5 })), "b"), ["pending"]);
+  assert.equal(lobbyOf(w, code).items[0].laps, 5);
+});
+
+test("clear: the only backer leaving or going silent ends the item", () => {
+  const { w } = suggesting();
+  const out = w.send("b", { type: "leave" });
+  assert.deepEqual(old(out, "a"), [CLEAR]);
+  assert.deepEqual(lists(out, "c"), [[]]);
+  const after = w.send("c", { type: "leave" });
+  assert.deepEqual([old(after, "a"), lists(after, "a")], [[], []]);
+});
+
+test("clear: an accepted start ends it, a refused one leaves it", () => {
+  const { w, code } = room(3, { all: false });
+  w.send("b", suggest());
+  w.send("a", { type: "start" });
+  assert.equal(lobbyOf(w, code).items[0].id, 1, "refused: not everyone is ready");
+  w.send("b", ready(true));
+  w.send("c", ready(true));
+  const out = w.send("a", { type: "start" });
+  assert.deepEqual(old(out, "a"), [CLEAR]);
+  assert.deepEqual(lists(out, "b"), [[]]);
+  assert.deepEqual(results(out, "b"), []);
+});
+
+test("the host leaves: the pending suggestion goes to the new host", () => {
+  const { w } = room(3);
+  w.send("c", suggest());
+  const out = w.send("a", { type: "leave" });
+  assert.deepEqual(old(out, "b"), [
+    { type: "suggestion", id: 1, name: NAMES[2], track: CODE, layers: "", laps: 2 },
+  ]);
+  assert.deepEqual(old(out, "c"), []);
+});
+
+test("the host leaves: if the new host made it, it is dropped", () => {
+  const { w, code } = suggesting();
+  const out = w.send("a", { type: "leave" });
+  assert.deepEqual(old(out, "b"), [CLEAR]);
+  assert.deepEqual(lists(out, "c"), [[]]);
+  assert.deepEqual(lobbyOf(w, code).items, []);
+});
+
+test("the host's own track change leaves a pending suggestion", () => {
+  const { w, code } = suggesting();
+  w.send("a", { type: "track", track: CODE, laps: 5 });
+  assert.equal(lobbyOf(w, code).items[0].id, 1);
+});
+
+test("timers: only an accept counts against the 30-minute room timeout", () => {
+  const { w, code } = room(2);
+  w.wait(29 * MINUTE);
+  w.send("b", suggest());
+  w.send("a", answer("decline", 1));
+  const out = w.wait(MINUTE);
+  assert.equal(lobbyOf(w, code), undefined);
+  assert.deepEqual(types(out, "a"), ["closed"]);
+});
+
+// Spectators (spec 15-08).
+const spectate = (/** @type {unknown} */ on) => ({ type: "spectate", on });
+const watch = (/** @type {string} */ code, /** @type {unknown} */ name = "") => ({
+  ...join(code, name),
+  spectate: true,
+});
+const membersOf = (/** @type {any} */ out, key = "a") =>
+  to(out, key).findLast((/** @type {any} */ m) => m.type === "state").members;
+const idOf = (/** @type {any} */ w, /** @type {string} */ code, /** @type {string} */ key) =>
+  lobbyOf(w, code).members.find((/** @type {any} */ m) => m.key === key).id;
+const nothing = (/** @type {any} */ out) => assert.deepEqual(out.replies, []);
+
+/** Ana hosts, Ben races and is ready, Cleo (c) spectates. */
+function watched() {
+  const { w, code } = room(2);
+  w.send("c", join(code, NAMES[2]));
+  w.send("c", spectate(true));
+  return { w, code };
+}
+/** The same, started and past the lights. */
+function watchedRace() {
+  const r = watched();
+  const out = r.w.send("a", { type: "start" });
+  r.w.advance(to(out, "a").find((/** @type {any} */ m) => m.type === "start").at);
+  return r;
+}
+
+test("a spectator needs no ready: the race starts and lists the racers only", () => {
+  const { w, code } = watched();
+  const out = w.send("a", { type: "start" });
+  const start = to(out, "c").find((/** @type {any} */ m) => m.type === "start");
+  assert.deepEqual(start.members, [idOf(w, code, "a"), idOf(w, code, "b")]);
+});
+
+test("the host cannot spectate", () => {
+  const { w } = room(2);
+  nothing(w.send("a", spectate(true)));
+});
+
+test("spectate outside the room, or with on not a boolean, is ignored", () => {
+  const { w } = room(3);
+  nothing(w.send("b", spectate("yes")));
+  nothing(w.send("b", { type: "spectate" }));
+  nothing(w.send("z", spectate(true)));
+  w.send("a", { type: "start" });
+  nothing(w.send("c", spectate(true)));
+});
+
+test("becoming a spectator clears ready, ready is then ignored, and a repeat says nothing", () => {
+  const { w, code } = room(3);
+  const out = w.send("b", spectate(true));
+  const ben = membersOf(out).find((/** @type {any} */ m) => m.id === idOf(w, code, "b"));
+  assert.deepEqual([ben.spectating, ben.ready], [true, false]);
+  assert.equal(
+    membersOf(out).find((/** @type {any} */ m) => m.id === idOf(w, code, "c")).ready,
+    true,
+  );
+  nothing(w.send("b", ready(true)));
+  nothing(w.send("b", spectate(true)));
+});
+
+test("back to racing: not ready", () => {
+  const { w, code } = watched();
+  const out = w.send("c", spectate(false));
+  const cleo = membersOf(out).find((/** @type {any} */ m) => m.id === idOf(w, code, "c"));
+  assert.deepEqual([cleo.spectating, cleo.ready, cleo.name], [false, false, NAMES[2]]);
+});
+
+test("join to watch with no name: Spectator, and Racer once racing", () => {
+  const { w } = room(1);
+  const code = Object.keys(w.state.lobbies)[0];
+  const out = w.send("c", watch(code));
+  const cleo = membersOf(out, "c")[1];
+  assert.deepEqual([cleo.name, cleo.spectating, cleo.ready], ["Spectator", true, false]);
+  assert.equal(membersOf(w.send("c", spectate(false)))[1].name, "Racer");
+});
+
+test("a spectator's name that is not a racer name shows Spectator", () => {
+  const { w, code } = room(1);
+  assert.equal(membersOf(w.send("c", watch(code, "hello there")))[1].name, "Spectator");
+});
+
+test("join.spectate that is not true means a racer", () => {
+  const { w, code } = room(1);
+  const out = w.send("c", { ...join(code, NAMES[2]), spectate: "yes" });
+  assert.equal(membersOf(out)[1].spectating, false);
+});
+
+test("a join to watch during a countdown is refused", () => {
+  const { w, code } = room(2);
+  w.send("a", { type: "start" });
+  assert.deepEqual(to(w.send("c", watch(code)), "c"), [{ type: "refused", reason: "started" }]);
+});
+
+test("a host who leaves is followed by a racer, never a spectator", () => {
+  const { w, code } = room(2);
+  w.send("d", watch(code));
+  w.send("c", join(code, NAMES[2]));
+  w.send("a", { type: "leave" });
+  assert.equal(lobbyOf(w, code).host, idOf(w, code, "b"));
+  w.send("b", { type: "leave" });
+  assert.equal(lobbyOf(w, code).host, idOf(w, code, "c"));
+});
+
+test("when the last racer leaves, the spectators are told empty and the lobby closes", () => {
+  const { w, code } = room(1);
+  w.send("c", watch(code));
+  const out = w.send("a", { type: "leave" });
+  assert.deepEqual(to(out, "c"), [{ type: "closed", reason: "empty" }]);
+  assert.equal(lobbyOf(w, code), undefined);
+});
+
+test("a spectator who is silent but answering stays; a dead one goes after 2 minutes", () => {
+  const { w, code } = watched();
+  const lastHeard = w.now;
+  const alive = (/** @type {number} */ at) => {
+    w.state = seen(seen(w.state, "a", at), "b", at);
+  };
+  alive(lastHeard + 60 * SECOND);
+  w.advance(lastHeard + 60 * SECOND, false);
+  assert.equal(lobbyOf(w, code).members.length, 3);
+  alive(lastHeard + 2 * MINUTE);
+  w.advance(lastHeard + 2 * MINUTE, false);
+  assert.equal(lobbyOf(w, code).members.length, 2);
+});
+
+test("with only spectators beside the host, start is refused as alone", () => {
+  const { w, code } = room(1);
+  w.send("c", watch(code));
+  assert.deepEqual(to(w.send("a", { type: "start" }), "a"), [{ type: "refused", reason: "alone" }]);
+});
+
+test("a racer who is not ready still refuses start", () => {
+  const { w, code } = room(2, { all: false });
+  w.send("c", watch(code));
+  assert.deepEqual(to(w.send("a", { type: "start" }), "a"), [
+    { type: "refused", reason: "not_ready" },
+  ]);
+});
+
+test("a spectator gets every racer's position and sends none", () => {
+  const { w } = watchedRace();
+  assert.deepEqual(types(w.send("a", pos()), "c"), ["pos"]);
+  assert.deepEqual(types(w.send("b", pos()), "c"), ["pos"]);
+  nothing(w.send("c", pos()));
+  nothing(w.send("c", finish(100)));
+});
+
+test("spectating in the countdown is ignored", () => {
+  const { w, code } = watched();
+  w.send("a", { type: "start" });
+  nothing(w.send("c", spectate(false)));
+  assert.equal(lobbyOf(w, code).members[2].spectating, true);
+});
+
+test("the race ends with the racers, and the results list them only", () => {
+  const { w, code } = watchedRace();
+  w.send("a", finish(100));
+  const out = w.send("b", finish(120));
+  const { results } = to(out, "c").find((/** @type {any} */ m) => m.type === "results");
+  assert.deepEqual(
+    results.map((/** @type {any} */ r) => r.id),
+    [idOf(w, code, "a"), idOf(w, code, "b")],
+  );
+  assert.equal(lobbyOf(w, code).members[2].spectating, true);
+});
+
+test("a countdown is cancelled when fewer than two racers remain", () => {
+  const { w, code } = watched();
+  w.send("a", { type: "start" });
+  w.send("b", { type: "leave" });
+  assert.equal(lobbyOf(w, code).phase, "room");
+});
+
+// Waypoints in a lobby (spec 21-04): the map's waypoints travel with its code.
+const checked = checkTrack(SHORT_LOOP, "laps");
+assert.ok(checked.ok);
+/** Short loop's code with waypoints removed, and a layout of its own to remove them from. */
+const OWN = {
+  ...SHORT_LOOP,
+  tiles: SHORT_LOOP.tiles.map((t) => (t.type === "startFinish" ? { ...t, rotation: 90 } : t)),
+};
+const OWN_CODE = /** @type {string} */ (writeCode(OWN, "laps"));
+const own = checkTrack(OWN, "laps");
+assert.ok(own.ok);
+const gone = new Set(own.path.slice(6, 9));
+const CUT = /** @type {string} */ (
+  writeLayers(
+    { ...OWN, tiles: OWN.tiles.map((t) => (gone.has(t) ? { ...t, skip: true } : t)) },
+    "laps",
+  )
+);
+const stateOf = (/** @type {any} */ out, /** @type {string} */ key) =>
+  to(out, key).find((/** @type {any} */ m) => m.type === "state");
+
+test("waypoints: a guest's state has the host's, and a new map replaces them", () => {
+  const w = world();
+  const code = codeOf(w.send("a", create({ track: OWN_CODE, layers: CUT })));
+  assert.equal(stateOf(w.send("b", join(code)), "b").layers, CUT);
+  const changed = w.send("a", { type: "track", track: CODE, laps: 3 });
+  assert.equal(stateOf(changed, "b").layers, "");
+});
+
+test("waypoints: layers that do not fit the track are bad_track", () => {
+  const w = world();
+  for (const layers of ["W1A", "O1AB", 5, null]) {
+    assert.deepEqual(to(w.send("a", create({ track: OWN_CODE, layers })), "a"), [
+      { type: "refused", reason: "bad_track" },
+    ]);
+  }
+  // A built-in track has every waypoint.
+  assert.deepEqual(to(w.send("a", create({ layers: CUT })), "a"), [
+    { type: "refused", reason: "bad_track" },
+  ]);
+  const code = codeOf(w.send("a", create({ track: OWN_CODE })));
+  w.send("b", join(code));
+  assert.equal(
+    w.send("a", { type: "track", track: OWN_CODE, laps: 2, layers: "W1A" }).replies.length,
+    0,
+  );
+  assert.equal(w.send("b", suggest({ track: OWN_CODE, layers: "W1A" })).replies.length, 0);
+});
+
+test("waypoints: a suggestion keeps them, and accepting applies them", () => {
+  const { w } = room(3);
+  const out = w.send("b", suggest({ track: OWN_CODE, layers: CUT }));
+  assert.equal(old(out, "a")[0].layers, CUT);
+  assert.equal(lists(out, "a")[0][0].layers, CUT);
+  // The same track and laps is one item, with the first's waypoints.
+  const second = w.send("c", suggest({ track: OWN_CODE }));
+  assert.equal(lists(second, "a").at(-1)?.[0].layers, CUT);
+  assert.equal(stateOf(w.send("a", answer("accept", 1)), "b").layers, CUT);
+});
+
+test("waypoints: the longest create still fits in one frame", () => {
+  const long = {
+    ...create({ look: look("yellow", "double", "violet") }),
+    name: "x".repeat(24),
+    track: "x".repeat(MAX_CODE),
+    layers: "x".repeat(MAX_LAYERS),
+  };
+  assert.ok(JSON.stringify(long).length <= 512, String(JSON.stringify(long).length));
+});
+
+test("the game reads a room's track with its waypoints; a built-in one ignores them (spec 21-07)", () => {
+  const own = generateLap(3, emptyTrack());
+  const code = String(writeCode(own, "laps"));
+  const read = roomTrack(code, "W1g");
+  assert.equal(read?.track.tiles.filter((t) => t.skip).length, 1);
+  assert.equal(roomTrack(code)?.track.tiles.filter((t) => t.skip).length, 0);
+  assert.equal(roomTrack(code, "W1A"), null);
+  assert.equal(roomTrack(code, "O1AB"), null);
+  assert.equal(roomTrack("T2nonsense"), null);
+  const builtIn = String(writeCode(SHORT_LOOP, "laps"));
+  assert.equal(roomTrack(builtIn, "O1AB")?.track.tiles.filter((t) => t.skip).length, 0);
 });

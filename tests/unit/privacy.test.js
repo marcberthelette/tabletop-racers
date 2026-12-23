@@ -40,7 +40,7 @@ test("the page says what is sent, where, for how long and how to delete it", () 
     /for 30 days to see whether the check was fair/i,
     /does not keep the ghost of a run that fails/i,
     /delete all the times of one player/i,
-    /Pause stops sending but keeps your entries on the boards until you use Delete my times or Opt out/,
+    /Sync off stops sending but keeps your entries on the boards until you use Delete my times or Opt out/,
     /share one yourself: the link goes through the app you pick, never through the server/,
     /same fingerprint for everyone who races it/,
   ];
@@ -101,4 +101,18 @@ test("a lobby's racer name goes to the players in the same lobby and is not kept
 test("a live position goes to the players in the same lobby and is not kept (spec 14-04)", () => {
   assert.match(text, /your live position and your finish time go to the players in the same lobby/);
   assert.match(text, /same way, and are not kept/);
+});
+
+test("the page says your car's look goes to the players in your lobby", () => {
+  assert.match(text, /your car's look[^.]*go(es)? to the players in (the same|your) lobby/i);
+});
+
+test("showing a track on the Race screen is said: its fingerprint and laps, without the ID; opening the game sends nothing", () => {
+  const text = html.replace(/\s+/g, " ");
+  assert.match(
+    text,
+    /when a track is shown on the Race screen: its fingerprint and the number of laps, without your ID/,
+  );
+  assert.match(text, /sent even with Ghost off/);
+  assert.doesNotMatch(text, /on opening the game too/);
 });

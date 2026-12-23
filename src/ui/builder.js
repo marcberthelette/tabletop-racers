@@ -1,20 +1,26 @@
 // The track builder: the whole grid, a palette to drag tiles from, live problems, saving and a
-// test drive. Touches are followed on the window, never by pointer capture.
+// test drive, with Open and the More panel (spec 19-04). Touches are followed on the window, never
+// by pointer capture.
 import {
   emptyTrack,
+  flip,
   move,
   nameKey,
   place,
   remove,
-  sameTiles,
+  sameEdit,
   saveCase,
   tileAt,
+  toggleWaypoint,
   turn,
 } from "../game/builder.js";
 import { writeCode } from "../game/code.js";
+import { canFlip, footprint, isBend, sizeOf } from "../game/pieces.js";
+import { isWaypoint, writeLayers } from "../game/layers.js";
 import { generateLap } from "../game/generate.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
 import { checkTrack } from "../game/track.js";
+import { onTap as onButton } from "../input/tap.js";
 import { tileSvg } from "../render/tiles.js";
 import { ask, tell } from "./dialog.js";
 
@@ -22,8 +28,13 @@ import { ask, tell } from "./dialog.js";
  * @typedef {import("../game/track.js").Track} Track
  * @typedef {import("../game/track.js").Mode} Mode
  * @typedef {import("../game/track.js").TileType} TileType
+ * @typedef {import("../game/track.js").Tile} Tile
  * @typedef {import("../storage.js").SavedTrack} SavedTrack
  */
+
+const NO_ROOM = "No room to turn";
+const TURN_INSTEAD = "Turn this piece instead";
+const SAME_FLIPPED = "This piece looks the same flipped";
 
 /** How far a finger may move, in CSS pixels, and still be a tap that turns a tile. */
 const TAP_SLOP = 10;
@@ -37,6 +48,18 @@ const REFUSED = {
   failed: "Could not save on this phone",
 };
 
+const NOT_AUTHOR = "Only its author can change these waypoints";
+const NOT_ADDED = "A removed waypoint cannot be added back";
+const NOT_SAVED = "Not saved: try again later";
+const SYNC_OFF = "Turn Sync on to change waypoints";
+const CLEARS = "Your best times for this track will be cleared";
+/** Why a tile's waypoint cannot be changed. */
+const LOCKED = {
+  empty: "",
+  locked: "The start and finish are always waypoints",
+  last: "A lap needs one waypoint besides the start/finish",
+};
+
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
@@ -46,15 +69,25 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   world: import("../game/worlds.js").World,
  *   onRace: (track: Track, mode: Mode) => void,
  *   onSaved: (id: string) => void,
+ *   onCleared: () => void,
  *   onLeave: () => void,
+ *   onOpen: (open: { id: string | undefined, code: string | null }) => void,
  *   onNew: () => void,
  *   onDelete: (id: string) => void,
- *   onShare: (code: string) => Promise<string | null>,
+ *   onShare: (code: string, layers: string) => Promise<string | null>,
+ *   publishing: ReturnType<typeof import("./publishing.js").createPublishing>,
+ *   removeWaypoints: (code: string, layers: string) => Promise<string | null>,
+ *   syncing: () => boolean,
+ *   onLoad: (id: string) => void,
  *   bestText: (code: string, mode: Mode) => string | null,
  *   hasTimes: (code: string, mode: Mode) => boolean,
  *   isPublished: (code: string) => boolean,
  *   random: () => number,
- * }} options `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none;
+ *   guarded: () => boolean,
+ *   arm: () => void,
+ * }} options `removeWaypoints` sends a published track's removals and answers what went wrong, or
+ *   null; `onOpen` picks another track, told the one on the grid; `publishing` publishes and
+ *   renames a saved track; `onLoad` hears each saved track put on the grid; `guarded` and `arm` are the tap guard. `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none;
  *   `hasTimes` whether a code has a best time at any laps, `isPublished` whether it is on the
  *   server's boards; `random` draws a track name
  */
@@ -63,19 +96,36 @@ export function createBuilder({
   world,
   onRace,
   onSaved,
+  onCleared,
   onLeave,
+  onOpen,
   onNew,
   onDelete,
   onShare,
+  publishing,
+  removeWaypoints,
+  syncing,
+  onLoad,
   bestText,
   hasTimes,
   isPublished,
   random,
+  guarded,
+  arm,
 }) {
   const grid = byId("grid");
   const problems = byId("problems");
   const builderEl = byId("builder");
   const raceButton = /** @type {HTMLButtonElement} */ (byId("build-race"));
+  const waypointsButton = /** @type {HTMLButtonElement} */ (byId("build-waypoints"));
+  const pieces = /** @type {HTMLButtonElement[]} */ ([
+    ...document.querySelectorAll("#palette [data-piece]"),
+  ]);
+  /** The grid edits waypoints, not tiles (spec 21-08). */
+  let waypointing = false;
+  /** A tap mirrors a piece (spec 22-05); never together with waypoints. */
+  let flipping = false;
+  const flipButton = /** @type {HTMLButtonElement} */ (byId("build-flip"));
   const ghost = byId("ghost");
   const picker = /** @type {HTMLSelectElement[]} */ (
     ["name-prefix1", "name-prefix2", "name-noun", "name-postfix"].map(byId)
@@ -90,6 +140,11 @@ export function createBuilder({
   const modeButtons = [...document.querySelectorAll("#builder [data-mode]")];
   const deleteButton = byId("build-delete");
   const shareButton = byId("build-share");
+  const publishButton = byId("build-publish");
+  const publishAsButton = byId("build-publish-as");
+  const renameButton = byId("build-rename");
+  const namePicker = byId("name-picker");
+  const randomButton = byId("name-random");
 
   /** @type {HTMLElement[][]} */
   const cells = [];
@@ -116,11 +171,23 @@ export function createBuilder({
   /** What was last saved, to tell unsaved changes. @type {{ mode: Mode, track: Track } | null} */
   let saved = null;
 
+  /** Changes with every track opened and every edit, so a late answer can tell. */
+  let edits = 0;
+  /** The saved track on the grid as stored, or undefined. */
+  const stored = () =>
+    id === undefined ? undefined : tracks.list().tracks.find((t) => t.id === id);
+
   /** The tiles Generate last put on the grid, to tell whether the player has changed them. @type {Track | null} */
   let generated = null;
 
   const dirty = () =>
-    saved ? saved.mode !== mode || !sameTiles(saved.track, track) : track.tiles.length > 0;
+    saved ? saved.mode !== mode || !sameEdit(saved.track, track) : track.tiles.length > 0;
+
+  /** The saved track is its published layout, and so is the grid: only removals go. */
+  const publishedSame = () => {
+    const mine = stored();
+    return mine?.pub && mine.code === mine.pub && writeCode(track, mode) === mine.pub ? mine : null;
+  };
 
   /** What was just saved shows in the line under the grid until the next edit, or 4 seconds. */
   let noteTimer = 0;
@@ -134,33 +201,66 @@ export function createBuilder({
     clearTimeout(noteTimer);
     const check = checkTrack(track, mode);
     const found = check.ok ? [] : check.problems;
-    /** @type {Map<string, string>} */
+    waypointing &&= check.ok;
+    // Offered only for a track that can be raced.
+    waypointsButton.hidden = !check.ok;
+    waypointsButton.setAttribute("aria-pressed", String(waypointing));
+    flipButton.setAttribute("aria-pressed", String(flipping));
+    for (const piece of pieces) piece.disabled = waypointing || flipping;
+    /** A cell's problem, and which of its sides are the edge of its piece. @type {Map<string, { message: string, edges: string[] }>} */
     const marks = new Map();
     for (const p of found) {
-      const key = p.cell && `${p.cell.x},${p.cell.y}`;
-      if (key && !marks.has(key)) marks.set(key, p.message);
+      if (!p.cell) continue;
+      const tile = tileAt(track, p.cell.x, p.cell.y);
+      // The outline goes round the whole piece.
+      const covered = tile ? footprint(tile) : [p.cell];
+      const has = (/** @type {number} */ x, /** @type {number} */ y) =>
+        covered.some((c) => c.x === x && c.y === y);
+      for (const { x, y } of covered) {
+        const edges = [
+          !has(x - 1, y) && "left",
+          !has(x + 1, y) && "right",
+          !has(x, y - 1) && "top",
+          !has(x, y + 1) && "bottom",
+        ].filter((e) => e !== false);
+        if (!marks.has(`${x},${y}`)) marks.set(`${x},${y}`, { message: p.message, edges });
+      }
     }
     for (const row of cells) {
       for (const cell of row) {
         const x = Number(cell.dataset.x);
         const y = Number(cell.dataset.y);
-        const tile = tileAt(track, x, y);
-        const shown = tile ? `${tile.type} ${tile.rotation}` : "";
+        // A piece is drawn from its top-left cell, over the others it covers.
+        const covering = tileAt(track, x, y);
+        const tile = covering?.x === x && covering.y === y ? covering : undefined;
+        const shown = tile ? `${tile.type} ${tile.rotation} ${tile.flip === true}` : "";
         if ((cell.dataset.shown ?? "") !== shown) {
           cell.dataset.shown = shown;
-          cell.innerHTML = tile ? tileSvg(tile.type, world) : "";
+          cell.innerHTML = tile ? tileSvg(tile.type, world, tile.flip) : "";
           if (tile) {
             cell.dataset.type = tile.type;
             cell.dataset.rotation = String(tile.rotation);
-            /** @type {HTMLElement} */ (cell.firstElementChild).style.transform =
-              `rotate(${tile.rotation}deg)`;
+            if (tile.flip) cell.dataset.flip = "";
+            else delete cell.dataset.flip;
+            const svg = /** @type {HTMLElement} */ (cell.firstElementChild);
+            lay(svg, tile);
           } else {
             delete cell.dataset.type;
             delete cell.dataset.rotation;
+            delete cell.dataset.flip;
           }
         }
-        const message = marks.get(`${x},${y}`);
-        if (message) cell.dataset.problem = message;
+        if (waypointing && tile) {
+          cell.dataset.way = isWaypoint(tile) ? "on" : "off";
+          const size = sizeOf(tile);
+          cell.style.setProperty("--w", String(size.cols));
+          cell.style.setProperty("--h", String(size.rows));
+        } else delete cell.dataset.way;
+        const mark = marks.get(`${x},${y}`);
+        for (const side of ["left", "right", "top", "bottom"]) {
+          cell.classList.toggle(`edge-${side}`, mark?.edges.includes(side) === true);
+        }
+        if (mark) cell.dataset.problem = mark.message;
         else delete cell.dataset.problem;
       }
     }
@@ -176,21 +276,56 @@ export function createBuilder({
     }
   }
 
+  /**
+   * Draw a piece's unturned picture over the cells it covers as placed, turned about its middle.
+   * @param {HTMLElement} svg @param {Tile} tile
+   */
+  function lay(svg, tile) {
+    const flat = sizeOf({ type: tile.type, rotation: 0 });
+    const placed = sizeOf(tile);
+    Object.assign(svg.style, {
+      width: `calc(var(--cell) * ${flat.cols})`,
+      height: `calc(var(--cell) * ${flat.rows})`,
+      left: `calc(var(--cell) * ${(placed.cols - flat.cols) / 2})`,
+      top: `calc(var(--cell) * ${(placed.rows - flat.rows) / 2})`,
+      transform: `rotate(${tile.rotation}deg)`,
+    });
+  }
+
   // Dragging and tapping. A gesture starts on a palette piece (a new tile) or a placed tile.
-  /** @type {{ pointer: number, type: TileType, rotation: number, from: HTMLElement | null, x: number, y: number, moved: boolean } | null} */
+  /** @type {{ pointer: number, piece: Tile, from: Tile | null, cell: HTMLElement | null, x: number, y: number, moved: boolean } | null} */
   let gesture = null;
   /** @param {PointerEvent} e */
   const showGhost = (e) => {
     if (!gesture) return;
-    if (ghost.dataset.type !== gesture.type) {
-      ghost.dataset.type = gesture.type;
-      ghost.innerHTML = tileSvg(gesture.type, world);
+    const { piece } = gesture;
+    const shown = `${piece.type} ${piece.flip === true}`;
+    if (ghost.dataset.shown !== shown) {
+      ghost.dataset.shown = shown;
+      ghost.dataset.type = piece.type;
+      ghost.innerHTML = tileSvg(piece.type, world, piece.flip);
+      const flat = sizeOf({ type: piece.type, rotation: 0 });
+      ghost.style.width = `calc(var(--cell) * ${flat.cols})`;
+      ghost.style.height = `calc(var(--cell) * ${flat.rows})`;
     }
-    ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%) rotate(${gesture.rotation}deg)`;
+    ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%) rotate(${piece.rotation}deg)`;
     ghost.hidden = false;
   };
+  /**
+   * The top-left cell a piece under the finger lands on, centred on it; null off the grid.
+   * @param {PointerEvent} e @param {Tile} piece
+   */
+  const landing = (e, piece) => {
+    if (!document.elementFromPoint(e.clientX, e.clientY)?.closest("#grid .cell")) return null;
+    const first = cells[0][0].getBoundingClientRect();
+    const size = sizeOf(piece);
+    return [
+      Math.round((e.clientX - first.left) / first.width - size.cols / 2),
+      Math.round((e.clientY - first.top) / first.height - size.rows / 2),
+    ];
+  };
   const end = () => {
-    gesture?.from?.classList.remove("lit");
+    gesture?.cell?.classList.remove("lit");
     gesture = null;
     ghost.hidden = true;
   };
@@ -203,11 +338,12 @@ export function createBuilder({
     piece.addEventListener("pointerdown", (event) => {
       const e = /** @type {PointerEvent} */ (event);
       const type = /** @type {TileType} */ (/** @type {HTMLElement} */ (piece).dataset.piece);
+      if (waypointing || flipping) return;
       gesture = {
         pointer: e.pointerId,
-        type,
-        rotation: 0,
+        piece: { x: 0, y: 0, type, rotation: 0 },
         from: null,
+        cell: null,
         x: e.clientX,
         y: e.clientY,
         moved: true,
@@ -221,12 +357,14 @@ export function createBuilder({
     );
     const tile = cell && tileAt(track, Number(cell.dataset.x), Number(cell.dataset.y));
     if (!cell || !tile) return;
+    if (waypointing) return void tapWaypoint(tile.x, tile.y);
+    if (flipping) return tapFlip(tile);
     cell.classList.add("lit");
     gesture = {
       pointer: e.pointerId,
-      type: tile.type,
-      rotation: tile.rotation,
-      from: cell,
+      piece: tile,
+      from: tile,
+      cell,
       x: e.clientX,
       y: e.clientY,
       moved: false,
@@ -241,26 +379,156 @@ export function createBuilder({
   });
   addEventListener("pointerup", (e) => {
     if (!gesture || e.pointerId !== gesture.pointer) return;
-    const target = /** @type {HTMLElement | null} */ (
-      document.elementFromPoint(e.clientX, e.clientY)?.closest("#grid .cell") ?? null
-    );
-    const to = target && [Number(target.dataset.x), Number(target.dataset.y)];
-    const from = gesture.from && [Number(gesture.from.dataset.x), Number(gesture.from.dataset.y)];
+    const { piece, from, moved } = gesture;
+    const to = landing(e, piece);
+    let refused = false;
     if (!from) {
-      if (to) track = place(track, to[0], to[1], gesture.type);
-    } else if (!gesture.moved) track = turn(track, from[0], from[1]);
-    else if (to) track = move(track, from[0], from[1], to[0], to[1]);
-    else track = remove(track, from[0], from[1]);
+      if (to) track = place(track, to[0], to[1], piece.type);
+    } else if (!moved) {
+      const turned = turn(track, from.x, from.y);
+      refused = turned === track;
+      track = turned;
+    } else if (to) track = move(track, from.x, from.y, to[0], to[1]);
+    else track = remove(track, from.x, from.y);
     end();
+    if (refused) return why(NO_ROOM);
+    edits++;
     render();
   });
   addEventListener("pointercancel", end);
+
+  /** @param {Tile} tile */
+  function tapFlip(tile) {
+    if (!canFlip(tile.type)) return why(isBend(tile.type) ? TURN_INSTEAD : SAME_FLIPPED);
+    track = flip(track, tile.x, tile.y);
+    edits++;
+    render();
+  }
+  flipButton.addEventListener("pointerdown", () => {
+    if (document.body.dataset.dialog) return;
+    flipping = !flipping;
+    waypointing = false;
+    render();
+  });
+
+  /** Say why after the grid is drawn. @param {string} text */
+  const why = (text) => {
+    render();
+    note(text);
+  };
+  /**
+   * Whose the published track on the grid is, asked now when the phone does not know. Undefined
+   * once the grid has moved on.
+   */
+  const author = async () => {
+    const at = /** @type {string} */ (id);
+    const known = publishing.yours(at);
+    if (known !== null) return known;
+    if (!syncing()) return null;
+    await publishing.askOwner(at);
+    return id === at ? publishing.yours(at) : undefined;
+  };
+  /** @param {number} x @param {number} y */
+  async function tapWaypoint(x, y) {
+    const mine = publishedSame();
+    if (mine) {
+      const yours = await author();
+      if (yours === undefined || !waypointing) return;
+      if (yours === false) return why(NOT_AUTHOR);
+      if (yours === null) return why(syncing() ? NOT_SAVED : SYNC_OFF);
+    }
+    const tile = tileAt(track, x, y);
+    // A published removal is for good; one not yet saved can be tapped back.
+    const gone = mine && tileAt(mine.track, x, y);
+    if (tile && gone && !isWaypoint(gone) && !isWaypoint(tile)) return why(NOT_ADDED);
+    const result = toggleWaypoint(track, mode === "laps" ? "laps" : "aToB", x, y);
+    if (!result.ok) return why(LOCKED[result.reason]);
+    track = result.track;
+    edits++;
+    render();
+  }
+  waypointsButton.addEventListener("pointerdown", () => {
+    if (document.body.dataset.dialog) return;
+    waypointing = !waypointing;
+    flipping = false;
+    render();
+    // A published track whose author is not known is asked about, as Rename does.
+    if (!waypointing || !publishedSame()) return;
+    if (publishing.yours(/** @type {string} */ (id)) !== null) return;
+    if (!syncing()) note(SYNC_OFF);
+    else void publishing.askOwner(/** @type {string} */ (id));
+  });
+
+  /** A removal is on its way, so a second Save does nothing. */
+  let removing = false;
+  /** Save a change of waypoints to the published layout: removals only, for everyone. */
+  async function savePublished() {
+    const mine = publishedSame();
+    if (!mine || removing) return;
+    removing = true;
+    try {
+      // A tile placed again does not bring its waypoint back.
+      const gone = new Set(
+        mine.track.tiles.filter((t) => !isWaypoint(t)).map((t) => `${t.x},${t.y}`),
+      );
+      if (track.tiles.some((t) => isWaypoint(t) && gone.has(`${t.x},${t.y}`))) {
+        const tiles = track.tiles.map((t) =>
+          gone.has(`${t.x},${t.y}`) ? { ...t, skip: true } : t,
+        );
+        track = { ...track, tiles };
+        edits++;
+        why(NOT_ADDED);
+      }
+      if (sameEdit(mine.track, track)) return;
+      const at = mine.id;
+      const yours = await author();
+      if (yours === undefined) return;
+      if (yours === false) {
+        track = mine.track;
+        edits++;
+        return why(NOT_AUTHOR);
+      }
+      if (!syncing()) return why(SYNC_OFF);
+      if (yours === null) return why(NOT_SAVED);
+      const question = "Remove these waypoints for everyone? This cannot be undone";
+      if (!(await ask(question, "Remove", "Cancel"))) return;
+      const sent = edits;
+      const layers = writeLayers(track, mode) ?? "";
+      const problem = await removeWaypoints(/** @type {string} */ (mine.pub), layers);
+      // A late answer for another track leaves the grid alone.
+      if (id !== at) return;
+      const now = stored();
+      const changedSince = edits !== sent;
+      if (now) saved = { mode: now.mode, track: now.track };
+      // The grid takes what the phone now holds, unless it was edited meanwhile.
+      if (now && !changedSince && (problem === null || !sameEdit(now.track, mine.track))) {
+        track = now.track;
+        edits++;
+      }
+      render();
+      note(problem ?? "Waypoints removed");
+    } finally {
+      removing = false;
+    }
+  }
+
+  /**
+   * Ask before a save that removes the best times of the layout on the grid. Null to save nothing,
+   * else whether the player was warned.
+   */
+  const warned = async () => {
+    const code = writeCode(track, mode);
+    const timed = code === null ? null : tracks.timesLayers(code);
+    if (timed === null || timed === writeLayers(track, mode)) return false;
+    return (await ask(CLEARS, "Save", "Cancel")) ? true : null;
+  };
 
   /** @param {string} selector @param {() => void} fn */
   const onTap = (selector, fn) => byId(selector).addEventListener("pointerdown", fn);
   for (const b of modeButtons) {
     b.addEventListener("pointerdown", () => {
       mode = /** @type {Mode} */ (/** @type {HTMLElement} */ (b).dataset.mode);
+      edits++;
       render();
     });
   }
@@ -269,21 +537,86 @@ export function createBuilder({
    * @param {number} [seed] a whole 32-bit number; a new one for every tap unless a test gives it
    */
   async function generate(seed) {
-    const untouched = track.tiles.length === 0 || (generated && sameTiles(generated, track));
+    const untouched = track.tiles.length === 0 || (generated && sameEdit(generated, track));
     if (!untouched && !(await ask("Replace the tiles on the grid?", "Replace", "Keep editing"))) {
       return;
     }
     mode = "laps";
+    waypointing = false;
+    flipping = false;
     track = generateLap(seed ?? crypto.getRandomValues(new Uint32Array(1))[0], track);
     generated = track;
+    edits++;
     render();
   }
   onTap("build-generate", () => generate());
-  onTap("build-share", async () => {
+
+  // More: the actions on the whole track. Any choice closes it.
+  onTap("build-more", () => {
+    if (document.body.dataset.dialog) return;
+    const at = dirty() ? undefined : id;
+    const offered = at === undefined ? null : publishing.actions(at);
+    publishButton.hidden = !offered?.publish;
+    publishAsButton.hidden = !offered?.publishAs;
+    renameButton.hidden = !offered?.rename;
+    // Whose it is, asked once; what More offers follows at its next opening.
+    if (at !== undefined && syncing() && stored()?.pub && publishing.yours(at) === null) {
+      void publishing.askOwner(at);
+    }
+    builderEl.inert = true;
+    document.body.dataset.dialog = "more";
+    arm();
+  });
+  const closeMore = () => {
+    delete document.body.dataset.dialog;
+    builderEl.inert = false;
+    arm();
+  };
+  /**
+   * A button of the More panel: it closes the panel, then does its work.
+   * @param {string} name @param {() => unknown} action
+   */
+  const onMore = (name, action) =>
+    onButton(byId(name), () => {
+      if (guarded() || document.body.dataset.dialog !== "more") return;
+      closeMore();
+      void action();
+    });
+  onMore("more-close", () => {});
+  onMore("build-share", async () => {
     const code = writeCode(track, mode);
-    if (code === null || document.body.dataset.dialog) return;
-    const text = await onShare(code);
+    if (code === null) return;
+    const text = await onShare(code, writeLayers(track, mode) ?? "");
     if (text) note(text);
+  });
+  /**
+   * A publish or rename from More: its message shows if the same track is still on the grid.
+   * @param {(at: string) => Promise<string | null>} action
+   */
+  const sharing = (action) => async () => {
+    const at = id;
+    if (at === undefined) return;
+    const code = writeCode(track, mode);
+    const text = await action(at);
+    if (text && id === at && writeCode(track, mode) === code) note(text);
+  };
+  onMore(
+    "build-publish",
+    sharing((at) => publishing.publish(at, nameCard)),
+  );
+  onMore(
+    "build-publish-as",
+    sharing((at) => publishing.publishAs(at, nameCard, tracks.freeName(random))),
+  );
+  onMore(
+    "build-rename",
+    sharing((at) => publishing.rename(at, nameCard)),
+  );
+  onTap("build-open", async () => {
+    if (document.body.dataset.dialog) return;
+    if (dirty() && !(await ask("Discard changes?", "Discard", "Keep editing"))) return;
+    flipping = false;
+    onOpen({ id, code: writeCode(track, mode) });
   });
   onTap("build-race", () => {
     if (!raceButton.disabled) onRace(track, mode);
@@ -293,15 +626,19 @@ export function createBuilder({
   });
 
   // New track: an empty grid, after asking when there are changes not saved.
-  onTap("build-new", async () => {
-    if (document.body.dataset.dialog) return;
+  onMore("build-new", async () => {
     if (!dirty() || (await ask("Discard changes?", "Discard", "Keep editing"))) onNew();
   });
   // Delete track: a saved track only, with the same question as ever.
-  onTap("build-delete", async () => {
-    if (document.body.dataset.dialog || id === undefined) return;
+  onMore("build-delete", async () => {
     const gone = id;
-    if (await ask(`Delete ${name}?`, "Delete", "Cancel")) onDelete(gone);
+    if (gone === undefined) return;
+    // Yours, or not known to be another's: it stays published (spec 20-06).
+    const kept = syncing() && stored()?.pub && publishing.yours(gone) !== false;
+    const question = kept
+      ? `Delete ${name}? It stays published. Its times on this device and unpublished changes are lost`
+      : `Delete ${name}?`;
+    if (await ask(question, "Delete", "Cancel")) onDelete(gone);
   });
 
   // The four boxes of a name: one or two words before the noun, the noun, and an optional last
@@ -341,9 +678,22 @@ export function createBuilder({
   // Saving. A track that already exists is said at once, before any name is asked.
   /** @param {string} name @param {string} code */
   const exists = (name, code) =>
-    tell(`This track already exists: ${name} · ${bestText(code, mode) ?? "no best time yet"}`);
-  /** Which Save the card is for, set when it opens. @type {"new" | "rename" | "changed"} */
-  let kind = "new";
+    tell(
+      `This track already exists: ${name} · ${bestText(code, mode) ?? "no best time yet"}` +
+        (writeLayers(track, mode) ? " · your waypoints are not kept" : ""),
+    );
+  /** What the card does when open for a publish or rename, instead of saving. @type {{ done: (name: string) => Promise<import("./publishing.js").Named>, resolve: (text: string | null) => void, sending: boolean } | null} */
+  let naming = null;
+  /** The save drops the link to the published layout: another author's changed track. */
+  let dropPub = false;
+  /** Whether the card asks for a name; a published one is never typed over. @param {boolean} on */
+  const boxes = (on) => {
+    for (const el of [namePicker, nameLine, randomButton]) el.hidden = !on;
+  };
+  const show = () => {
+    builderEl.inert = true;
+    document.body.dataset.dialog = "save";
+  };
   onTap("build-save", () => {
     if (document.body.dataset.dialog) return;
     const same = tracks.existing(id, mode, track);
@@ -351,21 +701,45 @@ export function createBuilder({
       exists(same.name, same.code);
       return;
     }
-    kind = saveCase(
+    const mine = stored();
+    // A published name may have changed since the track was opened.
+    if (mine) name = mine.name;
+    const cut = mine ? writeLayers(mine.track, mine.mode) : null;
+    const recut = mine !== undefined && writeLayers(track, mode) !== cut;
+    // The published layout's waypoints go to everyone, not just onto this phone.
+    if (recut && publishedSame()) return void savePublished();
+    const kind = saveCase(
       { id, mode: saved?.mode ?? mode, track: saved?.track ?? track },
       { mode, track },
     );
-    // A new track offers its own name if it has a good one (a built-in track's copy), else a random one.
-    setPicker(kind === "new" && readTrackName(name) === null ? tracks.freeName(random) : name);
+    // A published track of yours, or one whose author the phone does not know yet, keeps its name;
+    // another author's keeps it only while its tiles are the published ones (spec 20-04).
+    const pub = mine?.pub;
+    const yours = pub !== undefined && publishing.yours(/** @type {string} */ (id)) !== false;
+    const theirs = pub !== undefined && !yours;
+    const off = theirs && writeCode(track, mode) !== pub;
+    const fixed = yours || (theirs && !off);
+    dropPub = off;
+    if (fixed && kind === "rename") {
+      if (yours) void save(name, true);
+      else void tell("It keeps its published name");
+      return;
+    }
+    boxes(!fixed);
+    // A new track offers its own name if it has a good one (a built-in track's copy), else a random
+    // one; another author's changed track always a random one.
+    const drawn = off || (kind === "new" && readTrackName(name) === null);
+    setPicker(drawn ? tracks.freeName(random) : name);
     saveTitle.textContent =
-      kind === "new" ? "Name your track" : kind === "rename" ? "Rename track" : "Save changes";
+      kind === "new"
+        ? "Name your track"
+        : kind === "rename" && !recut
+          ? "Rename track"
+          : "Save changes";
     confirmButton.textContent = kind === "changed" ? `Replace ${name}` : "Save";
     newButton.hidden = kind !== "changed";
     // What stays behind with the old layout when it is replaced.
-    const old =
-      kind === "changed" && id !== undefined
-        ? tracks.list().tracks.find((t) => t.id === id)?.code
-        : null;
+    const old = kind === "changed" ? mine?.code : null;
     const lead = [
       old && hasTimes(old, mode) ? "Its best times stay with the old layout" : "",
       old && isPublished(old) ? "Its board stays with the old layout" : "",
@@ -373,8 +747,7 @@ export function createBuilder({
     saveLead.textContent = lead.join(". ");
     saveLead.hidden = lead.length === 0;
     saveMessage.textContent = "";
-    builderEl.inert = true;
-    document.body.dataset.dialog = "save";
+    show();
   });
   const close = () => {
     delete document.body.dataset.dialog;
@@ -382,11 +755,51 @@ export function createBuilder({
     setTimeout(() => (builderEl.inert = false), 300);
   };
   /**
-   * Save under a name: over this track (`over`) or as a new one.
-   * @param {string} newName @param {boolean} over
+   * The name card for a publish or rename: it stays open while the name is taken.
+   * @type {import("./publishing.js").NameCard}
    */
-  const write = (newName, over) => {
-    const result = tracks.save({ id: over ? id : undefined, name: newName, mode, track });
+  const nameCard = ({ title, button, name: offered, note: line = "", done }) =>
+    new Promise((resolve) => {
+      naming = { done, resolve, sending: false };
+      boxes(true);
+      setPicker(offered);
+      saveTitle.textContent = title;
+      confirmButton.textContent = button;
+      newButton.hidden = true;
+      saveLead.hidden = true;
+      saveMessage.textContent = line;
+      show();
+    });
+  const sendName = async () => {
+    const card = naming;
+    if (!card || card.sending) return;
+    card.sending = true;
+    saveMessage.textContent = "";
+    const answer = await card.done(picked());
+    card.sending = false;
+    const open = naming === card && document.body.dataset.dialog === "save";
+    if (open && "taken" in answer) {
+      setPicker(answer.taken);
+      saveMessage.textContent = "That name is taken";
+      return;
+    }
+    if (open) close();
+    if (naming === card) naming = null;
+    card.resolve("message" in answer ? answer.message : null);
+  };
+  /**
+   * Save under a name: over this track (`over`) or as a new one.
+   * @param {string} newName @param {boolean} over @param {boolean} [told] the player already knows
+   *   the best times go
+   */
+  const write = (newName, over, told = false) => {
+    const result = tracks.save({
+      id: over ? id : undefined,
+      name: newName,
+      mode,
+      track,
+      dropPub: over && dropPub,
+    });
     if (!result.ok) {
       if (result.reason === "exists") {
         close();
@@ -397,9 +810,10 @@ export function createBuilder({
     }
     id = result.id;
     onSaved(id);
+    if (result.cleared && !told) onCleared();
     name = newName.trim();
     saved = { mode, track };
-    close();
+    if (document.body.dataset.dialog === "save") close();
     render();
     if (result.code) {
       const best = bestText(result.code, mode);
@@ -414,19 +828,36 @@ export function createBuilder({
       );
     }
   };
+  /** Write, after asking when it clears best times. @param {string} newName @param {boolean} over */
+  const save = async (newName, over) => {
+    const card = document.body.dataset.dialog === "save";
+    const told = await warned();
+    if (told === null) {
+      if (card) close();
+      return;
+    }
+    write(newName, over, told);
+  };
   // Save and Replace go over this track (a new one has no id yet); a second tap finds the card shut.
   const confirm = () => {
-    if (document.body.dataset.dialog === "save") write(picked(), true);
+    if (document.body.dataset.dialog !== "save") return;
+    if (naming) void sendName();
+    else void save(namePicker.hidden ? name : picked(), true);
   };
   // Save as new track leaves the original as it was. The original's own name draws a free one.
   const saveNew = () => {
-    if (document.body.dataset.dialog !== "save") return;
-    const wanted = picked();
-    write(nameKey(wanted) === nameKey(name) ? tracks.freeName(random) : wanted, false);
+    if (document.body.dataset.dialog !== "save" || naming) return;
+    const wanted = namePicker.hidden ? name : picked();
+    void save(nameKey(wanted) === nameKey(name) ? tracks.freeName(random) : wanted, false);
   };
   onTap("save-confirm", confirm);
   onTap("save-new", saveNew);
-  onTap("save-cancel", close);
+  onTap("save-cancel", () => {
+    // A send on its way is still recorded; its answer is not shown here.
+    if (naming && !naming.sending) naming.resolve(null);
+    naming = null;
+    close();
+  });
 
   return {
     /**
@@ -440,8 +871,23 @@ export function createBuilder({
       track = entry?.track ?? emptyTrack();
       saved = entry ? { mode, track } : null;
       generated = null;
+      waypointing = false;
+      flipping = false;
+      edits++;
       render();
+      if (id !== undefined) onLoad(id);
     },
     generate,
+    /** Say something in the line under the grid. */
+    note,
+    /** The stored name may have changed: a published one was seen. */
+    refresh() {
+      const mine = stored();
+      if (!mine || mine.name === name) return;
+      name = mine.name;
+      render();
+    },
+    /** The saved track on the grid, and whether it was touched since it was opened or saved. */
+    shown: () => ({ id, edits, changed: dirty(), code: writeCode(track, mode) }),
   };
 }

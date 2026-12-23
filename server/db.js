@@ -1,11 +1,13 @@
 // The server's database: players with their PIN hashes, their token hashes, the tracks it has
-// seen, each player's results on them (with the random ID of the ghost) and the ghosts apart, and
+// seen, the unique names of the published ones, each player's results on them (with the random ID of the ghost) and the ghosts apart, and
 // the login locks, in SQLite built into Node.
 // One writer, WAL mode. A backup must use SQLite's backup or `VACUUM INTO`, not a plain copy.
 import { DatabaseSync } from "node:sqlite";
+import { freeName } from "../src/game/track-names.js";
+import { BUILT_IN } from "./boards.js";
 
 /** The format version of the database. A newer one is refused, never written over. */
-export const DB_VERSION = 8;
+export const DB_VERSION = 10;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
@@ -33,8 +35,20 @@ CREATE TABLE IF NOT EXISTS tracks (
   mode TEXT NOT NULL,
   published INTEGER,
   author TEXT REFERENCES players(id) ON DELETE SET NULL,
-  seen INTEGER NOT NULL
+  seen INTEGER NOT NULL,
+  named INTEGER REFERENCES names(id),
+  layers TEXT NOT NULL DEFAULT ''
 ) STRICT;
+-- The unique name of a published track (spec 20-01): every layout with its ID in tracks.named is a
+-- version of it, and current is the newest. The author is emptied when they leave; the name stays.
+CREATE TABLE IF NOT EXISTS names (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL UNIQUE,
+  author TEXT REFERENCES players(id) ON DELETE SET NULL,
+  current INTEGER NOT NULL UNIQUE REFERENCES tracks(id)
+) STRICT;
+CREATE INDEX IF NOT EXISTS names_author ON names(author);
 -- A player's best time and tries on a track, per laps and layer (0: no layer). A result with only
 -- tries has no time. Tries are empty for a time with no count on record.
 CREATE TABLE IF NOT EXISTS results (
@@ -131,6 +145,21 @@ const MOVES = {
       db.exec("ALTER TABLE results DROP COLUMN checked");
     }
   },
+  // Which named track a layout is a version of (spec 20-01). The names table is made by the schema
+  // above, and so is the column in a database that had no tracks table yet.
+  8: (/** @type {DatabaseSync} */ db) => {
+    const columns = db.prepare("PRAGMA table_info(tracks)").all();
+    if (!columns.some((c) => c.name === "named")) {
+      db.exec("ALTER TABLE tracks ADD COLUMN named INTEGER REFERENCES names(id)");
+    }
+  },
+  // The waypoints of a published track (spec 21-03), "" for every tile.
+  9: (/** @type {DatabaseSync} */ db) => {
+    const columns = db.prepare("PRAGMA table_info(tracks)").all();
+    if (!columns.some((c) => c.name === "layers")) {
+      db.exec("ALTER TABLE tracks ADD COLUMN layers TEXT NOT NULL DEFAULT ''");
+    }
+  },
 };
 
 /**
@@ -158,6 +187,8 @@ export function openDatabase(path) {
       if (typeof move === "function") move(db);
       else db.exec(move);
     }
+    // After the moves: an older database has the column only now.
+    db.exec("CREATE INDEX IF NOT EXISTS tracks_named ON tracks(named)");
     db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('version', ?)").run(
       String(DB_VERSION),
     );
@@ -173,3 +204,45 @@ export function openDatabase(path) {
 /** Whether any player has a PIN: then a missing pepper is lost, not new. @param {import("node:sqlite").DatabaseSync} db */
 export const hasPins = (db) =>
   db.prepare("SELECT 1 FROM players WHERE pin IS NOT NULL LIMIT 1").get() !== undefined;
+
+const BUILT_IN_PRINTS = new Set(BUILT_IN.map((b) => b.fingerprint));
+
+/**
+ * Give every published track that has none a unique name of its own, drawn at random (spec 20-01).
+ * Built-ins never have one. Run at every server start: run twice, it changes nothing.
+ * @param {DatabaseSync} db @param {() => number} random numbers in [0, 1)
+ * @returns {number} how many it named
+ */
+export function nameUnnamed(db, random) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const rows = db
+      .prepare(
+        `SELECT id, fingerprint, author FROM tracks
+          WHERE published IS NOT NULL AND named IS NULL ORDER BY id`,
+      )
+      .all()
+      .filter((r) => !BUILT_IN_PRINTS.has(String(r.fingerprint)));
+    const taken = rows.length
+      ? db
+          .prepare("SELECT name_key FROM names")
+          .all()
+          .map((r) => String(r.name_key))
+      : [];
+    const add = db.prepare(
+      "INSERT INTO names (name, name_key, author, current) VALUES (?, ?, ?, ?)",
+    );
+    const mark = db.prepare("UPDATE tracks SET named = ? WHERE id = ?");
+    for (const row of rows) {
+      const name = freeName(random, taken);
+      taken.push(name.toLowerCase());
+      const { lastInsertRowid } = add.run(name, name.toLowerCase(), row.author, row.id);
+      mark.run(lastInsertRowid, row.id);
+    }
+    db.exec("COMMIT");
+    return rows.length;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}

@@ -4,6 +4,7 @@ import WebSocket from "ws";
 import { writeCode } from "../../src/game/code.js";
 import { mulberry32 } from "../../src/game/rng.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { WIDE_LAP } from "../wide.js";
 import { GAME, start } from "./helpers.js";
 
 const CODE = /** @type {string} */ (writeCode(SHORT_LOOP, "laps"));
@@ -38,8 +39,8 @@ async function setup(t, live = {}) {
     opened.push(client);
     await client.ready;
     if (hello) {
-      client.send({ type: "hello", protocol: 1 });
-      assert.deepEqual(await client.next(), { type: "hello", protocol: 1 });
+      client.send({ type: "hello", protocol: 2 });
+      assert.deepEqual(await client.next(), { type: "hello", protocol: 2 });
     }
     return client;
   }
@@ -139,7 +140,7 @@ test("create and join: both are told the members and the code", async (t) => {
 test("protocol: a different number is answered with 4000 update and the socket closes", async (t) => {
   const s = await setup(t);
   const client = await s.connect({ hello: false });
-  client.send({ type: "hello", protocol: 2 });
+  client.send({ type: "hello", protocol: 1 });
   assert.deepEqual(await client.closed, { code: 4000, reason: "update" });
 });
 
@@ -154,8 +155,8 @@ test("protocol: a frame before hello is dropped and the socket stays open", asyn
   const client = await s.connect({ hello: false });
   client.send(create());
   client.send("not json");
-  client.send({ type: "hello", protocol: 1 });
-  assert.deepEqual(await client.next(), { type: "hello", protocol: 1 });
+  client.send({ type: "hello", protocol: 2 });
+  assert.deepEqual(await client.next(), { type: "hello", protocol: 2 });
 });
 
 test("clock: time is answered with the same t and the server's whole milliseconds", async (t) => {
@@ -351,10 +352,10 @@ test("bad messages: wrong types, a second create and a message before create are
   assert.equal(client.socket.readyState, WebSocket.OPEN);
 });
 
-test("size: a frame over 256 bytes closes the socket (the library's own cap)", async (t) => {
+test("size: a frame over 512 bytes closes the socket (the library's own cap)", async (t) => {
   const s = await setup(t);
   const client = await s.connect();
-  client.send(JSON.stringify({ type: "create", name: "x".repeat(300) }));
+  client.send(JSON.stringify({ type: "create", name: "x".repeat(600) }));
   assert.equal((await client.closed).code, 1009);
 });
 
@@ -443,4 +444,93 @@ test("nothing kept: the log holds the upgrade line and no message, and the datab
     .all()
     .map((r) => String(r.name));
   assert.ok(!tables.some((n) => /lobb|live|member/i.test(n)));
+});
+
+test("looks: create and join carry a look, and every member of the state has one", async (t) => {
+  const s = await setup(t);
+  const red = { primary: "red", secondary: "white", pattern: "single" };
+  const host = await s.connect();
+  host.send(create({ look: red }));
+  const { code } = await host.until("state");
+  const two = await s.connect();
+  two.send({ type: "join", code, name: "Slow Owl", look: red });
+  await two.until("state");
+  await host.until("state");
+  const three = await s.connect();
+  three.send({ type: "join", code, name: "Wacky Narwhal" });
+  const state = await three.until("state");
+  assert.deepEqual(
+    state.members.map((/** @type {any} */ m) => m.look),
+    [red, { ...red, secondary: "yellow" }, { ...red, secondary: "black" }],
+  );
+});
+
+test("suggestions: over the socket, every member gets the list and the host the newest", async (t) => {
+  const s = await setup(t);
+  const { host, guest, code } = await pair(s);
+  const third = await s.connect();
+  third.send({ type: "join", code, name: "Wacky Narwhal" });
+  await third.until("state");
+  await host.until("state");
+  await guest.until("state");
+  guest.send({ type: "suggest", track: CODE, laps: 2 });
+  assert.deepEqual(await guest.next(), { type: "suggested", result: "pending" });
+  // "Slow Owl" is not a racer name of the word lists, so the lobby calls them Racer.
+  const item = { id: 1, name: "Racer", track: CODE, layers: "", laps: 2, count: 1, yours: false };
+  assert.deepEqual(await host.until("suggestions"), { type: "suggestions", items: [item] });
+  const offer = await host.next();
+  assert.deepEqual(offer, {
+    type: "suggestion",
+    id: 1,
+    name: "Racer",
+    track: CODE,
+    layers: "",
+    laps: 2,
+  });
+  assert.deepEqual(await third.next(), { type: "suggestions", items: [item] });
+  assert.equal(await third.quiet(), true);
+  third.send({ type: "back", id: 1 });
+  assert.deepEqual(await third.until("suggested"), { type: "suggested", result: "pending" });
+  assert.equal((await host.until("suggestions")).items[0].count, 2);
+  host.send({ type: "accept", id: offer.id });
+  assert.deepEqual(await guest.until("suggested"), { type: "suggested", result: "accepted" });
+  assert.deepEqual(await third.until("suggested"), { type: "suggested", result: "accepted" });
+  assert.equal((await third.until("state")).laps, 2);
+});
+
+test("spectators over the socket: joins to watch, start lists the racers, empty closes it", async (t) => {
+  const s = await setup(t);
+  const a = await s.connect();
+  a.send(create());
+  const { code } = await a.until("state");
+  const c = await s.connect();
+  c.send({ type: "join", code, name: "", spectate: true });
+  const state = await c.until("state");
+  assert.deepEqual(
+    state.members.map((/** @type {any} */ m) => [m.name, m.spectating]),
+    [
+      [state.members[0].name, false],
+      ["Spectator", true],
+    ],
+  );
+  a.send({ type: "leave" });
+  assert.deepEqual(await c.until("closed"), { type: "closed", reason: "empty" });
+  assert.equal((await c.closed).code, 1000);
+});
+
+test("wide: a host picks a T2 track, every member gets the code and the race starts", async (t) => {
+  const s = await setup(t);
+  const wide = /** @type {string} */ (writeCode(WIDE_LAP, "laps"));
+  assert.ok(wide.startsWith("T2"));
+  const host = await s.connect();
+  host.send(create({ track: wide }));
+  const { code } = await host.until("state");
+  const guest = await s.connect();
+  guest.send({ type: "join", code, name: "Slow Owl" });
+  assert.equal((await guest.until("state")).track, wide);
+  guest.send({ type: "ready", ready: true });
+  await host.until("state");
+  await host.until("state");
+  host.send({ type: "start" });
+  assert.equal((await guest.until("start")).type, "start");
 });

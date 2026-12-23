@@ -137,7 +137,7 @@ test("taps on the panel work while the burst falls", async ({ page }) => {
   for (const name of ["Race again", "Menu"]) {
     const box = await buttons.filter({ hasText: name }).first().boundingBox();
     expect(box, name).not.toBeNull();
-    // Nothing covers the button: the canvas with the confetti is under the panel.
+    // Nothing covers the button: the canvas with the confetti is under it.
     const top = await page.evaluate(
       ({ x, y }) => document.elementFromPoint(x, y)?.closest("button")?.textContent?.trim(),
       { x: box.x + box.width / 2, y: box.y + box.height / 2 },

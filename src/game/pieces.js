@@ -1,0 +1,244 @@
+// The shapes of the pieces (spec 22-01): the cells each covers, where its road ends and the road's
+// two borders. Every shape is written once, unturned, and then mirrored and turned. Pure.
+
+/**
+ * @typedef {import("./track.js").Tile} Tile
+ * @typedef {import("./track.js").TileType} TileType
+ * @typedef {{ x: number, y: number }} Point
+ * @typedef {{ dir: number, cells: Point[], width: 1 | 2 }} Port `dir` 0..3, north clockwise
+ */
+
+/** The points a curve is cut into. */
+const CUTS = 24;
+const N = 0;
+const E = 1;
+const S = 2;
+
+/** @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 @returns {Point[]} */
+const line = (x0, y0, x1, y1) =>
+  Array.from({ length: CUTS + 1 }, (_, i) => ({
+    x: x0 + ((x1 - x0) * i) / CUTS,
+    y: y0 + ((y1 - y0) * i) / CUTS,
+  }));
+
+/** A cubic Bézier. @param {number[][]} c four points @returns {Point[]} */
+const bezier = (...c) =>
+  Array.from({ length: CUTS + 1 }, (_, i) => {
+    const t = i / CUTS;
+    const u = 1 - t;
+    const at = (/** @type {number} */ k) =>
+      u * u * u * c[0][k] + 3 * u * u * t * c[1][k] + 3 * u * t * t * c[2][k] + t * t * t * c[3][k];
+    return { x: at(0), y: at(1) };
+  });
+
+/**
+ * A quarter circle round a corner to the south east of the piece, from due west of it to due north.
+ * @param {number} c the corner is (c, c) @param {number} r @returns {Point[]}
+ */
+const arc = (c, r) =>
+  Array.from({ length: CUTS + 1 }, (_, i) => {
+    const a = Math.PI * (1 + i / CUTS / 2);
+    return { x: c + Math.cos(a) * r, y: c + Math.sin(a) * r };
+  });
+
+/** @param {number} dir @param {[number, number][]} cells @returns {Port} */
+const port = (dir, ...cells) => ({
+  dir,
+  cells: cells.map(([x, y]) => ({ x, y })),
+  width: /** @type {1 | 2} */ (cells.length),
+});
+
+/**
+ * Unturned: the size in cells, the ports (the five old pieces in the order of their open edges, the
+ * new ones the south port first) and the borders from the south port, or from the middle of a start
+ * or finish piece: left, then right.
+ * @type {Record<TileType, { cols: number, rows: number, flips?: boolean, ports: Port[],
+ *   borders: [Point[], Point[]] }>}
+ */
+const SHAPES = {
+  straight: {
+    cols: 1,
+    rows: 1,
+    ports: [port(N, [0, 0]), port(S, [0, 0])],
+    borders: [line(0.25, 1, 0.25, 0), line(0.75, 1, 0.75, 0)],
+  },
+  startFinish: {
+    cols: 1,
+    rows: 1,
+    ports: [port(N, [0, 0]), port(S, [0, 0])],
+    borders: [line(0.25, 1, 0.25, 0), line(0.75, 1, 0.75, 0)],
+  },
+  curve: {
+    cols: 1,
+    rows: 1,
+    ports: [port(S, [0, 0]), port(E, [0, 0])],
+    borders: [arc(1, 0.75), arc(1, 0.25)],
+  },
+  start: {
+    cols: 1,
+    rows: 1,
+    ports: [port(N, [0, 0])],
+    borders: [line(0.25, 0.5, 0.25, 0), line(0.75, 0.5, 0.75, 0)],
+  },
+  finish: {
+    cols: 1,
+    rows: 1,
+    ports: [port(S, [0, 0])],
+    borders: [line(0.75, 0.5, 0.75, 1), line(0.25, 0.5, 0.25, 1)],
+  },
+  wideStraight: {
+    cols: 2,
+    rows: 1,
+    ports: [port(S, [0, 0], [1, 0]), port(N, [0, 0], [1, 0])],
+    borders: [line(0.25, 1, 0.25, 0), line(1.75, 1, 1.75, 0)],
+  },
+  wideCurve: {
+    cols: 2,
+    rows: 2,
+    ports: [port(S, [0, 1], [1, 1]), port(E, [1, 0], [1, 1])],
+    borders: [arc(2, 1.75), arc(2, 0.25)],
+  },
+  widen: {
+    cols: 2,
+    rows: 2,
+    flips: true,
+    ports: [port(S, [0, 1]), port(N, [0, 0], [1, 0])],
+    borders: [line(0.25, 2, 0.25, 0), bezier([0.75, 2], [0.75, 1], [1.75, 1], [1.75, 0])],
+  },
+  outerTurn: {
+    cols: 2,
+    rows: 2,
+    flips: true,
+    ports: [port(S, [0, 1]), port(E, [1, 0], [1, 1])],
+    borders: [arc(2, 1.75), bezier([0.75, 2], [0.75, 1.65], [1.4, 1.75], [2, 1.75])],
+  },
+  innerTurn: {
+    cols: 2,
+    rows: 2,
+    flips: true,
+    ports: [port(S, [1, 1]), port(E, [1, 0], [1, 1])],
+    borders: [bezier([1.25, 2], [1.25, 1], [1.35, 0.25], [2, 0.25]), arc(2, 0.25)],
+  },
+};
+
+/** @param {string} type */
+export const isPiece = (type) => Object.hasOwn(SHAPES, type);
+/** Whether the piece has a mirror image of its own. @param {TileType} type */
+export const canFlip = (type) => SHAPES[type].flips === true;
+/** @param {TileType} type whether it is one of the pieces bigger than a cell */
+export const isWide = (type) => SHAPES[type].cols > 1;
+
+/**
+ * The size of a piece as placed. @param {{ type: TileType, rotation: number }} tile
+ */
+export function sizeOf({ type, rotation }) {
+  const { cols, rows } = SHAPES[type];
+  return rotation % 180 === 0 ? { cols, rows } : { cols: rows, rows: cols };
+}
+
+/** The cells a piece covers, row by row. @param {Tile} tile @returns {Point[]} */
+export function footprint(tile) {
+  const { cols, rows } = sizeOf(tile);
+  return Array.from({ length: cols * rows }, (_, i) => ({
+    x: tile.x + (i % cols),
+    y: tile.y + Math.floor(i / cols),
+  }));
+}
+
+/**
+ * A point of the unturned shape, mirrored and then turned clockwise inside the piece's box.
+ * @param {Tile} tile @param {Point} p @returns {Point} in track coordinates
+ */
+function set(tile, p) {
+  const { cols, rows } = SHAPES[tile.type];
+  const x = tile.flip ? cols - p.x : p.x;
+  const { y } = p;
+  const turns = tile.rotation / 90;
+  const at =
+    turns === 0
+      ? { x, y }
+      : turns === 1
+        ? { x: rows - y, y: x }
+        : turns === 2
+          ? { x: cols - x, y: rows - y }
+          : { x: y, y: cols - x };
+  return { x: tile.x + at.x, y: tile.y + at.y };
+}
+
+/** @param {Tile} tile @returns {Port[]} */
+export function ports(tile) {
+  return SHAPES[tile.type].ports.map(({ dir, cells, width }) => ({
+    dir: ((tile.flip && dir % 2 === 1 ? (dir + 2) % 4 : dir) + tile.rotation / 90) % 4,
+    cells: cells
+      .map((c) => {
+        const p = set(tile, { x: c.x + 0.5, y: c.y + 0.5 });
+        return { x: Math.floor(p.x), y: Math.floor(p.y) };
+      })
+      .sort((a, b) => a.y - b.y || a.x - b.x),
+    width,
+  }));
+}
+
+/** The road's two borders in track coordinates: left, then right. @param {Tile} tile */
+export function borders(tile) {
+  const [left, right] = SHAPES[tile.type].borders.map((list) => list.map((p) => set(tile, p)));
+  // A mirror image swaps the sides.
+  return /** @type {[Point[], Point[]]} */ (tile.flip ? [right, left] : [left, right]);
+}
+
+/** The middle of the road, from one end to the other. @param {Tile} tile @returns {Point[]} */
+export function centre(tile) {
+  const [left, right] = borders(tile);
+  return left.map((p, i) => ({ x: (p.x + right[i].x) / 2, y: (p.y + right[i].y) / 2 }));
+}
+
+/** The pieces the computer's cars slow down for. @param {TileType} type */
+export const isBend = (type) =>
+  type === "curve" || type === "wideCurve" || type === "outerTurn" || type === "innerTurn";
+
+/**
+ * Where a lane's points lie, about `gap` apart from its first. @param {Point[]} list @param {number} gap
+ * @returns {Point[]} without the last point, which the next piece begins with
+ */
+export function spaced(list, gap) {
+  const lengths = [0];
+  for (let i = 1; i < list.length; i++) {
+    lengths.push(lengths[i - 1] + Math.hypot(list[i].x - list[i - 1].x, list[i].y - list[i - 1].y));
+  }
+  const total = lengths[lengths.length - 1];
+  const count = Math.max(1, Math.round(total / gap));
+  return Array.from({ length: count }, (_, k) => along(list, lengths, (total * k) / count).point);
+}
+
+/**
+ * The point `far` along a line of points, and the heading there (radians, 0 north, clockwise).
+ * @param {Point[]} list @param {number[]} lengths the distance to each point @param {number} far
+ */
+function along(list, lengths, far) {
+  let i = 1;
+  while (i < list.length - 1 && lengths[i] < far) i++;
+  const [a, b] = [list[i - 1], list[i]];
+  const t = (far - lengths[i - 1]) / (lengths[i] - lengths[i - 1] || 1);
+  return {
+    point: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
+    heading: Math.atan2(b.x - a.x, a.y - b.y),
+  };
+}
+
+/** Half way along a lane, and the way it runs there. @param {Point[]} list */
+export function halfway(list) {
+  const lengths = [0];
+  for (let i = 1; i < list.length; i++) {
+    lengths.push(lengths[i - 1] + Math.hypot(list[i].x - list[i - 1].x, list[i].y - list[i - 1].y));
+  }
+  return along(list, lengths, lengths[lengths.length - 1] / 2);
+}
+
+/**
+ * The middle of the road as it is driven, from the end it is entered by. A start or finish piece
+ * always runs from its middle to its end. @param {Tile} tile @param {Port | null} from
+ */
+export function lane(tile, from) {
+  const list = centre(tile);
+  return !from || from.dir === (2 + tile.rotation / 90) % 4 ? list : list.reverse();
+}

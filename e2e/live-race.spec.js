@@ -1,11 +1,23 @@
 // The live race (spec 14-04): two or three emulated phones against the local server, and a fake
 // server for what it never does on cue (a late or early start, a stalled sender, a dropped socket).
 import { expect, test } from "@playwright/test";
+import { makeCar } from "../src/game/cars.js";
 import { writeCode } from "../src/game/code.js";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
 import { pickLaps, tapId } from "./helpers.js";
-import { accountName, fake, guest, phone, raw, ready, tapMultiplayer } from "./lobby-helpers.js";
+import {
+  accountName,
+  fake,
+  guest,
+  leaveAll,
+  phone,
+  raw,
+  ready,
+  tapMultiplayer,
+} from "./lobby-helpers.js";
+
+test.afterEach(({ browser }) => leaveAll(browser));
 
 const CODE = writeCode(SHORT_LOOP, "laps");
 const GAS = { left: false, right: false, gas: true, brake: false };
@@ -191,7 +203,7 @@ test("leave mid-race: the player is on the menu, and the others keep racing", as
   await tapId(b, "#paused [data-to-menu]");
   await expect(b.locator("#confirm")).toBeVisible();
   await tapId(b, "#confirm-ok");
-  await expect(b.locator("#menu")).toBeVisible();
+  await expect(b.locator("#home")).toBeVisible();
   await expect(b.locator("#multiplayer")).toBeEnabled();
   expect(await phase(a)).toBe("racing");
   await expect.poll(async () => (await a.evaluate(() => window.__game.live())).total).toBe(2);
@@ -330,5 +342,162 @@ test("dropped: a connection that drops mid-race says Connection lost with a Menu
   await server.close();
   await expect(page.locator("#lobby-notice-text")).toHaveText("Connection lost");
   await tapId(page, "#lobby-notice-menu");
-  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#home")).toBeVisible();
+});
+
+test("names: Big by default; Small and Off apply at once, from the pause panel", async ({
+  browser,
+}, testInfo) => {
+  const { pages, start } = await lobby(browser, testInfo);
+  const [a, b] = pages;
+  const nameA = await accountName(a);
+  await start();
+  await racing(a);
+  await racing(b);
+  const tags = () => b.evaluate(() => window.__game.scene().remoteNameTags);
+  await expect.poll(tags).toEqual([{ text: nameA, scale: 1 }]);
+  await tapId(b, "#pause");
+  await tapId(b, "#pause-settings");
+  await expect(b.locator('[data-names="big"]')).toHaveAttribute("aria-pressed", "true");
+  await tapId(b, '[data-names="small"]');
+  await expect.poll(tags).toEqual([{ text: nameA, scale: 0.6 }]);
+  await tapId(b, '[data-names="off"]');
+  await expect.poll(tags).toEqual([]);
+  expect((await b.evaluate(() => window.__game.scene())).remotes).toHaveLength(1);
+  await tapId(b, "#settings-back");
+  await expect(b.locator("#paused")).toBeVisible();
+});
+
+const RED = { primary: "red", secondary: "white", pattern: "single" };
+const scene = (page) => page.evaluate(() => window.__game.scene());
+const partsOf = (look) => makeCar(look).parts;
+
+test("looks: every phone draws every car in the look the lobby gave it, no two alike", async ({
+  browser,
+}, testInfo) => {
+  // Four phones, all with the default look: the lobby changes the three who join.
+  const { pages, start } = await lobby(browser, testInfo, { guests: 3 });
+  await start();
+  for (const page of pages) await racing(page);
+  const given = ["white", "yellow", "black"].map((secondary) => ({ ...RED, secondary }));
+  given.push({ ...RED, secondary: "black", pattern: "double" });
+  const expected = given.map(partsOf);
+  for (const [i, page] of pages.entries()) {
+    const drawn = await scene(page);
+    expect(drawn.carParts).toEqual(expected[i]);
+    expect(drawn.remoteParts).toEqual(expected.filter((_, j) => j !== i));
+  }
+});
+
+test("leaving a race takes its suggestions with it: the next room starts with none", async ({
+  browser,
+}, testInfo) => {
+  const { server, page, state, start } = await stage(browser, testInfo);
+  server.send(state({ host: "me" }));
+  await start(Date.now() + 1000);
+  await racing(page);
+  server.send({ type: "results", results: [{ id: "boss", name: "Slow Owl", steps: 600 }] });
+  server.send(state({ host: "me" }));
+  const item = { id: 1, name: "Slow Owl", track: CODE, laps: 2, count: 1, yours: false };
+  server.send({ type: "suggestions", items: [item] });
+  await tapId(page, "#finish [data-to-menu]");
+  await tapMultiplayer(page);
+  await tapId(page, "#lobby-join");
+  await page.locator("#lobby-code").fill("ABCD");
+  await tapId(page, "#lobby-join-go");
+  await expect(page.locator("#lobby-room")).toBeVisible();
+  await expect(page.locator("#room-suggestions li")).toHaveCount(0);
+  await server.close();
+});
+
+test("suggested during the results: Back to lobby shows it in the host's room", async ({
+  browser,
+}, testInfo) => {
+  const { server, page, state, start } = await stage(browser, testInfo);
+  server.send(state({ host: "me" }));
+  await start(Date.now() + 1000);
+  await racing(page);
+  server.send({ type: "results", results: [{ id: "boss", name: "Slow Owl", steps: 600 }] });
+  server.send(state({ host: "me" }));
+  await expect(page.locator("#back-to-lobby")).toBeVisible();
+  const item = { id: 1, name: "Slow Owl", track: CODE, laps: 2, count: 1, yours: false };
+  server.send({ type: "suggestions", items: [item] });
+  await tapId(page, "#back-to-lobby");
+  await expect(page.locator("#room-suggestions li")).toContainText("2 laps · from Slow Owl");
+  await server.close();
+});
+
+// The spectator's view (spec 15-09): this phone is not among the racers in `start`.
+const watching = async (browser, testInfo) => {
+  const s = await stage(browser, testInfo);
+  s.begin = () => s.server.send({ type: "start", at: Date.now() + 1000, members: ["boss"] });
+  await s.begin();
+  await expect.poll(() => s.page.evaluate(() => window.__game.screen())).toBe("race");
+  return s;
+};
+const drawnScene = (page) => page.evaluate(() => window.__game.scene());
+
+test("spectator: the start lights, no other HUD or button, and the whole track with every car", async ({
+  browser,
+}, testInfo) => {
+  const { server, page } = await watching(browser, testInfo);
+  await expect(page.locator("#lights")).toBeVisible();
+  for (const id of ["#hud", "#pause", ".pad.gas", "#hint"]) {
+    await expect(page.locator(id).first()).toBeHidden();
+  }
+  await expect(page.locator("#lights")).toBeHidden();
+  const pos = { x: 150, y: 150, h: 0, f: 100, n: 1 };
+  server.send({ type: "pos", id: "boss", ...pos });
+  await expect.poll(async () => (await drawnScene(page)).remoteNames).toEqual(["Slow Owl"]);
+  const seen = await drawnScene(page);
+  expect(seen.carVisible).toBe(false);
+  // The whole track, with a tile each side, is on the screen.
+  const { box, view, width, height } = seen.watch;
+  expect(view.x + (box.x - 1) * view.scale).toBeGreaterThanOrEqual(-0.5);
+  expect(view.y + (box.y - 1) * view.scale).toBeGreaterThanOrEqual(-0.5);
+  expect(view.x + (box.x + box.cols + 1) * view.scale).toBeLessThanOrEqual(width + 0.5);
+  expect(view.y + (box.y + box.rows + 1) * view.scale).toBeLessThanOrEqual(height + 0.5);
+  // The name is as large on screen as a racer sees it.
+  expect(seen.remoteNameTags[0].scale * view.scale).toBeCloseTo(height / 4, 0);
+  await server.close();
+});
+
+test("spectator: Esc and a tap ask to leave; Cancel stays and Leave goes to the menu", async ({
+  browser,
+}, testInfo) => {
+  const { server, page } = await watching(browser, testInfo);
+  await page.waitForFunction(() => !window.__game.guarded());
+  await page.keyboard.press("p");
+  await expect(page.locator("#confirm")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#confirm-text")).toHaveText("Leave the race?");
+  await expect(page.locator("#paused")).toBeHidden();
+  await tapId(page, "#confirm-cancel");
+  await expect(page.locator("#confirm")).toBeHidden();
+  await tapId(page, "canvas");
+  await expect(page.locator("#confirm")).toBeVisible();
+  await tapId(page, "#confirm-ok");
+  await expect(page.locator("#home")).toBeVisible();
+  await server.close();
+});
+
+test("spectator: results close the question and show Back to lobby and Menu; the next race replaces them", async ({
+  browser,
+}, testInfo) => {
+  const { server, page, state, begin } = await watching(browser, testInfo);
+  await page.waitForFunction(() => !window.__game.guarded());
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#confirm")).toBeVisible();
+  server.send({ type: "results", results: [{ id: "boss", name: "Slow Owl", steps: 600 }] });
+  await expect(page.locator("#confirm")).toBeHidden();
+  await expect(page.locator("#live-results li")).toHaveCount(1);
+  await expect(page.locator("#finish-time-row")).toBeHidden();
+  await expect(page.locator("#back-to-lobby")).toBeVisible();
+  await expect(page.locator("#finish [data-to-menu]")).toBeVisible();
+  server.send(state());
+  await begin();
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+  await expect(page.locator("#finish")).toBeHidden();
+  await expect(page.locator("#lights")).toBeVisible();
+  await server.close();
 });

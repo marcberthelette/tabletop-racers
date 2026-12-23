@@ -6,6 +6,11 @@ import { TRACKS } from "../src/game/tracks.js";
 
 /** How long a board's top 10 is kept before it is read again. */
 const CACHE = 10_000;
+/** Rows of the list a page, and the most laps it shows: what the menu offers. */
+const PAGE = 20;
+const LISTED_LAPS = 5;
+/** The most views of the list kept at once. */
+const VIEWS = 100;
 const SHOWN = 10;
 
 /** The fingerprint of a track: the SHA-256 of its code in URL-safe base64. @param {string} code */
@@ -30,8 +35,32 @@ const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
  * `tries` is null for a time with no count on record, such as an imported best.
  * @typedef {{ rank: number, name: string, time: number, tries: number | null, ghost: string }} Row
  * `author` is the author's current racer name, null for a built-in track or an author who has left.
- * @typedef {{ top: Row[], you: Row | null, author: string | null, builtIn: boolean }} Board
+ * `name` is the published name, null for a built-in track.
+ * @typedef {{ top: Row[], you: Row | null, author: string | null, builtIn: boolean, name: string | null,
+ *   layers: string }} Board
  */
+
+/**
+ * A row of the list of published tracks (spec 17-01).
+ * @typedef {{ code: string, mode: string, laps: number, author: string | null, builtIn: boolean, name: string | null,
+ *   layers: string, tries: number }} Listed
+ */
+
+/** A built-in keeps its own name, which the game knows. @param {string} fingerprint @param {unknown} name */
+const nameOf = (fingerprint, name) =>
+  BY_FINGERPRINT.has(fingerprint) || typeof name !== "string" ? null : name;
+
+/** A stored ghost as the calls answer it. @param {Record<string, unknown> | undefined} row */
+const ghostOf = (row) =>
+  row
+    ? {
+        time: Number(row.time),
+        ghost: String(row.ghost),
+        at: row.place
+          ? /** @type {[number, number]} */ (JSON.parse(String(row.place)).slice(0, 2))
+          : null,
+      }
+    : null;
 
 /** @param {import("node:sqlite").DatabaseSync} db @param {() => number} now */
 export function createBoards(db, now) {
@@ -50,10 +79,36 @@ export function createBoards(db, now) {
     JOIN tracks t ON t.id = r.track
     JOIN ghosts g ON g.player = r.player AND g.track = r.track AND g.layer = r.layer
       AND g.laps = r.laps`;
+  // The author of a named track is its name's (spec 20-02), else the track's own.
+  const AUTHOR = "CASE WHEN n.id IS NULL THEN t.author ELSE n.author END";
+  // The list's rows: one per published track and laps the menu offers with a time or tries, only
+  // the newest version of a named track; and one for a newest version nobody has raced yet.
+  const LISTED = `WITH listed AS (
+    SELECT t.id, t.fingerprint, t.code, t.mode, t.published, r.laps, p.name AS author,
+        n.name, t.layers, sum(coalesce(r.tries, 0)) AS tries
+      FROM tracks t
+      JOIN results r ON r.track = t.id AND r.layer = 0
+      LEFT JOIN names n ON n.id = t.named
+      LEFT JOIN players p ON p.id = ${AUTHOR}
+      WHERE t.published IS NOT NULL AND (n.id IS NULL OR n.current = t.id)
+        AND r.laps BETWEEN 1 AND ${LISTED_LAPS}
+        AND (r.time IS NOT NULL OR r.tries IS NOT NULL)
+      GROUP BY t.id, r.laps
+    UNION ALL
+    SELECT t.id, t.fingerprint, t.code, t.mode, t.published,
+        CASE t.mode WHEN 'aToB' THEN 1 ELSE 3 END, p.name, n.name, t.layers, 0
+      FROM names n
+      JOIN tracks t ON t.id = n.current
+      LEFT JOIN players p ON p.id = n.author
+      WHERE NOT EXISTS (SELECT 1 FROM results r WHERE r.track = t.id AND r.layer = 0
+        AND r.laps BETWEEN 1 AND ${LISTED_LAPS} AND (r.time IS NOT NULL OR r.tries IS NOT NULL))
+  )`;
   const sql = {
-    // A published track: its mode and the author's current racer name.
+    // A published track: its mode, its name and the author's current racer name.
     track: db.prepare(
-      `SELECT t.mode, p.name AS author FROM tracks t LEFT JOIN players p ON p.id = t.author
+      `SELECT t.mode, t.layers, n.name, p.name AS author FROM tracks t
+        LEFT JOIN names n ON n.id = t.named
+        LEFT JOIN players p ON p.id = ${AUTHOR}
         WHERE t.fingerprint = ? AND t.published IS NOT NULL`,
     ),
     top: db.prepare(
@@ -78,7 +133,43 @@ export function createBoards(db, now) {
       `SELECT r.time, g.ghost, r.place ${FROM}
         WHERE r.entry = ? AND r.time IS NOT NULL AND t.published IS NOT NULL`,
     ),
+    // The player's own, on any track, published or not (spec 18-01).
+    ownGhost: db.prepare(
+      `SELECT r.time, g.ghost, r.place ${FROM}
+        WHERE r.player = ? AND t.fingerprint = ? AND r.layer = 0 AND r.laps = ?
+          AND r.time IS NOT NULL`,
+    ),
+    // Most tried first. One page only, one row more to know whether there is another: loading the
+    // whole list to show 20 rows took longer than the call may.
+    listed: db.prepare(
+      `${LISTED} SELECT * FROM listed
+        WHERE (:laps IS NULL OR laps = :laps)
+          AND (:mode IS NULL OR mode = :mode)
+          AND (:author IS NULL OR author = :author COLLATE NOCASE)
+        ORDER BY tries DESC, published, fingerprint, laps
+        LIMIT ${PAGE + 1} OFFSET :skip`,
+    ),
+    authors: db.prepare(
+      `${LISTED} SELECT DISTINCT author FROM listed WHERE author IS NOT NULL ORDER BY author`,
+    ),
+    timed: db.prepare(
+      "SELECT track, laps FROM results WHERE player = ? AND layer = 0 AND time IS NOT NULL",
+    ),
   };
+
+  /** Pages of the list and the authors' names, each read at most every 10 seconds. */
+  /** @type {Map<string, { at: number, value: any }>} */
+  const views = new Map();
+  /** @template T @param {string} key @param {() => T} read @returns {T} */
+  function view(key, read) {
+    const held = views.get(key);
+    if (held && now() - held.at < CACHE) return held.value;
+    // A caller can ask for any page or name: what is kept stays small.
+    if (views.size >= VIEWS) views.clear();
+    const value = read();
+    views.set(key, { at: now(), value });
+    return value;
+  }
 
   /** @type {Map<string, { at: number, top: Row[] }>} */
   const cache = new Map();
@@ -129,6 +220,8 @@ export function createBoards(db, now) {
         you,
         author: found.author === null ? null : String(found.author),
         builtIn: BY_FINGERPRINT.has(fingerprint),
+        name: nameOf(fingerprint, found.name),
+        layers: String(found.layers),
       };
     },
 
@@ -136,19 +229,50 @@ export function createBoards(db, now) {
      * One entry's ghost, as the phone sent it, with where its layout sat; null when there is none.
      * @param {string} entry
      */
-    ghost(entry) {
-      const row = sql.ghost.get(entry);
-      if (!row) return null;
+    ghost: (entry) => ghostOf(sql.ghost.get(entry)),
+
+    /**
+     * The same for a player's own time there, on any track; null when there is none.
+     * @param {string} player @param {string} fingerprint @param {number} laps
+     */
+    ownGhost: (player, fingerprint, laps) => ghostOf(sql.ownGhost.get(player, fingerprint, laps)),
+
+    /**
+     * A page of the published tracks, with whether this player has a time on each.
+     * @param {string} player
+     * @param {{ laps: number | null, mode: string | null, author: string | null, page: number }} query
+     */
+    tracks(player, { laps, mode, author, page }) {
+      const wanted = author?.toLowerCase() ?? null;
+      const skip = (page - 1) * PAGE;
+      const rows = view(JSON.stringify([laps, mode, wanted, page]), () =>
+        sql.listed.all({ laps, mode, author: wanted, skip }),
+      );
+      const mine = new Set(sql.timed.all(player).map((r) => `${r.track}:${r.laps}`));
       return {
-        time: Number(row.time),
-        ghost: String(row.ghost),
-        at: row.place
-          ? /** @type {[number, number]} */ (JSON.parse(String(row.place)).slice(0, 2))
-          : null,
+        tracks: rows.slice(0, PAGE).map((r) => ({
+          code: String(r.code),
+          mode: String(r.mode),
+          laps: Number(r.laps),
+          author: r.author === null ? null : String(r.author),
+          builtIn: BY_FINGERPRINT.has(String(r.fingerprint)),
+          name: nameOf(String(r.fingerprint), r.name),
+          layers: String(r.layers),
+          tries: Number(r.tries),
+          mine: mine.has(`${r.id}:${r.laps}`),
+        })),
+        page,
+        more: rows.length > PAGE,
       };
     },
 
-    /** Forget every cached board: after a player's times are deleted. */
-    clear: () => cache.clear(),
+    /** The names of the authors in the list, each once, in alphabetical order. */
+    authors: () => view("authors", () => sql.authors.all().map((r) => String(r.author))),
+
+    /** Forget every cached board and the list: after a publish or a player's times are deleted. */
+    clear: () => {
+      cache.clear();
+      views.clear();
+    },
   };
 }

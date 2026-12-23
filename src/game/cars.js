@@ -124,6 +124,14 @@ export function makeCar(look = DEFAULT_LOOK) {
   };
 }
 
+/**
+ * The computer's cars (spec 16-02): the toy car in three other body colours, in start-slot order.
+ * Yellow is not a body colour a look accepts, so this is not a look anyone can pick.
+ */
+export const OPPONENT_CARS = ["blue", "yellow", "green"].map((shade) =>
+  makeCar({ ...DEFAULT_LOOK, primary: /** @type {Look["primary"]} */ (shade) }),
+);
+
 /** The toy car's red, darkened until white text on it reads at 4.5 to 1: the colour of the Race buttons. */
 export const RACE_BUTTON = 0xd62828;
 

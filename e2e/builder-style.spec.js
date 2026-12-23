@@ -36,7 +36,7 @@ test("builder panels: palette and actions are on the world's panel, the grid kee
   const { width, height } = page.viewportSize();
   const first = await cell(page, 0, 0).boundingBox();
   const heightBound = (height - 44) / 8;
-  const widthBound = (width - 184) / 12;
+  const widthBound = (width - 232) / 12;
   // The cells shrink by no more than the panels' padding, and not at all where height sets them.
   expect(first.width).toBeGreaterThanOrEqual(Math.min(heightBound, widthBound) - 3);
   if (heightBound < widthBound - 3) expect(first.width).toBeGreaterThanOrEqual(heightBound - 0.5);
@@ -69,12 +69,12 @@ test("small phone: each panel is inside the screen, off the grid, with 44 pixel 
     expect(overlaps(b, grid), selector).toBe(false);
   }
   const cellSize = (await cell(page, 0, 0).boundingBox()).width;
-  expect(cellSize).toBeGreaterThanOrEqual(29);
+  expect(cellSize).toBeGreaterThanOrEqual(28);
   expect(cellSize).toBeLessThanOrEqual(32);
   // The Laps / A to B row is hidden: every track is a loop for now (spec 07-07, owner answer #66).
   await expect(page.getByRole("button", { name: "Laps", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "A to B", exact: true })).toBeHidden();
-  for (const name of ["New track", "Generate", "Save", "Race"]) {
+  for (const name of ["Back", "Open", "Generate", "Save", "More", "Race"]) {
     const b = await page.getByRole("button", { name, exact: true }).boundingBox();
     expect(b.width, name).toBeGreaterThanOrEqual(44);
     expect(b.height, name).toBeGreaterThanOrEqual(44);
@@ -84,8 +84,10 @@ test("small phone: each panel is inside the screen, off the grid, with 44 pixel 
 test("problem messages are readable under the grid", async ({ page }) => {
   await open(page);
   await newTrack(page);
-  const colour = await page.locator("#problems").evaluate((el) => getComputedStyle(el).color);
-  expect(colour).toBe("rgb(255, 209, 102)");
+  // Dark on the cream screen, as the panels' words are (spec 19-04).
+  const colour = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).color);
+  expect(await colour("#problems")).toBe(await colour("#palette"));
+  await expect(page.locator("#problems")).not.toHaveCSS("white-space", "nowrap");
 });
 
 test("the save dialog is a panel over a dim, and the builder behind cannot be reached", async ({
@@ -134,7 +136,7 @@ test("Discard changes? is a panel and shuts the builder behind it", async ({ pag
   await open(page);
   await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 3, 2));
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await expect(page.locator("#confirm-card")).toBeVisible();
   expect(await page.locator("#builder").evaluate((el) => el.inert)).toBe(true);
   await tap(page, "Keep editing");

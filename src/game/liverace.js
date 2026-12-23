@@ -1,7 +1,19 @@
 // The rules of a live race that the phone decides alone ([[spec-14-04-live-race]]): when the lights
 // begin, what a position says in the ghost's units, how the other cars are drawn between the
 // messages that reach us, and who is ahead. Pure: the clock and the messages come in as arguments.
+import { DEFAULT_LOOK, strictLook } from "./cars.js";
+import { isWaypoint, nextWaypoint } from "./layers.js";
 import { toLocal } from "./lobby.js";
+import { footprint } from "./pieces.js";
+import { STEP, linksOf } from "./track.js";
+
+/**
+ * The look each member is drawn in (spec 15-03): the one the lobby gave, or the default for none
+ * or a bad one, such as from a server that sends no looks.
+ * @param {{ id: string, look?: unknown }[]} members
+ * @returns {[string, import("./cars.js").Look][]}
+ */
+export const looksOf = (members) => members.map((m) => [m.id, strictLook(m.look) ?? DEFAULT_LOOK]);
 
 /** The start lights last this long; the race starts when they go out. */
 export const LIGHTS_MS = 3000;
@@ -13,10 +25,8 @@ export const STALE = 2000;
 export const SEND_EVERY = 100;
 /** Points kept for each car: about 4 seconds of positions at 10 a second. */
 const KEEP = 40;
-/** The colours of the other cars, in join order: seven, for the seven others in a full lobby. */
-export const COLOURS = Object.freeze([
-  0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x1e88e5, 0x8e24aa, 0xec407a,
-]);
+/** The other cars a live race can have: seven, for the seven others in a full lobby. */
+export const OTHERS = 7;
 const TURN = 1000;
 
 /**
@@ -43,7 +53,7 @@ export function positionOf(car, steps) {
 }
 
 /**
- * How far along the track the player is: whole laps plus the tiles counted.
+ * How far along the track the player is: whole laps plus the tiles up to the next waypoint.
  * @param {{ lap: number, next: number }} state @param {number} tiles the number of tiles in the lap
  */
 export const progressOf = (state, tiles) => state.lap * tiles + state.next - 1;
@@ -57,30 +67,84 @@ export const progressOf = (state, tiles) => state.lap * tiles + state.next - 1;
  * The other cars of a live race. `add` takes a position as it arrives (with the phone's own time of
  * arrival), `cars` says where each is drawn at a time, and `progress` how far along the track each
  * is, for the player's place.
- * @param {{ x: number, y: number }[]} path the tiles of the track in racing order
+ * @param {{ x: number, y: number, type?: string, skip?: boolean }[]} path the tiles of the track in
+ *   racing order, those removed as waypoints marked `skip`
  */
 export function createRemotes(path) {
-  const tiles = new Map(path.map((t, i) => [`${t.x},${t.y}`, i]));
-  /** @type {Map<string, { slot: number, points: Point[], done: boolean, lap: number, tile: number }>} */
+  const pieces = /** @type {import("./track.js").Tile[]} */ (path);
+  // Every cell of a piece is the piece's place in the race order.
+  const tiles = new Map(pieces.flatMap((t, i) => footprint(t).map((c) => [`${c.x},${c.y}`, i])));
+  // With a waypoint removed, a racer is placed by the waypoints passed, as the player is.
+  const shortcuts = path.some((t) => !isWaypoint(/** @type {import("./track.js").Tile} */ (t)));
+  const first = nextWaypoint(path, 0);
+  let waypoints = 0;
+  for (let i = first; i < path.length; i = nextWaypoint(path, i)) waypoints++;
+  const laps = path[0].type === "startFinish";
+  const [dx, dy] = STEP[linksOf(pieces, laps ? "laps" : "aToB")[0].out?.dir ?? 0];
+  /**
+   * How far past the line a point is, in the direction of the race.
+   * @param {{ x: number, y: number }} p
+   */
+  const along = (p) => (p.x - path[0].x - 0.5) * dx + (p.y - path[0].y - 0.5) * dy;
+  /** @type {Map<string, { slot: number, points: Point[], done: boolean, lap: number, tile: number, next: number, passed: number }>} */
   const members = new Map();
 
   /** @param {string} id @param {number} [slot] */
   function join(id, slot) {
     let m = members.get(id);
     if (!m) {
-      m = { slot: slot ?? members.size, points: [], done: false, lap: 0, tile: 0 };
+      const slotted = slot ?? members.size;
+      m = { slot: slotted, points: [], done: false, lap: 0, tile: 0, next: first, passed: 0 };
       members.set(id, m);
     }
     return m;
   }
+
+  /**
+   * Count the waypoints and the line between two positions of a car, so none is jumped over. A
+   * missed one is made good at the line: a lap counts with half the waypoints passed.
+   * @param {{ next: number, passed: number, lap: number }} m
+   * @param {{ x: number, y: number }} from @param {{ x: number, y: number }} to in tiles
+   */
+  function follow(m, from, to) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 0.25));
+    let before = along(from);
+    for (let i = 1; i <= steps; i++) {
+      const p = {
+        x: from.x + ((to.x - from.x) * i) / steps,
+        y: from.y + ((to.y - from.y) * i) / steps,
+      };
+      const x = Math.floor(p.x);
+      const y = Math.floor(p.y);
+      if (m.next < path.length && tiles.get(`${x},${y}`) === m.next) {
+        m.next = nextWaypoint(path, m.next);
+        m.passed++;
+      }
+      const now = along(p);
+      const onLine = x === path[0].x && y === path[0].y;
+      if (laps && onLine && before < 0 && now >= 0 && m.passed * 2 >= waypoints) {
+        m.lap++;
+        m.next = first;
+        m.passed = 0;
+      }
+      before = now;
+    }
+  }
+  /** @param {{ lap: number, tile: number, next: number }} m */
+  const reached = (m) => m.lap * path.length + (shortcuts ? m.next - 1 : m.tile);
 
   return {
     join,
     /** @param {string} id @param {Pos} pos @param {number} arrived the phone's time in milliseconds */
     add(id, pos, arrived) {
       const m = join(id);
+      const last = m.points.at(-1) ?? pos;
       m.points.push({ at: arrived, x: pos.x, y: pos.y, h: pos.h, f: pos.f });
       if (m.points.length > KEEP) m.points.shift();
+      if (shortcuts) {
+        follow(m, { x: last.x / 100, y: last.y / 100 }, { x: pos.x / 100, y: pos.y / 100 });
+        return;
+      }
       const tile = tiles.get(`${Math.floor(pos.x / 100)},${Math.floor(pos.y / 100)}`);
       if (tile === undefined) return;
       const move = tile - m.tile;
@@ -98,13 +162,12 @@ export function createRemotes(path) {
     /** @param {string} id */
     progress: (id) => {
       const m = members.get(id);
-      return m ? m.lap * path.length + m.tile : 0;
+      return m ? reached(m) : 0;
     },
     /** @param {string} id */
     size: (id) => members.get(id)?.points.length ?? 0,
     /** The progress of each member still racing. */
-    racing: () =>
-      [...members.values()].filter((m) => !m.done).map((m) => m.lap * path.length + m.tile),
+    racing: () => [...members.values()].filter((m) => !m.done).map(reached),
     /**
      * Where each car is drawn at this time, 150 ms behind, between the two points around it and
      * never past the last one.

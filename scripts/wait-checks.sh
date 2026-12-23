@@ -14,8 +14,12 @@ while :; do
            --jq '.workflow_runs[] | [.name, .status, .conclusion // ""] | @tsv' 2>/dev/null)
   state=""
   for name in check guard; do
-    # The first run of that name: check-runs, then workflow runs. Missing is not finished.
-    line=$(awk -F'\t' -v n="$name" '$1 == n { print $2 ":" $3; exit }' <<<"$runs")
+    # The first run of that name that a newer one did not cancel: check-runs, then workflow runs.
+    # Only cancelled ones: that is the answer. Missing is not finished.
+    line=$(awk -F'\t' -v n="$name" '$1 != n { next }
+      $3 != "cancelled" { best = $2 ":" $3; exit }
+      { last = $2 ":" $3 }
+      END { print (best ? best : last) }' <<<"$runs")
     state+="$name=${line:-missing} "
   done
   if [[ $state == *check=completed:* && $state == *guard=completed:* ]]; then

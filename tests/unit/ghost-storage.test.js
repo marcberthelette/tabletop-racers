@@ -10,6 +10,7 @@ import {
   GHOST_LIMIT,
   MAX_TRACKS,
   bestKey,
+  createBests,
   createGhosts,
   createTracks,
   ghostKey,
@@ -147,7 +148,7 @@ test("a failed write keeps the ghost it was to replace", () => {
 test("ghosts stay in their space: the ones raced longest ago go, and the total stays under the limit", () => {
   const store = memory();
   const g = ghosts(store);
-  const keys = Array.from({ length: 40 }, (_, i) => ghostKey(`t${i}`, "laps", 3));
+  const keys = Array.from({ length: 120 }, (_, i) => ghostKey(`t${i}`, "laps", 3));
   keys.forEach((key, i) => g.finish(key, run(3000, i).time, run(3000, i).samples, AT));
   assert.ok(total(store) <= GHOST_LIMIT, String(total(store)));
   assert.ok(total(store) > GHOST_LIMIT * 0.8, "most of the space is used");
@@ -241,4 +242,86 @@ test("what is kept is a valid entry", () => {
   const read = readGhost(store.items.get(KEY) ?? "");
   assert.equal(read.kind, "ghost");
   assert.ok([...store.items.keys()].every((k) => k.startsWith("tabletop-racers:")));
+});
+
+const small = (/** @type {number} */ i) => ghostKey(`s${i}`, "laps", 1);
+/** Put three ghosts of one size, oldest first, and answer that size. @param {ReturnType<typeof memory>} store */
+const three = (store) => {
+  const g = ghosts(store);
+  for (let i = 0; i < 3; i++) g.finish(small(i), 100, run(51, i).samples, AT);
+  return (store.items.get(small(0)) ?? "").length;
+};
+
+test("the room for ghosts is 3 MB", () => {
+  assert.equal(GHOST_LIMIT, 3_000_000);
+});
+
+test("saved first, then trimmed: a larger ghost takes as many of the oldest as needed", () => {
+  const store = memory();
+  const size = three(store);
+  /** @type {number[]} */
+  const seen = [];
+  const write = store.setItem;
+  store.setItem = (key, value) => {
+    write(key, value);
+    if (key === small(9)) seen.push(store.items.size);
+  };
+  const limit = size * 3 + 20;
+  assert.equal(createGhosts(() => store, limit).finish(small(9), 100, run(101).samples, AT), true);
+  assert.deepEqual(seen, [5], "written while the old ones were still there");
+  assert.ok(total(store) <= limit);
+  assert.ok(!store.items.has(small(0)) && !store.items.has(small(1)));
+  assert.ok(store.items.has(small(2)) && store.items.has(small(9)));
+});
+
+test("a ghost not yet sent to the server is the last to go", () => {
+  const store = memory();
+  const size = three(store);
+  // The oldest has a best time the server has not confirmed; the next one's is confirmed.
+  store.items.set(bestKey("s0", "laps", 1), "100");
+  store.items.set(bestKey("s1", "laps", 1), "100");
+  store.items.set("tabletop-racers:synced:s1:laps:1", "100");
+  createGhosts(() => store, size * 3 + 20).finish(small(9), 100, run(51, 9).samples, AT);
+  assert.ok(store.items.has(small(0)));
+  assert.ok(!store.items.has(small(1)));
+});
+
+test("a full browser: old ghosts go so a ghost, a best time or a track can be saved", () => {
+  for (const what of ["ghost", "best", "track"]) {
+    const items = memory();
+    three(items);
+    const used = [...items.items].reduce((n, [k, v]) => n + k.length + v.length, 0);
+    const store = memory(used + 30);
+    for (const [k, v] of items.items) store.items.set(k, v);
+    if (what === "ghost") {
+      assert.equal(ghosts(store).finish(small(9), 100, run(51, 9).samples, AT), true);
+      assert.ok(store.items.has(small(9)));
+    } else if (what === "best") {
+      const key = bestKey(`T1${"x".repeat(40)}`, "laps", 3);
+      assert.deepEqual(createBests(() => store).finish(key, 500), { best: 500, isNew: true });
+    } else {
+      const saved = createTracks(() => store).save({
+        name: "Big Jam",
+        mode: "laps",
+        track: generateLap(1, emptyTrack()),
+      });
+      assert.ok(saved.ok, JSON.stringify(saved));
+    }
+    assert.ok(!store.items.has(small(0)), what);
+    assert.ok(store.items.has(small(2)), `${what}: only as many as needed`);
+  }
+});
+
+test("a full browser with no ghost to delete: not saved, and nothing else is lost", () => {
+  const store = memory(10);
+  assert.equal(ghosts(store).finish(KEY, 100, run(51).samples, AT), false);
+  assert.deepEqual(createBests(() => store).finish(KEY, 5), { best: null, isNew: false });
+});
+
+test("the time of the ghost kept, and a downloaded one with no place", () => {
+  const store = memory();
+  assert.equal(ghosts(store).time(KEY), null);
+  ghosts(store).finish(KEY, 100, run(51).samples);
+  assert.equal(ghosts(store).time(KEY), 100);
+  assert.equal(ghosts(store).start(KEY, AT)?.time, 100);
 });

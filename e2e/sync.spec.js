@@ -3,7 +3,7 @@
 // under a made-up code, `best:<code>:<mode>:<laps>`, next to the best the race itself saves.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { NONE, hold, race, release as releaseSlider, tap, tapId } from "./helpers.js";
+import { NONE, hold, race, tap, tapId, ready } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 const ACCOUNT = "tabletop-racers:account";
@@ -40,7 +40,7 @@ export async function openSynced(page, account) {
     );
     await page.reload();
   }
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   return calls;
 }
 
@@ -108,9 +108,9 @@ test("the 8th-race panel is the guest Account screen, once: Back returns to the 
   const panel = page.locator("#account");
   await expect(panel).toBeVisible();
   await expect(page.locator("#account-ask")).toBeVisible();
-  await expect(page.locator("#account-name")).toHaveText("Guest");
+  await expect(page.locator("#account-name")).toHaveText(/\(guest\)$/);
   await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "New", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeVisible();
   // Back only: the other icons stay on the menu's screens.
   await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Settings" })).toBeHidden();
@@ -142,15 +142,16 @@ test("a phone already past 8 races, or logged in, is never shown the panel", asy
   expect((await accountOf(page)).panel).toBe(true);
 });
 
-test("a guest's Account screen: Guest, Log in and New, no Sync slider; Settings has no racer name", async ({
+test("a guest's Account screen: (guest), Log in and Create account, no Sync switch; Settings has no racer name", async ({
   page,
 }) => {
   await openSynced(page);
   await openAccount(page);
-  await expect(page.locator("#account-name")).toHaveText("Guest");
+  await expect(page.locator("#account-name")).toHaveText(/\(guest\)$/);
   await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "New", exact: true })).toBeVisible();
-  await expect(page.locator("#slide-sync")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeVisible();
+  await expect(page.locator("#row-sync")).toBeHidden();
+  await expect(page.locator("#account-bar")).toBeHidden();
   await expect(page.locator("#account-ask")).toBeHidden();
   await expect(page.getByText("Guests play fully")).toBeVisible();
   const link = page.getByRole("link", { name: "Privacy" }).first();
@@ -182,7 +183,7 @@ test("New: Create is off until the PINs match and are strong; the mismatch is sa
   await expect(page.locator("#create-line")).toHaveText("");
   await expect(create).toBeEnabled();
   await expect(
-    page.locator("#create-card").getByText("Times set on this phone will be sent to this account."),
+    page.locator("#create").getByText("Times set on this phone will be sent to this account."),
   ).toBeVisible();
   expect(calls).toEqual([]);
 });
@@ -205,8 +206,7 @@ test("New claims the name, turns Sync on, sends the guest's bests, and shows the
   await tapId(page, "#create-go");
   await expect(page.locator("#create")).toBeHidden();
   await expect(page.locator("#account-name")).toHaveText(name);
-  await expect(page.locator("#sync-value")).toHaveText("Sync");
-  await expect(page.locator("#slide-sync")).toHaveValue("0");
+  await expect(page.locator('[data-sync="sync"]')).toHaveAttribute("aria-pressed", "true");
   await expect
     .poll(() => calls.map((c) => `${c.method} ${c.path.split("/")[3]}`))
     .toEqual(["PUT players", "GET version", "POST runs"]);
@@ -256,32 +256,34 @@ test("New with the server away: Not available right now, and the player stays a 
   expect([after.token, after.choice]).toEqual([null, "pause"]);
   await page.unroute(`${API}/**`);
   await tapId(page, "#create-back");
-  await expect(page.locator("#account-name")).toHaveText("Guest");
+  await expect(page.locator("#account-name")).toHaveText(/\(guest\)$/);
   expect(calls.filter((c) => c.method === "POST")).toEqual([]);
 });
 
-test("the Sync slider has three stops; Pause keeps the account, and a new one starts on Sync", async ({
+test("the Sync switch: a new account is On; Off is Pause, keeps the account and sends nothing", async ({
   page,
 }) => {
   const calls = await openSynced(page);
   await openAccount(page);
   await createAccount(page);
   await expect.poll(() => accountOf(page).then((a) => a.token)).toBeTruthy();
-  const slider = page.locator("#slide-sync");
-  await expect(slider).toHaveAttribute("max", "2");
-  await expect(slider).toHaveValue("0");
-  await expect(page.locator("#row-sync .marks")).toHaveText(/Sync\s*Pause\s*Opt out/);
-  await releaseSlider(page, "slide-sync", 1);
-  await expect(page.locator("#sync-value")).toHaveText("Pause");
-  expect((await accountOf(page)).choice).toBe("pause");
+  const on = page.locator('[data-sync="sync"]');
+  const off = page.locator('[data-sync="pause"]');
+  await expect(on).toHaveAttribute("aria-pressed", "true");
+  await tapId(page, '[data-sync="pause"]');
+  await expect(off).toHaveAttribute("aria-pressed", "true");
+  await expect(on).toHaveAttribute("aria-pressed", "false");
+  const account = await accountOf(page);
+  expect([account.choice, !!account.token]).toEqual(["pause", true]);
+  expect(calls.filter((c) => c.method === "DELETE")).toEqual([]);
   const before = calls.length;
   await saveCodedBest(page, 400);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   expect(calls.length).toBe(before);
 });
 
-test("Opt out asks first: Cancel returns the handle; confirming makes the player a guest and deletes the server's copy", async ({
+test("Opt out asks first: Cancel changes nothing; confirming makes the player a guest and deletes the server's copy", async ({
   page,
 }) => {
   const calls = await openSynced(page);
@@ -290,28 +292,25 @@ test("Opt out asks first: Cancel returns the handle; confirming makes the player
   await createAccount(page);
   await expect.poll(() => calls.some((c) => c.path === "/api/v1/runs")).toBe(true);
   const { id, name } = await accountOf(page);
-  const slider = page.locator("#slide-sync");
-  const release = (value) => releaseSlider(page, "slide-sync", value);
 
-  await release(2);
+  await tapId(page, "#opt-out");
   await expect(page.locator("#confirm")).toBeVisible();
   await expect(page.locator("#confirm-text")).toHaveText(
     /Your times on the server are deleted, and tracks you published stay, by a former racer\. Times on this phone will be sent to the next account that logs in here\./,
   );
   await tap(page, "Cancel");
-  await expect(slider).toHaveValue("0");
-  await expect(page.locator("#sync-value")).toHaveText("Sync");
+  await expect(page.locator('[data-sync="sync"]')).toHaveAttribute("aria-pressed", "true");
   expect((await accountOf(page)).token).toBeTruthy();
 
-  await release(2);
-  await tap(page, "Opt out");
-  await expect(page.locator("#account-name")).toHaveText("Guest");
+  await tapId(page, "#opt-out");
+  await tapId(page, "#confirm-ok");
+  await expect(page.locator("#account-name")).toHaveText(/\(guest\)$/);
   expect(calls.at(-1)).toMatchObject({ method: "DELETE", path: `/api/v1/players/${id}` });
   const after = await accountOf(page);
   expect([after.choice, after.token]).toEqual(["optout", null]);
   expect(after.id).not.toBe(id);
   expect(after.name).not.toBe(name);
-  await expect(page.locator("#slide-sync")).toBeHidden();
+  await expect(page.locator("#row-sync")).toBeHidden();
 });
 
 test("Delete my times asks first and deletes the times on the server; Log out asks first and shows Guest", async ({
@@ -336,7 +335,7 @@ test("Delete my times asks first and deletes the times on the server; Log out as
   await tap(page, "Log out");
   await expect(page.locator("#confirm")).toBeVisible();
   await tap(page, "Log out");
-  await expect(page.locator("#account-name")).toHaveText("Guest");
+  await expect(page.locator("#account-name")).toHaveText(/\(guest\)$/);
   const out = await accountOf(page);
   expect(out.token).toBeNull();
   expect(out.id).not.toBe(id);
@@ -371,7 +370,7 @@ test("Log in on another phone: a wrong PIN is refused, the right one makes it th
   await tapId(second, "#login-go");
   await expect(second.locator("#login")).toBeHidden();
   await expect(second.locator("#account-name")).toHaveText(first.name);
-  await expect(second.locator("#sync-value")).toHaveText("Sync");
+  await expect(second.locator('[data-sync="sync"]')).toHaveAttribute("aria-pressed", "true");
   const after = await accountOf(second);
   expect([after.id, after.name, after.choice]).toEqual([first.id, first.name, "sync"]);
   await expect.poll(() => calls.find((c) => c.path === "/api/v1/runs")?.body.id).toBe(first.id);
@@ -432,10 +431,18 @@ test("times belong to the next login: 4 guest bests go up under the first name, 
   request,
 }) => {
   const calls = await openSynced(page);
-  // A second player already on the server.
+  // A second player already on the server, under a name that is really theirs: there are few racer
+  // names and other tests take random ones, so a taken one is swapped for the server's free one.
   const second = { name: "Dizzy Narwhal", pin: "552018" };
-  const made = await request.put(`${API}/api/v1/players/${crypto.randomUUID()}`, { data: second });
-  expect([201, 409]).toContain(made.status());
+  await expect
+    .poll(async () => {
+      const made = await request.put(`${API}/api/v1/players/${crypto.randomUUID()}`, {
+        data: second,
+      });
+      if (made.status() === 409) second.name = (await made.json()).suggestion;
+      return made.status();
+    })
+    .toBe(201);
   const sentRuns = () =>
     calls.filter((c) => c.path === "/api/v1/runs").flatMap((c) => c.body.runs.map(() => c.body.id));
 
@@ -459,7 +466,7 @@ test("times belong to the next login: 4 guest bests go up under the first name, 
   await openAccount(page);
   await tap(page, "Log out");
   await tap(page, "Log out");
-  await expect(page.locator("#account-name")).toHaveText("Guest");
+  await expect(page.locator("#account-name")).toHaveText(/\(guest\)$/);
   await saveCodedBest(page, 380, 3, "T1lAbcdEF-_6");
   await tapId(page, "#open-login");
   const [adjective, noun] = second.name.split(" ");
@@ -467,7 +474,14 @@ test("times belong to the next login: 4 guest bests go up under the first name, 
   await page.locator("#login-noun").selectOption(noun);
   await page.locator("#login-pin").fill(second.pin);
   await tapId(page, "#login-go");
-  await expect(page.locator("#account-name")).toHaveText(second.name);
+  // The login line is read with the name, so a failure says why (issue #228): a wrong PIN, a
+  // server that is not there, or nothing at all, for a tap that was ignored.
+  await expect
+    .poll(async () => [
+      await page.locator("#account-name").textContent(),
+      await page.locator("#login-line").textContent(),
+    ])
+    .toEqual([second.name, ""]);
   const next = await accountOf(page);
   await expect.poll(() => sentRuns().filter((id) => id === next.id).length).toBe(1);
   expect(sentRuns().filter((id) => id === first.id).length).toBe(7);
@@ -482,7 +496,7 @@ test("a phone logged in before the update is still logged in, with its Sync choi
   await expect.poll(() => accountOf(page).then((a) => a.token)).toBeTruthy();
   const before = await accountOf(page);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   const after = await accountOf(page);
   expect([after.id, after.name, after.token, after.choice]).toEqual([
     before.id,

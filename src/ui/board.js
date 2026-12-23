@@ -1,8 +1,9 @@
-// The leaderboard of a built-in track (spec 09-02): the top 10 and the player's own row, one row
-// to tap to race its ghost. Opened from the menu's trophy button; the finish panel shows a short
-// version of the same rows with Sync on.
+// The Leaderboard screen (spec 19-08): the track's drawing beside the top 10 and the player's own
+// row, each with a button that races its ghost. The finish panel shows a short version of the same
+// rows with Sync on.
 import { formatTime } from "../game/race.js";
-import { onTap } from "../input/tap.js";
+import { onClick, onTap } from "../input/tap.js";
+import { trackSvg } from "../render/tiles.js";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -20,24 +21,13 @@ const spans = (parts) =>
   });
 
 /**
- * The board's title: `Leaderboard - Short loop - 3 laps`, or `... - A to B` for an A to B track.
- * @param {string} name @param {number | null} laps null when the track has none to name
- * @param {boolean} aToB
+ * The track and laps a board is for: `Short loop · 3 laps`, or `... · A to B` for an A to B track.
+ * @param {string} name @param {number} laps @param {boolean} aToB
  */
-export const boardTitle = (name, laps, aToB) =>
-  [
-    "Leaderboard",
-    name,
-    aToB
-      ? name === "A to B"
-        ? ""
-        : "A to B"
-      : laps === null
-        ? ""
-        : `${laps} ${laps === 1 ? "lap" : "laps"}`,
-  ]
+export const boardTrack = (name, laps, aToB) =>
+  [name, aToB ? (name === "A to B" ? "" : "A to B") : `${laps} ${laps === 1 ? "lap" : "laps"}`]
     .filter(Boolean)
-    .join(" - ");
+    .join(" · ");
 
 /**
  * Rows for a list: the top, then the player's own row below a gap when it is not among them.
@@ -45,10 +35,11 @@ export const boardTitle = (name, laps, aToB) =>
  * @param {HTMLElement} list
  * @param {Extract<import("../sync.js").Board, { ok: true }>} board
  * @param {string} name the player's racer name
- * @param {{ limit?: number, tap?: (row: import("../sync.js").BoardRow) => void }} [options]
- *   `tap` makes each row a button
+ * @param {{ limit?: number, action?: { label: string,
+ *   tap: (row: import("../sync.js").BoardRow) => void } }} [options]
+ *   `action` gives each row with a ghost a button
  */
-export function fillRows(list, board, name, { limit = 10, tap } = {}) {
+export function fillRows(list, board, name, { limit = 10, action } = {}) {
   const rows = board.top.slice(0, limit);
   const own = board.you && !rows.some((r) => r.rank === board.you?.rank) ? board.you : null;
   list.replaceChildren(
@@ -61,19 +52,17 @@ export function fillRows(list, board, name, { limit = 10, tap } = {}) {
       const text = [...parts.slice(0, 3), row.tries === null ? "tries unknown" : parts[3]].join(
         "  ",
       );
-      if (tap) {
+      item.append(...spans(parts));
+      if (action && row.ghost) {
         const button = document.createElement("button");
         button.type = "button";
         button.dataset.entry = row.ghost;
-        button.setAttribute("aria-pressed", "false");
-        button.setAttribute("aria-label", text);
-        button.append(...spans(parts));
-        onTap(button, () => tap(row));
+        button.setAttribute("aria-label", `${action.label}: ${text}`);
+        button.textContent = action.label;
+        // On the click, so a finger can scroll the list from a button.
+        onClick(button, () => action.tap(row));
         item.append(button);
-      } else {
-        item.append(...spans(parts));
-        item.setAttribute("aria-label", text);
-      }
+      } else item.setAttribute("aria-label", text);
       return item;
     }),
   );
@@ -83,68 +72,75 @@ export function fillRows(list, board, name, { limit = 10, tap } = {}) {
  * @param {{
  *   account: import("../sync.js").AccountStore,
  *   sync: ReturnType<typeof import("../sync.js").createSync>,
+ *   world: () => import("../game/worlds.js").World,
+ *   guarded: () => boolean,
  *   onBack: () => void,
  *   onRace: (ghost: { time: number, samples: Int16Array, at: [number, number] | null, name: string }) => void,
  *   onClear: () => void,
  *   onPublish: (code: string) => Promise<string | null>,
- * }} options `onPublish` publishes the track and answers what to tell the player, or null
+ *   fits: (code: string, laps: number,
+ *     ghost: { time: number, samples: Int16Array, at: [number, number] | null }) => boolean,
+ * }} deps `onPublish` publishes the track and answers what to tell the player, or null; `fits`
+ *   says whether a ghost passes the track's waypoints (spec 21-06)
  */
-export function createBoardScreen({ account, sync, onBack, onRace, onClear, onPublish }) {
-  const title = byId("board-title");
+export function createBoardScreen(deps) {
+  const { account, sync, onBack, onRace, onClear, onPublish } = deps;
   const list = byId("board-rows");
   const line = byId("board-line");
-  const race = /** @type {HTMLButtonElement} */ (byId("board-race"));
   const clear = /** @type {HTMLButtonElement} */ (byId("board-clear"));
   const by = byId("board-by");
   const publish = /** @type {HTMLButtonElement} */ (byId("board-publish"));
-  /** The row tapped, and the track the screen is for; a later show() makes an older answer stale. */
-  let chosen = /** @type {import("../sync.js").BoardRow | null} */ (null);
+  /** A later show(), Back or Clear ghost makes an older answer stale. */
   let shown = 0;
+  /** A ghost is on its way: the rows' buttons ignore taps. */
+  let loading = false;
 
   /** @param {string} text @param {boolean} [busy] */
   const say = (text, busy = false) => {
     line.textContent = text;
-    byId("board-card").toggleAttribute("aria-busy", busy);
+    byId("board").toggleAttribute("aria-busy", busy);
+  };
+  /** Drop whatever is on its way. */
+  const drop = () => {
+    loading = false;
+    return ++shown;
   };
 
-  /** @param {import("../sync.js").BoardRow | null} row */
-  const choose = (row) => {
-    chosen = row;
-    for (const b of list.querySelectorAll("button")) {
-      b.setAttribute("aria-pressed", String(row !== null && b.dataset.entry === row.ghost));
+  /** @param {import("../sync.js").BoardRow} row */
+  const raceGhost = async (row) => {
+    if (loading || deps.guarded()) return;
+    const mine = drop();
+    loading = true;
+    say("Loading the ghost…", true);
+    const ghost = await sync.ghostOf(row.ghost);
+    if (mine !== shown) return;
+    loading = false;
+    // One that misses a waypoint counts as one that could not be downloaded.
+    if (!ghost || (current && !deps.fits(current.code, current.laps, ghost))) {
+      return say("Not available right now");
     }
-    race.disabled = row === null;
+    onRace({ ...ghost, name: row.name });
   };
 
-  onTap(byId("board-back"), onBack);
+  onTap(byId("board-back"), () => {
+    if (deps.guarded()) return;
+    drop();
+    onBack();
+  });
   onTap(clear, () => {
+    if (deps.guarded()) return;
+    drop();
     onClear();
     clear.hidden = true;
     say("The ghost is cleared.");
   });
-  onTap(race, async () => {
-    const row = chosen;
-    if (!row) return;
-    const mine = ++shown;
-    race.disabled = true;
-    say("Loading the ghost…", true);
-    const ghost = await sync.ghostOf(row.ghost);
-    if (mine !== shown) return;
-    if (!ghost) {
-      race.disabled = false;
-      say("Not available right now");
-      return;
-    }
-    onRace({ ...ghost, name: row.name });
-  });
 
-  /** @typedef {{ title: string, code: string | null, laps: number, aToB?: boolean, raced: boolean, resume?: boolean, publishable?: boolean }} Show */
+  /** @typedef {{ name: string, code: string, laps: number, track: import("../game/track.js").Track, aToB?: boolean, raced: boolean, resume?: boolean, publishable?: boolean }} Show */
   /** The track the screen shows, for Publish to load its board again. @type {Show | null} */
   let current = null;
   /** The board of the track shown, under `mine`'s turn. @param {Show} track @param {number} mine @param {string} [note] */
   const load = async (track, mine, note) => {
-    const { code, laps, publishable = false } = track;
-    if (!code) return;
+    const { code, laps, publishable = false, resume = false } = track;
     say("Loading…", true);
     const board = await sync.board(code, laps);
     if (mine !== shown) return;
@@ -158,18 +154,19 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear, onPu
     }
     by.textContent = `by ${board.builtIn ? "Tabletop Racers" : (board.author ?? "a former racer")}`;
     by.hidden = false;
-    fillRows(list, board, account.get().name, { tap: choose });
-    say(
-      note ??
-        (board.top.length === 0 ? "No times yet. Be the first." : "Tap a time to race its ghost."),
-    );
+    // From the pause menu the button picks the ghost and goes on with the race (issue #150).
+    const action = { label: resume ? "Resume" : "Race ghost", tap: raceGhost };
+    // The published name, over the one the phone knew (spec 20-03).
+    if (board.name) byId("board-track").textContent = boardTrack(board.name, laps, !!track.aToB);
+    fillRows(list, board, account.get().name, { action });
+    say(note ?? (board.top.length === 0 ? "No times yet. Be the first." : ""));
   };
   onTap(publish, async () => {
-    if (!current?.code || publish.disabled) return;
+    if (!current || publish.disabled || deps.guarded()) return;
     const track = current;
     const mine = shown;
     publish.disabled = true;
-    const text = await onPublish(track.code ?? "");
+    const text = await onPublish(track.code);
     publish.disabled = false;
     if (mine !== shown || text === null) return;
     await load(track, mine, text);
@@ -177,26 +174,22 @@ export function createBoardScreen({ account, sync, onBack, onRace, onClear, onPu
 
   return {
     /**
-     * @param {Show} track the board of this track; a code of null is a track with none. The title
-     *   names the track and its laps, or A to B; its line says who made it. A track not published
-     *   says so, with Publish when this player can publish it.
+     * @param {Show} track the board of this track. The header names the track and its laps, or
+     *   A to B; a line under the drawing says who made it. A track not published says so, with
+     *   Publish when this player can publish it.
      */
     async show(track) {
-      const { title: name, code, laps, aToB = false, raced, resume = false } = track;
-      const mine = ++shown;
+      const { name, laps, aToB = false, raced } = track;
+      const mine = drop();
       current = track;
-      title.textContent = boardTitle(name, code === null && !aToB ? null : laps, aToB);
+      // The name is data, so it goes in as text.
+      byId("board-track").textContent = boardTrack(name, laps, aToB);
+      byId("board-drawing").innerHTML = trackSvg(track.track, deps.world());
       by.hidden = true;
       publish.hidden = true;
       list.replaceChildren();
-      choose(null);
-      // From the pause menu the button picks the ghost and goes on with the race (issue #150).
-      race.textContent = resume ? "Resume" : "Race its ghost";
+      byId("board-list").scrollTo(0, 0);
       clear.hidden = !raced;
-      if (!code) {
-        say("Finish the track to see its board.");
-        return;
-      }
       await load(track, mine);
     },
   };

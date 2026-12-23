@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { open, pick, race, tap, newTrack } from "./helpers.js";
+import { open, pick, race, tap, newTrack, toHome } from "./helpers.js";
 
 // Spec 08-02: a notice with an Update button when a newer version is live, and versioned files.
 
@@ -34,6 +34,7 @@ test("menu notice: a different live version shows New version available · Updat
 }) => {
   await live(page, NEWER);
   const problems = await open(page);
+  await toHome(page);
   await expect(notice(page, "menu")).toBeVisible();
   await expect(notice(page, "menu")).toContainText("New version available");
   const box = await notice(page, "menu").getByRole("button", { name: "Update" }).boundingBox();
@@ -120,6 +121,7 @@ test("Update: loads the same address with v=<live ref>, keeps ?test and leaves n
 }) => {
   await live(page, NEWER);
   await open(page);
+  await toHome(page);
   const before = await page.evaluate(() => history.length);
   await Promise.all([
     page.waitForURL(/[?&]v=abcdef1/),
@@ -151,6 +153,7 @@ test("once a minute: a second screen within 60 seconds reuses the answer, a late
   expect(seen.length).toBe(1);
   await page.evaluate(() => (window.__skew = 61000));
   await tap(page, "Menu");
+  await toHome(page);
   await expect.poll(() => seen.length).toBe(2);
   await expect(notice(page, "menu")).toBeVisible();
 });
