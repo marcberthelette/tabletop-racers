@@ -88,6 +88,12 @@ Letters name the driver's move, not the piece: from a wide road, D to I use the 
 - `readLayers` keeps `flip` (`marked()` in `layers.js` rebuilds tiles), with a test.
 - `edges()` stays for the old types only; new types go through `ports()`. Other files change only as far as type-checking needs.
 - The track JSON stays `version: 1`; saved entries get version 3 in [[spec-22-04-drawing]].
+- `ports().cells` are in ascending `y`, then `x`; callers do not rely on the order.
+- A problem's `cell` for a new piece is its top-left, which `tileAt` resolves to the whole footprint; for an overlap, the later piece's.
+- `centre` for `widen`, `outerTurn` and `innerTurn` is the midpoint of the two borders' points at equal parameter, at least 16 segments.
+- `links.in` is the start of `borders` and `centre` when its `dir` is the unturned south port's after rotation.
+- `readTrack` ignores a `flip` that is not a boolean, as it does `skip`.
+- The tests that pin 256 bytes move to 512.
 
 ## Answered by the owner
 | # | Question | Answer |
