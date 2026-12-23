@@ -36,6 +36,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Weather, two big kinds: one that affects driving (for example raining) and one that affects the visuals (for example fog and night).
 - Snowstorm: weather that is both, affecting driving and the visuals at once.
 - Car editor: allow the player to design their own car; a review process would be required before a design can be published.
+- Other platforms: Google Play (wrap the web game, small gap, $25 once), iPhone App Store (native wrapper, $99 a year to publish and to keep it up), Godot (a rebuild in another engine), Nintendo Switch (closed developer program, a full port); Roblox ruled out by the owner. Gaps and costs in [[ports]].
 
 ## Flaky tests to watch
 
