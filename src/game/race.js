@@ -1,6 +1,7 @@
 // A race against the clock: the countdown, the timer in game steps, and progress tile by tile.
 // Pure rules: the same controls step for step give the same times.
 import { STEP, createDrive, offTable, startPose } from "./drive.js";
+import { nextWaypoint, previousWaypoint } from "./layers.js";
 import { checkTrack } from "./track.js";
 
 /** Steps of countdown: 3 seconds at 60 steps a second, the time the five lights take. */
@@ -23,7 +24,8 @@ export const GONE_STEPS = 30;
  * @property {number} time steps since Go
  * @property {number} laps laps to race; 1 for A to B
  * @property {number} lap laps counted so far
- * @property {number} next index in the path of the next tile to pass
+ * @property {number} next index in the path of the next waypoint, or the path's length once all
+ *   have counted
  * @property {number[]} lapTimes steps each counted lap took
  * @property {number} missedUntil time until which "Missed a tile" shows
  * @property {number} fall steps since the car fell off the table; 0 when it is on it
@@ -31,8 +33,8 @@ export const GONE_STEPS = 30;
  */
 
 /**
- * Where the car comes back after a fall: the middle of the lane on the last tile passed, facing
- * along it towards the next. Off the finish tile before the line, it is the tile before. Shared
+ * Where the car comes back after a fall: the middle of the lane on the last waypoint passed (the
+ * start when none), facing along it towards the next tile. Off the finish tile before the line, it is the tile before. Shared
  * with the server's check of a run, which must find the car exactly there.
  * @param {{ x: number, y: number }[]} path @param {import("./track.js").Mode} mode
  * @param {number} next index in the path of the next tile to pass
@@ -41,7 +43,7 @@ export const GONE_STEPS = 30;
 export function respawnPose(path, mode, next) {
   const last = path.length - 1;
   const n = mode === "aToB" && next > last ? last : next;
-  const i = n - 1;
+  const i = previousWaypoint(path, n);
   const tile = path[i];
   const after = path[i + 1] ?? path[0];
   const before = i > 0 ? path[i - 1] : mode === "laps" ? path[last] : null;
@@ -88,7 +90,7 @@ export function createRace({ track, mode, laps, car, world }) {
     time: 0,
     laps: mode === "laps" ? laps : 1,
     lap: 0,
-    next: 1,
+    next: nextWaypoint(path, 0),
     lapTimes: [],
     missedUntil: 0,
     fall: 0,
@@ -99,7 +101,7 @@ export function createRace({ track, mode, laps, car, world }) {
   function respawn() {
     const place = respawnPose(path, mode, state.next);
     state.next = place.next;
-    const tile = path[place.next - 1];
+    const tile = path[previousWaypoint(path, place.next)];
     Object.assign(state.car, {
       x: place.x,
       y: place.y,
@@ -167,7 +169,9 @@ export function createRace({ track, mode, laps, car, world }) {
   function progress(before) {
     const x = Math.floor(state.car.x);
     const y = Math.floor(state.car.y);
-    if (state.next <= last && x === path[state.next].x && y === path[state.next].y) state.next += 1;
+    if (state.next <= last && x === path[state.next].x && y === path[state.next].y) {
+      state.next = nextWaypoint(path, state.next);
+    }
     const onLine = x === line.x && y === line.y;
     if (!onLine) away = true;
     if (!onLine || before >= 0 || along(state.car) < 0) return false;
@@ -175,7 +179,7 @@ export function createRace({ track, mode, laps, car, world }) {
       state.lap += 1;
       state.lapTimes.push(state.time - lapStart);
       lapStart = state.time;
-      state.next = 1;
+      state.next = nextWaypoint(path, 0);
       if (state.lap === state.laps) state.phase = "finished";
     } else if (away) {
       state.missedUntil = state.time + MISSED_FOR;

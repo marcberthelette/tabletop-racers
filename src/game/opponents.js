@@ -102,7 +102,12 @@ export function createOpponents({ track, mode, laps, car, world = BREAKFAST, cou
     throw new Error(`Opponents are 0 to ${MAX_OPPONENTS}`);
   }
   if (!OPPONENT_LEVELS.includes(level)) throw new Error("Unknown opponent level");
-  const setup = { track, mode, laps, car, world };
+  // Computer cars keep to the road, so every tile is a waypoint to them (spec 21-02).
+  const road = {
+    ...track,
+    tiles: track.tiles.map(({ x, y, type, rotation }) => ({ x, y, type, rotation })),
+  };
+  const setup = { track: road, mode, laps, car, world };
   // Made even for no opponents, so a track that cannot be raced always throws.
   const { path } = createRace(setup);
   const line = roadLine(path, mode);

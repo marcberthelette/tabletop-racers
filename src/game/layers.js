@@ -24,6 +24,26 @@ export const isWaypoint = (tile) =>
   !tile.skip || (tile.type !== "straight" && tile.type !== "curve");
 
 /**
+ * The place of the first waypoint after `i` in the race order, or the path's length.
+ * @param {{ x: number, y: number }[]} path @param {number} i
+ */
+export function nextWaypoint(path, i) {
+  let n = i + 1;
+  while (n < path.length && !isWaypoint(/** @type {Tile} */ (path[n]))) n++;
+  return n;
+}
+
+/**
+ * The place of the last waypoint before `n`; the start when there is none.
+ * @param {{ x: number, y: number }[]} path @param {number} n
+ */
+export function previousWaypoint(path, n) {
+  let i = n - 1;
+  while (i > 0 && !isWaypoint(/** @type {Tile} */ (path[i]))) i--;
+  return i;
+}
+
+/**
  * The layers string of a track: "" when every tile is a waypoint, null when the track cannot be
  * raced. A lap left with no waypoint besides the line writes "".
  * @param {Track} track @param {Mode} mode @returns {string | null}
