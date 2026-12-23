@@ -21,9 +21,9 @@
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css?v=e9fb508" />
+    <link rel="stylesheet" href="./src/style.css?v=289891d" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=e9fb508" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=289891d" } }
     </script>
   </head>
   <body data-screen="home">
@@ -191,6 +191,21 @@
             <button type="button" data-level="hard">Hard</button>
           </div>
         </div>
+        <div class="choice" role="group" aria-label="Start">
+          <span aria-hidden="true">Start</span>
+          <div class="row">
+            <button type="button" data-start="front">Front</button>
+            <button type="button" data-start="back">Back</button>
+            <button type="button" data-start="random">Random</button>
+          </div>
+        </div>
+        <div class="choice" role="group" aria-label="Collision">
+          <span aria-hidden="true">Collision</span>
+          <div class="row">
+            <button type="button" data-collision="off">Off</button>
+            <button type="button" data-collision="on">On</button>
+          </div>
+        </div>
         <div class="choice" role="group" aria-label="My ghost">
           <span aria-hidden="true">My ghost</span>
           <div class="row">
@@ -286,6 +301,7 @@
               <dd></dd>
             </div>
           </dl>
+          <p id="finish-collision" hidden>Collision on: time not saved</p>
           <p id="live-wait" hidden>Waiting for others</p>
           <p id="finish-update" class="update-line" hidden>
             <span>New version available</span><span aria-hidden="true"> · </span>
@@ -749,6 +765,6 @@
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js?v=e9fb508"></script>
+    <script type="module" src="./src/main.js?v=289891d"></script>
   </body>
 </html>
