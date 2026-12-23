@@ -2,6 +2,7 @@
 // never change. Sections joined by ".", each a kind letter, a version digit and a body. One exists
 // today, waypoints, "W1": bit i (six to a character, most significant first) says that the tile at
 // place i + 1 of the race order is not a waypoint (`skip: true`). Pure.
+import { isStartFinish } from "./pieces.js";
 import { MAX_COLS, MAX_ROWS, checkTrack } from "./track.js";
 
 /**
@@ -18,7 +19,7 @@ export const MAX_LAYERS = 2 + Math.ceil((MAX_COLS * MAX_ROWS - 1) / 6);
 
 /** Whether a tile is the start/finish, a start or a finish. @param {Tile} tile */
 export const isLine = (tile) =>
-  tile.type === "startFinish" || tile.type === "start" || tile.type === "finish";
+  isStartFinish(tile.type) || tile.type === "start" || tile.type === "finish";
 
 /**
  * Whether a tile must be passed. The start/finish, start and finish pieces always are.
