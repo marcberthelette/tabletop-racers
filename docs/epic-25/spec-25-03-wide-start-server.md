@@ -41,6 +41,8 @@ Provides to the game: every call that takes a track code takes a `T3` code, with
 - `tracks` counts only as a number of 3 or more; anything else reads as absent.
 - A `T3` suggestion cannot be pending while an old member is in the room, so `accept` needs no extra rule.
 - Old games leave `T3` rows out of online lists, so a page may be short and a track whose newest version is `T3` disappears for them until they update. Accepted.
+- The lobby rules tell a wide start code by its `T3` prefix, after `readCode` accepts it; the `hello` value is an extra argument of `handle`, kept on the member at `create` or `join`.
+- Today's silent ignores run first; a refused `suggest` starts no cooldown; a repeated `join` stays `ignored`; an old spectator is closed like an old racer.
 
 ## Answered by the owner
 | # | Question | Answer |

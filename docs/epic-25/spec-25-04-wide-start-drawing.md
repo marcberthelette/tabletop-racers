@@ -34,6 +34,8 @@ The game's lobby `hello` (`src/live.js`) gains `tracks: 3` beside `protocol`, wh
 - The line is drawn as on the narrow start on each surface, across the whole road, with squares the same size, at all four rotations.
 - Unfinished entries holding the piece are version 4 too; versions 2 to 4 are read, 5 and higher are newer.
 - Tests cover the next-tile mark, the props, and that a version 5 entry is left untouched.
+- `formatOf` checks for `wideStartFinish` before `isWide`; the tests that use version 4 as "newer" move to 5.
+- The race scene draws the line as 24 by 2 squares; pictures draw it from x = 0.25 to 1.75. The game always sends `tracks: 3`.
 
 ## Answered by the owner
 | # | Question | Answer |
