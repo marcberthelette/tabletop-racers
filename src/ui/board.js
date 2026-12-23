@@ -78,7 +78,10 @@ export function fillRows(list, board, name, { limit = 10, action } = {}) {
  *   onRace: (ghost: { time: number, samples: Int16Array, at: [number, number] | null, name: string }) => void,
  *   onClear: () => void,
  *   onPublish: (code: string) => Promise<string | null>,
- * }} deps `onPublish` publishes the track and answers what to tell the player, or null
+ *   fits: (code: string, laps: number,
+ *     ghost: { time: number, samples: Int16Array, at: [number, number] | null }) => boolean,
+ * }} deps `onPublish` publishes the track and answers what to tell the player, or null; `fits`
+ *   says whether a ghost passes the track's waypoints (spec 21-06)
  */
 export function createBoardScreen(deps) {
   const { account, sync, onBack, onRace, onClear, onPublish } = deps;
@@ -112,7 +115,10 @@ export function createBoardScreen(deps) {
     const ghost = await sync.ghostOf(row.ghost);
     if (mine !== shown) return;
     loading = false;
-    if (!ghost) return say("Not available right now");
+    // One that misses a waypoint counts as one that could not be downloaded.
+    if (!ghost || (current && !deps.fits(current.code, current.laps, ghost))) {
+      return say("Not available right now");
+    }
     onRace({ ...ghost, name: row.name });
   };
 

@@ -6,18 +6,20 @@ export const MAX_LAPS = 5;
 
 /**
  * The last track raced, as the settings entry keeps it. `kept`: it was a saved track of this
- * phone, so it is gone once that track is deleted.
+ * phone, so it is gone once that track is deleted. `layers`: the waypoints an online track was
+ * raced with, absent when it had every one (spec 21-06).
  * @typedef {{ code: string, mode: import("./track.js").Mode, laps: number, name: string,
- *   kept: boolean }} LastRaced
+ *   kept: boolean, layers?: string }} LastRaced
  *
  * @param {any} data @returns {LastRaced | null}
  */
 export function readLast(data) {
-  const { code, mode, laps, name, kept } = data ?? {};
+  const { code, mode, laps, name, kept, layers } = data ?? {};
   if (typeof code !== "string" || !code || (mode !== "laps" && mode !== "aToB")) return null;
   if (!Number.isInteger(laps) || laps < MIN_LAPS || laps > MAX_LAPS) return null;
   if (typeof name !== "string" || !name.trim()) return null;
-  return { code, mode, laps, name, kept: kept === true };
+  const cut = typeof layers === "string" && layers !== "" ? { layers } : {};
+  return { code, mode, laps, name, kept: kept === true, ...cut };
 }
 
 /** @param {number} laps @param {number} step */

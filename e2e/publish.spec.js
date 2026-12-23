@@ -3,11 +3,15 @@
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
 import { writeCode } from "../src/game/code.js";
+import { writeLayers } from "../src/game/layers.js";
+import { checkTrack } from "../src/game/track.js";
 import { hold, loops, pick, pickLaps, race, syncOn, tap, tapId, ready } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 // The server keeps what is published for the whole run: each test that publishes has a layout of its own.
 const [OWN, SECOND, THIRD, FOURTH, FIFTH, LINKED] = loops(6);
+// Past the layouts of published-names.spec.js, which shares the server.
+const CUT = loops(21)[20];
 
 /** Open the game on the test server with one saved track; a published name is held by one track, so
  * each test that publishes has its own. @param {import("@playwright/test").Page} page @param {typeof OWN} track */
@@ -218,4 +222,23 @@ test("a track opened from a link is never offered for publishing", async ({ page
   await tap(page, "Leaderboard");
   await expect(page.locator("#board-line")).toHaveText("Not published yet");
   await expect(page.locator("#board-publish")).toBeHidden();
+});
+
+test("publishing a track with a removed waypoint sends its layers", async ({ page }) => {
+  const checked = checkTrack(CUT, "laps");
+  if (!checked.ok) throw new Error("not a track");
+  const at = checked.path.findIndex((t, i) => i > 0 && t.type !== "startFinish");
+  const track = {
+    ...CUT,
+    tiles: CUT.tiles.map((t) => (t === checked.path[at] ? { ...t, skip: true } : t)),
+  };
+  await open(page, track, "Wobbly Waffle");
+  await syncOn(page);
+  await race(page, "Wobbly Waffle", 1);
+  await drive(page);
+  const sent = page.waitForRequest(
+    (r) => r.method() === "PUT" && r.url().startsWith(`${API}/api/v1/tracks/`),
+  );
+  await tapId(page, "#confirm-ok");
+  expect((await sent).postDataJSON().layers).toBe(writeLayers(track, "laps"));
 });

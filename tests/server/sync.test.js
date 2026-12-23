@@ -696,6 +696,7 @@ test("Publish (spec 09-06): sends the code only when the player publishes, and s
     author: "Goofy Taco",
     yours: true,
     newest: true,
+    layers: "",
   });
   const put = a.calls.find((c) => c.method === "PUT" && c.path.startsWith("/tracks/"));
   assert.deepEqual(Object.keys(put?.body).sort(), ["code", "id"]);
@@ -710,6 +711,7 @@ test("Publish (spec 09-06): sends the code only when the player publishes, and s
     name,
     yours: false,
     newest: true,
+    layers: "",
   });
   // The server cannot be reached: not published, and the phone can try again.
   b.online(false);
@@ -732,6 +734,37 @@ test("Publish sends the bests owed first, so the author's own time is on the new
     .slice(before)
     .map((c) => `${c.method} ${c.path.split("/").slice(0, 2).join("/")}`);
   assert.deepEqual(paths, ["GET /version", "POST /runs", "PUT /tracks"]);
+});
+
+test("waypoints (spec 21-06): a publish sends them, and every answer that names them is heard", async (t) => {
+  const server = await start(t);
+  /** @type {{ code: string, layers: string }[]} */
+  const heard = [];
+  const a = phone(server, "Goofy Taco", memory(), null, {
+    onWaypoints: (/** @type {{ code: string, layers: string }[]} */ list) => heard.push(...list),
+  });
+  await a.sync.choose("sync", PIN);
+  const result = await a.sync.publish(OWN_CODE, { layers: "W1g" });
+  assert.ok(result.ok);
+  assert.equal(result.layers, "W1g");
+  const put = a.calls.find((c) => c.method === "PUT" && c.path.startsWith("/tracks/"));
+  assert.equal(put?.body.layers, "W1g");
+  const expected = { code: OWN_CODE, layers: "W1g" };
+  for (const call of [
+    () => a.sync.ask(OWN_CODE),
+    () => a.sync.board(OWN_CODE, 3),
+    () => a.sync.record(OWN_CODE, 3),
+    () => a.sync.find({ laps: 0, author: "", page: 1 }),
+    () => a.sync.myTracks(),
+  ]) {
+    heard.length = 0;
+    await call();
+    assert.deepEqual(
+      heard.map(({ code, layers }) => ({ code, layers })),
+      [expected],
+      String(call),
+    );
+  }
 });
 
 test("the board of a published track names its author, and an unpublished one answers none", async (t) => {

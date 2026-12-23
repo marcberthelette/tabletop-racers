@@ -2,6 +2,7 @@
 // questions asked first, and what the phone keeps once the server has said yes. The rules of what is
 // offered are in src/game/publishing.js.
 import { publishActions } from "../game/publishing.js";
+import { writeLayers } from "../game/layers.js";
 import { checkTrack } from "../game/track.js";
 import { ask } from "./dialog.js";
 
@@ -137,12 +138,17 @@ export function createPublishing(deps) {
    */
   async function send(id, code, how) {
     const at = player();
-    const result = await sync.publish(code, how);
+    const t = find(id);
+    const layers = (t && writeLayers(t.track, t.mode)) ?? "";
+    const result = await sync.publish(code, { ...how, layers });
     if (!result.ok) {
       if (result.reason === "taken") return { taken: result.suggestion };
       return { message: why(result, NOT_PUBLISHED) };
     }
     record(id, code, result.name, result.yours, at);
+    // The server judges them by the published waypoints now, so the times go up again.
+    tracks.forgetSynced(code);
+    void sync.pump();
     if (how.of !== undefined) return { message: "Published the new version" };
     if (!result.already) return { message: "Published: anyone can now race it" };
     const by = result.builtIn ? "Tabletop Racers" : (result.author ?? "a former racer");

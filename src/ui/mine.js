@@ -111,7 +111,7 @@ export function createMyTracks(deps) {
     take(code) {
       const row = missing.find((r) => r.code === code);
       if (!row) return { ok: false, reason: "failed" };
-      const result = tracks.download(row.code, row.name);
+      const result = tracks.download(row.code, row.name, row.layers);
       if (!result.ok) return result;
       if (result.renamed) deps.renamed(result.renamed);
       if (result.cleared) deps.cleared();
