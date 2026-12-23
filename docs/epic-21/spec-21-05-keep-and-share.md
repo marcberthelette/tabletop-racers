@@ -18,16 +18,19 @@ A track's waypoints follow it: saved on the phone, raced, shared by link, publis
 The builder's waypoint editing and removal call ([[spec-21-06-builder-waypoints]]). Drawing waypoints outside the builder. Sending unpublished tracks to the server.
 
 ## Contract
-Needs: [[spec-21-01-layer-format]], [[spec-21-02-race-waypoints]], [[spec-21-03-server-waypoints]] and [[spec-21-04-lobby-waypoints]] (both mocked until built), and `adopt` of [[spec-20-03-show-names]].
+Needs: [[spec-20-04-author-actions]] (`ask`), [[spec-20-05-my-tracks-server]], [[spec-20-06-my-tracks-builder]], [[spec-21-01-layer-format]], [[spec-21-02-race-waypoints]], [[spec-21-03-server-waypoints]] and [[spec-21-04-lobby-waypoints]] (21-03 and 21-04 mocked until built), and `adopt` of [[spec-20-03-show-names]].
 Provides to [[spec-21-06-builder-waypoints]]:
-- A saved entry may hold `layers` (format 2); `tracks.list()` returns its track with `skip` set, and `tracks.save` writes them from the track, and removes the times and ghosts of the code on any change of waypoints.
+- A saved entry may hold `layers` (format 2); `tracks.list()` returns its track with `skip` set, and `tracks.save` writes them from the track. Beside each code's times the phone keeps the waypoints they were set with (nothing kept means every tile).
+- `tracks.timesLayers(code)`: those waypoints, as a layers string.
+- `tracks.save` removes the times and ghosts of the code when the saved waypoints differ from them, and answers that it did.
 - A share link is `#t=<code>`, or `#t=<code>.<layers>` when waypoints are removed.
-- `tracks.published(code, layers)`: takes the server's waypoints for every saved entry of that code, keeps times when that only removes, and answers whether best times were cleared.
+- `tracks.published(code, layers)`: takes the server's waypoints for every saved entry of that code, keeps times when that only removes from the waypoints they were set with, and answers whether best times were cleared (a boolean).
 
 ## Business rules
 - Every race of a track uses its waypoints: from Race, the builder's test, a board's ghost, a link and a lobby.
-- Best times and ghosts stay under the track code. Any change of waypoints saved on the phone, a removal included, removes the times and ghosts of that code; only the server's waypoints can keep them, when they only remove.
+- Best times and ghosts stay under the track code. They were all set with one set of waypoints, kept beside them. Saving a track of that code with other waypoints (a removal included, a new or linked track too) removes them; only the server's waypoints can keep them, when they only remove. Whenever they are removed outside the builder's own warning, the player is told.
 - A published track's waypoints replace the phone's when an answer for it first arrives (publish, ask, board, list, my tracks). The entry is marked as holding them, and from then on a later answer is taken only when it removes more; one that adds a waypoint back changes nothing. A change of tiles drops the mark.
+- Deleting a track's times removes the waypoints kept beside them.
 - A downloaded ghost that does not pass the track's current waypoints (`checkRun`) is neither shown nor kept.
 - A publish sends `layers`.
 - A link to a layout the phone already has changes nothing, as today. A link with layers that do not read says "This link does not work", or for `newer` the existing newer-game message.
@@ -42,26 +45,34 @@ Provides to [[spec-21-06-builder-waypoints]]:
 - A race whose waypoints changed while it ran saves no time or ghost.
 - An answer with no, unreadable or newer `layers` changes nothing; `""` means every waypoint.
 - A stored entry with newer layers reads as newer; with bad layers it loads with every waypoint.
-- `sync.board`, `record`, `find` and `publish` pass `layers` to `tracks.published`.
+- `sync.board`, `record`, `find`, `publish`, `ask` and My tracks pass `layers` to `tracks.published`.
 - The last raced online track stores its `layers`.
 - Publish and Share take the waypoints from the saved entry or the builder's grid (`onShare` is widened).
-- The lobby client sends `layers` on create, map change, suggest and a change of laps only.
+- The lobby client sends `layers` on create, map change, suggest and a change of laps only (then the room's current `layers`).
 - A lobby race uses the room's waypoints and leaves a guest's saved copy as it is.
 - Built-in tracks ignore `layers` from a lobby or a link.
 - A downloaded ghost is moved to the local layout before `checkRun`.
 - Several tracks cleared by one list answer give one message.
 - `tracks.published` reads each entry again before writing, so running it twice does nothing.
+- 20-06's download and update write `layers` and the mark.
+- A waypoint change through `save` on a marked entry keeps the mark only when it only removes.
+- Honest shortcut runs uploaded before the phone learns a publisher's waypoints may be flagged; `docs/current/server.md` says so.
+- Unreadable `layers` at a lobby race start shows the same message as an unreadable code.
+- A share link is split at its first dot; an older game says the link does not work.
+- A picked board ghost that fails `checkRun` counts as one that could not be downloaded.
 
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
 | 6 | Best times when an unpublished track's waypoints change? | Cleared, after a confirmation |
 | 7 | Can a later server answer add back a waypoint the phone already took as removed? | No: only further removals are accepted |
+| 8 | How does the game know which waypoints a layout's times were set with? | They are saved with each layout's times |
 
 ## Acceptance scenarios
 - **Kept.** Given a saved track with a corner removed, when the game reloads, then it still is, and a race skips it.
 - **Link.** Given that track, when its link is opened on a phone without it, then the added track has the same waypoints.
 - **Cleared.** Given a best time on an unpublished track, when a waypoint is removed or added back and saved, then the time and ghost are gone.
+- **Old layout.** Given times set with a corner removed, when a track of that layout is saved with every waypoint, then they are removed and the player is told.
 - **Late answer.** Given a copy that took a removal, when an older answer without it arrives, then nothing changes.
 - **Phone.** Given a saved track with a removed corner, when driven through the shortcut on an emulated phone, then the finish shows a time.
 - **Taken.** Given a saved copy, when the board answers one more removed waypoint, then the copy takes it and keeps its times.

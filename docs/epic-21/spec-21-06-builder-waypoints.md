@@ -18,7 +18,9 @@ A player chooses which tiles of their track are waypoints, and the author of a p
 Forks, obstacles and other layers. Adding waypoints back to a published track. Built-in tracks.
 
 ## Contract
-Needs: [[spec-21-05-keep-and-share]], `PUT /tracks/{fingerprint}/layers` of [[spec-21-03-server-waypoints]] (mocked until built) `writeLayers` and `onlyRemoves` of [[spec-21-01-layer-format]], `pub` of [[spec-20-03-show-names]], and `owners` and the `ask` call of [[spec-20-04-author-actions]].
+Needs: [[spec-21-02-race-waypoints]], [[spec-21-05-keep-and-share]] (`tracks.timesLayers`, `tracks.save`, `tracks.published`), `PUT /tracks/{fingerprint}/layers` of [[spec-21-03-server-waypoints]] (mocked until built) `writeLayers` and `onlyRemoves` of [[spec-21-01-layer-format]], `pub` of [[spec-20-03-show-names]], and `owners` and the `ask` call of [[spec-20-04-author-actions]].
+A removal the server accepted, and a 409's waypoints, are saved with `tracks.published(code, layers)`, never `tracks.save`, which would clear the times. The call is `sync.removeWaypoints(code, layers)` in `src/sync.js`, added here.
+
 Provides: nothing.
 
 ## Business rules
@@ -26,7 +28,7 @@ Provides: nothing.
 - The start/finish, start and finish tiles are locked, and a lap track keeps one more.
 - A new tile is a waypoint; a turned or moved tile keeps its choice; Generate starts with all of them.
 - A change of waypoints is a change not saved, like a change of tiles.
-- **Unpublished track:** Save asks first when there are best times to clear: "Your best times for this track will be cleared".
+- **Unpublished track:** Save asks first when the layout's best times were set with other waypoints (`tracks.timesLayers`): "Your best times for this track will be cleared".
 - **Published, mine:** only removals. Save asks "Remove these waypoints for everyone? This cannot be undone", then sends them; the phone changes only after the server says yes. It needs Sync on ("Turn Sync on to change waypoints"); a failure says "Not saved: try again later". Best times are kept.
 - **Published, not mine:** "Only its author can change these waypoints". A change of tiles makes it the player's own track, waypoints editable, as for names.
 - A published track whose author the phone does not know yet asks first, as Rename does.
@@ -45,17 +47,25 @@ Provides: nothing.
 - An unfinished track keeps each tile's `skip`; a tile that becomes locked is a waypoint again.
 - Confirmations act once. A late answer for a track no longer open is recorded and leaves the grid alone.
 - 403 says "Only its author can change these waypoints"; 404 `no track` and 429 say "Not saved: try again later".
+- 400 `bad layers` and 507 say "Not saved: try again later"; 401 and 404 `no player` log out.
+- A removal not yet saved on a published track can be tapped back.
+- The unsaved-changes and Generate "untouched" checks count `skip`; `saveCase` stays as it is.
+- When the author is unknown, the phone asks as waypoint mode is first tapped; with Sync off it shows the Sync message.
+- If the server says yes but the phone cannot save, it says so; the next answer repairs the copy.
+- `public/privacy.html` says that removing waypoints sends them to the server.
 
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
 | 5 | Can waypoints change after publishing? | The author can remove, never add, with a warning that it cannot be undone |
 | 6 | Best times when an unpublished track's waypoints change? | Cleared, after a confirmation |
+| 8 | How does the game know which waypoints a layout's times were set with? | They are saved with each layout's times |
 
 ## Acceptance scenarios
 - **Remove.** Given a saved valid track, when a corner is tapped in waypoint mode and saved, then a race can skip it.
 - **Locked.** Given waypoint mode, when the start tile is tapped, then it stays a waypoint.
 - **Warn.** Given best times, when a waypoint change is saved and confirmed, then they are cleared; cancelled, nothing changes.
+- **Old layout.** Given times set on a layout with a corner removed, when a track is edited back into it with every waypoint and saved, then the warning shows.
 - **Published.** Given my published track, when I remove a corner and confirm, then the call is sent and my times stay.
 - **No adding.** Given its removed corner, when tapped, then it stays removed.
 - **Not mine.** Given another's published track, when a tile is tapped in waypoint mode, then nothing changes and the reason shows.
