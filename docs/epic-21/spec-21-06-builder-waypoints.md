@@ -18,7 +18,7 @@ A player chooses which tiles of their track are waypoints, and the author of a p
 Forks, obstacles and other layers. Adding waypoints back to a published track. Built-in tracks.
 
 ## Contract
-Needs: [[spec-21-02-race-waypoints]], [[spec-21-05-keep-and-share]] (`tracks.timesLayers`, `tracks.save`, `tracks.published`), `PUT /tracks/{fingerprint}/layers` of [[spec-21-03-server-waypoints]] (mocked until built) `writeLayers` and `onlyRemoves` of [[spec-21-01-layer-format]], `pub` of [[spec-20-03-show-names]], and `owners` and the `ask` call of [[spec-20-04-author-actions]].
+Needs: [[spec-21-02-race-waypoints]], [[spec-21-05-keep-and-share]] (`tracks.timesLayers`, `tracks.save`, `tracks.published`), `PUT /tracks/{fingerprint}/layers` of [[spec-21-03-server-waypoints]] (mocked until built), `writeLayers` and `onlyRemoves` of [[spec-21-01-layer-format]], `pub` of [[spec-20-03-show-names]], and `owners` and the `ask` call of [[spec-20-04-author-actions]].
 A removal the server accepted, and a 409's waypoints, are saved with `tracks.published(code, layers)`, never `tracks.save`, which would clear the times. The call is `sync.removeWaypoints(code, layers)` in `src/sync.js`, added here.
 
 Provides: nothing.
@@ -53,6 +53,13 @@ Provides: nothing.
 - When the author is unknown, the phone asks as waypoint mode is first tapped; with Sync off it shows the Sync message.
 - If the server says yes but the phone cannot save, it says so; the next answer repairs the copy.
 - `public/privacy.html` says that removing waypoints sends them to the server.
+- `tracks.published` answers only whether times were cleared, so a failed phone save is found by reading the entry back.
+- The ownership call is `sync.ask(code)`, answering `yours`, `name` and `layers`, or a reason.
+- `sync.removeWaypoints` answers `{ ok: true, layers }` or `{ ok: false, reason, layers? }`, with the reasons of 21-03.
+- "Published" in the builder means the saved layout's code equals its `pub`.
+- After a removal, a 409 or a late answer, the grid and its saved copy are both updated.
+- A 403 also records "not yours" in `owners`.
+- A first Publish has no extra warning.
 
 ## Answered by the owner
 | # | Question | Answer |
