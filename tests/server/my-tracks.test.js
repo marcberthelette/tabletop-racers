@@ -3,17 +3,24 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fingerprintOfCode } from "../../server/boards.js";
 import { writeCode } from "../../src/game/code.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { TRACKS } from "../../src/game/tracks.js";
 import { start } from "./helpers.js";
 
 const OPEN = { limits: { ipCalls: 100_000, ipNew: 1000, newPerDay: 1000 } };
 
-/** @param {number} rotation */
-const variant = (rotation) => {
-  const tiles = SHORT_LOOP.tiles.map((t) => (t.type === "startFinish" ? { ...t, rotation } : t));
-  const code = String(writeCode({ ...SHORT_LOOP, tiles }, "laps"));
+/** A built-in loop with its start turned: a layout no built-in track has. */
+const variant = (/** @type {string} */ id, /** @type {0 | 90 | 180 | 270} */ rotation) => {
+  const built = TRACKS.find((t) => t.id === id);
+  assert.ok(built);
+  const tiles = built.track.tiles.map((t) => (t.type === "startFinish" ? { ...t, rotation } : t));
+  const code = String(writeCode({ ...built.track, tiles }, built.mode));
   return { code, fp: fingerprintOfCode(code) };
 };
+const layouts = () => [
+  variant("short-loop", 90),
+  variant("long-loop", 90),
+  variant("egg-cup", 270),
+];
 
 /** @param {import("node:test").TestContext} t */
 async function setup(t) {
@@ -33,7 +40,7 @@ async function setup(t) {
 
 test("my named tracks come back, each at its newest version with all its fingerprints", async (t) => {
   const s = await setup(t);
-  const [a, b, c] = [variant(90), variant(180), variant(270)];
+  const [a, b, c] = layouts();
   await s.publish(s.me, a, { name: "Sticky Toast" });
   await s.publish(s.me, b, { of: a.fp });
   await s.publish(s.me, c, { name: "Hot Jam" });
@@ -60,7 +67,8 @@ test("only the token's own player, with its own limit of 30 a minute", async (t)
     (await s.call("PUT", `/players/${s.me.id}/tracks`, { token: s.me.token, body: {} })).status,
     405,
   );
+  s.wait(60_000);
   for (let i = 0; i < 30; i++) assert.equal((await s.mine(s.me)).status, 200);
   assert.equal((await s.mine(s.me)).status, 429);
-  assert.equal((await s.publish(s.me, variant(90), {})).status, 201, "the other limit is apart");
+  assert.equal((await s.publish(s.me, layouts()[0], {})).status, 201, "the other limit is apart");
 });
