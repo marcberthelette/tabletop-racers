@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "25"
 updated: 2026-12-23
 ---
 # Spec 25-04: wide start drawing and keeping
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-25]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the frontend that shows and keeps wide start tracks: race scene, track pictures, storage
@@ -49,6 +49,6 @@ The game's lobby `hello` (`src/live.js`) gains `tracks: 3` beside `protocol`, wh
 - **Pictures.** Given the picker and a lobby room, then the track's picture matches.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[tracks]], [[racing]] and [[look]] in `docs/current/` describe it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[tracks]], [[racing]] and [[look]] in `docs/current/` describe it
+- [x] `make check` passes

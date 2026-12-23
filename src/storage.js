@@ -186,8 +186,13 @@ export const FORMAT = 2;
  * another number, so that an older game keeps it as a newer one's instead of calling it broken.
  */
 export const WIDE_FORMAT = 3;
+/** A track with the wide start/finish (spec 25-04): a game without that piece reports it as newer. */
+export const WIDE_START_FORMAT = 4;
 /** @param {Track} track */
-const formatOf = (track) => (track.tiles.some((t) => isWide(t.type)) ? WIDE_FORMAT : FORMAT);
+const formatOf = (track) => {
+  if (track.tiles.some((t) => t.type === "wideStartFinish")) return WIDE_START_FORMAT;
+  return track.tiles.some((t) => isWide(t.type)) ? WIDE_FORMAT : FORMAT;
+};
 
 /**
  * @typedef {Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">} TrackStore
@@ -231,7 +236,8 @@ function readEntry(text) {
     return broken;
   }
   if (typeof data !== "object" || data === null) return broken;
-  if (typeof data.version === "number" && data.version > WIDE_FORMAT) return { kind: "newer" };
+  if (typeof data.version === "number" && data.version > WIDE_START_FORMAT)
+    return { kind: "newer" };
   // Any text of 1 to 31 characters reads, a typed name an older version saved included: it is
   // renamed at load (`renameOld`), never refused here.
   const name = typeof data.name === "string" ? data.name.trim() : "";
@@ -241,7 +247,9 @@ function readEntry(text) {
     typeof data.pub === "string" || data.pub === null
       ? { pub: /** @type {string | null} */ (data.pub) }
       : {};
-  const current = data.version === FORMAT || data.version === WIDE_FORMAT;
+  const current = [FORMAT, WIDE_FORMAT, WIDE_START_FORMAT].includes(
+    /** @type {number} */ (data.version),
+  );
   if (current && typeof data.code === "string") {
     const { cols, rows, x, y } = data;
     const read = [cols, rows, x, y].every(Number.isInteger)

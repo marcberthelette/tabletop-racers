@@ -9,7 +9,7 @@ import { OPPONENT_CARS, makeCar } from "../game/cars.js";
 import { OTHERS } from "../game/liverace.js";
 import { POOL } from "../game/marks.js";
 import { strength } from "./flames.js";
-import { borders, isWide, ports } from "../game/pieces.js";
+import { borders, isWide, ports, sizeOf } from "../game/pieces.js";
 import { edges } from "../game/track.js";
 import { LANE } from "./tiles.js";
 
@@ -177,7 +177,7 @@ function drawTable(track, world) {
  */
 function drawTile(g, tile, world) {
   if (isWide(tile.type)) return drawWide(g, tile, world);
-  const { road, edge, line, shadow } = world.colours;
+  const { road, edge, shadow } = world.colours;
   const open = edges(tile);
   const { x, y } = tile;
   const outer = LANE + 2 * world.track.edge;
@@ -220,19 +220,25 @@ function drawTile(g, tile, world) {
   if (tile.type === "straight" || tile.type === "curve") return;
   // Across the lane at the middle: chequered for a finish, plain for a start.
   const across = open[0] % 2 === 0 ? [1, 0] : [0, 1];
-  const squares = 8;
-  const size = LANE / squares;
+  drawLine(g, x + 0.5, y + 0.5, across, 8, tile.type !== "start", world);
+}
+
+/**
+ * A line across the road, two squares deep and `squares` wide, centred on a point.
+ * @param {Graphics} g @param {number} x @param {number} y @param {number[]} across [1, 0] or [0, 1]
+ * @param {number} squares @param {boolean} chequered @param {World} world
+ */
+function drawLine(g, x, y, across, squares, chequered, world) {
+  const { line, shadow } = world.colours;
+  const size = LANE / 8;
   for (let i = 0; i < squares; i++) {
     for (let row = 0; row < 2; row++) {
-      const dark = tile.type !== "start" && (i + row) % 2 === 1;
-      const u = -LANE / 2 + i * size;
+      const dark = chequered && (i + row) % 2 === 1;
+      const u = (i - squares / 2) * size;
       const v = row === 0 ? -size : 0;
-      g.rect(
-        x + 0.5 + across[0] * u + across[1] * v,
-        y + 0.5 + across[1] * u + across[0] * v,
-        size,
-        size,
-      ).fill(dark ? shadow : line);
+      g.rect(x + across[0] * u + across[1] * v, y + across[1] * u + across[0] * v, size, size).fill(
+        dark ? shadow : line,
+      );
     }
   }
 }
@@ -266,6 +272,11 @@ function drawWide(g, tile, world) {
     );
     g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.015, color: shadow, alpha: 0.35 });
   }
+  if (tile.type !== "wideStartFinish") return;
+  // 24 squares of the narrow start's size reach across the whole wide road.
+  const { cols, rows } = sizeOf(tile);
+  const across = tile.rotation % 180 === 0 ? [1, 0] : [0, 1];
+  drawLine(g, tile.x + cols / 2, tile.y + rows / 2, across, 24, true, world);
 }
 
 /** @param {Container} node @returns {number} */
