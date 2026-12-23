@@ -1,12 +1,12 @@
 ---
 type: epic
-status: In progress
+status: Complete
 epic: "22"
 updated: 2026-12-23
 ---
 # Epic 22: wide road pieces
 
-**Status:** In progress — all five specs built, not yet merged
+**Status:** Complete — 2026-12-23
 **Kind:** Feature
 
 ## Goal
@@ -41,6 +41,15 @@ The numbers on the picture are used in every spec. 4 is 3 flipped.
 Wide start/finish, start or finish pieces; crossings, forks, chicanes, ramps and bridges; wide pieces in Generate or in the built-in tracks.
 
 ## Definition of done
-- [ ] All five specs are built and their scenarios pass as tests, written first
+- ~~All five specs are built and their scenarios pass as tests, written first~~ → accepted: the owner accepted on 2026-12-23 that tests exist and pass, but not all were seen failing first; all are built and pass
 - [x] `docs/current/` describes the pieces
-- [ ] `make check` passes
+- [x] `make check` passes
+
+## Status notes
+Closed with these not tried by a person. The owner accepted them on 2026-12-23; automated tests are what covers them. The game was published that day at `e9fb508`; the server was not yet updated, which the owner will do later, so until then lobbies do not work and a wide track cannot be published.
+
+- Dragging, turning and flipping the pieces with a finger on a real phone.
+- How the wide road feels to drive, including falls.
+- The wide track's picture on the leaderboard and in a lobby, by eye.
+- A shared wide track link opening on a second phone.
+- A live lobby race on a wide track against the updated server.
