@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "22"
 updated: 2026-12-23
 ---
 # Spec 22-05: builder
 
-**Status:** Built — the iPhone browser run is CI's (2026-12-23)
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-22]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the frontend for making wide tracks: the palette, placing, turning and flipping
@@ -51,10 +51,10 @@ Provides: none.
 - **Small phone.** Given 568 by 320, then the palette, grid and side buttons are all on screen.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- ~~Each scenario passes as a test, written first~~ → accepted: the owner accepted on 2026-12-23 that tests exist and pass, but not all were seen failing first
 - [x] [[builder]] in `docs/current/` describes it
-- [ ] `make check` passes
+- [x] `make check` passes
 
 ## Status notes
 
-The rules tests came first; the browser tests of the builder screen were written after the screen, so "written first" is left unchecked.
+The rules tests came first; the browser tests of the builder screen were written after the screen; the owner accepted that.

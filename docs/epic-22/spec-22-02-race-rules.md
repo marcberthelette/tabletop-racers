@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "22"
 updated: 2026-12-23
 ---
 # Spec 22-02: race rules
 
-**Status:** Built — the iPhone browser run is CI's (2026-12-23)
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-22]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the race, driving, run check, computer cars and live-race rules over pieces larger than one cell
@@ -50,4 +50,4 @@ Provides: `onRoad`, `createRace`, `startPose`, `respawnPose`, `nextTile`, `check
 
 ## Definition of done
 - [x] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] `make check` passes

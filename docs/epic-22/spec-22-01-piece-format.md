@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "22"
 updated: 2026-12-23
 ---
 # Spec 22-01: piece format
 
-**Status:** Built — the iPhone browser run is CI's (2026-12-23)
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-22]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the rules for what the pieces are: shapes, connections, the track check and the track code
@@ -109,9 +109,9 @@ Letters name the driver's move, not the piece: from a wide road, D to I use the 
 - **Bad text.** Given a `T2` code with an unknown character, a move that leaves the grid or a lap that does not close, when read, then a problem comes back.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- ~~Each scenario passes as a test, written first~~ → accepted: the owner accepted on 2026-12-23 that tests exist and pass, but not all were seen failing first
+- [x] `make check` passes
 
 ## Status notes
 
-The piece and code tests were written first but not run red before the code, so "written first" is left unchecked.
+The piece and code tests were written first but not run red before the code; the owner accepted that.
