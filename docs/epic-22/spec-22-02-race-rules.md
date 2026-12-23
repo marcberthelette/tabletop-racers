@@ -18,7 +18,7 @@ A wide track can be raced by the rules: the road is as wide as drawn, laps count
 Drawing and screens ([[spec-22-04-drawing]]); the server ([[spec-22-03-server]]).
 
 ## Contract
-Needs: [[spec-22-01-piece-format]] gives `footprint`, `borders`, `centre` and `checkTrack`'s `links`.
+Needs: [[spec-22-01-piece-format]] gives `footprint`, `borders`, `centre`, `ports`, `checkTrack`'s `links` and waypoints on the new types.
 Provides: `onRoad`, `createRace`, `startPose`, `respawnPose`, `nextTile`, `checkRun`, `createOpponents` and `createRemotes` with the same names and arguments as today, working on any track that passes the check.
 
 ## Business rules
@@ -32,6 +32,13 @@ Provides: `onRoad`, `createRace`, `startPose`, `respawnPose`, `nextTile`, `check
 ## Decided by the agent
 - Computer cars use the middle of the road; no racing line across the wide part.
 - No extra speed or grip on wide pieces.
+- `respawnPose` and `createRemotes` work out direction by matching the ports of neighbouring pieces in `path`; no signature changes.
+- `opponents.js` keeps `flip` when it copies tiles.
+- `onRoad`, `checkRun` and `createRemotes` map every footprint cell to its piece, not only the top-left.
+- The cell map and border shapes are computed once per track, not on every game step.
+- Computer cars' line on the five old types is unchanged; new pieces' `centre` is cut into points about 0.1 cells apart, so look-ahead and braking distances stay the same.
+- "Refuses it with a piece cut out" means refusing a run that bypasses a waypoint piece.
+- `nextTile` returns the path's piece itself, so [[spec-22-04-drawing]] can call `footprint` on it.
 
 ## Acceptance scenarios
 - **Wide is road.** Given a wide straight, when a car is 0.7 cells from its middle line, then it drives at road speed; at 0.8, at off-road speed.
