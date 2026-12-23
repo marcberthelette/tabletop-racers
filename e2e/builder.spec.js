@@ -251,7 +251,7 @@ test("newer save: the notice says to reload, offers no Delete, and the entry sta
   await open(page);
   await seed(page, {
     "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN),
-    "tabletop-racers:track:new": entry("Future", "laps", SHORT_LOOP, 4),
+    "tabletop-racers:track:new": entry("Future", "laps", SHORT_LOOP, 5),
   });
   await expect(page.getByText("Saved by a newer version: reload")).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete it" })).toBeHidden();
@@ -281,17 +281,7 @@ test("small phone: the whole grid shows, with palette and buttons of at least 44
     expect(box.x + box.width).toBeLessThanOrEqual(width);
     expect(box.y + box.height).toBeLessThanOrEqual(height);
   }
-  for (const name of [
-    "Straight",
-    "Curve",
-    "Start/finish",
-    "Start",
-    "Finish",
-    "Back",
-    "Open",
-    "Save",
-    "Race",
-  ]) {
+  for (const name of ["Straight", "Curve", "Start/finish", "Back", "Open", "Save", "Race"]) {
     const box = await page.getByRole("button", { name, exact: true }).boundingBox();
     expect(box.width, name).toBeGreaterThanOrEqual(44);
     expect(box.height, name).toBeGreaterThanOrEqual(44);

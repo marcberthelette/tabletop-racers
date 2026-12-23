@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "25"
 updated: 2026-12-23
 ---
 # Spec 25-05: builder pieces
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-25]]
 **Pass:** later: changes the shipped builder
 **Deliverable:** the frontend palette: add the wide start/finish, remove the start and finish pieces
@@ -46,6 +46,6 @@ Provides: the piece in the palette, which [[spec-25-07-generate-options]] relies
 - **Small phone.** Given 568 by 320, then palette, grid and side buttons are all on screen.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[builder]] in `docs/current/` describes it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[builder]] in `docs/current/` describes it
+- [x] `make check` passes

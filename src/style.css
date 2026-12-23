@@ -741,6 +741,11 @@ body[data-screen="builder"] #builder {
   background: var(--panel-accent);
 }
 
+/* Nine pieces leave one place empty, and the two modes start their own row. */
+#build-flip {
+  grid-column: 1;
+}
+
 #builder #palette button:disabled {
   opacity: 0.35;
 }

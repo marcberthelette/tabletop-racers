@@ -198,13 +198,13 @@ test("pictures: the leaderboard and a lobby room draw a wide track in its shape"
   await expect(page.locator(`#lobby-room svg[viewBox="2 0 8 8"]`)).toBeVisible();
 });
 
-test("small phone: the ten pieces, Flip, the grid and the buttons are all on screen", async ({
+test("small phone: the nine pieces, Flip, the grid and the buttons are all on screen", async ({
   page,
 }) => {
   await open(page);
   await page.setViewportSize({ width: 568, height: 320 });
   await newTrack(page);
-  await expect(page.locator("#palette [data-piece]")).toHaveCount(10);
+  await expect(page.locator("#palette [data-piece]")).toHaveCount(9);
   for (const button of await page
     .locator("#palette button:visible, .build-side button:visible")
     .all()) {
