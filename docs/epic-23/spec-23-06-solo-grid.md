@@ -1,0 +1,48 @@
+---
+type: spec
+status: Specified
+epic: "23"
+updated: 2026-12-23
+---
+# Spec 23-06: the grid against the computer
+
+**Status:** Specified — 2026-12-23
+**Epic:** [[epic-23]]
+**Pass:** later: changes how shipped races against the computer start
+**Deliverable:** frontend: the Start choice and the solo grid
+**Guarded:** no
+
+## Outcome
+A race against the computer starts on a grid, and the player chooses to start at the front, at the back or at a random place.
+
+## Out of scope
+Lobby races, which shuffle places and ignore this choice ([[spec-23-04-live-collision]]).
+
+## Contract
+Needs: [[spec-23-05-grid-rules]] gives `createRace`'s `place` and `createOpponents`' `playerPlace`.
+
+Provides: a setting `start`, `"front"`, `"back"` or `"random"` (default `"front"`), in `createSettings` (`src/storage.js`, entry `tabletop-racers:settings`); anything else reads as `"front"`. Additive.
+
+## Business rules
+- With at least one computer car, every car takes a grid place, whether collision is on or off. With none, the race starts as today.
+- **The choice** is a "Start" row, Front, Back and Random, in Race against under Level. It applies and is saved on the tap, and is read when a race starts.
+- Front is place 0. Back is the place behind every computer car. Random draws one of the places in use, at every start, Restart and Race again included.
+- Times are saved from any place, unless collision stops it ([[spec-23-02-solo-collision]]).
+
+## Decided by the agent
+- A time set from the back or a random place counts: it can only be slower.
+- The row shows with no opponents too.
+- A to B keeps today's start, as in [[spec-23-05-grid-rules]].
+
+## Acceptance scenarios
+- **Kept.** Given no setting, then Front; given Back tapped and the game reloaded, then Back.
+- **Front.** Given 3 computer cars and Front, then the player is level with the line, ahead of all three.
+- **Back.** Given 3 computer cars and Back, then the player is behind all three.
+- **Random.** Given Random and a fixed draw, then the player takes the drawn place, and a Restart draws again.
+- **Alone.** Given no computer car and Back, then the start is today's.
+- **Fits.** Given a 568 by 320 phone, then every choice in Race against and its Done button can be reached.
+
+## Definition of done
+- [ ] Each scenario passes as a test, written first, on both phones for the screen ones
+- [ ] `docs/current/` ([[racing]], [[settings]]) describes it
+- [ ] `make check` passes
