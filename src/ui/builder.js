@@ -13,6 +13,7 @@ import {
   turn,
 } from "../game/builder.js";
 import { writeCode } from "../game/code.js";
+import { writeLayers } from "../game/layers.js";
 import { generateLap } from "../game/generate.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
 import { checkTrack } from "../game/track.js";
@@ -48,11 +49,12 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   world: import("../game/worlds.js").World,
  *   onRace: (track: Track, mode: Mode) => void,
  *   onSaved: (id: string) => void,
+ *   onCleared: () => void,
  *   onLeave: () => void,
  *   onOpen: (open: { id: string | undefined, code: string | null }) => void,
  *   onNew: () => void,
  *   onDelete: (id: string) => void,
- *   onShare: (code: string) => Promise<string | null>,
+ *   onShare: (code: string, layers: string) => Promise<string | null>,
  *   publishing: ReturnType<typeof import("./publishing.js").createPublishing>,
  *   syncing: () => boolean,
  *   onLoad: (id: string) => void,
@@ -72,6 +74,7 @@ export function createBuilder({
   world,
   onRace,
   onSaved,
+  onCleared,
   onLeave,
   onOpen,
   onNew,
@@ -344,7 +347,7 @@ export function createBuilder({
   onMore("build-share", async () => {
     const code = writeCode(track, mode);
     if (code === null) return;
-    const text = await onShare(code);
+    const text = await onShare(code, writeLayers(track, mode) ?? "");
     if (text) note(text);
   });
   /**
@@ -555,6 +558,7 @@ export function createBuilder({
     }
     id = result.id;
     onSaved(id);
+    if (result.cleared) onCleared();
     name = newName.trim();
     saved = { mode, track };
     if (document.body.dataset.dialog === "save") close();
