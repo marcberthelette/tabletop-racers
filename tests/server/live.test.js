@@ -475,10 +475,17 @@ test("suggestions: over the socket, every member gets the list and the host the 
   guest.send({ type: "suggest", track: CODE, laps: 2 });
   assert.deepEqual(await guest.next(), { type: "suggested", result: "pending" });
   // "Slow Owl" is not a racer name of the word lists, so the lobby calls them Racer.
-  const item = { id: 1, name: "Racer", track: CODE, laps: 2, count: 1, yours: false };
+  const item = { id: 1, name: "Racer", track: CODE, layers: "", laps: 2, count: 1, yours: false };
   assert.deepEqual(await host.until("suggestions"), { type: "suggestions", items: [item] });
   const offer = await host.next();
-  assert.deepEqual(offer, { type: "suggestion", id: 1, name: "Racer", track: CODE, laps: 2 });
+  assert.deepEqual(offer, {
+    type: "suggestion",
+    id: 1,
+    name: "Racer",
+    track: CODE,
+    layers: "",
+    laps: 2,
+  });
   assert.deepEqual(await third.next(), { type: "suggestions", items: [item] });
   assert.equal(await third.quiet(), true);
   third.send({ type: "back", id: 1 });

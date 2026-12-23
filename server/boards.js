@@ -36,12 +36,14 @@ const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
  * @typedef {{ rank: number, name: string, time: number, tries: number | null, ghost: string }} Row
  * `author` is the author's current racer name, null for a built-in track or an author who has left.
  * `name` is the published name, null for a built-in track.
- * @typedef {{ top: Row[], you: Row | null, author: string | null, builtIn: boolean, name: string | null }} Board
+ * @typedef {{ top: Row[], you: Row | null, author: string | null, builtIn: boolean, name: string | null,
+ *   layers: string }} Board
  */
 
 /**
  * A row of the list of published tracks (spec 17-01).
- * @typedef {{ code: string, mode: string, laps: number, author: string | null, builtIn: boolean, name: string | null, tries: number }} Listed
+ * @typedef {{ code: string, mode: string, laps: number, author: string | null, builtIn: boolean, name: string | null,
+ *   layers: string, tries: number }} Listed
  */
 
 /** A built-in keeps its own name, which the game knows. @param {string} fingerprint @param {unknown} name */
@@ -83,7 +85,7 @@ export function createBoards(db, now) {
   // the newest version of a named track; and one for a newest version nobody has raced yet.
   const LISTED = `WITH listed AS (
     SELECT t.id, t.fingerprint, t.code, t.mode, t.published, r.laps, p.name AS author,
-        n.name, sum(coalesce(r.tries, 0)) AS tries
+        n.name, t.layers, sum(coalesce(r.tries, 0)) AS tries
       FROM tracks t
       JOIN results r ON r.track = t.id AND r.layer = 0
       LEFT JOIN names n ON n.id = t.named
@@ -94,7 +96,7 @@ export function createBoards(db, now) {
       GROUP BY t.id, r.laps
     UNION ALL
     SELECT t.id, t.fingerprint, t.code, t.mode, t.published,
-        CASE t.mode WHEN 'aToB' THEN 1 ELSE 3 END, p.name, n.name, 0
+        CASE t.mode WHEN 'aToB' THEN 1 ELSE 3 END, p.name, n.name, t.layers, 0
       FROM names n
       JOIN tracks t ON t.id = n.current
       LEFT JOIN players p ON p.id = n.author
@@ -104,7 +106,7 @@ export function createBoards(db, now) {
   const sql = {
     // A published track: its mode, its name and the author's current racer name.
     track: db.prepare(
-      `SELECT t.mode, n.name, p.name AS author FROM tracks t
+      `SELECT t.mode, t.layers, n.name, p.name AS author FROM tracks t
         LEFT JOIN names n ON n.id = t.named
         LEFT JOIN players p ON p.id = ${AUTHOR}
         WHERE t.fingerprint = ? AND t.published IS NOT NULL`,
@@ -219,6 +221,7 @@ export function createBoards(db, now) {
         author: found.author === null ? null : String(found.author),
         builtIn: BY_FINGERPRINT.has(fingerprint),
         name: nameOf(fingerprint, found.name),
+        layers: String(found.layers),
       };
     },
 
@@ -254,6 +257,7 @@ export function createBoards(db, now) {
           author: r.author === null ? null : String(r.author),
           builtIn: BY_FINGERPRINT.has(String(r.fingerprint)),
           name: nameOf(String(r.fingerprint), r.name),
+          layers: String(r.layers),
           tries: Number(r.tries),
           mine: mine.has(`${r.id}:${r.laps}`),
         })),

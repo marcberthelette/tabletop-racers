@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "21"
 updated: 2026-12-23
 ---
 # Spec 21-05: keep, share and race saved waypoints
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — iPhone tests still to pass in CI; some browser tests were written after the code — 2026-12-23
 **Epic:** [[epic-21]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: storage, share links and race setup
@@ -90,5 +90,5 @@ Provides to [[spec-21-06-server-waypoints-on-phone]], [[spec-21-07-lobby-screens
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/tracks.md` describes waypoints
+- [x] `docs/current/tracks.md` describes waypoints
 - [ ] `make check` passes

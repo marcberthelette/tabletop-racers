@@ -2,6 +2,7 @@
 // stepper and the players panel. It draws what the server last said and nothing else; names come
 // from other players and are only ever set as text.
 import { readCode } from "../game/code.js";
+import { roomTrack } from "../game/lobby.js";
 import { onTap, press } from "../input/tap.js";
 import { trackSvg } from "../render/tiles.js";
 
@@ -28,21 +29,23 @@ const RESULTS = {
 const lapsText = (laps) => `${laps} ${laps === 1 ? "lap" : "laps"}`;
 
 /**
- * @typedef {{ id: number, name: string, track: string, laps: number, count: number, yours: boolean }} Item
- * @typedef {{ track: string, laps: number, host: boolean, by: string, starting: boolean }} Room
+ * @typedef {{ id: number, name: string, track: string, layers?: string, laps: number, count: number, yours: boolean }} Item
+ * @typedef {{ track: string, layers: string, laps: number, host: boolean, by: string, starting: boolean }} Room
  *   `host` is whether this player is the host, `by` is the host's name
  * @param {{
  *   world: () => import("../game/worlds.js").World,
  *   tracks: () => { name: string, code: string | null }[],
- *   set: (track: string, laps: number) => void,
- *   suggest: (track: string, laps: number) => void,
+ *   set: (track: string, laps: number, layers: string) => void,
+ *   suggest: (track: string, laps: number, layers: string) => void,
+ *   layersOf: (code: string) => string,
  *   back: (id: number) => void,
  *   answer: (id: number, accept: boolean) => void,
  *   pick: (chosen: { code: string, laps: number, onPick: (code: string) => void }) => void,
  *   guarded: () => boolean,
- * }} options `tracks` are the lap tracks on this phone, `pick` opens the track picker
+ * }} options `tracks` are the lap tracks on this phone, `layersOf` their removed waypoints, `pick` opens the track picker
  */
-export function createRoom({ world, tracks, set, suggest, back, answer, pick, guarded }) {
+export function createRoom(options) {
+  const { world, tracks, set, suggest, layersOf, back, answer, pick, guarded } = options;
   const players = byId("room-players");
   const stepper = byId("room-stepper");
   const list = byId("room-suggestions");
@@ -50,13 +53,13 @@ export function createRoom({ world, tracks, set, suggest, back, answer, pick, gu
   const lapsButton = button("room-laps");
   const go = button("stepper-go");
   /** @type {Room} */
-  let room = { track: "", laps: MIN_LAPS, host: false, by: "", starting: false };
+  let room = { track: "", layers: "", laps: MIN_LAPS, host: false, by: "", starting: false };
   /** @type {Item[]} */
   let items = [];
   /** What the server last said of this player's own suggestion, a key of `RESULTS`. */
   let result = "";
   /** What the stepper holds; `followsRoom` keeps it on the room's track. */
-  let choice = { track: "", laps: MIN_LAPS, followsRoom: false, touched: false };
+  let choice = { track: "", layers: "", laps: MIN_LAPS, followsRoom: false, touched: false };
   /** Which rows are shown, in order, and when they last moved. */
   let order = "";
   let armed = 0;
@@ -74,7 +77,8 @@ export function createRoom({ world, tracks, set, suggest, back, answer, pick, gu
   const locked = () => !room.host && performance.now() < lockedUntil;
   const nameOf = (/** @type {string} */ code) =>
     tracks().find((t) => t.code === code)?.name ?? "Shared track";
-  const readable = (/** @type {string} */ code) => readCode(code).ok;
+  const readable = (/** @type {string} */ code, /** @type {string | undefined} */ layers) =>
+    roomTrack(code, layers) !== null;
   const drawing = (/** @type {string} */ code) => {
     const read = readCode(code);
     // Built from tile types and numbers only.
@@ -112,7 +116,7 @@ export function createRoom({ world, tracks, set, suggest, back, answer, pick, gu
 
   /** @param {Item} item */
   const row = (item) => {
-    const can = readable(item.track);
+    const can = readable(item.track, item.layers);
     const li = document.createElement("li");
     const picture = document.createElement("span");
     picture.className = "drawing";
@@ -160,9 +164,10 @@ export function createRoom({ world, tracks, set, suggest, back, answer, pick, gu
     if (stepper.hidden) return;
     if (choice.followsRoom) {
       choice.track = room.track;
+      choice.layers = room.layers;
       if (!choice.touched) choice.laps = room.laps;
     }
-    const can = readable(choice.track);
+    const can = readable(choice.track, choice.layers);
     byId("stepper-name").textContent = nameOf(choice.track);
     byId("stepper-laps").textContent = lapsText(choice.laps);
     byId("stepper-line").textContent = can ? "" : UNREADABLE;
@@ -211,7 +216,9 @@ export function createRoom({ world, tracks, set, suggest, back, answer, pick, gu
 
   /** @param {string} track @param {boolean} followsRoom */
   const openStepper = (track, followsRoom) => {
-    choice = { track, laps: room.laps, followsRoom, touched: false };
+    // A change of laps only keeps the room's waypoints; a track picked sends the phone's.
+    const layers = followsRoom ? room.layers : layersOf(track);
+    choice = { track, layers, laps: room.laps, followsRoom, touched: false };
     show(stepper);
     renderStepper();
   };
@@ -238,12 +245,12 @@ export function createRoom({ world, tracks, set, suggest, back, answer, pick, gu
   });
   onTap(go, () => {
     if (go.disabled || quiet()) return;
-    const { track, laps } = choice;
+    const { track, layers, laps } = choice;
     hidePanels();
     // What is set already: setting it again would clear everyone's Ready for nothing.
-    if (track === room.track && laps === room.laps) return;
-    if (room.host) set(track, laps);
-    else sendAsGuest(() => suggest(track, laps));
+    if (track === room.track && layers === room.layers && laps === room.laps) return;
+    if (room.host) set(track, laps, layers);
+    else sendAsGuest(() => suggest(track, laps, layers));
   });
   onTap(button("lobby-players"), () => {
     if (!quiet()) show(players);

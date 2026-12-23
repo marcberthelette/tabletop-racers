@@ -20,6 +20,8 @@ import { createOpponents, finishPlace } from "./game/opponents.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { readLink } from "./game/link.js";
+import { readLayers, writeLayers } from "./game/layers.js";
+import { checkRun } from "./game/check.js";
 import { menuStops } from "./game/stops.js";
 import { TRACKS } from "./game/tracks.js";
 import { BREAKFAST } from "./game/worlds.js";
@@ -147,6 +149,7 @@ const sync = createSync({
     showRecord();
   },
   onNames: (seen) => namesSeen(seen),
+  onWaypoints: (seen) => waypointsSeen(seen),
   // The look of spec 13-02: the phone's own, and the one an account gives it at login.
   look: () => settings.look,
   onLook: (look) => {
@@ -247,6 +250,23 @@ const records = createRecordCheck({
   show: (line) => raceScreen.record(line),
 });
 
+// Times removed outside the builder's own warning are told, once no dialog or race is up (spec
+// 21-05).
+let clearedOwed = false;
+const tellCleared = () => {
+  const { screen: on, dialog } = document.body.dataset;
+  if (!clearedOwed || on === "race" || dialog || !$("#saves-notice").hidden) return;
+  clearedOwed = false;
+  void tell("Its waypoints changed: your best times were cleared");
+};
+const timesCleared = () => {
+  clearedOwed = true;
+  queueMicrotask(tellCleared);
+};
+new MutationObserver(tellCleared).observe(document.body, {
+  attributeFilter: ["data-screen", "data-dialog"],
+});
+
 /** Forget a kept track record, at every lap count. @param {string} code */
 const dropRecord = (code) => records.drop(code);
 
@@ -265,6 +285,7 @@ const myTracks = createMyTracks({
   player: () => account.get().id,
   syncing: () => isSyncing(account.get()),
   now: () => performance.now(),
+  cleared: () => timesCleared(),
   renamed: (change) => renamedNotice.renamed(change),
   changed: () => {
     redrawNames();
@@ -435,6 +456,64 @@ const namesSeen = (seen) => {
   }
   if (changed) redrawNames();
 };
+/** The waypoints each online layout was last answered with. @type {Map<string, string>} */
+const heard = new Map();
+/**
+ * The waypoints a code is raced with now: the phone's own or the server's kept set, else what the
+ * server last said, else what it was last raced with.
+ * @param {string} code
+ */
+const currentLayers = (code) =>
+  tracks.layersOf(code) ??
+  heard.get(code) ??
+  (settings.last?.code === code ? settings.last.layers : undefined) ??
+  "";
+/** The track of a code as the phone would race it. @param {string} code */
+const localTrack = (code) => {
+  const read = readCode(code);
+  if (!read.ok) return null;
+  const held = BUILT_INS.find((t) => t.code === code) ?? savedFor(code);
+  const track = held?.track ?? read.track;
+  const marked = readLayers(track, read.mode, currentLayers(code));
+  return { track: marked.ok ? marked.track : track, mode: read.mode };
+};
+/**
+ * Whether a downloaded ghost passes the track's waypoints (spec 21-06). Checked only where one is
+ * removed, or when `always`.
+ * @param {string} code @param {number} n laps
+ * @param {{ time: number, samples: Int16Array, at: [number, number] | null }} found
+ * @param {boolean} [always]
+ */
+const ghostFits = (code, n, found, always = false) => {
+  const local = localTrack(code);
+  if (!local || (!always && !local.track.tiles.some((t) => t.skip))) return true;
+  const { x, y } = boxOf(local.track);
+  const samples = found.at
+    ? shiftSamples(found.samples, x - found.at[0], y - found.at[1])
+    : found.samples;
+  return checkRun({ ...local, laps: n, time: found.time, samples }).ok;
+};
+/**
+ * Waypoints an answer named: the phone takes the server's (spec 21-06).
+ * @param {{ code: string, layers: string }[]} seen
+ */
+const waypointsSeen = (seen) => {
+  let cleared = false;
+  let changed = false;
+  for (const { code, layers } of seen) {
+    const read = readCode(code);
+    if (!read.ok || !readLayers(read.track, read.mode, layers).ok) continue;
+    const before = currentLayers(code);
+    cleared = tracks.published(code, layers) || cleared;
+    heard.set(code, layers);
+    if (currentLayers(code) === before) continue;
+    changed = true;
+    if (boardGhost?.code === code && !ghostFits(code, boardGhost.laps, boardGhost)) clearGhost();
+  }
+  if (cleared) timesCleared();
+  const { screen: on, dialog } = document.body.dataset;
+  if ((changed || cleared) && on === "menu" && !dialog) fillMenu();
+};
 const showChoice = () => {
   const c = choice();
   chosen = c.key;
@@ -471,6 +550,14 @@ const ghostCheck = createGhostCheck({
   fetch: (code, n, have) => sync.ownGhost(code, n, have),
   keep: (key, found) => {
     const at = found.at ? { x: found.at[0], y: found.at[1] } : undefined;
+    const [, , code, , n] = key.split(":");
+    // A track nobody published has only the phone to say what its waypoints are.
+    const own =
+      !published.published(code) &&
+      !tracks.waypoints(code).server &&
+      !BUILT_INS.some((t) => t.code === code);
+    if (!ghostFits(code, Number(n), found, own)) return void misfits.add(key);
+    keepWaypoints(code);
     if (!ghosts.finish(key, found.time, found.samples, at)) return;
     // Before "Go" the race for that track draws it already.
     if (setup?.ghost !== key || race?.state.phase !== "countdown") return;
@@ -483,9 +570,22 @@ const ghostCheck = createGhostCheck({
     else if (menuMessage.textContent === FETCHING) write(menuMessage, "");
   },
 });
+/** Own ghosts that missed a waypoint: not downloaded again this visit. @type {Set<string>} */
+const misfits = new Set();
+/** A downloaded ghost was run with its track's waypoints. @param {string} code */
+const keepWaypoints = (code) => {
+  const read = readCode(code);
+  if (!read.ok) return;
+  const marked = readLayers(read.track, read.mode, currentLayers(code));
+  if (marked.ok && tracks.setTimesLayers(code, marked.track, read.mode)) timesCleared();
+};
 /** @param {string} code @param {Mode} mode @param {number} n laps */
 const checkGhost = (code, mode, n) => {
-  if (shipped) ghostCheck.choose(ghostKey(code, mode, n), code, n);
+  // A code whose times were cleared here keeps the server's old ghost away (spec 21-05).
+  const key = ghostKey(code, mode, n);
+  if (shipped && !tracks.waypoints(code).cleared && !misfits.has(key)) {
+    ghostCheck.choose(key, code, n);
+  }
 };
 /** @param {string} text */
 const say = (text) => {
@@ -646,18 +746,36 @@ const openLink = async () => {
       await tell("Your phone is full of tracks: delete one first");
       return;
     }
+    // The server's set of waypoints beats the link's (spec 21-05).
+    const code = /** @type {string} */ (writeCode(read.track, read.mode));
+    const kept = tracks.waypoints(code);
+    const layers = kept.server ? kept.layers : read.layers;
+    const marked = readLayers(read.track, read.mode, layers);
+    const track = marked.ok ? marked.track : read.track;
+    const clears = () => {
+      const timed = tracks.timesLayers(code);
+      return timed !== null && timed !== layers;
+    };
     // The card shows the name the track will have, a random one from the lists.
     const sharedName = tracks.freeName(nameRandom);
-    if (!(await ask(`Add ${sharedName}?`, "Add", "Cancel"))) {
-      clearLink();
-      return;
+    let warned = clears();
+    for (;;) {
+      const warning = warned ? " Your best times for this track will be cleared" : "";
+      if (!(await ask(`Add ${sharedName}?${warning}`, "Add", "Cancel"))) {
+        clearLink();
+        return;
+      }
+      // Times set while the card waited are asked about first.
+      if (warned || !clears()) break;
+      warned = true;
     }
     const result = tracks.save({
       name: sharedName,
       mode: read.mode,
-      track: read.track,
+      track,
       from: "link",
     });
+    if (result.ok && result.cleared && !warned) timesCleared();
     clearLink();
     fillMenu();
     if (result.ok) {
@@ -706,8 +824,26 @@ const builder = createBuilder({
     rememberBuilt(undefined);
     toHome();
   },
-  onShare: (code) => shareTrack(code),
+  // A built-in code is always raced with every waypoint.
+  onShare: (code, layers) => shareTrack(code, BUILT_INS.some((t) => t.code === code) ? "" : layers),
+  onCleared: () => timesCleared(),
   publishing,
+  removeWaypoints: async (code, layers) => {
+    const answer = await sync.removeWaypoints(code, layers);
+    if (answer.ok || answer.reason === "addsWaypoint") {
+      // The server's set, taken without clearing the times it only removes from (spec 21-08).
+      waypointsSeen([{ code, layers: answer.layers }]);
+      if (!answer.ok) return "Its waypoints changed";
+      const mine = savedFor(code);
+      return mine && writeLayers(mine.track, mine.mode) === answer.layers
+        ? null
+        : "Removed for everyone, but this phone could not save it";
+    }
+    if (answer.reason === "sync") return "Turn Sync on to change waypoints";
+    if (answer.reason !== "notAuthor") return "Not saved: try again later";
+    owners.set(code, account.get().id, { yours: false });
+    return "Only its author can change these waypoints";
+  },
   syncing: () => isSyncing(account.get()),
   onLoad: (id) => void loaded(id),
   bestText,
@@ -725,7 +861,9 @@ const NEWER = "A newer version is available: delete this copy, then open the tra
  * @param {string} id
  */
 const loaded = async (id) => {
-  if (!tracks.list().tracks.find((t) => t.id === id)?.pub) return;
+  const first = tracks.list().tracks.find((t) => t.id === id);
+  if (!first?.pub) return;
+  const cut = writeLayers(first.track, first.mode);
   const before = builder.shown().edits;
   await myTracks.refresh();
   const row = myTracks.of(id);
@@ -733,11 +871,18 @@ const loaded = async (id) => {
   const now = builder.shown();
   if (!row || !t?.pub || now.id !== id || now.edits !== before) return;
   if (document.body.dataset.screen !== "builder" || document.body.dataset.dialog) return;
-  if (row.code === t.pub) return;
+  if (row.code === t.pub) {
+    // Waypoints the answer brought are put on an untouched grid.
+    const entry = writeLayers(t.track, t.mode) === cut || now.changed ? null : builtEntry({ id });
+    if (entry) build(entry);
+    return;
+  }
   // The newest layout saved beside an older copy: the older one stays.
   if (tracks.list().tracks.some((o) => o.id !== id && o.code === row.code)) return;
   if (t.code !== t.pub || now.changed) return void tell(NEWER);
-  if (!tracks.update(id, row.code).ok) return;
+  const updated = tracks.update(id, row.code, row.layers);
+  if (!updated.ok) return;
+  if (updated.cleared) timesCleared();
   published.markPublished(row.code);
   owners.set(row.code, account.get().id, { yours: true });
   tracks.adopt(row.code, row.name, id);
@@ -890,8 +1035,21 @@ const rivalFor = (next) => {
       : bg.samples,
   };
 };
-/** @param {RaceSetup} next */
-const start = (next) => {
+/**
+ * A race's track with the waypoints its code has now, so Race again and Restart take a change
+ * (spec 21-05). A test drive has the grid's, a live race the lobby's.
+ * @param {RaceSetup} next
+ */
+const waypointsNow = (next) => {
+  if (next.fromBuilder || next.live) return next.track;
+  const code = writeCode(next.track, next.mode);
+  if (code === null) return next.track;
+  const read = readLayers(next.track, next.mode, currentLayers(code));
+  return read.ok ? read.track : next.track;
+};
+/** @param {RaceSetup} entry */
+const start = (entry) => {
+  const next = { ...entry, track: waypointsNow(entry) };
   setup = next;
   updateNotice.cancel();
   showPad();
@@ -963,12 +1121,21 @@ const leave = () => {
 /** @param {NonNullable<typeof race>} done */
 const finish = (done) => {
   const { time, lapTimes, mode } = done.state;
-  const { best, isNew } = setup?.best
-    ? bests.finish(setup.best, time)
-    : { best: null, isNew: false };
+  // A time is kept only if the waypoints did not change while it was run; those kept beside the
+  // code's times are this run's.
+  let keep = true;
+  const code = setup?.best ? writeCode(setup.track, setup.mode) : null;
+  if (setup && code !== null) {
+    keep = currentLayers(code) === writeLayers(setup.track, setup.mode);
+    // An online track's waypoints are the server's: a time on them keeps them so.
+    const online = !BUILT_INS.some((t) => t.code === code) && !savedFor(code);
+    if (keep && tracks.setTimesLayers(code, setup.track, setup.mode, online)) timesCleared();
+  }
+  const { best, isNew } =
+    setup?.best && keep ? bests.finish(setup.best, time) : { best: null, isNew: false };
   // Its own comparison with what is stored: saved even if the best time could not be.
   const run = setup?.ghost ? recorder?.samples(time) : null;
-  if (setup?.ghost && run) ghosts.finish(setup.ghost, time, run, setup.at);
+  if (setup?.ghost && run && keep) ghosts.finish(setup.ghost, time, run, setup.at);
   $("#finish-track").textContent = setup?.name ?? "";
   $("#finish-time").textContent = formatTime(time);
   place = computer ? finishPlace(time, computer.states) : null;
@@ -1095,7 +1262,15 @@ const raceChosen = () => {
   // Best times and ghosts are kept under the track's code (spec 10-03).
   const code = c.code;
   if (code) {
-    const last = { code, mode: c.mode, laps: raceLaps, name: c.name, kept: c.saved };
+    const layers = currentLayers(code);
+    const last = {
+      code,
+      mode: c.mode,
+      laps: raceLaps,
+      name: c.name,
+      kept: c.saved,
+      ...(layers ? { layers } : {}),
+    };
     settings = { ...settings, last };
     saved.set({ last });
   }
@@ -1656,6 +1831,7 @@ const boardScreen = createBoardScreen({
     return text;
   },
   onClear: clearGhost,
+  fits: ghostFits,
   onRace: (ghost) => {
     if (!boardOf) return;
     const { code, mode, laps: n, name, resume } = boardOf;
@@ -1675,6 +1851,8 @@ const lobbyScreen = createLobbyScreen({
   // Create starts with the last raced track and laps; Short loop when the phone does not have it.
   current: () => lastOwn() ?? choices[0],
   tracks: () => stops().filter((c) => c.valid && c.code !== null && c.mode === "laps"),
+  // A built-in track has every waypoint.
+  layersOf: (code) => (BUILT_INS.some((t) => t.code === code) ? "" : currentLayers(code)),
   laps: () => lastRaced().laps,
   say: (text) => write(homeMessage, text),
   settled: () => void openLink(),

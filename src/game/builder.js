@@ -1,4 +1,5 @@
 // Editing a tile track. Pure: every edit returns a new track.
+import { isWaypoint } from "./layers.js";
 import { MAX_COLS, MAX_ROWS } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
@@ -61,6 +62,40 @@ const key = (track) =>
     `${track.cols}x${track.rows}`,
     ...track.tiles.map((t) => `${t.x},${t.y},${t.type},${t.rotation}`).sort(),
   ].join(";");
+
+/**
+ * The same tiles and the same choice of waypoints: whether the player has changed anything (spec
+ * 21-08).
+ * @param {Track} a @param {Track} b
+ */
+export const sameEdit = (a, b) => {
+  /** @param {Track} track */
+  const skipped = (track) =>
+    track.tiles
+      .filter((t) => !isWaypoint(t))
+      .map((t) => `${t.x},${t.y}`)
+      .sort()
+      .join(";");
+  return sameTiles(a, b) && skipped(a) === skipped(b);
+};
+
+/**
+ * Change whether the tile on a cell is a waypoint. The start/finish, start and finish pieces
+ * always are, and a lap keeps one more.
+ * @param {Track} track @param {"laps" | "aToB"} mode @param {number} x @param {number} y
+ * @returns {{ ok: true, track: Track } | { ok: false, reason: "empty" | "locked" | "last" }}
+ */
+export function toggleWaypoint(track, mode, x, y) {
+  const tile = tileAt(track, x, y);
+  if (!tile) return { ok: false, reason: "empty" };
+  if (tile.type !== "straight" && tile.type !== "curve") return { ok: false, reason: "locked" };
+  const { skip, ...kept } = tile;
+  const next = skip ? kept : { ...kept, skip: true };
+  const tiles = track.tiles.map((t) => (t === tile ? next : t));
+  const passed = tiles.filter((t) => t.type !== "startFinish" && isWaypoint(t));
+  if (mode === "laps" && passed.length === 0) return { ok: false, reason: "last" };
+  return { ok: true, track: withTiles(track, tiles) };
+}
 
 /** The same grid and the same tiles, turned the same way, in any order. @param {Track} a @param {Track} b */
 export const sameTiles = (a, b) => key(a) === key(b);

@@ -7,7 +7,7 @@ import { freeName } from "../src/game/track-names.js";
 import { BUILT_IN } from "./boards.js";
 
 /** The format version of the database. A newer one is refused, never written over. */
-export const DB_VERSION = 9;
+export const DB_VERSION = 10;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
@@ -36,7 +36,8 @@ CREATE TABLE IF NOT EXISTS tracks (
   published INTEGER,
   author TEXT REFERENCES players(id) ON DELETE SET NULL,
   seen INTEGER NOT NULL,
-  named INTEGER REFERENCES names(id)
+  named INTEGER REFERENCES names(id),
+  layers TEXT NOT NULL DEFAULT ''
 ) STRICT;
 -- The unique name of a published track (spec 20-01): every layout with its ID in tracks.named is a
 -- version of it, and current is the newest. The author is emptied when they leave; the name stays.
@@ -150,6 +151,13 @@ const MOVES = {
     const columns = db.prepare("PRAGMA table_info(tracks)").all();
     if (!columns.some((c) => c.name === "named")) {
       db.exec("ALTER TABLE tracks ADD COLUMN named INTEGER REFERENCES names(id)");
+    }
+  },
+  // The waypoints of a published track (spec 21-03), "" for every tile.
+  9: (/** @type {DatabaseSync} */ db) => {
+    const columns = db.prepare("PRAGMA table_info(tracks)").all();
+    if (!columns.some((c) => c.name === "layers")) {
+      db.exec("ALTER TABLE tracks ADD COLUMN layers TEXT NOT NULL DEFAULT ''");
     }
   },
 };

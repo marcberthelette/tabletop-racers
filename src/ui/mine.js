@@ -18,6 +18,7 @@ const KEPT = 30_000;
  *   player: () => string,
  *   syncing: () => boolean,
  *   now: () => number,
+ *   cleared: () => void,
  *   renamed: (change: { old: string, name: string }) => void,
  *   changed: () => void,
  * }} deps `changed` redraws once a copy was renamed or the list arrived
@@ -110,9 +111,10 @@ export function createMyTracks(deps) {
     take(code) {
       const row = missing.find((r) => r.code === code);
       if (!row) return { ok: false, reason: "failed" };
-      const result = tracks.download(row.code, row.name);
+      const result = tracks.download(row.code, row.name, row.layers);
       if (!result.ok) return result;
       if (result.renamed) deps.renamed(result.renamed);
+      if (result.cleared) deps.cleared();
       published.markPublished(row.code);
       owners.set(row.code, player(), { yours: true });
       missing = missing.filter((r) => r !== row);

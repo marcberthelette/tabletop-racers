@@ -72,11 +72,12 @@ export function newPlayerId() {
  * @typedef {{ ok: true, top: BoardRow[], you: BoardRow | null, author: string | null, builtIn: boolean, name: string | null } | { ok: false, reason: "none" | "unavailable" }} Board
  * What the server says of a published layout (spec 20-02).
  * @typedef {{ already: boolean, builtIn: boolean, author: string | null, name: string | null,
- *   yours: boolean, newest: boolean }} About
+ *   yours: boolean, newest: boolean, layers?: string }} About
  * @typedef {{ ok: false, reason: "sync" | "unavailable" | "loggedOut" | "noTrack" | "notAuthor" | "refused" }
  *   | { ok: false, reason: "taken", suggestion: string }
+ *   | { ok: false, reason: "addsWaypoint", layers: string }
  *   | { ok: false, reason: "exists", name: string | null, author: string | null }} NotDone
- * @typedef {{ name: string, code: string, mode: string, versions: string[] }} MyTrack
+ * @typedef {{ name: string, code: string, mode: string, versions: string[], layers?: string }} MyTrack
  */
 
 /**
@@ -90,8 +91,10 @@ export function newPlayerId() {
  *   look?: () => unknown,
  *   onLook?: (look: import("./game/cars.js").Look) => void,
  *   onNames?: (seen: { code: string, name: string }[]) => void,
+ *   onWaypoints?: (seen: { code: string, layers: string }[]) => void,
  * }} options `look` is the phone's look now; `onLook` takes the look an account holds (spec 13-02);
- *   `onNames` hears each published name a list or board answers (spec 20-03)
+ *   `onNames` hears each published name a list or board answers (spec 20-03);
+ *   `onWaypoints` each published layout's waypoints an answer names (spec 21-06)
  */
 export function createSync({
   account,
@@ -103,6 +106,7 @@ export function createSync({
   look: lookNow = () => null,
   onLook = () => {},
   onNames = () => {},
+  onWaypoints = () => {},
 }) {
   /** @type {Omit<Status, "needsPin">} */
   let status = { available: null, taken: null, loggedOut: false, full: false, rules: null };
@@ -159,6 +163,12 @@ export function createSync({
     return name;
   };
 
+  /** Pass on the waypoints answers carried. @param {any[]} tracks each a code and its layers */
+  const heard = (tracks) => {
+    const named = tracks.filter((t) => typeof t?.code === "string" && typeof t.layers === "string");
+    if (named.length) onWaypoints(named.map(({ code, layers }) => ({ code, layers })));
+  };
+
   /**
    * What a refused publish or rename answered. Only 401 or `no player` logs out.
    * @param {{ status: number, body: any }} answer @returns {NotDone}
@@ -172,6 +182,9 @@ export function createSync({
     if (code === 403) return { ok: false, reason: "notAuthor" };
     if (code === 409 && body?.error === "taken") {
       return { ok: false, reason: "taken", suggestion: String(body.suggestion) };
+    }
+    if (code === 409 && body?.error === "adds waypoint") {
+      return { ok: false, reason: "addsWaypoint", layers: String(body.layers) };
     }
     if (code === 409 && body?.error === "exists") {
       return { ok: false, reason: "exists", name: body.name ?? null, author: body.author ?? null };
@@ -187,6 +200,7 @@ export function createSync({
     name: typeof body.name === "string" ? body.name : null,
     yours: !!body.yours,
     newest: !!body.newest,
+    ...(typeof body.layers === "string" ? { layers: body.layers } : {}),
   });
 
   /**
@@ -567,6 +581,7 @@ export function createSync({
       if (answer.status === 404) return { ok: false, reason: "none" };
       if (answer.status !== 200) return { ok: false, reason: "unavailable" };
       const name = seen(code, answer.body.name);
+      heard([{ code, layers: answer.body.layers }]);
       return {
         ok: true,
         name,
@@ -595,6 +610,7 @@ export function createSync({
       if (answer?.status !== 200 || !Array.isArray(answer.body?.top)) {
         return { ok: false, reason: "unavailable" };
       }
+      heard([{ code, layers: answer.body.layers }]);
       return { ok: true, top: answer.body.top, name: seen(code, answer.body.name) };
     },
 
@@ -624,6 +640,7 @@ export function createSync({
           (/** @type {any} */ t) => typeof t?.name === "string" && typeof t.code === "string",
         ),
       );
+      heard(answer.body.tracks);
       return { ok: true, tracks: answer.body.tracks, more: answer.body.more === true };
     },
 
@@ -641,10 +658,10 @@ export function createSync({
      * Publish a track (spec 09-06): the bests owed go first, so the author's own time is on the new
      * board, then the track's code goes up, never before. With `of`, the code of a published
      * version, this layout becomes that track's newest (spec 20-02).
-     * @param {string} code the track's code @param {{ name?: string, of?: string }} [options]
+     * @param {string} code the track's code @param {{ name?: string, of?: string, layers?: string }} [options]
      * @returns {Promise<({ ok: true } & About) | NotDone>}
      */
-    async publish(code, { name, of } = {}) {
+    async publish(code, { name, of, layers } = {}) {
       if (!isSyncing(account.get())) return { ok: false, reason: "sync" };
       /** @type {string | undefined} */
       let base;
@@ -655,8 +672,10 @@ export function createSync({
         return { ok: false, reason: "unavailable" };
       }
       await sendUnsent();
-      const answer = await trackCall(code, "", { code, name, of: base });
-      return answer.ok ? { ok: true, ...about(answer.body) } : answer;
+      const answer = await trackCall(code, "", { code, name, of: base, layers });
+      if (!answer.ok) return answer;
+      heard([{ code, layers: answer.body.layers }]);
+      return { ok: true, ...about(answer.body) };
     },
 
     /**
@@ -665,7 +684,20 @@ export function createSync({
      */
     async ask(code) {
       const answer = await trackCall(code, "", { code, ask: true });
-      return answer.ok ? { ok: true, ...about(answer.body) } : answer;
+      if (!answer.ok) return answer;
+      heard([{ code, layers: answer.body.layers }]);
+      return { ok: true, ...about(answer.body) };
+    },
+
+    /**
+     * Remove waypoints from the author's published layout, for everyone (spec 21-08). Adding one
+     * back is refused with the server's set.
+     * @param {string} code the published layout @param {string} layers
+     * @returns {Promise<{ ok: true, layers: string } | NotDone>}
+     */
+    async removeWaypoints(code, layers) {
+      const answer = await trackCall(code, "/layers", { layers });
+      return answer.ok ? { ok: true, layers: String(answer.body.layers) } : answer;
     },
 
     /**
@@ -696,7 +728,9 @@ export function createSync({
         return null;
       }
       const tracks = answer.body?.tracks;
-      return answer.status === 200 && Array.isArray(tracks) ? tracks : null;
+      if (answer.status !== 200 || !Array.isArray(tracks)) return null;
+      heard(tracks);
+      return tracks;
     },
 
     /**

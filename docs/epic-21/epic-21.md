@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Built
 epic: "21"
 updated: 2026-12-23
 ---
 # Epic 21: track layers and waypoints
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — iPhone tests still to pass in CI; not every test was written before its code — 2026-12-23
 **Kind:** Feature
 
 ## Goal
@@ -39,5 +39,5 @@ Forks, obstacles, surfaces, levels, computer cars taking shortcuts, waypoints on
 
 ## Definition of done
 - [ ] All eight specs are built and their scenarios pass as tests, written first
-- [ ] `docs/current/` describes waypoints
+- [x] `docs/current/` describes waypoints
 - [ ] `make check` passes

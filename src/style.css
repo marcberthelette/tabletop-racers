@@ -721,6 +721,44 @@ body[data-screen="builder"] #builder {
   background: var(--table);
 }
 
+/* The Waypoints button (spec 21-08), under the pieces; they rest while it is on. */
+#builder #build-waypoints {
+  font-size: 24px;
+}
+
+#builder #build-waypoints[aria-pressed="true"] {
+  background: var(--panel-accent);
+}
+
+#builder #palette button:disabled {
+  opacity: 0.35;
+}
+
+/* In waypoint mode every tile shows a flag, dimmed and struck through once removed. */
+.cell {
+  position: relative;
+}
+
+.cell[data-way]::after {
+  content: "⚑";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--cell) * 0.6);
+  color: #fff;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000;
+  pointer-events: none;
+}
+
+.cell[data-way="off"]::after {
+  opacity: 0.45;
+  text-decoration: line-through;
+  text-decoration-thickness: 3px;
+}
+
 #builder .build-side button {
   width: 96px;
   min-height: 44px;

@@ -3,8 +3,10 @@
 // server's start time into its own clock. Pure rules: no socket, clock or chance. The time and
 // random values come in as arguments, and every call takes the state and returns a new one.
 import { DEFAULT_LOOK, PATTERNS, SECONDARIES, strictLook } from "./cars.js";
-import { readCode } from "./code.js";
+import { readCode, writeCode } from "./code.js";
+import { readLayers } from "./layers.js";
 import { readName } from "./names.js";
+import { TRACKS } from "./tracks.js";
 
 /**
  * A member who gave no racer name is `nameless`: their `name` says what they are doing.
@@ -15,9 +17,11 @@ import { readName } from "./names.js";
  *   suggestedAt: number | null, spectating: boolean, nameless: boolean,
  * }} Member
  * A suggested map: who first suggested it, and the IDs of the members behind it.
- * @typedef {{ id: number, name: string, track: string, laps: number, backers: string[] }} Suggestion
+ * `layers` says which tiles are not waypoints (spec 21-04).
+ * @typedef {{ id: number, name: string, track: string, layers: string, laps: number,
+ *   backers: string[] }} Suggestion
  * @typedef {{
- *   code: string, track: string, laps: number, cols: number, rows: number,
+ *   code: string, track: string, layers: string, laps: number, cols: number, rows: number,
  *   phase: "room" | "countdown" | "race", host: string, members: Member[],
  *   created: number, active: number, at: number | null, firstFinish: number | null,
  *   racers: Racer[], finishes: number, items: Suggestion[], suggestions: number,
@@ -78,6 +82,7 @@ const stateFor = (lobby, member) => ({
   you: member.id,
   host: lobby.host,
   track: lobby.track,
+  layers: lobby.layers,
   laps: lobby.laps,
   phase: lobby.phase,
   members: lobby.members.map((m) => ({
@@ -170,13 +175,34 @@ function locate(state, key) {
   return null;
 }
 
-/** Read a track code and laps. @param {unknown} track @param {unknown} laps @param {unknown} mode */
-function readTrack(track, laps, mode) {
+/** The codes of the built-in tracks: they have every waypoint. */
+const BUILT_INS = new Set(TRACKS.map((t) => writeCode(t.track, t.mode)));
+
+/**
+ * The track of a room, a suggestion or a member's map as the game races it: with its waypoints, a
+ * built-in one with every waypoint (spec 21-07). Null when the code or the waypoints do not read.
+ * @param {string} code @param {unknown} [layers]
+ */
+export function roomTrack(code, layers = "") {
+  const read = readCode(code);
+  if (!read.ok || BUILT_INS.has(code)) return read.ok ? read : null;
+  const marked = readLayers(read.track, read.mode, /** @type {string} */ (layers));
+  return marked.ok ? { ...read, track: marked.track } : null;
+}
+
+/**
+ * Read a track code, its waypoints and laps.
+ * @param {unknown} track @param {unknown} laps @param {unknown} mode @param {unknown} [layers]
+ */
+function readTrack(track, laps, mode, layers = "") {
   const read = typeof track === "string" ? readCode(track) : null;
   if (!read || !read.ok || read.mode !== "laps" || mode !== "laps") return "bad_track";
+  if (typeof layers !== "string" || !readLayers(read.track, "laps", layers).ok) return "bad_track";
+  if (layers !== "" && BUILT_INS.has(/** @type {string} */ (track))) return "bad_track";
   if (!whole(laps, 1, MAX_LAPS)) return "bad_laps";
   return {
     track: /** @type {string} */ (track),
+    layers,
     laps: /** @type {number} */ (laps),
     cols: read.track.cols,
     rows: read.track.rows,
@@ -186,10 +212,11 @@ function readTrack(track, laps, mode) {
 /** The pending items as one member sees them: the most backed first, then the oldest. @param {Lobby} lobby @param {Member} member */
 const itemsFor = (lobby, member) =>
   lobby.items
-    .map(({ id, name, track, laps, backers }) => ({
+    .map(({ id, name, track, layers, laps, backers }) => ({
       id,
       name,
       track,
+      layers,
       laps,
       count: backers.length,
       yours: backers.includes(member.id),
@@ -218,8 +245,8 @@ function tellSuggestions(out, lobby, before) {
   const newest = lobby.items.at(-1);
   if (newest?.id === before.newest && (!newest || lobby.host === before.host)) return;
   const host = /** @type {Member} */ (lobby.members.find((m) => m.id === lobby.host));
-  const { id = null, name = null, track = null, laps = null } = newest ?? {};
-  say(out, host.key, { type: "suggestion", id, name, track, laps });
+  const { id = null, name = null, track = null, layers = "", laps = null } = newest ?? {};
+  say(out, host.key, { type: "suggestion", id, name, track, layers, laps });
 }
 
 /** Take a member from behind every item: one with nobody behind it goes. @param {Lobby} lobby @param {string} id */
@@ -301,7 +328,7 @@ function remove(state, lobby, member, now, out) {
 /** @param {State} state @param {string} from @param {any} m @param {number} now @param {() => number} random @param {Out} out */
 function create(state, from, m, now, random, out) {
   if (locate(state, from)) return say(out, from, { type: "refused", reason: "ignored" });
-  const read = readTrack(m.track, m.laps, m.mode);
+  const read = readTrack(m.track, m.laps, m.mode, m.layers);
   if (typeof read === "string") return say(out, from, { type: "refused", reason: read });
   if (Object.keys(state.lobbies).length >= MAX_LOBBIES) {
     return say(out, from, { type: "refused", reason: "busy" });
@@ -403,7 +430,7 @@ function setSpectating(lobby, member, m, out) {
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
 function setTrack(lobby, member, m, now, out) {
   if (lobby.phase !== "room" || lobby.host !== member.id) return;
-  const read = readTrack(m.track, m.laps, "laps");
+  const read = readTrack(m.track, m.laps, "laps", m.layers);
   if (typeof read === "string") return;
   Object.assign(lobby, read);
   for (const other of lobby.members) other.ready = false;
@@ -433,13 +460,14 @@ function moveTo(lobby, member, item, now, out) {
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
 function suggest(lobby, member, m, now, out) {
   if (!maySuggest(lobby, member, now)) return;
-  const read = readTrack(m.track, m.laps, "laps");
+  const read = readTrack(m.track, m.laps, "laps", m.layers);
   if (typeof read === "string") return;
-  const { track, laps } = read;
+  const { track, layers, laps } = read;
   const item = lobby.items.find((i) => i.track === track && i.laps === laps) ?? {
     id: ++lobby.suggestions,
     name: member.name,
     track,
+    layers,
     laps,
     backers: [],
   };

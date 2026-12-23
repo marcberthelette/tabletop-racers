@@ -7,6 +7,7 @@
 import { checkRun } from "../src/game/check.js";
 import { boxOf, readCode } from "../src/game/code.js";
 import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
+import { readLayers } from "../src/game/layers.js";
 import { readSamples, shiftSamples } from "../src/game/ghost.js";
 import { BUILT_IN } from "./boards.js";
 import { createResults } from "./results.js";
@@ -38,11 +39,10 @@ function inPlace(samples, at, home) {
  * @returns {Judge}
  */
 export function createJudge(db) {
-  const code = db.prepare(
-    "SELECT code FROM tracks WHERE fingerprint = ? AND code IS NOT NULL AND published IS NOT NULL",
+  // Read at every run: an author may remove a waypoint at any time (spec 21-03).
+  const published = db.prepare(
+    "SELECT code, layers FROM tracks WHERE fingerprint = ? AND code IS NOT NULL AND published IS NOT NULL",
   );
-  /** @type {Map<string, string>} the code of each published track found; it never changes */
-  const published = new Map();
   /**
    * The track a run was raced on. A built-in track is the game's own. A published one is made from
    * its code on the table the run says (its size and where the layout sat), in the middle of the
@@ -53,13 +53,9 @@ export function createJudge(db) {
   const known = (run) => {
     const built = BY_FINGERPRINT.get(run.track);
     if (built) return { mode: built.mode, track: built.track, home: built.at, own: false };
-    let text = published.get(run.track);
-    if (text === undefined) {
-      const row = code.get(run.track);
-      if (!row) return null;
-      text = String(row.code);
-      published.set(run.track, text);
-    }
+    const row = published.get(run.track);
+    if (!row) return null;
+    const text = String(row.code);
     const at = run.at
       ? {
           cols: run.table?.[0] ?? MAX_COLS,
@@ -71,9 +67,10 @@ export function createJudge(db) {
     const read = readCode(text, at);
     const middle = readCode(text);
     if (!middle.ok) return null;
+    const marked = read.ok ? readLayers(read.track, middle.mode, String(row.layers)) : null;
     return {
       mode: middle.mode,
-      track: read.ok ? read.track : null,
+      track: marked?.ok ? marked.track : null,
       home: boxOf(middle.track),
       own: true,
     };

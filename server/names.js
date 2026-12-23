@@ -14,7 +14,7 @@ import { freeName, readTrackName } from "../src/game/track-names.js";
 export function createNames(db, random) {
   const sql = {
     layout: db.prepare(
-      `SELECT t.id, t.published, t.named, n.name, n.name_key, n.current,
+      `SELECT t.id, t.published, t.named, t.code, t.layers, n.name, n.name_key, n.current,
           CASE WHEN n.id IS NULL THEN t.author ELSE n.author END AS author,
           p.name AS authorName
         FROM tracks t LEFT JOIN names n ON n.id = t.named
@@ -28,7 +28,7 @@ export function createNames(db, random) {
     newest: db.prepare("UPDATE names SET current = ? WHERE id = ?"),
     rename: db.prepare("UPDATE names SET name = ?, name_key = ? WHERE id = ?"),
     mine: db.prepare(
-      `SELECT n.id, n.name, c.code, c.mode, c.fingerprint AS newest, v.fingerprint AS version
+      `SELECT n.id, n.name, c.code, c.mode, c.layers, c.fingerprint AS newest, v.fingerprint AS version
         FROM names n
         JOIN tracks c ON c.id = n.current
         JOIN tracks v ON v.named = n.id
@@ -66,7 +66,7 @@ export function createNames(db, random) {
      * @param {string} player @param {(fingerprint: string) => boolean} isBuiltIn
      */
     mine(player, isBuiltIn) {
-      /** @type {Map<unknown, { name: string, code: string, mode: string, versions: string[] }>} */
+      /** @type {Map<unknown, { name: string, code: string, mode: string, layers: string, versions: string[] }>} */
       const tracks = new Map();
       for (const r of sql.mine.all(player)) {
         if (isBuiltIn(String(r.newest))) continue;
@@ -76,6 +76,7 @@ export function createNames(db, random) {
             name: String(r.name),
             code: String(r.code),
             mode: String(r.mode),
+            layers: String(r.layers),
             versions: [],
           };
           tracks.set(r.id, track);

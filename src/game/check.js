@@ -1,5 +1,5 @@
 // The light check of a run (spec 09-07): is this a valid time? Two tests and nothing more. The ghost
-// is as long as the time says, and the car went through every tile of the track, in order, for
+// is as long as the time says, and the car went through every waypoint of the track, in order, for
 // the laps asked, ending at the line in the step the time says. Pure, and used by the server.
 // Speed, turning, the grass, falls, the start and copied ghosts are not tested, so a change to how
 // the car drives never means a change here.
@@ -9,6 +9,7 @@
 // fake can still pass: that is the accepted cost of the light check, and cheating is handled by
 // people (`make reset-player`).
 import { EVERY, FIELDS } from "./ghost.js";
+import { nextWaypoint } from "./layers.js";
 import { checkTrack } from "./track.js";
 
 /** Half a rounding step, in tiles: positions are kept to 0.01. */
@@ -54,11 +55,12 @@ export function checkRun({ track, mode, laps, time, samples }) {
     /** @type {number} */ py,
     /** @type {number} */ m,
   ) => px >= tile.x - m && px < tile.x + 1 + m && py >= tile.y - m && py < tile.y + 1 + m;
-  // There are possible states, each the next tile to pass and the laps done, and a point that is
+  const first = nextWaypoint(path, 0);
+  // There are possible states, each the next waypoint to pass and the laps done, and a point that is
   // close to an edge splits one into two.
   /** @typedef {{ next: number, laps: number }} Progress */
   /** @type {Map<number, Progress>} */
-  let states = new Map([[1, { next: 1, laps: 0 }]]);
+  let states = new Map([[first, { next: first, laps: 0 }]]);
   const keyed = (/** @type {Progress[]} */ list) =>
     new Map(list.map((p) => [p.next + p.laps * 1000, p]));
   let before = along(x(0), y(0));
@@ -75,15 +77,16 @@ export function checkRun({ track, mode, laps, time, samples }) {
       /** @type {number[]} */
       let options = [next];
       if (next <= last) {
-        if (inside(path[next], px, py, -MARGIN)) options = [next + 1];
-        else if (inside(path[next], px, py, MARGIN)) options = [next, next + 1];
+        const after = nextWaypoint(path, next);
+        if (inside(path[next], px, py, -MARGIN)) options = [after];
+        else if (inside(path[next], px, py, MARGIN)) options = [next, after];
       }
       for (const nx of options) {
         const sure = nx > last && inside(line, px, py, -MARGIN) && before < -MARGIN && now > MARGIN;
         const maybe =
           nx > last && inside(line, px, py, MARGIN) && before <= MARGIN && now >= -MARGIN;
         if (!sure) found.push({ next: nx, laps: done });
-        if (maybe) found.push({ next: 1, laps: done + 1 });
+        if (maybe) found.push({ next: first, laps: done + 1 });
       }
     }
     states = keyed(found);

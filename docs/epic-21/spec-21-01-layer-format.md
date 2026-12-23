@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "21"
 updated: 2026-12-23
 ---
 # Spec 21-01: track layers and their code
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — iPhone tests still to pass in CI; its tests were not seen failing before the code — 2026-12-23
 **Epic:** [[epic-21]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** rules: the layer format in `src/game/`

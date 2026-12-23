@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "21"
 updated: 2026-12-23
 ---
 # Spec 21-03: published waypoints on the server
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
 **Epic:** [[epic-21]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** backend: `server/` and `api/openapi.json` (`guarded`: the API contract)
@@ -63,6 +63,6 @@ Provides to [[spec-21-06-server-waypoints-on-phone]] and [[spec-21-08-builder-wa
 - **Move.** Given a format 9 database, when the server starts, then every track has `""` and nothing is lost.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `api/openapi.json` and `docs/current/server.md` describe the calls
+- [x] Each scenario passes as a test, written first
+- [x] `api/openapi.json` and `docs/current/server.md` describe the calls
 - [ ] `make check` passes

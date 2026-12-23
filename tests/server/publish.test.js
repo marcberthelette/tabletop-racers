@@ -67,7 +67,17 @@ test("publishing stores the code, marks the track published and makes the publis
   assert.ok(readTrackName(name), "a name is drawn for a game that sends none");
   assert.deepEqual(
     [answer.status, rest],
-    [201, { already: false, builtIn: false, author: "Goofy Taco", yours: true, newest: true }],
+    [
+      201,
+      {
+        already: false,
+        builtIn: false,
+        author: "Goofy Taco",
+        yours: true,
+        newest: true,
+        layers: "",
+      },
+    ],
   );
   const r = row(s);
   assert.equal(r?.code, CODE);
@@ -98,7 +108,18 @@ test("the first to publish is the author; a second publish, or another player's,
   const again = await publish(s, first);
   assert.deepEqual(
     [again.status, again.body],
-    [200, { already: true, builtIn: false, author: "Goofy Taco", name, yours: true, newest: true }],
+    [
+      200,
+      {
+        already: true,
+        builtIn: false,
+        author: "Goofy Taco",
+        name,
+        yours: true,
+        newest: true,
+        layers: "",
+      },
+    ],
   );
   const other = await publish(s, second);
   assert.deepEqual(
@@ -116,7 +137,18 @@ test("a built-in track is already published: no author, nothing changes", async 
   const answer = await publish(s, me, SHORT, fingerprintOfCode(SHORT));
   assert.deepEqual(
     [answer.status, answer.body],
-    [200, { already: true, builtIn: true, author: null, name: null, yours: false, newest: true }],
+    [
+      200,
+      {
+        already: true,
+        builtIn: true,
+        author: null,
+        name: null,
+        yours: false,
+        newest: true,
+        layers: "",
+      },
+    ],
   );
   assert.deepEqual({ ...row(s, fingerprintOfCode(SHORT)) }, { ...before });
 });

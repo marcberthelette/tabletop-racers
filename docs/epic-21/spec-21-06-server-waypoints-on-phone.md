@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "21"
 updated: 2026-12-23
 ---
 # Spec 21-06: the server's waypoints on the phone
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
 **Epic:** [[epic-21]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: sync and the storage of what the server answers
@@ -73,7 +73,7 @@ Provides to [[spec-21-08-builder-waypoints]]:
 - **Publish.** Given a saved track with a corner removed, when it is published, then the call carries its `layers`.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/tracks.md` describes published waypoints
-- [ ] `docs/current/server.md` notes the flagged honest runs
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/tracks.md` describes published waypoints
+- [x] `docs/current/server.md` notes the flagged honest runs
 - [ ] `make check` passes

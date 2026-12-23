@@ -13,6 +13,7 @@ import {
 import { boxOf, readCode, writeCode } from "./game/code.js";
 import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js";
 import { VERSION, readTrack, writeTrack } from "./game/track.js";
+import { onlyRemoves, readLayers, writeLayers } from "./game/layers.js";
 import { TRACKS } from "./game/tracks.js";
 import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES } from "./game/cars.js";
 
@@ -68,6 +69,32 @@ export function createBests(open) {
 
 const PUBLISHED = `${PREFIX}published:`;
 const ASKED = `${PREFIX}asked:`;
+const LAYERS = `${PREFIX}layers:`;
+
+/**
+ * What is kept beside a code's times (spec 21-05): the waypoints they were set with ("" is every
+ * tile), whether they are the server's, and whether times were cleared here.
+ * @typedef {{ layers: string, server: boolean, cleared: boolean }} Waypoints
+ */
+
+/** @param {Store} store @param {string} code @returns {Waypoints} */
+const readMark = (store, code) => {
+  let data;
+  try {
+    data = JSON.parse(store.getItem(LAYERS + code) ?? "null");
+  } catch {
+    data = null;
+  }
+  return {
+    layers: typeof data?.layers === "string" ? data.layers : "",
+    server: data?.server === true,
+    cleared: data?.cleared === true,
+  };
+};
+
+/** @param {Store} store @param {string} code @param {Waypoints} mark */
+const writeMark = (store, code, mark) =>
+  withRoom(store, () => store.setItem(LAYERS + code, JSON.stringify(mark)));
 
 /**
  * Which tracks the phone has published, and which it has already asked the player about (spec
@@ -93,7 +120,17 @@ export function createPublished(open) {
   };
   return {
     published: (/** @type {string} */ code) => has(PUBLISHED, code),
-    markPublished: (/** @type {string} */ code) => mark(PUBLISHED, code),
+    markPublished: (/** @type {string} */ code) => {
+      mark(PUBLISHED, code);
+      try {
+        const store = open();
+        const kept = readMark(store, code);
+        // The server's copy of the track is this one now: its ghost may be fetched again.
+        if (kept.cleared) writeMark(store, code, { ...kept, cleared: false });
+      } catch {
+        // The own ghost stays unfetched.
+      }
+    },
     /** The server no longer has it: it can be published again. */
     unmark: (/** @type {string} */ code) => {
       try {
@@ -148,7 +185,7 @@ export const FORMAT = 2;
  * `pub` is the code of the published layout a track is, or was before its tiles changed (spec 20-03).
  * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null, from?: "link", pub?: string }} SavedTrack
  * @typedef {"name" | "taken" | "full" | "newer" | "failed"} Refusal
- * @typedef {{ ok: true, id: string, code: string | null, same: boolean, gone?: true } | { ok: false, reason: Refusal } | { ok: false, reason: "exists", name: string }} SaveResult
+ * @typedef {{ ok: true, id: string, code: string | null, same: boolean, cleared?: true, gone?: true } | { ok: false, reason: Refusal } | { ok: false, reason: "exists", name: string }} SaveResult
  */
 
 /** The built-in tracks with their codes, worked out once. */
@@ -201,12 +238,15 @@ function readEntry(text) {
       ? readCode(data.code, { cols, rows, x, y })
       : null;
     if (!read?.ok || read.mode !== data.mode || cols > 12 || rows > 8) return broken;
+    // Waypoints that do not read are all there; newer ones are a newer version's entry.
+    const layers = readLayers(read.track, read.mode, data.layers ?? "");
+    if (!layers.ok && layers.reason === "newer") return { kind: "newer" };
     return {
       kind: "track",
       version: FORMAT,
       name,
       mode: read.mode,
-      track: read.track,
+      track: layers.ok ? layers.track : read.track,
       code: data.code,
       ...(data.from === "link" ? { from: /** @type {const} */ ("link") } : {}),
       ...pub,
@@ -276,6 +316,7 @@ function entryText(name, mode, track, code, from, pub) {
     return JSON.stringify({ version: FORMAT, name, mode, tiles, cols, rows, ...link });
   }
   const { x, y } = boxOf(track);
+  const layers = writeLayers(track, mode);
   return JSON.stringify({
     version: FORMAT,
     name,
@@ -285,6 +326,7 @@ function entryText(name, mode, track, code, from, pub) {
     rows: track.rows,
     x,
     y,
+    ...(layers ? { layers } : {}),
     ...(from ? { from } : {}),
     ...link,
   });
@@ -295,6 +337,32 @@ const timesOf = (store, code) => [
   ...keysStarting(store, `${PREFIX}best:${code}:`),
   ...keysStarting(store, `${GHOST}${code}:`),
 ];
+
+/**
+ * Times under a code are true to one set of waypoints: saving the track with another removes them
+ * (spec 21-05).
+ * @param {TrackStore} store @param {string} code @param {Track} track @param {Mode} mode
+ * @param {boolean} published whether this phone published the code
+ * @returns {boolean} whether times were removed
+ */
+function settle(store, code, track, mode, published) {
+  const layers = writeLayers(track, mode) ?? "";
+  const kept = readMark(store, code);
+  if (layers === kept.layers) return false;
+  const had = timesOf(store, code).length > 0;
+  if (had) clearTimes(store, code);
+  const server = kept.server && onlyRemoves(track, mode, kept.layers, layers);
+  const cleared = !published && (kept.cleared || (had && !kept.server));
+  writeMark(store, code, { layers, server, cleared });
+  return had;
+}
+
+/** The times and ghosts of a code, and the marks that the server has them. @param {TrackStore} store @param {string} code */
+const clearTimes = (store, code) => {
+  for (const key of [...timesOf(store, code), ...keysStarting(store, `${PREFIX}synced:${code}:`)]) {
+    store.removeItem(key);
+  }
+};
 
 /** Which was saved first: the id starts with the time it was made, in base 36. @param {string} a @param {string} b */
 const savedBefore = (a, b) => {
@@ -404,7 +472,10 @@ export function createTracks(
       const pub = dropPub ? null : before?.pub;
       const text = entryText(clean, mode, track, code, linked ? "link" : undefined, pub);
       withRoom(store, () => store.setItem(TRACK + saved, text));
+      // After the entry: an interrupted clear is done by the next save.
+      const cleared = code !== null && settle(store, code, track, mode, isPublished(code));
       return {
+        ...(cleared ? { cleared: /** @type {const} */ (true) } : {}),
         ok: true,
         id: saved,
         code,
@@ -435,6 +506,17 @@ export function createTracks(
     writeSure(store, TRACK + holder.id, entryText(fresh, mode, track, code, from, pub));
     return { free: true, renamed: { old: holder.name, name: fresh } };
   }
+
+  /**
+   * After a track from the server is written: its waypoints are taken, or with none given the
+   * times are kept true to the entry.
+   * @param {TrackStore} store @param {string} code
+   * @param {{ track: Track, mode: Mode }} got @param {string | undefined} layers
+   */
+  const takeOrSettle = (store, code, got, layers) =>
+    layers === undefined
+      ? settle(store, code, got.track, got.mode, true)
+      : takeServer(code, layers);
 
   const nothing = () => ({ changed: false, renamed: null });
 
@@ -480,17 +562,26 @@ export function createTracks(
   /**
    * Save a published track of the player's from the server (spec 20-06), or find the copy the
    * phone already has of that layout.
-   * @param {string} code @param {string} name
-   * @returns {{ ok: true, id: string, renamed: { old: string, name: string } | null } | { ok: false, reason: "full" | "failed" }}
+   * @param {string} code @param {string} name @param {string} [layers] the server's waypoints
+   * @returns {{ ok: true, id: string, renamed: { old: string, name: string } | null, cleared?: true } | { ok: false, reason: "full" | "failed" }}
    */
-  function download(code, name) {
+  function download(code, name, layers) {
     try {
       const got = readCode(code);
       if (!got.ok) return { ok: false, reason: "failed" };
       const store = open();
       const { tracks } = read(store);
       const have = tracks.find((t) => t.code === code);
-      if (have) return { ok: true, id: have.id, renamed: adopt(code, name, have.id).renamed };
+      if (have) {
+        const cleared = takeServer(code, layers);
+        const { renamed } = adopt(code, name, have.id);
+        return {
+          ok: true,
+          id: have.id,
+          renamed,
+          ...(cleared ? { cleared: /** @type {const} */ (true) } : {}),
+        };
+      }
       if (tracks.length >= MAX_TRACKS) return { ok: false, reason: "full" };
       const claim = readTrackName(name) === null ? null : claimName(name.trim(), undefined);
       const taken = [...builtInNames, ...read(store).tracks.map((t) => nameKey(t.name))];
@@ -498,7 +589,13 @@ export function createTracks(
       const id = newId();
       const text = entryText(kept, got.mode, got.track, code, undefined, code);
       withRoom(store, () => store.setItem(TRACK + id, text));
-      return { ok: true, id, renamed: claim?.renamed ?? null };
+      const cleared = takeOrSettle(store, code, got, layers);
+      return {
+        ok: true,
+        id,
+        renamed: claim?.renamed ?? null,
+        ...(cleared ? { cleared: /** @type {const} */ (true) } : {}),
+      };
     } catch {
       return { ok: false, reason: "failed" };
     }
@@ -506,10 +603,10 @@ export function createTracks(
 
   /**
    * Move a saved copy to a newer version of its published track, under the same id (spec 20-06).
-   * @param {string} id @param {string} code the newest layout
-   * @returns {{ ok: boolean }}
+   * @param {string} id @param {string} code the newest layout @param {string} [layers] its waypoints
+   * @returns {{ ok: boolean, cleared?: true }}
    */
-  function update(id, code) {
+  function update(id, code, layers) {
     try {
       const got = readCode(code);
       const store = open();
@@ -517,14 +614,134 @@ export function createTracks(
       if (!got.ok || entry.kind !== "track") return { ok: false };
       const text = entryText(entry.name, got.mode, got.track, code, undefined, code);
       withRoom(store, () => store.setItem(TRACK + id, text));
-      return { ok: true };
+      const cleared = takeOrSettle(store, code, got, layers);
+      return { ok: true, ...(cleared ? { cleared: /** @type {const} */ (true) } : {}) };
     } catch {
       return { ok: false };
     }
   }
 
+  /** What is kept beside a code's times. @param {string} code @returns {Waypoints} */
+  function waypoints(code) {
+    try {
+      return readMark(open(), code);
+    } catch {
+      return { layers: "", server: false, cleared: false };
+    }
+  }
+
+  /** The waypoints the code's times were set with, or null when it has none. @param {string} code */
+  function timesLayers(code) {
+    try {
+      const store = open();
+      return timesOf(store, code).length > 0 ? readMark(store, code).layers : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The waypoints a race of this code has now: a built-in's, the saved track's or the server's set.
+   * Null when the phone holds none of them.
+   * @param {string} code
+   */
+  function layersOf(code) {
+    try {
+      if (BUILT_IN.some((t) => t.code === code)) return "";
+      const saved = read(open()).tracks.find((t) => t.code === code);
+      if (saved) return writeLayers(saved.track, saved.mode) ?? "";
+      const kept = waypoints(code);
+      return kept.server ? kept.layers : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The server's waypoints for a published layout (spec 21-06): taken when they first arrive, then
+   * only when they remove more. Saved entries of the code get them, and the times stay when they
+   * only remove from the waypoints they were set with. An unsaved code with no times and nothing
+   * kept is left alone. An answer that does not read changes nothing.
+   * @param {string} code @param {unknown} answer
+   * @returns {boolean} whether times were removed
+   */
+  function takeServer(code, answer) {
+    try {
+      const got = readCode(code);
+      if (!got.ok || typeof answer !== "string") return false;
+      if (!readLayers(got.track, got.mode, answer).ok) return false;
+      const store = open();
+      const kept = readMark(store, code);
+      const held = store.getItem(LAYERS + code) !== null;
+      const take =
+        !kept.server ||
+        (answer !== kept.layers && onlyRemoves(got.track, got.mode, kept.layers, answer));
+      const layers = take ? answer : kept.layers;
+      const saved = read(store).tracks.filter((t) => t.code === code);
+      // The entry first, then the times: an interrupted change is finished by the next answer.
+      for (const { id } of saved) {
+        const entry = readEntry(store.getItem(TRACK + id) ?? "");
+        if (entry.kind !== "track" || (writeLayers(entry.track, entry.mode) ?? "") === layers) {
+          continue;
+        }
+        const marked = readLayers(entry.track, entry.mode, layers);
+        if (!marked.ok) continue;
+        const { name, mode, from, pub } = entry;
+        const text = entryText(name, mode, marked.track, code, from, pub);
+        withRoom(store, () => store.setItem(TRACK + id, text));
+      }
+      const timed = timesOf(store, code).length > 0;
+      if (!saved.length && !timed && !held) return false;
+      const cleared = timed && !onlyRemoves(got.track, got.mode, kept.layers, layers);
+      if (cleared) clearTimes(store, code);
+      writeMark(store, code, { ...kept, layers, server: true });
+      return cleared;
+    } catch {
+      return false;
+    }
+  }
+
+  /** The times of a code go to the server again. @param {string} code */
+  function forgetSynced(code) {
+    try {
+      const store = open();
+      for (const key of keysStarting(store, `${PREFIX}synced:${code}:`)) store.removeItem(key);
+    } catch {
+      // Sent again after the next better time.
+    }
+  }
+
+  /**
+   * A time is about to be kept that was set with this track's waypoints: times set with others are
+   * removed first.
+   * @param {string} code @param {Track} track @param {Mode} mode
+   * @param {boolean} [server] they are the server's: the race was of an unsaved online track
+   * @returns {boolean} whether any were removed
+   */
+  function setTimesLayers(code, track, mode, server = false) {
+    try {
+      const store = open();
+      const layers = writeLayers(track, mode) ?? "";
+      const kept = readMark(store, code);
+      const marks = server && !kept.server;
+      if (layers === kept.layers && !marks) return false;
+      const had = layers !== kept.layers && timesOf(store, code).length > 0;
+      if (had) clearTimes(store, code);
+      writeMark(store, code, { ...kept, layers, server: kept.server || server });
+      return had;
+    } catch {
+      return false;
+    }
+  }
+
   return {
     save,
+    waypoints,
+    timesLayers,
+    layersOf,
+    setTimesLayers,
+    published: takeServer,
+    forgetSynced,
     adopt,
     claimName,
     download,
@@ -636,6 +853,10 @@ export function createTracks(
         const gone = tracks.find((t) => t.id === id);
         if (gone?.code && !sameAs(tracks, id, gone.code)) {
           for (const key of timesOf(store, gone.code)) store.removeItem(key);
+          // With the times go their waypoints; that times were cleared stays known.
+          if (readMark(store, gone.code).cleared) {
+            writeMark(store, gone.code, { layers: "", server: false, cleared: true });
+          } else store.removeItem(LAYERS + gone.code);
         }
         store.removeItem(TRACK + id);
         return true;

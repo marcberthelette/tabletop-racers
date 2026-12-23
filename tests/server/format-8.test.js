@@ -63,7 +63,7 @@ const board = (db) =>
 test("format 7 moves up to 8: the entries stay on their board, the flags and the check version go", (t) => {
   const { file } = formatSeven(t);
   const db = openDatabase(file);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "9");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "10");
   assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name = 'flags'").get(), undefined);
   assert.equal(
     db
@@ -91,7 +91,7 @@ test("a second start does nothing", (t) => {
   const { file } = formatSeven(t);
   openDatabase(file).close();
   const db = openDatabase(file);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "9");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "10");
   assert.equal(db.prepare("SELECT count(*) AS n FROM results").get()?.n, 3);
   assert.deepEqual(board(db), [
     ["Goofy Taco", 600],

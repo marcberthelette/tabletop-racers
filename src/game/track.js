@@ -8,7 +8,8 @@ export const VERSION = 1;
 /**
  * @typedef {"straight" | "curve" | "startFinish" | "start" | "finish"} TileType
  * @typedef {0 | 90 | 180 | 270} Rotation
- * @typedef {{ x: number, y: number, type: TileType, rotation: Rotation }} Tile
+ * @typedef {{ x: number, y: number, type: TileType, rotation: Rotation, skip?: boolean }} Tile
+ *   `skip`: not a waypoint (spec 21-01)
  * @typedef {{ cols: number, rows: number, tiles: Tile[] }} Track
  * @typedef {"laps" | "aToB"} Mode
  * @typedef {{ cell: { x: number, y: number } | null, message: string }} Problem
@@ -132,7 +133,9 @@ export function writeTrack(track) {
     version: VERSION,
     cols: track.cols,
     rows: track.rows,
-    tiles: track.tiles.map(({ x, y, type, rotation }) => ({ x, y, type, rotation })),
+    tiles: track.tiles.map(({ x, y, type, rotation, skip }) =>
+      skip === true ? { x, y, type, rotation, skip } : { x, y, type, rotation },
+    ),
   });
 }
 
@@ -189,7 +192,12 @@ export function readTrack(text) {
       problems.push({ cell, message: "A piece is turned the wrong way" });
     else if (taken.has(t.y * data.cols + t.x))
       problems.push({ cell, message: "Two pieces share this cell" });
-    else tiles.push({ x: t.x, y: t.y, type: t.type, rotation: t.rotation });
+    else {
+      /** @type {Tile} */
+      const tile = { x: t.x, y: t.y, type: t.type, rotation: t.rotation };
+      if (t.skip === true) tile.skip = true;
+      tiles.push(tile);
+    }
     taken.add(t.y * data.cols + t.x);
   }
   return problems.length > 0
