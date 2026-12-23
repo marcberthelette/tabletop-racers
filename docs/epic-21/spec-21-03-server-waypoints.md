@@ -19,7 +19,7 @@ The game's screens. Adding a waypoint back. Waypoints of unpublished tracks.
 
 ## Contract
 Needs: [[spec-21-01-layer-format]], [[spec-21-02-race-waypoints]], [[spec-20-02-names-server]] and [[spec-20-05-my-tracks-server]].
-Provides to [[spec-21-05-keep-and-share]] and [[spec-21-06-builder-waypoints]]. `layers` is always a string, `""` for none.
+Provides to [[spec-21-06-server-waypoints-on-phone]] and [[spec-21-08-builder-waypoints]]. `layers` is always a string, `""` for none.
 - `PUT /api/v1/tracks/{fingerprint}` takes an optional `layers` (absent is `""`). It is stored when that layout is first published; later calls never change it. Its 200 and 201 answers, `ask` included, gain the stored `layers`. A string that does not read is 400 `{ "error": "bad layers" }` and nothing is stored.
 - `PUT /api/v1/tracks/{fingerprint}/layers`, with the token; body `{ id, layers }`. 200 `{ layers }` (also when unchanged). 409 `{ "error": "adds waypoint", "layers" }` when it does not only remove, with the stored string. 403 `not author`, 404 `no track` (unpublished, built in or unnamed), 400 `bad layers`; 401, 404 `no player`, 429, 507 as on the other publish calls.
 - Each row of `GET /api/v1/tracks` and of `GET /players/{id}/tracks`, and `GET /api/v1/boards/{fingerprint}/{laps}`, gain `layers`.

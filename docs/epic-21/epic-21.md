@@ -18,7 +18,9 @@ Tracks get layers on top of their tiles. The first is waypoints: every tile is o
 3. [[spec-21-03-server-waypoints]]: published waypoints (`guarded`: the API contract).
 4. [[spec-21-04-lobby-waypoints]]: waypoints in a lobby (`guarded`: the API contract).
 5. [[spec-21-05-keep-and-share]]: saved, shared and raced on the phone.
-6. [[spec-21-06-builder-waypoints]]: editing them.
+6. [[spec-21-06-server-waypoints-on-phone]]: published waypoints reach the phone.
+7. [[spec-21-07-lobby-screens]]: the game's side of the lobby.
+8. [[spec-21-08-builder-waypoints]]: editing them.
 
 Built after [[epic-20]]. The server is updated before the game is published.
 
@@ -36,6 +38,6 @@ Built after [[epic-20]]. The server is updated before the game is published.
 Forks, obstacles, surfaces, levels, computer cars taking shortcuts, waypoints on built-in tracks.
 
 ## Definition of done
-- [ ] All six specs are built and their scenarios pass as tests, written first
+- [ ] All eight specs are built and their scenarios pass as tests, written first
 - [ ] `docs/current/` describes waypoints
 - [ ] `make check` passes

@@ -15,11 +15,11 @@ updated: 2026-12-23
 A lobby carries the chosen map's waypoints with its code, so every racer gets the same ones.
 
 ## Out of scope
-The game's side of the messages ([[spec-21-05-keep-and-share]]). Changing how live places are counted ([[spec-21-02-race-waypoints]]).
+The game's side of the messages ([[spec-21-07-lobby-screens]]). Changing how live places are counted ([[spec-21-02-race-waypoints]]).
 
 ## Contract
 Needs: [[spec-21-01-layer-format]].
-Provides to [[spec-21-05-keep-and-share]]: every lobby message that carries `track`, in either direction, also carries `layers`, a string. From the phone it is optional (absent is `""`); from the server it is always there. The carriers are `create`, `track` and `suggest` from the phone, and `state`, `suggestion` and each item of `suggestions` from the server.
+Provides to [[spec-21-07-lobby-screens]]: every lobby message that carries `track`, in either direction, also carries `layers`, a string. From the phone it is optional (absent is `""`); from the server it is always there. The carriers are `create`, `track` and `suggest` from the phone, and `state`, `suggestion` and each item of `suggestions` from the server.
 
 ## Business rules
 - A `layers` that is not a string, does not read for the track, or is not empty on a built-in track is `bad_track`: `create` answers it, a `track` or `suggest` is dropped, as today.

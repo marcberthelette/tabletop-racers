@@ -4,7 +4,7 @@ status: Specified
 epic: "21"
 updated: 2026-12-23
 ---
-# Spec 21-06: edit waypoints in the builder
+# Spec 21-08: edit waypoints in the builder
 
 **Status:** Specified — 2026-12-23
 **Epic:** [[epic-21]]
@@ -18,7 +18,7 @@ A player chooses which tiles of their track are waypoints, and the author of a p
 Forks, obstacles and other layers. Adding waypoints back to a published track. Built-in tracks.
 
 ## Contract
-Needs: [[spec-21-02-race-waypoints]], [[spec-21-05-keep-and-share]] (`tracks.timesLayers`, `tracks.save`, `tracks.published`), `PUT /tracks/{fingerprint}/layers` of [[spec-21-03-server-waypoints]] (mocked until built), `writeLayers` and `onlyRemoves` of [[spec-21-01-layer-format]], `pub` of [[spec-20-03-show-names]], and `owners` and the `ask` call of [[spec-20-04-author-actions]].
+Needs: [[spec-21-02-race-waypoints]], [[spec-21-05-keep-and-share]] (`tracks.timesLayers`, `tracks.save`), [[spec-21-06-server-waypoints-on-phone]] (`tracks.published`, `sync.ask`), `PUT /tracks/{fingerprint}/layers` of [[spec-21-03-server-waypoints]] (mocked until built), `writeLayers` and `onlyRemoves` of [[spec-21-01-layer-format]], `pub` of [[spec-20-03-show-names]], and `owners` and the `ask` call of [[spec-20-04-author-actions]].
 A removal the server accepted, and a 409's waypoints, are saved with `tracks.published(code, layers)`, never `tracks.save`, which would clear the times. The call is `sync.removeWaypoints(code, layers)` in `src/sync.js`, added here.
 
 Provides: nothing.
