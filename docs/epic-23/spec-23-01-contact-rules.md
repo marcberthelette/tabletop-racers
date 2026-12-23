@@ -25,6 +25,8 @@ Provides, in `src/game/collision.js`: `createContacts()` returns `{ step(bodies)
 - A body is `{ key, x, y, heading, vx, vy, length, width, solid }`: position in tiles, heading in radians, velocity in tiles per second, size as in `src/game/cars.js`; `key` names the car across steps.
 - `step` is called once per race step with every car and returns a `Map` from key to `{ dx, dy, dvx, dvy }`, only for cars that are pushed. It changes none of the bodies. A caller applies the pushes of the cars it owns and ignores the rest.
 
+Also provides, in the same file: `touching(a, b)`, whether two bodies overlap by the shape rule below, whatever their `solid`. Pure.
+
 Provides, on `createRace` in `src/game/race.js`: `push({ dx, dy, dvx, dvy })`. Additive: a race never pushed behaves as today.
 
 Provides, on `createOpponents` in `src/game/opponents.js`: `push(slot, push)`, the same on that computer car's race. Additive.
@@ -40,7 +42,13 @@ Provides, on `createOpponents` in `src/game/opponents.js`: `push(slot, push)`, t
 
 ## Decided by the agent
 - Bounce 0.5, two circles per car, equal weights, no spin: first guesses to feel in play.
-- A push never lifts a car over its top speed.
+- A push never lifts a car over its top speed, taken on the surface it is on, times the boost when boosted.
+- A pair that has been apart stays able to bump until one of the two is not solid or is missing from a step.
+- When several circles of a pair overlap, the deepest is used, ties in a fixed order; circles with the same centre are pushed along a fixed direction.
+- A car touching several others in one step gets the sum of the pushes, all worked out from the unchanged bodies.
+- Bounce 0.5 is ordinary restitution: each car's velocity along the line changes by 0.75 of the closing speed.
+- A push that finishes a race records the lap at the current time; the caller checks the phase again after pushing.
+- A caller makes a new `createContacts` for each race and Restart, and applies each push once.
 
 ## Acceptance scenarios
 - **Head on.** Given two solid cars, once apart, driving at each other, when they overlap, then both are pushed apart, equally and opposite.
