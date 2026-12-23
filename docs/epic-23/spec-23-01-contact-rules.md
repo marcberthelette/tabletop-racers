@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "23"
 updated: 2026-12-23
 ---
 # Spec 23-01: contact rules
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-23]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** game rules: two cars touching, and a race taking a push
@@ -61,5 +61,5 @@ Provides, on `createOpponents` in `src/game/opponents.js`: `push(slot, push)`, t
 - **Countdown.** Given a race counting down, when pushed, then it does not move.
 
 ## Definition of done
-- [ ] Each scenario passes as a unit test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a unit test, written first
+- [x] `make check` passes

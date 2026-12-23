@@ -1,0 +1,111 @@
+// Toy cars bumping into each other (spec 23-01). A car is two circles on its long axis. Pure
+// rules: no clock or chance, so the same bodies in the same order give the same pushes.
+
+/** How much of the closing speed comes back after a hit. */
+const BOUNCE = 0.5;
+
+/**
+ * @typedef {object} Body
+ * @property {string | number} key names the car across steps
+ * @property {number} x in tiles
+ * @property {number} y in tiles
+ * @property {number} heading radians, 0 north, clockwise
+ * @property {number} vx tiles per second
+ * @property {number} vy tiles per second
+ * @property {number} length in tiles
+ * @property {number} width in tiles
+ * @property {boolean} solid whether it can bump now
+ * @typedef {{ dx: number, dy: number, dvx: number, dvy: number }} Push
+ */
+
+/** The middles of a car's two circles: nose, then tail. @param {Body} body */
+function circles({ x, y, heading, length, width }) {
+  const out = (length - width) / 2;
+  const [fx, fy] = [Math.sin(heading) * out, -Math.cos(heading) * out];
+  return [
+    { x: x + fx, y: y + fy },
+    { x: x - fx, y: y - fy },
+  ];
+}
+
+/**
+ * The deepest overlap of two cars' circles, the first in a fixed order on a tie: how deep, and the
+ * direction from `a` to `b` (east when the centres are the same). Null when they do not touch.
+ * @param {Body} a @param {Body} b
+ */
+function contact(a, b) {
+  const reach = (a.width + b.width) / 2;
+  let deepest = null;
+  for (const p of circles(a)) {
+    for (const q of circles(b)) {
+      const distance = Math.hypot(q.x - p.x, q.y - p.y);
+      const overlap = reach - distance;
+      if (overlap <= (deepest?.overlap ?? 0)) continue;
+      const [nx, ny] = distance ? [(q.x - p.x) / distance, (q.y - p.y) / distance] : [1, 0];
+      deepest = { overlap, nx, ny };
+    }
+  }
+  return deepest;
+}
+
+/** Whether two cars overlap, whatever their `solid`. @param {Body} a @param {Body} b */
+export const touching = (a, b) => contact(a, b) !== null;
+
+/**
+ * The contacts of one race: make a new one for each race and Restart. Two cars bump only after a
+ * step in which both were solid and not touching, so a car put back onto another never flies
+ * apart from it.
+ */
+export function createContacts() {
+  /** The pairs that have been apart. @type {Set<string>} */
+  let apart = new Set();
+
+  return {
+    /**
+     * One race step, with every car: the push each pushed car takes. Changes no body.
+     * @param {Body[]} bodies
+     * @returns {Map<Body["key"], Push>}
+     */
+    step(bodies) {
+      /** @type {Map<Body["key"], Push>} */
+      const pushes = new Map();
+      /** @param {Body} body @param {number} sign @param {Push} push */
+      const add = (body, sign, push) => {
+        const sum = pushes.get(body.key) ?? { dx: 0, dy: 0, dvx: 0, dvy: 0 };
+        pushes.set(body.key, {
+          dx: sum.dx + sign * push.dx,
+          dy: sum.dy + sign * push.dy,
+          dvx: sum.dvx + sign * push.dvx,
+          dvy: sum.dvy + sign * push.dvy,
+        });
+      };
+      /** @type {Set<string>} */
+      const next = new Set();
+      const solid = bodies.filter((body) => body.solid);
+      solid.forEach((a, i) => {
+        for (const b of solid.slice(i + 1)) {
+          const pair = JSON.stringify([a.key, b.key].sort());
+          const hit = contact(a, b);
+          if (hit && !apart.has(pair)) continue;
+          next.add(pair);
+          if (!hit) continue;
+          const { overlap, nx, ny } = hit;
+          // Equal weights: each moves half the overlap, and if they are closing they exchange
+          // velocity along the line between the circles.
+          const closing = Math.max(0, (a.vx - b.vx) * nx + (a.vy - b.vy) * ny);
+          const bounce = (closing * (1 + BOUNCE)) / 2;
+          const push = {
+            dx: (nx * overlap) / 2,
+            dy: (ny * overlap) / 2,
+            dvx: nx * bounce,
+            dvy: ny * bounce,
+          };
+          add(a, -1, push);
+          add(b, 1, push);
+        }
+      });
+      apart = next;
+      return pushes;
+    },
+  };
+}

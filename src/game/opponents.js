@@ -179,7 +179,7 @@ export function createOpponents({ track, mode, laps, car, world = BREAKFAST, cou
       race.step(controls);
     }
 
-    return { state, controls, step };
+    return { state, controls, step, push: race.push };
   });
 
   return {
@@ -187,6 +187,8 @@ export function createOpponents({ track, mode, laps, car, world = BREAKFAST, cou
     controls: drivers.map((d) => d.controls),
     /** One fixed step for every opponent, countdown steps included. */
     step: () => drivers.forEach((d) => d.step()),
+    /** The computer car in this start slot takes a hit. @param {number} slot @param {import("./collision.js").Push} by */
+    push: (slot, by) => drivers[slot].push(by),
   };
 }
 

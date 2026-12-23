@@ -164,6 +164,23 @@ export function createRace({ track, mode, laps, car, world }) {
     const before = along(state.car);
     drive.step(controls);
     state.time += 1;
+    moved(before);
+  }
+
+  /**
+   * Take a hit (spec 23-01). It counts as driving does, and does nothing in the countdown, after
+   * the finish or during a fall.
+   * @param {import("./collision.js").Push} by
+   */
+  function push(by) {
+    if (state.phase !== "racing" || state.car.falling) return;
+    const before = along(state.car);
+    drive.push(by);
+    moved(before);
+  }
+
+  /** What follows the car having moved. @param {number} before how far past the line it was */
+  function moved(before) {
     // Progress first: crossing the line in the step the car leaves the table still counts.
     const finished = progress(before);
     if (!finished && offTable(track, state.car.x, state.car.y)) {
@@ -200,7 +217,7 @@ export function createRace({ track, mode, laps, car, world }) {
     return state.lap === state.laps;
   }
 
-  return { mode, path, state, step };
+  return { mode, path, state, step, push };
 }
 
 /**

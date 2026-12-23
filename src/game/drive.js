@@ -134,7 +134,8 @@ export function startPose(track, mode) {
 /**
  * @param {{ track: Track, car: Car, start: Pose, world?: import("./worlds.js").World }} setup the
  *   world's surfaces set grip and top speed on and off the road; the breakfast table by default
- * @returns {{ state: DriveState, step: (controls: Controls) => void }}
+ * @returns {{ state: DriveState, step: (controls: Controls) => void,
+ *   push: (push: import("./collision.js").Push) => void }}
  */
 export function createDrive({ track, car, start, world = BREAKFAST }) {
   /** @type {DriveState} */
@@ -157,15 +158,37 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
   const towards = (value, target, by) =>
     value < target ? Math.min(target, value + by) : Math.max(target, value - by);
 
+  /** The top speed on the ground under the car now, boosted or not. */
+  const ground = () =>
+    onRoad(track, state.x, state.y) ? world.surface.road : world.surface.offRoad;
+  const top = (/** @type {number} */ share) =>
+    share * car.topSpeed * (state.boost > 0 ? car.boostSpeed : 1);
+
   return {
     state,
+    /**
+     * Take a hit (spec 23-01): the car moves and its velocity changes. Its speed takes the part
+     * along its heading, which never carries it past its top speeds; the heading does not turn.
+     */
+    push({ dx, dy, dvx, dvy }) {
+      state.x += dx;
+      state.y += dy;
+      state.vx += dvx;
+      state.vy += dvy;
+      const along = dvx * Math.sin(state.heading) - dvy * Math.cos(state.heading);
+      const speed = state.speed + along;
+      state.speed =
+        along > 0
+          ? Math.min(speed, Math.max(state.speed, top(ground().speed)))
+          : Math.max(speed, Math.min(state.speed, reverse));
+    },
     /** Advance one step of the fixed clock. */
     step({ left, right, gas, brake }) {
       const dt = STEP;
       state.tick += 1;
-      const surface = onRoad(track, state.x, state.y) ? world.surface.road : world.surface.offRoad;
+      const surface = ground();
       // A boost lifts the top speed on any ground; its steps count down as they are used.
-      const limit = surface.speed * car.topSpeed * (state.boost > 0 ? car.boostSpeed : 1);
+      const limit = top(surface.speed);
       if (state.boost > 0) state.boost -= 1;
 
       if (gas && !brake) state.speed = Math.min(limit, state.speed + car.acceleration * dt);
