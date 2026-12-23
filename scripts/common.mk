@@ -13,8 +13,9 @@ rules-check:
 guard-check:
 	python3 .github/guard.py --self-test
 
+# Only the history of HEAD: a runner that keeps its checkout also has other branches.
 secrets-scan:
-	$(TOOLS)/gitleaks git --no-banner --redact .
+	$(TOOLS)/gitleaks git --no-banner --redact --log-opts=HEAD .
 
 openapi-check:
 	bash scripts/openapi_check.sh

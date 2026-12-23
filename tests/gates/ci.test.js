@@ -138,7 +138,7 @@ const guarded = (files) =>
     [
       "-c",
       "import sys; sys.path.insert(0, '.github'); import guard; " +
-        "print(bool(guard.reasons([{'filename': f, 'patch': '+x'} for f in sys.argv[1:]])))",
+        "print(bool(guard.reasons([{'filename': f, 'patch': '+x'} for f in sys.argv[1:]], lambda *a: None, '', guard.load_project())))",
       ...files,
     ],
     { cwd: root },

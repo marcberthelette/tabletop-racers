@@ -16,7 +16,7 @@ The rules in `docs/shared/agent-rules.md` apply, "Who merges" included. `$ARGUME
 
 Say which spec you picked and why.
 
-The reviewer challenges the spec's `## Contract` first (is it exact enough to build against alone, does it match the spec on the other side, is more than one deliverable hiding in it), then the rest. A contract question is one that meets the decision rule when it changes an API contract.
+The reviewer challenges the spec's `## Contract` first (is it exact enough to build against alone, does it match the spec on the other side, is more than one deliverable hiding in it), then the rest. A contract question meets the decision rule only when the change breaks an existing contract.
 
 This session runs the rounds and writes down the answers. It never reviews the spec itself: every review is a new fresh agent, so each one reads the spec as it now stands, with no memory of earlier rounds.
 
@@ -40,9 +40,10 @@ When nothing is open, tell the owner how to build the spec. Judge it in this ses
 - **Model and effort** (how hard it is to get right):
   - Haiku, low: small and mechanical, every rule spelled out, and an existing pattern to copy (text, config, one more item like the existing ones).
   - Sonnet, medium: the default.
-  - Sonnet, high: many interacting rules or tricky state, where a first attempt that is wrong is likely.
+  - Sonnet, high: many interacting rules or tricky state, where a first attempt that is wrong is likely, and only when that part cannot be split out (below). Otherwise a run starts at medium and `/work-issue` escalates after a failed attempt.
   - Opus, medium: judgment the spec cannot pin down (a new structure across several systems, a subtle algorithm, a security design). Never higher than medium; prefer Sonnet, high when either would do.
 - **Size** (how much has to be built): small (one area, up to 3 scenarios), medium (one or two areas, 4 to 8 scenarios), big (several systems or more than 8 scenarios). A big spec means `/design-epic` did not split by deliverable: say which deliverables it holds and propose the split; split only if the owner says so, as a new round.
+- **Split the hard core.** When the reason for high or Opus is one hard part inside a bigger spec, propose that part as its own spec: first in the build order, with its own `## Contract`, so the rest builds against it at medium. The owner decides, as for big. When it cannot be cut out (the difficulty is how the rules interact, and a split would only blur the contract), say "cannot split: <reason>" in `Why model and effort` and keep the verdict. Never split only to lower the effort.
 
 Give it in four lines, each judged on its own (a big feature can be mechanical, a small one hard):
 
@@ -50,7 +51,7 @@ Give it in four lines, each judged on its own (a big feature can be mechanical, 
 Model: Sonnet · Effort: medium · Size: medium
 Why model and effort: <one line>
 Why size: <one line>
-Split: <only for big, by deliverable>
+Split: <for big, by deliverable; or the hard core when high or Opus is suggested>
 ```
 
 It goes into the pull request body and, under `## Suggested run`, into the issue body.
