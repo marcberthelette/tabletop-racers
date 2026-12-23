@@ -3,6 +3,7 @@
 // by pointer capture.
 import {
   emptyTrack,
+  flip,
   move,
   nameKey,
   place,
@@ -14,6 +15,7 @@ import {
   turn,
 } from "../game/builder.js";
 import { writeCode } from "../game/code.js";
+import { canFlip, footprint, isBend, sizeOf } from "../game/pieces.js";
 import { isWaypoint, writeLayers } from "../game/layers.js";
 import { generateLap } from "../game/generate.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
@@ -26,8 +28,13 @@ import { ask, tell } from "./dialog.js";
  * @typedef {import("../game/track.js").Track} Track
  * @typedef {import("../game/track.js").Mode} Mode
  * @typedef {import("../game/track.js").TileType} TileType
+ * @typedef {import("../game/track.js").Tile} Tile
  * @typedef {import("../storage.js").SavedTrack} SavedTrack
  */
+
+const NO_ROOM = "No room to turn";
+const TURN_INSTEAD = "Turn this piece instead";
+const SAME_FLIPPED = "This piece looks the same flipped";
 
 /** How far a finger may move, in CSS pixels, and still be a tap that turns a tile. */
 const TAP_SLOP = 10;
@@ -116,6 +123,9 @@ export function createBuilder({
   ]);
   /** The grid edits waypoints, not tiles (spec 21-08). */
   let waypointing = false;
+  /** A tap mirrors a piece (spec 22-05); never together with waypoints. */
+  let flipping = false;
+  const flipButton = /** @type {HTMLButtonElement} */ (byId("build-flip"));
   const ghost = byId("ghost");
   const picker = /** @type {HTMLSelectElement[]} */ (
     ["name-prefix1", "name-prefix2", "name-noun", "name-postfix"].map(byId)
@@ -195,36 +205,62 @@ export function createBuilder({
     // Offered only for a track that can be raced.
     waypointsButton.hidden = !check.ok;
     waypointsButton.setAttribute("aria-pressed", String(waypointing));
-    for (const piece of pieces) piece.disabled = waypointing;
-    /** @type {Map<string, string>} */
+    flipButton.setAttribute("aria-pressed", String(flipping));
+    for (const piece of pieces) piece.disabled = waypointing || flipping;
+    /** A cell's problem, and which of its sides are the edge of its piece. @type {Map<string, { message: string, edges: string[] }>} */
     const marks = new Map();
     for (const p of found) {
-      const key = p.cell && `${p.cell.x},${p.cell.y}`;
-      if (key && !marks.has(key)) marks.set(key, p.message);
+      if (!p.cell) continue;
+      const tile = tileAt(track, p.cell.x, p.cell.y);
+      // The outline goes round the whole piece.
+      const covered = tile ? footprint(tile) : [p.cell];
+      const has = (/** @type {number} */ x, /** @type {number} */ y) =>
+        covered.some((c) => c.x === x && c.y === y);
+      for (const { x, y } of covered) {
+        const edges = [
+          !has(x - 1, y) && "left",
+          !has(x + 1, y) && "right",
+          !has(x, y - 1) && "top",
+          !has(x, y + 1) && "bottom",
+        ].filter((e) => e !== false);
+        if (!marks.has(`${x},${y}`)) marks.set(`${x},${y}`, { message: p.message, edges });
+      }
     }
     for (const row of cells) {
       for (const cell of row) {
         const x = Number(cell.dataset.x);
         const y = Number(cell.dataset.y);
-        const tile = tileAt(track, x, y);
-        const shown = tile ? `${tile.type} ${tile.rotation}` : "";
+        // A piece is drawn from its top-left cell, over the others it covers.
+        const covering = tileAt(track, x, y);
+        const tile = covering?.x === x && covering.y === y ? covering : undefined;
+        const shown = tile ? `${tile.type} ${tile.rotation} ${tile.flip === true}` : "";
         if ((cell.dataset.shown ?? "") !== shown) {
           cell.dataset.shown = shown;
-          cell.innerHTML = tile ? tileSvg(tile.type, world) : "";
+          cell.innerHTML = tile ? tileSvg(tile.type, world, tile.flip) : "";
           if (tile) {
             cell.dataset.type = tile.type;
             cell.dataset.rotation = String(tile.rotation);
-            /** @type {HTMLElement} */ (cell.firstElementChild).style.transform =
-              `rotate(${tile.rotation}deg)`;
+            if (tile.flip) cell.dataset.flip = "";
+            else delete cell.dataset.flip;
+            const svg = /** @type {HTMLElement} */ (cell.firstElementChild);
+            lay(svg, tile);
           } else {
             delete cell.dataset.type;
             delete cell.dataset.rotation;
+            delete cell.dataset.flip;
           }
         }
-        if (waypointing && tile) cell.dataset.way = isWaypoint(tile) ? "on" : "off";
-        else delete cell.dataset.way;
-        const message = marks.get(`${x},${y}`);
-        if (message) cell.dataset.problem = message;
+        if (waypointing && tile) {
+          cell.dataset.way = isWaypoint(tile) ? "on" : "off";
+          const size = sizeOf(tile);
+          cell.style.setProperty("--w", String(size.cols));
+          cell.style.setProperty("--h", String(size.rows));
+        } else delete cell.dataset.way;
+        const mark = marks.get(`${x},${y}`);
+        for (const side of ["left", "right", "top", "bottom"]) {
+          cell.classList.toggle(`edge-${side}`, mark?.edges.includes(side) === true);
+        }
+        if (mark) cell.dataset.problem = mark.message;
         else delete cell.dataset.problem;
       }
     }
@@ -240,21 +276,56 @@ export function createBuilder({
     }
   }
 
+  /**
+   * Draw a piece's unturned picture over the cells it covers as placed, turned about its middle.
+   * @param {HTMLElement} svg @param {Tile} tile
+   */
+  function lay(svg, tile) {
+    const flat = sizeOf({ type: tile.type, rotation: 0 });
+    const placed = sizeOf(tile);
+    Object.assign(svg.style, {
+      width: `calc(var(--cell) * ${flat.cols})`,
+      height: `calc(var(--cell) * ${flat.rows})`,
+      left: `calc(var(--cell) * ${(placed.cols - flat.cols) / 2})`,
+      top: `calc(var(--cell) * ${(placed.rows - flat.rows) / 2})`,
+      transform: `rotate(${tile.rotation}deg)`,
+    });
+  }
+
   // Dragging and tapping. A gesture starts on a palette piece (a new tile) or a placed tile.
-  /** @type {{ pointer: number, type: TileType, rotation: number, from: HTMLElement | null, x: number, y: number, moved: boolean } | null} */
+  /** @type {{ pointer: number, piece: Tile, from: Tile | null, cell: HTMLElement | null, x: number, y: number, moved: boolean } | null} */
   let gesture = null;
   /** @param {PointerEvent} e */
   const showGhost = (e) => {
     if (!gesture) return;
-    if (ghost.dataset.type !== gesture.type) {
-      ghost.dataset.type = gesture.type;
-      ghost.innerHTML = tileSvg(gesture.type, world);
+    const { piece } = gesture;
+    const shown = `${piece.type} ${piece.flip === true}`;
+    if (ghost.dataset.shown !== shown) {
+      ghost.dataset.shown = shown;
+      ghost.dataset.type = piece.type;
+      ghost.innerHTML = tileSvg(piece.type, world, piece.flip);
+      const flat = sizeOf({ type: piece.type, rotation: 0 });
+      ghost.style.width = `calc(var(--cell) * ${flat.cols})`;
+      ghost.style.height = `calc(var(--cell) * ${flat.rows})`;
     }
-    ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%) rotate(${gesture.rotation}deg)`;
+    ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%) rotate(${piece.rotation}deg)`;
     ghost.hidden = false;
   };
+  /**
+   * The top-left cell a piece under the finger lands on, centred on it; null off the grid.
+   * @param {PointerEvent} e @param {Tile} piece
+   */
+  const landing = (e, piece) => {
+    if (!document.elementFromPoint(e.clientX, e.clientY)?.closest("#grid .cell")) return null;
+    const first = cells[0][0].getBoundingClientRect();
+    const size = sizeOf(piece);
+    return [
+      Math.round((e.clientX - first.left) / first.width - size.cols / 2),
+      Math.round((e.clientY - first.top) / first.height - size.rows / 2),
+    ];
+  };
   const end = () => {
-    gesture?.from?.classList.remove("lit");
+    gesture?.cell?.classList.remove("lit");
     gesture = null;
     ghost.hidden = true;
   };
@@ -267,12 +338,12 @@ export function createBuilder({
     piece.addEventListener("pointerdown", (event) => {
       const e = /** @type {PointerEvent} */ (event);
       const type = /** @type {TileType} */ (/** @type {HTMLElement} */ (piece).dataset.piece);
-      if (waypointing) return;
+      if (waypointing || flipping) return;
       gesture = {
         pointer: e.pointerId,
-        type,
-        rotation: 0,
+        piece: { x: 0, y: 0, type, rotation: 0 },
         from: null,
+        cell: null,
         x: e.clientX,
         y: e.clientY,
         moved: true,
@@ -287,12 +358,13 @@ export function createBuilder({
     const tile = cell && tileAt(track, Number(cell.dataset.x), Number(cell.dataset.y));
     if (!cell || !tile) return;
     if (waypointing) return void tapWaypoint(tile.x, tile.y);
+    if (flipping) return tapFlip(tile);
     cell.classList.add("lit");
     gesture = {
       pointer: e.pointerId,
-      type: tile.type,
-      rotation: tile.rotation,
-      from: cell,
+      piece: tile,
+      from: tile,
+      cell,
       x: e.clientX,
       y: e.clientY,
       moved: false,
@@ -307,21 +379,37 @@ export function createBuilder({
   });
   addEventListener("pointerup", (e) => {
     if (!gesture || e.pointerId !== gesture.pointer) return;
-    const target = /** @type {HTMLElement | null} */ (
-      document.elementFromPoint(e.clientX, e.clientY)?.closest("#grid .cell") ?? null
-    );
-    const to = target && [Number(target.dataset.x), Number(target.dataset.y)];
-    const from = gesture.from && [Number(gesture.from.dataset.x), Number(gesture.from.dataset.y)];
+    const { piece, from, moved } = gesture;
+    const to = landing(e, piece);
+    let refused = false;
     if (!from) {
-      if (to) track = place(track, to[0], to[1], gesture.type);
-    } else if (!gesture.moved) track = turn(track, from[0], from[1]);
-    else if (to) track = move(track, from[0], from[1], to[0], to[1]);
-    else track = remove(track, from[0], from[1]);
-    edits++;
+      if (to) track = place(track, to[0], to[1], piece.type);
+    } else if (!moved) {
+      const turned = turn(track, from.x, from.y);
+      refused = turned === track;
+      track = turned;
+    } else if (to) track = move(track, from.x, from.y, to[0], to[1]);
+    else track = remove(track, from.x, from.y);
     end();
+    if (refused) return why(NO_ROOM);
+    edits++;
     render();
   });
   addEventListener("pointercancel", end);
+
+  /** @param {Tile} tile */
+  function tapFlip(tile) {
+    if (!canFlip(tile.type)) return why(isBend(tile.type) ? TURN_INSTEAD : SAME_FLIPPED);
+    track = flip(track, tile.x, tile.y);
+    edits++;
+    render();
+  }
+  flipButton.addEventListener("pointerdown", () => {
+    if (document.body.dataset.dialog) return;
+    flipping = !flipping;
+    waypointing = false;
+    render();
+  });
 
   /** Say why after the grid is drawn. @param {string} text */
   const why = (text) => {
@@ -362,6 +450,7 @@ export function createBuilder({
   waypointsButton.addEventListener("pointerdown", () => {
     if (document.body.dataset.dialog) return;
     waypointing = !waypointing;
+    flipping = false;
     render();
     // A published track whose author is not known is asked about, as Rename does.
     if (!waypointing || !publishedSame()) return;
@@ -454,6 +543,7 @@ export function createBuilder({
     }
     mode = "laps";
     waypointing = false;
+    flipping = false;
     track = generateLap(seed ?? crypto.getRandomValues(new Uint32Array(1))[0], track);
     generated = track;
     edits++;
@@ -525,6 +615,7 @@ export function createBuilder({
   onTap("build-open", async () => {
     if (document.body.dataset.dialog) return;
     if (dirty() && !(await ask("Discard changes?", "Discard", "Keep editing"))) return;
+    flipping = false;
     onOpen({ id, code: writeCode(track, mode) });
   });
   onTap("build-race", () => {
@@ -781,6 +872,7 @@ export function createBuilder({
       saved = entry ? { mode, track } : null;
       generated = null;
       waypointing = false;
+      flipping = false;
       edits++;
       render();
       if (id !== undefined) onLoad(id);
