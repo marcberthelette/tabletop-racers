@@ -14,6 +14,7 @@ import { checkStored, createJudge, refuse } from "./check.js";
 import { MAX_CODE, readCode } from "../src/game/code.js";
 import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
 import { createResults } from "./results.js";
+import { nameUnnamed } from "./db.js";
 import { RULES_VERSION } from "../src/game/rules.js";
 import { NO_FLAGS } from "./flags.js";
 import { failed, isLocked } from "./locks.js";
@@ -198,6 +199,8 @@ export function createApp({
 }) {
   const max = { ...LIMITS, ...limits };
   const boards = createBoards(db, now);
+  // After the built-in rows exist and before the first cleanup (spec 20-01).
+  nameUnnamed(db, random);
   const results = createResults(db);
   const sql = {
     player: db.prepare("SELECT id, name, name_key, pin FROM players WHERE id = ?"),

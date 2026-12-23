@@ -246,7 +246,7 @@ test("a database of format 6 moves up with a look column, keeping its players", 
   fresh.prepare("UPDATE meta SET value = '6' WHERE key = 'version'").run();
   fresh.close();
   const db = openDatabase(file);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "8");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "9");
   const row = db.prepare("SELECT id, name, look FROM players").get();
   assert.deepEqual({ ...row }, { id, name: "Goofy Taco", look: null });
   db.close();
