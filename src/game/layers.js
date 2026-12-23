@@ -70,7 +70,8 @@ const marked = (track, gone) => ({
   cols: track.cols,
   rows: track.rows,
   tiles: track.tiles.map((tile) => {
-    const { skip, ...rest } = tile;
+    const rest = { ...tile };
+    delete rest.skip;
     return gone.has(tile) ? { ...rest, skip: true } : rest;
   }),
 });

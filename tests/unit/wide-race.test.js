@@ -78,9 +78,12 @@ test("a lap through every new piece counts, one that leaves a wide piece out doe
   assert.equal(carried(middle().slice(1)).lap, 1);
   // Kept off every cell of the piece: touching one is passing it.
   const cells = footprint(path[placeOf("wideCurve")]);
+  // A carried car lags a hair behind its point, so keep a margin from the piece.
+  const near = (/** @type {number} */ d, /** @type {number} */ e) => (/** @type {number[]} */ c) =>
+    cells.some((q) => q.x === Math.floor(c[0] + d) && q.y === Math.floor(c[1] + e));
   const around = middle()
     .slice(1)
-    .filter((p) => !cells.some((c) => c.x === Math.floor(p.x) && c.y === Math.floor(p.y)));
+    .filter((p) => ![-0.2, 0, 0.2].some((d) => [-0.2, 0, 0.2].some((e) => near(d, e)([p.x, p.y]))));
   assert.equal(carried(around).lap, 0);
 });
 
