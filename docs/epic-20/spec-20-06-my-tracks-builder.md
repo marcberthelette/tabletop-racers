@@ -18,7 +18,7 @@ An author who logs in on a new phone or a computer finds their published tracks 
 Unpublished tracks and saved changes not yet published: they stay on their device. Background syncing. The Race screen's picker (a track shows there once it is on the device).
 
 ## Contract
-Needs: `GET /players/{id}/tracks` of [[spec-20-05-my-tracks-server]] (mocked until built), `pub` and `tracks.adopt` of [[spec-20-03-show-names]], and "yours" of [[spec-20-04-author-actions]].
+Needs: `GET /players/{id}/tracks` of [[spec-20-05-my-tracks-server]] (mocked until built); `pub`, `tracks.adopt` and `claimName` of [[spec-20-03-show-names]]; `owners` of [[spec-20-04-author-actions]]; and `published.markPublished(code)`. It adds its own storage call to save a downloaded track or move a copy to a newer code.
 
 ## Business rules
 - Only logged in with Sync on. Otherwise the builder is as today.
@@ -26,25 +26,42 @@ Needs: `GET /players/{id}/tracks` of [[spec-20-05-my-tracks-server]] (mocked unt
 - A published track of yours that the device does not have shows as a card under Mine in the builder's picker, with its published name. Picking it saves it on the device with that name, `pub` = its code and marked published and yours, then opens it.
 - A saved copy matches a listed track when the fingerprint of its `pub` is in `versions`.
 - When the builder loads a matching copy whose tiles are unchanged (code = `pub`) and is not the newest, it takes the newest code and name, keeps its id, and says "Updated to the latest version". Its old best times stay with the old layout.
-- A copy with changes of its own is never overwritten: it says "A newer version is published". Publishing it makes it the newest.
+- A copy with changes of its own is never overwritten: a pop-up says "A newer version is available: delete this copy, then open the track again to get it", with OK. Publishing the copy makes it the newest.
 - An answer that arrives after the player has edited the grid or opened another track changes nothing on the grid.
 - A track already saved on the device with the same layout is linked, never saved twice.
 - A full device (50 tracks) or storage that fails says so and saves nothing.
-- Deleting a published track deletes it from this device only; the question says so, and it shows again under Open.
+- Deleting a track of yours with Sync on deletes it from this device only: the question says it stays published, and that its times on this device and unpublished changes are lost. It shows again under Open. Any other track is asked about as today.
+- Two saved tracks never share a name: a downloaded or updated track takes its published name and `claimName` renames any other holder.
+- A logout or another account's login changes no saved track; whose a track is, is kept per account.
 
 ## Decided by the agent
 - The list is asked at the builder only, not at login.
 - A downloaded track sits in the middle of the full grid, as a track from a link does.
+- A copy with no `pub` whose code is in `versions` matches too, so an old link copy gets no second card.
+- "Not the newest" means `pub` differs from the listed `code`. Unsaved edits count as own changes.
+- An answer during a drag, an open dialog or a test drive changes nothing; the next load tries again. One arriving after logout is dropped.
+- If the newest layout is already saved beside an older copy, the older one stays and nothing is added.
+- A rename with no new layout is adopted from this list, for changed copies too.
+- An update keeps the track's id, moves `pub` and the published mark to the new code and centres the layout.
+- A row with an unreadable code is left out; a name `readTrackName` refuses keeps the local name, or a random one for a new download.
+- An open picker redraws when the answer arrives.
+- Storage is checked again at the moment of saving, so a double tap or two tabs save once.
+- One request at a time, and a recent answer is reused.
+- Only 401 or 404 `no player` logs out; any other 404 means not available.
 
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
 | 9 | A new phone or a second device? | The track is found in the editor and the latest version loads from the server when the builder loads it; it need not be proactive |
+| 24 | Another saved track has the published name? | It must not be possible: the other one gets a new random name |
+| 25 | Which tracks get the new Delete question? | Yours, with Sync on |
+| 26 | A newer version while your copy has changes? | A pop-up says a newer version is available |
+| 27 | Downloaded tracks after logout or another login? | Nothing happens to them |
 
 ## Acceptance scenarios
 - **New device.** Given a login on an empty device, when Open shows, then my published track is there; picked, its tiles are on the grid.
 - **Update.** Given an unchanged copy of an older version, when the builder loads it, then it has the newest tiles and name.
-- **Own changes.** Given a copy with saved changes, then they stay and the message shows.
+- **Own changes.** Given a copy with saved changes, then they stay and the pop-up shows.
 - **Offline.** Given no answer from the server, then the builder opens the device's copy.
 - **Late.** Given an edit made before the answer arrives, then the grid keeps it.
 - **Fits.** Given the message on 568x320, then every control is on screen.
