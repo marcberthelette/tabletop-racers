@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "23"
 updated: 2026-12-23
 ---
 # Spec 23-06: the grid against the computer
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-23]]
 **Pass:** later: changes how shipped races against the computer start
 **Deliverable:** frontend: the Start choice and the solo grid
@@ -58,6 +58,6 @@ Provides: a setting `start`, `"front"`, `"back"` or `"random"` (default `"front"
 - **Fits.** Given a 568 by 320 phone, then every choice in Race against and its Done button can be reached.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first, on both phones for the screen ones
-- [ ] `docs/current/` ([[racing]], [[settings]]) describes it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first, on both phones for the screen ones
+- [x] `docs/current/` ([[racing]], [[settings]]) describes it
+- [x] `make check` passes

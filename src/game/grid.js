@@ -1,5 +1,7 @@
 // The start grid (spec 23-05): eight places behind the line on a lap track, in two staggered
 // columns along the middle of the road. Pure rules.
+import { isWaypoint } from "./layers.js";
+import { footprint } from "./pieces.js";
 import { roadLine } from "./road.js";
 
 export const GRID_PLACES = 8;
@@ -43,4 +45,31 @@ export function gridPose(path, place) {
       heading: Math.atan2(fx, -fy),
     };
   }
+}
+
+/**
+ * Whether a car at `place`, the backmost in use, passes every waypoint on its way to the line: its
+ * first crossing would count a lap (spec 23-06).
+ * @param {{ x: number, y: number }[]} path @param {number} place
+ */
+export function freeLap(path, place) {
+  const pieces = /** @type {import("./track.js").Tile[]} */ (path);
+  const { x, y } = gridPose(path, place);
+  const stands = pieces.findIndex((tile) =>
+    footprint(tile).some((c) => c.x === Math.floor(x) && c.y === Math.floor(y)),
+  );
+  // On the start tile nothing lies between the car and the line.
+  const from = stands === 0 ? pieces.length : stands;
+  return pieces.every((tile, i) => i === 0 || i >= from || !isWaypoint(tile));
+}
+
+/**
+ * The player's place among `count` computer cars: the front, the back or a random one, and the
+ * front whenever a car further back would get a free lap (spec 23-06).
+ * @param {{ start: "front" | "back" | "random", count: number,
+ *   path: { x: number, y: number }[], random: () => number }} options
+ */
+export function startPlace({ start, count, path, random }) {
+  if (start === "front" || freeLap(path, count)) return 0;
+  return start === "back" ? count : Math.floor(random() * (count + 1));
 }

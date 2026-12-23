@@ -16,6 +16,7 @@ import {
 } from "./game/ghost.js";
 import { createMarks } from "./game/marks.js";
 import { randomName, readName } from "./game/names.js";
+import { startPlace } from "./game/grid.js";
 import { createOpponents, finishPlace } from "./game/opponents.js";
 import { sizeOf } from "./game/pieces.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
@@ -84,6 +85,8 @@ const nameRandom =
   /^\d+$/.test(params.get("names") ?? "") && params.has("test")
     ? mulberry32(Number(params.get("names")))
     : Math.random;
+/** The draw behind a random start (spec 23-06). Under ?test a browser test may fix it. */
+let startDraw = Math.random;
 /** @param {string} selector */
 const $ = (selector) => /** @type {HTMLElement} */ (document.querySelector(selector));
 const host = $("#app");
@@ -1048,6 +1051,12 @@ const waypointsNow = (next) => {
   const read = readLayers(next.track, next.mode, currentLayers(code));
   return read.ok ? read.track : next.track;
 };
+/** A lap track's tiles in race order. @param {Track} track */
+const gridPath = (track) => {
+  const found = checkTrack(track, "laps");
+  if (!found.ok) throw new Error("This track cannot be raced");
+  return found.path;
+};
 /** @param {RaceSetup} entry */
 const start = (entry) => {
   const next = { ...entry, track: waypointsNow(entry) };
@@ -1055,12 +1064,25 @@ const start = (entry) => {
   updateNotice.cancel();
   showPad();
   keys.releaseKeys();
+  // The choices are read here, so a change made while paused waits for the next start.
+  const count = next.fromBuilder || next.live ? 0 : settings.opponents;
+  // Against the computer a lap race starts on the grid (spec 23-06).
+  const playerPlace =
+    count && next.mode === "laps"
+      ? startPlace({
+          start: settings.start,
+          count,
+          path: gridPath(next.track),
+          random: startDraw,
+        })
+      : undefined;
   race = createRace({
     track: next.track,
     mode: next.mode,
     laps: next.laps,
     car: currentCar(),
     world,
+    place: playerPlace,
   });
   // The best run so far plays beside this one; this one is recorded to maybe replace it.
   ghost = next.ghost ? ghosts.start(next.ghost, next.at) : null;
@@ -1070,8 +1092,6 @@ const start = (entry) => {
   if (ghostChoice === "board" && !rival) ghostChoice = "own";
   rivalName = rival && boardGhost ? boardGhost.name : null;
   marks = createMarks();
-  // The choice is read here, so a change made while paused waits for the next start.
-  const count = next.fromBuilder || next.live ? 0 : settings.opponents;
   computer = count
     ? createOpponents({
         track: next.track,
@@ -1081,6 +1101,7 @@ const start = (entry) => {
         world,
         count,
         level: settings.level,
+        playerPlace,
       })
     : null;
   computerCars = computer?.states.map((s) => s.car) ?? [];
@@ -2244,6 +2265,10 @@ if (params.has("test")) {
       scene: () => ({ ...scene.info(), confetti: confetti.shown() }),
       opponents: () => scene.info().opponents,
       place: () => place,
+      /** Fix the random start's draw. @param {number} value */
+      useDraw: (value) => {
+        startDraw = () => value;
+      },
       /** The live race: whether it may run, the other cars drawn now and the player's place. */
       live: () => liveRace.frame(performance.now()),
       /** The lobby's two hooks, so a test can stand in for the live race (spec 14-03). */

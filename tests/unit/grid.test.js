@@ -4,7 +4,7 @@ import test from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
 import { touching } from "../../src/game/collision.js";
 import { onRoad, startPose } from "../../src/game/drive.js";
-import { GRID_PLACES, gridPose } from "../../src/game/grid.js";
+import { GRID_PLACES, freeLap, gridPose, startPlace } from "../../src/game/grid.js";
 import { createOpponents } from "../../src/game/opponents.js";
 import { COUNTDOWN, createRace, hud } from "../../src/game/race.js";
 import { checkTrack } from "../../src/game/track.js";
@@ -127,4 +127,42 @@ test("a place out of range throws", () => {
   for (const playerPlace of [-1, 3]) {
     assert.throws(() => createOpponents({ ...cars, count: 2, level: "easy", playerPlace }));
   }
+});
+
+/** A lap track with only these tiles of its race order, and the line, as waypoints. */
+function onlyWaypoints(/** @type {number[]} */ keep) {
+  const { track } = LAPS[0];
+  const path = pathOf(track);
+  const at = keep.map((i) => (i + path.length) % path.length);
+  return pathOf({
+    ...track,
+    tiles: track.tiles.map((t) => {
+      const i = path.indexOf(t);
+      return i === 0 || at.includes(i) ? t : { ...t, skip: true };
+    }),
+  });
+}
+
+test("a free lap: every waypoint between the backmost car and the line (spec 23-06)", () => {
+  const behind = onlyWaypoints([-1]);
+  assert.equal(freeLap(behind, 3), true, "place 3 stands on the tile before the line");
+  assert.equal(freeLap(behind, 1), false, "place 1 stands on the start tile");
+  assert.equal(freeLap(onlyWaypoints([]), 1), true, "no waypoint but the line");
+  assert.equal(freeLap(onlyWaypoints([3]), 3), false);
+  assert.equal(freeLap(onlyWaypoints([3, -1]), 3), false);
+  assert.equal(freeLap(pathOf(LAPS[0].track), 3), false);
+});
+
+test("the player's place: front, back, a random draw, and front on a free lap (spec 23-06)", () => {
+  const path = pathOf(LAPS[0].track);
+  const at = (/** @type {"front" | "back" | "random"} */ start, draw = 0, p = path) =>
+    startPlace({ start, count: 3, path: p, random: () => draw });
+  assert.equal(at("front"), 0);
+  assert.equal(at("back"), 3);
+  assert.deepEqual(
+    [0, 0.25, 0.5, 0.99].map((draw) => at("random", draw)),
+    [0, 1, 2, 3],
+  );
+  assert.equal(at("back", 0, onlyWaypoints([-1])), 0);
+  assert.equal(at("random", 0.99, onlyWaypoints([-1])), 0);
 });

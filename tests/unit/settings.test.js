@@ -19,6 +19,7 @@ const DEFAULTS = {
   names: "big",
   opponents: 0,
   level: "medium",
+  start: "front",
 };
 
 /** A stand-in for the browser's localStorage. */
@@ -60,6 +61,7 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     names: "big",
     opponents: 0,
     level: "medium",
+    start: "front",
   });
   assert.deepEqual([...store.items.keys()], [KEY]);
   assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
@@ -72,6 +74,7 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     names: "big",
     opponents: 0,
     level: "medium",
+    start: "front",
   });
 });
 
@@ -86,6 +89,7 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     names: "big",
     opponents: 0,
     level: "medium",
+    start: "front",
   });
   const edited = memory({ [KEY]: JSON.stringify({ v: 1, size: "small", controls: 7 }) });
   assert.deepEqual(createSettings(() => edited).get(), {
@@ -97,6 +101,7 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     names: "big",
     opponents: 0,
     level: "medium",
+    start: "front",
   });
 });
 
@@ -148,6 +153,7 @@ test("a change reads what is saved first, so another tab's other setting is not 
     names: "big",
     opponents: 0,
     level: "medium",
+    start: "front",
   });
 });
 
@@ -179,6 +185,7 @@ test("Next tile: Off by default, Dim and Tint kept, text reads Off, the rest kep
     names: "big",
     opponents: 0,
     level: "medium",
+    start: "front",
   });
   // "-40" (and one with a true minus) is text, never converted.
   for (const bad of ["40", "-40", "\u221240", null, undefined]) {
@@ -196,6 +203,7 @@ test("Next tile: Off by default, Dim and Tint kept, text reads Off, the rest kep
         names: "big",
         opponents: 0,
         level: "medium",
+        start: "front",
       },
       String(bad),
     );
@@ -210,6 +218,7 @@ test("Next tile: Off by default, Dim and Tint kept, text reads Off, the rest kep
     names: "big",
     opponents: 0,
     level: "medium",
+    start: "front",
   });
 });
 
@@ -346,4 +355,14 @@ test("opponents: each value falls back on its own, and a written one is read bac
   settings.set({ level: "easy" });
   assert.equal(createSettings(() => bad).get().opponents, 3);
   assert.equal(createSettings(() => bad).get().level, "easy");
+});
+
+test("the start is Front, Back or Random; anything else reads as Front (spec 23-06)", () => {
+  const store = memory({ [KEY]: JSON.stringify({ v: 1, start: "pole" }) });
+  const settings = createSettings(() => store);
+  assert.equal(settings.get().start, "front");
+  settings.set({ start: "back" });
+  assert.equal(createSettings(() => store).get().start, "back");
+  settings.set({ start: "random" });
+  assert.equal(JSON.parse(store.items.get(KEY) ?? "").start, "random");
 });
