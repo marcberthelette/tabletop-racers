@@ -64,6 +64,11 @@ Provides to [[spec-21-06-server-waypoints-on-phone]], [[spec-21-07-lobby-screens
 - "Unpublished" means the code has neither this phone's published mark nor `server`; `cleared` is dropped where the code is marked published.
 - `onShare` and `makeLink` take `(code, layers)`.
 - Writes to the key use `withRoom`, so ghosts make room for it.
+- Race again and Restart read the current waypoints again.
+- A race saves nothing when its waypoints differ from the current ones at the finish.
+- An unfinished saved track keeps `skip` on its tiles and has no `layers`.
+- "Unpublished" above serves the `cleared` mark only; the builder has its own meaning ([[spec-21-08-builder-waypoints]]).
+- Accepted: if someone else publishes a layout the server holds an older, faster run for, the player may have no board entry until they set a better time.
 
 ## Answered by the owner
 | # | Question | Answer |
