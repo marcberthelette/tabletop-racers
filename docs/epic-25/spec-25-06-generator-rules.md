@@ -44,6 +44,10 @@ Provides to [[spec-25-07-generate-options]], in `src/game/generate.js`:
 - `wideStraight` is written at rotation 0 or 90 only. `roadLength` is for valid laps.
 - The variety numbers hold for each length. The old generator tests are rewritten; the 20-second limit replaces the 2-second one.
 - Browser tests check road length, not a tile count; tests that need a skinny fixture pass `road: "skinny"`.
+- Road length is compared with the bands unrounded.
+- The wide start is written at rotation 0 or 90, so a generated race runs north or east as today.
+- Of equally long straight runs the first found is taken. How often "both" has one stretch or two is left to the random shape, as long as both happen.
+- Until [[spec-25-07-generate-options]] lands, Generate gives medium and both with no way to choose, so the game is not published between the two.
 
 ## Answered by the owner
 | # | Question | Answer |
