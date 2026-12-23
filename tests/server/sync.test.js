@@ -767,6 +767,26 @@ test("waypoints (spec 21-06): a publish sends them, and every answer that names 
   }
 });
 
+test("removeWaypoints (spec 21-08): the author removes more; adding one back answers the server's", async (t) => {
+  const server = await start(t);
+  const a = phone(server, "Goofy Taco");
+  const b = phone(server, "Silly Walrus");
+  assert.deepEqual(await a.sync.removeWaypoints(OWN_CODE, "W1g"), { ok: false, reason: "sync" });
+  await a.sync.choose("sync", PIN);
+  await a.sync.publish(OWN_CODE);
+  assert.deepEqual(await a.sync.removeWaypoints(OWN_CODE, "W1g"), { ok: true, layers: "W1g" });
+  assert.deepEqual(await a.sync.removeWaypoints(OWN_CODE, ""), {
+    ok: false,
+    reason: "addsWaypoint",
+    layers: "W1g",
+  });
+  await b.sync.choose("sync", PIN);
+  assert.deepEqual(await b.sync.removeWaypoints(OWN_CODE, "W1w"), {
+    ok: false,
+    reason: "notAuthor",
+  });
+});
+
 test("the board of a published track names its author, and an unpublished one answers none", async (t) => {
   const server = await start(t);
   const a = phone(server, "Goofy Taco");

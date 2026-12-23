@@ -828,6 +828,22 @@ const builder = createBuilder({
   onShare: (code, layers) => shareTrack(code, BUILT_INS.some((t) => t.code === code) ? "" : layers),
   onCleared: () => timesCleared(),
   publishing,
+  removeWaypoints: async (code, layers) => {
+    const answer = await sync.removeWaypoints(code, layers);
+    if (answer.ok || answer.reason === "addsWaypoint") {
+      // The server's set, taken without clearing the times it only removes from (spec 21-08).
+      waypointsSeen([{ code, layers: answer.layers }]);
+      if (!answer.ok) return "Its waypoints changed";
+      const mine = savedFor(code);
+      return mine && writeLayers(mine.track, mine.mode) === answer.layers
+        ? null
+        : "Removed for everyone, but this phone could not save it";
+    }
+    if (answer.reason === "sync") return "Turn Sync on to change waypoints";
+    if (answer.reason !== "notAuthor") return "Not saved: try again later";
+    owners.set(code, account.get().id, { yours: false });
+    return "Only its author can change these waypoints";
+  },
   syncing: () => isSyncing(account.get()),
   onLoad: (id) => void loaded(id),
   bestText,

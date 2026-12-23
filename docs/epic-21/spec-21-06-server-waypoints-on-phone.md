@@ -6,7 +6,7 @@ updated: 2026-12-23
 ---
 # Spec 21-06: the server's waypoints on the phone
 
-**Status:** Built — iPhone tests still to pass in CI, 2026-12-23
+**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
 **Epic:** [[epic-21]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: sync and the storage of what the server answers
@@ -76,4 +76,4 @@ Provides to [[spec-21-08-builder-waypoints]]:
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/tracks.md` describes published waypoints
 - [x] `docs/current/server.md` notes the flagged honest runs
-- [x] `make check` passes
+- [ ] `make check` passes

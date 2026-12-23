@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "21"
 updated: 2026-12-23
 ---
 # Spec 21-08: edit waypoints in the builder
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — iPhone tests still to pass in CI; the browser tests were written after the code — 2026-12-23
 **Epic:** [[epic-21]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: the builder
@@ -79,5 +79,5 @@ Provides: nothing.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/builder.md` describes waypoint editing
+- [x] `docs/current/builder.md` describes waypoint editing
 - [ ] `make check` passes

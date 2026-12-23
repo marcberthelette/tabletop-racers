@@ -75,6 +75,7 @@ export function newPlayerId() {
  *   yours: boolean, newest: boolean, layers?: string }} About
  * @typedef {{ ok: false, reason: "sync" | "unavailable" | "loggedOut" | "noTrack" | "notAuthor" | "refused" }
  *   | { ok: false, reason: "taken", suggestion: string }
+ *   | { ok: false, reason: "addsWaypoint", layers: string }
  *   | { ok: false, reason: "exists", name: string | null, author: string | null }} NotDone
  * @typedef {{ name: string, code: string, mode: string, versions: string[], layers?: string }} MyTrack
  */
@@ -181,6 +182,9 @@ export function createSync({
     if (code === 403) return { ok: false, reason: "notAuthor" };
     if (code === 409 && body?.error === "taken") {
       return { ok: false, reason: "taken", suggestion: String(body.suggestion) };
+    }
+    if (code === 409 && body?.error === "adds waypoint") {
+      return { ok: false, reason: "addsWaypoint", layers: String(body.layers) };
     }
     if (code === 409 && body?.error === "exists") {
       return { ok: false, reason: "exists", name: body.name ?? null, author: body.author ?? null };
@@ -683,6 +687,17 @@ export function createSync({
       if (!answer.ok) return answer;
       heard([{ code, layers: answer.body.layers }]);
       return { ok: true, ...about(answer.body) };
+    },
+
+    /**
+     * Remove waypoints from the author's published layout, for everyone (spec 21-08). Adding one
+     * back is refused with the server's set.
+     * @param {string} code the published layout @param {string} layers
+     * @returns {Promise<{ ok: true, layers: string } | NotDone>}
+     */
+    async removeWaypoints(code, layers) {
+      const answer = await trackCall(code, "/layers", { layers });
+      return answer.ok ? { ok: true, layers: String(answer.body.layers) } : answer;
     },
 
     /**
