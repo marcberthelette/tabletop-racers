@@ -1,0 +1,42 @@
+---
+type: spec
+status: Specified
+epic: "25"
+updated: 2026-12-23
+---
+# Spec 25-04: wide start drawing and keeping
+
+**Status:** Specified — 2026-12-23
+**Epic:** [[epic-25]]
+**Pass:** first: builds something not shipped yet
+**Deliverable:** the frontend that shows and keeps wide start tracks: race scene, track pictures, storage
+**Guarded:** no
+
+## Outcome
+A wide start track from a link, the online list or a lobby shows its start line across the wide road, can be raced and stays saved.
+
+## Out of scope
+Placing it in the builder ([[spec-25-05-builder-pieces]]).
+
+## Contract
+Needs: [[spec-25-01-wide-start-format]] and [[spec-25-02-wide-start-race]]; [[spec-25-03-wide-start-server]] for online and lobby tracks.
+Provides: `tileSvg("wideStartFinish", world)` and the race scene draw the piece; a saved entry holding it is **format version 4**, the same fields as version 3.
+
+## Business rules
+- The start line crosses the whole road, drawn as on the narrow start.
+- An entry without the new piece keeps version 2 or 3.
+- An older game reading version 4 says "Saved by a newer version: reload" and never saves over or deletes it.
+- The next-tile mark covers both cells, and no prop lies on them.
+
+## Decided by the agent
+- Version 4, because an older game would call an unknown piece in a version 3 entry broken.
+
+## Acceptance scenarios
+- **Link.** Given a `T3` link, when opened and added, then it shows the line across the wide road and can be raced to the finish.
+- **Reload.** Given it saved, when the page reloads, then it is there with its best time.
+- **Pictures.** Given the picker and a lobby room, then the track's picture matches.
+
+## Definition of done
+- [ ] Each scenario passes as a test, written first
+- [ ] [[tracks]], [[racing]] and [[look]] in `docs/current/` describe it
+- [ ] `make check` passes
