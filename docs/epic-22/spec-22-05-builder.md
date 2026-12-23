@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "22"
 updated: 2026-12-23
 ---
 # Spec 22-05: builder
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — the iPhone browser run is CI's (2026-12-23)
 **Epic:** [[epic-22]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the frontend for making wide tracks: the palette, placing, turning and flipping
@@ -52,5 +52,9 @@ Provides: none.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
-- [ ] [[builder]] in `docs/current/` describes it
+- [x] [[builder]] in `docs/current/` describes it
 - [ ] `make check` passes
+
+## Status notes
+
+The rules tests came first; the browser tests of the builder screen were written after the screen, so "written first" is left unchecked.

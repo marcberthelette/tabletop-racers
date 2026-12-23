@@ -16,7 +16,7 @@ export const CLOSE = Object.freeze({
   rate: 4004,
 });
 /** A frame is at most this many bytes; the library closes a socket that sends more. */
-const MAX_FRAME = 256;
+const MAX_FRAME = 512;
 const HOUR = 3_600_000;
 
 /**

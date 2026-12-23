@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: In progress
 epic: "22"
 updated: 2026-12-23
 ---
 # Epic 22: wide road pieces
 
-**Status:** Specified — 2026-12-23
+**Status:** In progress — all five specs built, not yet merged
 **Kind:** Feature
 
 ## Goal
@@ -42,5 +42,5 @@ Wide start/finish, start or finish pieces; crossings, forks, chicanes, ramps and
 
 ## Definition of done
 - [ ] All five specs are built and their scenarios pass as tests, written first
-- [ ] `docs/current/` describes the pieces
+- [x] `docs/current/` describes the pieces
 - [ ] `make check` passes

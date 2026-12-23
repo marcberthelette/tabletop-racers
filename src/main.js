@@ -17,6 +17,7 @@ import {
 import { createMarks } from "./game/marks.js";
 import { randomName, readName } from "./game/names.js";
 import { createOpponents, finishPlace } from "./game/opponents.js";
+import { sizeOf } from "./game/pieces.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { readLink } from "./game/link.js";
@@ -2127,7 +2128,7 @@ addEventListener("blur", keys.releaseKeys);
 let ghostPose = null;
 /** @type {ReturnType<typeof poseAt>} */
 let rivalPose = null;
-/** @type {{ x: number, y: number, alpha: number, look: "tint" | "dim" } | null} */
+/** @type {{ x: number, y: number, cols: number, rows: number, alpha: number, look: "tint" | "dim" } | null} */
 let tinted = null;
 let last = 0;
 let owed = 0;
@@ -2172,9 +2173,11 @@ const frame = (now) => {
   // The next tile the race waits for, tinted (above 0) or darkened (below it) as strongly as the
   // player chose; 0 is off.
   const tile = race && settings.nextTile !== 0 ? nextTile(race) : null;
+  // The mark covers every cell of the piece.
   tinted = tile && {
     x: tile.x,
     y: tile.y,
+    ...sizeOf(/** @type {import("./game/track.js").Tile} */ (tile)),
     alpha: Math.abs(settings.nextTile) / 100,
     look: settings.nextTile < 0 ? "dim" : "tint",
   };

@@ -1542,7 +1542,7 @@
           },
           "code": {
             "type": "string",
-            "maxLength": 39,
+            "maxLength": 102,
             "description": "The track's code (spec 10-03)."
           },
           "name": {

@@ -141,7 +141,7 @@ test("create: a 4-letter code, the creator is host and not ready", () => {
     { id: state.you, name: NAMES[0], ready: false, look: DEFAULT_LOOK, spectating: false },
   ]);
   assert.match(state.you, /^[a-z0-9]{8}$/);
-  assert.equal(PROTOCOL, 1);
+  assert.equal(PROTOCOL, 2);
 });
 
 test("create: a bad track, a mode that is off or laps of 9 are refused and no lobby exists", () => {
@@ -546,7 +546,7 @@ test("bad messages: wrong types, a repeated start and messages before create or 
   const circular = /** @type {any} */ ({});
   circular.type = circular;
   assert.equal(w.send("a", circular).replies.length, 0);
-  assert.equal(w.send("a", { ...ready(true), pad: "x".repeat(300) }).replies.length, 0);
+  assert.equal(w.send("a", { ...ready(true), pad: "x".repeat(600) }).replies.length, 0);
   assert.equal(JSON.stringify(w.state.lobbies), before);
   assert.deepEqual(to(w.send("stranger", { type: "start" }), "stranger")[0], {
     type: "refused",
@@ -758,7 +758,7 @@ test("looks: eight members of one look all look different", () => {
 
 test("looks: the longest create with a look fits in one frame", () => {
   const long = { ...create({ look: look("yellow", "double", "violet") }), name: "x".repeat(24) };
-  assert.ok(JSON.stringify({ ...long, track: "x".repeat(MAX_CODE) }).length <= 256);
+  assert.ok(JSON.stringify({ ...long, track: "x".repeat(MAX_CODE) }).length <= 512);
 });
 
 // Map suggestions (spec 15-05): a guest suggests, only the host sees it and answers it.
@@ -1290,7 +1290,7 @@ test("waypoints: the longest create still fits in one frame", () => {
     track: "x".repeat(MAX_CODE),
     layers: "x".repeat(MAX_LAYERS),
   };
-  assert.ok(JSON.stringify(long).length <= 256, String(JSON.stringify(long).length));
+  assert.ok(JSON.stringify(long).length <= 512, String(JSON.stringify(long).length));
 });
 
 test("the game reads a room's track with its waypoints; a built-in one ignores them (spec 21-07)", () => {

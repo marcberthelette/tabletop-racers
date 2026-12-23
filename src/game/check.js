@@ -10,7 +10,8 @@
 // people (`make reset-player`).
 import { EVERY, FIELDS } from "./ghost.js";
 import { nextWaypoint } from "./layers.js";
-import { checkTrack } from "./track.js";
+import { sizeOf } from "./pieces.js";
+import { STEP, checkTrack } from "./track.js";
 
 /** Half a rounding step, in tiles: positions are kept to 0.01. */
 const HALF = 0.005;
@@ -35,7 +36,7 @@ export function checkRun({ track, mode, laps, time, samples }) {
   }
   const result = checkTrack(track, mode);
   if (!result.ok) return refuse("tiles");
-  const { path } = result;
+  const { path, links } = result;
   const last = path.length - 1;
   const target = mode === "laps" ? laps : 1;
 
@@ -46,15 +47,19 @@ export function checkRun({ track, mode, laps, time, samples }) {
   // Progress, as the race counts it, on the samples and the middle of each pair of them.
   const MARGIN = HALF + 0.001;
   const line = mode === "laps" ? path[0] : path[last];
-  const [from, to] = mode === "laps" ? [path[0], path[1]] : [path[last - 1], path[last]];
+  const heading = mode === "laps" ? (links[0].out?.dir ?? 0) : ((links[last].in?.dir ?? 0) + 2) % 4;
+  const [dx, dy] = STEP[heading];
   const along = (/** @type {number} */ px, /** @type {number} */ py) =>
-    (px - line.x - 0.5) * (to.x - from.x) + (py - line.y - 0.5) * (to.y - from.y);
+    (px - line.x - 0.5) * dx + (py - line.y - 0.5) * dy;
   const inside = (
-    /** @type {{ x: number, y: number }} */ tile,
+    /** @type {import("./track.js").Tile} */ tile,
     /** @type {number} */ px,
     /** @type {number} */ py,
     /** @type {number} */ m,
-  ) => px >= tile.x - m && px < tile.x + 1 + m && py >= tile.y - m && py < tile.y + 1 + m;
+  ) => {
+    const { cols, rows } = sizeOf(tile);
+    return px >= tile.x - m && px < tile.x + cols + m && py >= tile.y - m && py < tile.y + rows + m;
+  };
   const first = nextWaypoint(path, 0);
   // There are possible states, each the next waypoint to pass and the laps done, and a point that is
   // close to an edge splits one into two.

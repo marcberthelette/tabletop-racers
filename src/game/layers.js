@@ -16,12 +16,15 @@ const B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 /** The longest layers string: "W1" and a bit for every tile but the first. */
 export const MAX_LAYERS = 2 + Math.ceil((MAX_COLS * MAX_ROWS - 1) / 6);
 
+/** Whether a tile is the start/finish, a start or a finish. @param {Tile} tile */
+export const isLine = (tile) =>
+  tile.type === "startFinish" || tile.type === "start" || tile.type === "finish";
+
 /**
  * Whether a tile must be passed. The start/finish, start and finish pieces always are.
  * @param {Tile} tile
  */
-export const isWaypoint = (tile) =>
-  !tile.skip || (tile.type !== "straight" && tile.type !== "curve");
+export const isWaypoint = (tile) => !tile.skip || isLine(tile);
 
 /**
  * The place of the first waypoint after `i` in the race order, or the path's length.
@@ -67,8 +70,9 @@ const marked = (track, gone) => ({
   cols: track.cols,
   rows: track.rows,
   tiles: track.tiles.map((tile) => {
-    const { x, y, type, rotation } = tile;
-    return gone.has(tile) ? { x, y, type, rotation, skip: true } : { x, y, type, rotation };
+    const rest = { ...tile };
+    delete rest.skip;
+    return gone.has(tile) ? { ...rest, skip: true } : rest;
   }),
 });
 

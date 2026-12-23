@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "22"
 updated: 2026-12-23
 ---
 # Spec 22-01: piece format
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — the iPhone browser run is CI's (2026-12-23)
 **Epic:** [[epic-22]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the rules for what the pieces are: shapes, connections, the track check and the track code
@@ -111,3 +111,7 @@ Letters name the driver's move, not the piece: from a wide road, D to I use the 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
 - [ ] `make check` passes
+
+## Status notes
+
+The piece and code tests were written first but not run red before the code, so "written first" is left unchecked.

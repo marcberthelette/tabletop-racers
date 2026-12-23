@@ -4,6 +4,8 @@
 import { DEFAULT_LOOK, strictLook } from "./cars.js";
 import { isWaypoint, nextWaypoint } from "./layers.js";
 import { toLocal } from "./lobby.js";
+import { footprint } from "./pieces.js";
+import { STEP, linksOf } from "./track.js";
 
 /**
  * The look each member is drawn in (spec 15-03): the one the lobby gave, or the default for none
@@ -69,20 +71,21 @@ export const progressOf = (state, tiles) => state.lap * tiles + state.next - 1;
  *   racing order, those removed as waypoints marked `skip`
  */
 export function createRemotes(path) {
-  const tiles = new Map(path.map((t, i) => [`${t.x},${t.y}`, i]));
+  const pieces = /** @type {import("./track.js").Tile[]} */ (path);
+  // Every cell of a piece is the piece's place in the race order.
+  const tiles = new Map(pieces.flatMap((t, i) => footprint(t).map((c) => [`${c.x},${c.y}`, i])));
   // With a waypoint removed, a racer is placed by the waypoints passed, as the player is.
   const shortcuts = path.some((t) => !isWaypoint(/** @type {import("./track.js").Tile} */ (t)));
   const first = nextWaypoint(path, 0);
   let waypoints = 0;
   for (let i = first; i < path.length; i = nextWaypoint(path, i)) waypoints++;
   const laps = path[0].type === "startFinish";
+  const [dx, dy] = STEP[linksOf(pieces, laps ? "laps" : "aToB")[0].out?.dir ?? 0];
   /**
    * How far past the line a point is, in the direction of the race.
    * @param {{ x: number, y: number }} p
    */
-  const along = (p) =>
-    (p.x - path[0].x - 0.5) * (path[1].x - path[0].x) +
-    (p.y - path[0].y - 0.5) * (path[1].y - path[0].y);
+  const along = (p) => (p.x - path[0].x - 0.5) * dx + (p.y - path[0].y - 0.5) * dy;
   /** @type {Map<string, { slot: number, points: Point[], done: boolean, lap: number, tile: number, next: number, passed: number }>} */
   const members = new Map();
 
@@ -113,7 +116,7 @@ export function createRemotes(path) {
       };
       const x = Math.floor(p.x);
       const y = Math.floor(p.y);
-      if (m.next < path.length && x === path[m.next].x && y === path[m.next].y) {
+      if (m.next < path.length && tiles.get(`${x},${y}`) === m.next) {
         m.next = nextWaypoint(path, m.next);
         m.passed++;
       }

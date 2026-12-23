@@ -69,7 +69,7 @@ export async function raw(code, name) {
   socket.on("message", (data) => got.push(JSON.parse(data.toString())));
   raws.push(socket);
   await new Promise((done) => socket.on("open", done));
-  socket.send(JSON.stringify({ type: "hello", protocol: 1 }));
+  socket.send(JSON.stringify({ type: "hello", protocol: 2 }));
   await expect.poll(() => got.length).toBeGreaterThan(0);
   socket.send(JSON.stringify({ type: "join", code, name }));
   await expect.poll(() => got.some((m) => m.type === "state" || m.type === "refused")).toBe(true);
@@ -83,7 +83,7 @@ export async function fake(onMessage) {
   server.on("connection", (socket) => {
     socket.on("message", (data) => {
       const m = JSON.parse(data.toString());
-      if (m.type === "hello") socket.send(JSON.stringify({ type: "hello", protocol: 1 }));
+      if (m.type === "hello") socket.send(JSON.stringify({ type: "hello", protocol: 2 }));
       else if (m.type === "time")
         socket.send(JSON.stringify({ type: "time", t: m.t, s: Date.now() }));
       else onMessage(socket, m);

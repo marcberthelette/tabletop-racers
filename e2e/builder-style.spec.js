@@ -36,7 +36,7 @@ test("builder panels: palette and actions are on the world's panel, the grid kee
   const { width, height } = page.viewportSize();
   const first = await cell(page, 0, 0).boundingBox();
   const heightBound = (height - 44) / 8;
-  const widthBound = (width - 184) / 12;
+  const widthBound = (width - 232) / 12;
   // The cells shrink by no more than the panels' padding, and not at all where height sets them.
   expect(first.width).toBeGreaterThanOrEqual(Math.min(heightBound, widthBound) - 3);
   if (heightBound < widthBound - 3) expect(first.width).toBeGreaterThanOrEqual(heightBound - 0.5);
@@ -69,7 +69,7 @@ test("small phone: each panel is inside the screen, off the grid, with 44 pixel 
     expect(overlaps(b, grid), selector).toBe(false);
   }
   const cellSize = (await cell(page, 0, 0).boundingBox()).width;
-  expect(cellSize).toBeGreaterThanOrEqual(29);
+  expect(cellSize).toBeGreaterThanOrEqual(28);
   expect(cellSize).toBeLessThanOrEqual(32);
   // The Laps / A to B row is hidden: every track is a loop for now (spec 07-07, owner answer #66).
   await expect(page.getByRole("button", { name: "Laps", exact: true })).toBeHidden();

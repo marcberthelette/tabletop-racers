@@ -1,43 +1,50 @@
 // The tile track: which pieces connect, whether a track can be raced, and the order of its tiles.
 // Pure rules: no browser, clock or chance.
+import { canFlip, footprint, isPiece, ports } from "./pieces.js";
 
 export const MAX_COLS = 12;
 export const MAX_ROWS = 8;
 export const VERSION = 1;
 
 /**
- * @typedef {"straight" | "curve" | "startFinish" | "start" | "finish"} TileType
+ * @typedef {"straight" | "curve" | "startFinish" | "start" | "finish" | "wideStraight" |
+ *   "wideCurve" | "widen" | "outerTurn" | "innerTurn"} TileType
  * @typedef {0 | 90 | 180 | 270} Rotation
- * @typedef {{ x: number, y: number, type: TileType, rotation: Rotation, skip?: boolean }} Tile
- *   `skip`: not a waypoint (spec 21-01)
+ * @typedef {{ x: number, y: number, type: TileType, rotation: Rotation, flip?: boolean,
+ *   skip?: boolean }} Tile
+ *   `x`, `y`: the top-left cell of the cells it covers (spec 22-01). `flip`: mirrored left to right
+ *   before it is turned. `skip`: not a waypoint (spec 21-01)
  * @typedef {{ cols: number, rows: number, tiles: Tile[] }} Track
  * @typedef {"laps" | "aToB"} Mode
  * @typedef {{ cell: { x: number, y: number } | null, message: string }} Problem
- * @typedef {{ ok: true, path: Tile[] } | { ok: false, problems: Problem[] }} Check
+ * @typedef {import("./pieces.js").Port} Port
+ * @typedef {{ in: Port | null, out: Port | null }} Link the ends a piece is entered and left by
+ * @typedef {{ ok: true, path: Tile[], links: Link[] } | { ok: false, problems: Problem[] }} Check
  */
 
 // Directions clockwise from north; x grows east, y grows south.
-const STEP = [
+export const STEP = /** @type {const} */ ([
   [0, -1],
   [1, 0],
   [0, 1],
   [-1, 0],
-];
+]);
 const N = 0;
 const E = 1;
 const S = 2;
 
-/** Open edges at rotation 0. @type {Record<TileType, number[]>} */
-const EDGES = {
+/** Open edges at rotation 0 of the one-cell pieces. */
+const EDGES = /** @type {Record<TileType, number[]>} */ ({
   straight: [N, S],
   curve: [S, E],
   startFinish: [N, S],
   start: [N],
   finish: [S],
-};
+});
 const ROTATIONS = [0, 90, 180, 270];
 
 /**
+ * The open edges of a one-cell piece; the bigger ones answer `ports` (pieces.js).
  * @param {Tile} tile
  * @returns {number[]}
  */
@@ -48,6 +55,34 @@ export function edges(tile) {
 /** @param {Tile} tile */
 const cellOf = (tile) => ({ x: tile.x, y: tile.y });
 
+/** Whether two ends join: the same width, on exactly the facing cells. @param {Port} a @param {Port} b */
+const faces = (a, b) =>
+  b.dir === (a.dir + 2) % 4 &&
+  b.width === a.width &&
+  b.cells.every(
+    (c, i) => c.x === a.cells[i].x + STEP[a.dir][0] && c.y === a.cells[i].y + STEP[a.dir][1],
+  );
+
+/**
+ * The ends each piece of a path is entered and left by, as `checkTrack` gives them, for a caller
+ * that holds only the path.
+ * @param {readonly Tile[]} path @param {Mode} mode @returns {Link[]}
+ */
+export function linksOf(path, mode) {
+  /** @type {Link[]} */
+  const links = path.map(() => ({ in: null, out: null }));
+  const joints = mode === "laps" ? path.length : path.length - 1;
+  for (let i = 0; i < joints; i++) {
+    const n = (i + 1) % path.length;
+    const next = ports(path[n]);
+    for (const out of ports(path[i])) {
+      const into = next.find((p) => faces(out, p));
+      if (into) [links[i].out, links[n].in] = [out, into];
+    }
+  }
+  return links;
+}
+
 /**
  * Check a track for a mode: the tiles in race order from the start tile, or every problem found.
  * @param {Track} track
@@ -55,21 +90,34 @@ const cellOf = (tile) => ({ x: tile.x, y: tile.y });
  * @returns {Check}
  */
 export function checkTrack(track, mode) {
-  /** @type {Map<number, Tile>} */
-  const at = new Map(track.tiles.map((t) => [t.y * track.cols + t.x, t]));
-  /** @param {number} x @param {number} y */
-  const tileAt = (x, y) =>
-    x >= 0 && y >= 0 && x < track.cols && y < track.rows ? at.get(y * track.cols + x) : undefined;
-  /** @param {Tile} tile @param {number} d */
-  const neighbour = (tile, d) => {
-    const next = tileAt(tile.x + STEP[d][0], tile.y + STEP[d][1]);
-    return next && edges(next).includes((d + 2) % 4) ? next : undefined;
-  };
-
   /** @type {Problem[]} */
   const problems = [];
+  /** @type {Map<string, Tile>} */
+  const at = new Map();
   for (const tile of track.tiles) {
-    if (edges(tile).some((d) => !neighbour(tile, d))) {
+    for (const c of footprint(tile)) {
+      if (c.x < 0 || c.y < 0 || c.x >= track.cols || c.y >= track.rows) {
+        problems.push({ cell: cellOf(tile), message: "A piece is outside the grid" });
+      } else if (at.has(`${c.x},${c.y}`)) {
+        problems.push({ cell: cellOf(tile), message: "Two pieces share this cell" });
+      }
+      at.set(`${c.x},${c.y}`, tile);
+    }
+  }
+  const shapes = new Map(track.tiles.map((t) => [t, ports(t)]));
+  /**
+   * The piece and end that join this end: the same width, on exactly the facing cells.
+   * @param {Port} port
+   */
+  const joint = (port) => {
+    const [cell] = port.cells;
+    const tile = at.get(`${cell.x + STEP[port.dir][0]},${cell.y + STEP[port.dir][1]}`);
+    const other = tile ? shapes.get(tile)?.find((p) => faces(port, p)) : undefined;
+    return tile && other ? { tile, port: other } : undefined;
+  };
+
+  for (const tile of track.tiles) {
+    if (shapes.get(tile)?.some((p) => !joint(p))) {
       problems.push({ cell: cellOf(tile), message: "This piece has an end that leads nowhere" });
     }
   }
@@ -101,19 +149,26 @@ export function checkTrack(track, mode) {
   }
   if (problems.length > 0) return { ok: false, problems };
 
-  // Every tile is connected on all its open edges, so following them from the start tile walks
+  // Every tile is connected on all its ends, so following them from the start tile walks
   // the whole track: back to the start/finish for laps, on to the finish for A to B.
   const start = /** @type {Tile} */ (track.tiles.find((t) => t.type === first));
   const path = [start];
-  let tile = start;
-  let heading = edges(start)[0];
+  let out = /** @type {Port} */ (shapes.get(start)?.[0]);
+  /** @type {Link[]} */
+  const links = [{ in: null, out }];
   for (;;) {
-    tile = /** @type {Tile} */ (neighbour(tile, heading));
-    if (tile === start) break;
-    path.push(tile);
-    if (tile.type === "finish") break;
-    const back = (heading + 2) % 4;
-    heading = /** @type {number} */ (edges(tile).find((d) => d !== back));
+    const next = /** @type {{ tile: Tile, port: Port }} */ (joint(out));
+    if (next.tile === start) {
+      links[0].in = next.port;
+      break;
+    }
+    path.push(next.tile);
+    if (next.tile.type === "finish") {
+      links.push({ in: next.port, out: null });
+      break;
+    }
+    out = /** @type {Port} */ (shapes.get(next.tile)?.find((p) => p !== next.port));
+    links.push({ in: next.port, out });
   }
 
   const onPath = new Set(path);
@@ -121,7 +176,7 @@ export function checkTrack(track, mode) {
     if (!onPath.has(t))
       problems.push({ cell: cellOf(t), message: "This piece is not on the track" });
   }
-  return problems.length > 0 ? { ok: false, problems } : { ok: true, path };
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, path, links };
 }
 
 /**
@@ -133,9 +188,14 @@ export function writeTrack(track) {
     version: VERSION,
     cols: track.cols,
     rows: track.rows,
-    tiles: track.tiles.map(({ x, y, type, rotation, skip }) =>
-      skip === true ? { x, y, type, rotation, skip } : { x, y, type, rotation },
-    ),
+    tiles: track.tiles.map(({ x, y, type, rotation, flip, skip }) => ({
+      x,
+      y,
+      type,
+      rotation,
+      ...(flip === true && { flip }),
+      ...(skip === true && { skip }),
+    })),
   });
 }
 
@@ -187,18 +247,31 @@ export function readTrack(text) {
       continue;
     }
     const cell = { x: t.x, y: t.y };
-    if (!Object.hasOwn(EDGES, t.type)) problems.push({ cell, message: "Unknown piece" });
-    else if (!ROTATIONS.includes(t.rotation))
-      problems.push({ cell, message: "A piece is turned the wrong way" });
-    else if (taken.has(t.y * data.cols + t.x))
-      problems.push({ cell, message: "Two pieces share this cell" });
-    else {
-      /** @type {Tile} */
-      const tile = { x: t.x, y: t.y, type: t.type, rotation: t.rotation };
-      if (t.skip === true) tile.skip = true;
-      tiles.push(tile);
+    if (typeof t.type !== "string" || !isPiece(t.type)) {
+      problems.push({ cell, message: "Unknown piece" });
+      continue;
     }
-    taken.add(t.y * data.cols + t.x);
+    if (!ROTATIONS.includes(t.rotation)) {
+      problems.push({ cell, message: "A piece is turned the wrong way" });
+      continue;
+    }
+    if (t.flip === true && !canFlip(t.type)) {
+      problems.push({ cell, message: "This piece cannot be flipped" });
+      continue;
+    }
+    // A wide straight looks the same turned half round: one way to hold it.
+    const rotation = t.type === "wideStraight" ? t.rotation % 180 : t.rotation;
+    /** @type {Tile} */
+    const tile = { x: t.x, y: t.y, type: t.type, rotation };
+    if (t.flip === true) tile.flip = true;
+    if (t.skip === true) tile.skip = true;
+    const cells = footprint(tile);
+    if (cells.some((c) => c.x >= data.cols || c.y >= data.rows)) {
+      problems.push({ cell, message: "A piece is outside the grid" });
+    } else if (cells.some((c) => taken.has(c.y * data.cols + c.x))) {
+      problems.push({ cell, message: "Two pieces share this cell" });
+    } else tiles.push(tile);
+    for (const c of cells) taken.add(c.y * data.cols + c.x);
   }
   return problems.length > 0
     ? { ok: false, problems }
