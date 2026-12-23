@@ -123,7 +123,7 @@ test("an author who opts out leaves the name with no author", async (t) => {
   assert.equal(row?.author, null);
 });
 
-test("the cleanup keeps an author with no times, and only an author", async (t) => {
+test("the cleanup keeps an author with no times, and only an author", () => {
   const db = openDatabase(":memory:");
   createBoards(db, () => NOW);
   const player = db.prepare(

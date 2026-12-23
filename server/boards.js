@@ -35,13 +35,18 @@ const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
  * `tries` is null for a time with no count on record, such as an imported best.
  * @typedef {{ rank: number, name: string, time: number, tries: number | null, ghost: string }} Row
  * `author` is the author's current racer name, null for a built-in track or an author who has left.
- * @typedef {{ top: Row[], you: Row | null, author: string | null, builtIn: boolean }} Board
+ * `name` is the published name, null for a built-in track.
+ * @typedef {{ top: Row[], you: Row | null, author: string | null, builtIn: boolean, name: string | null }} Board
  */
 
 /**
  * A row of the list of published tracks (spec 17-01).
- * @typedef {{ code: string, mode: string, laps: number, author: string | null, builtIn: boolean, tries: number }} Listed
+ * @typedef {{ code: string, mode: string, laps: number, author: string | null, builtIn: boolean, name: string | null, tries: number }} Listed
  */
+
+/** A built-in keeps its own name, which the game knows. @param {string} fingerprint @param {unknown} name */
+const nameOf = (fingerprint, name) =>
+  BY_FINGERPRINT.has(fingerprint) || typeof name !== "string" ? null : name;
 
 /** A stored ghost as the calls answer it. @param {Record<string, unknown> | undefined} row */
 const ghostOf = (row) =>
@@ -72,16 +77,36 @@ export function createBoards(db, now) {
     JOIN tracks t ON t.id = r.track
     JOIN ghosts g ON g.player = r.player AND g.track = r.track AND g.layer = r.layer
       AND g.laps = r.laps`;
-  // Published tracks with a result at the laps the menu offers, and their authors.
-  const LISTED = `FROM tracks t
-    JOIN results r ON r.track = t.id AND r.layer = 0
-    LEFT JOIN players p ON p.id = t.author
-    WHERE t.published IS NOT NULL AND r.laps BETWEEN 1 AND ${LISTED_LAPS}
-      AND (r.time IS NOT NULL OR r.tries IS NOT NULL)`;
+  // The author of a named track is its name's (spec 20-02), else the track's own.
+  const AUTHOR = "CASE WHEN n.id IS NULL THEN t.author ELSE n.author END";
+  // The list's rows: one per published track and laps the menu offers with a time or tries, only
+  // the newest version of a named track; and one for a newest version nobody has raced yet.
+  const LISTED = `WITH listed AS (
+    SELECT t.id, t.fingerprint, t.code, t.mode, t.published, r.laps, p.name AS author,
+        n.name, sum(coalesce(r.tries, 0)) AS tries
+      FROM tracks t
+      JOIN results r ON r.track = t.id AND r.layer = 0
+      LEFT JOIN names n ON n.id = t.named
+      LEFT JOIN players p ON p.id = ${AUTHOR}
+      WHERE t.published IS NOT NULL AND (n.id IS NULL OR n.current = t.id)
+        AND r.laps BETWEEN 1 AND ${LISTED_LAPS}
+        AND (r.time IS NOT NULL OR r.tries IS NOT NULL)
+      GROUP BY t.id, r.laps
+    UNION ALL
+    SELECT t.id, t.fingerprint, t.code, t.mode, t.published,
+        CASE t.mode WHEN 'aToB' THEN 1 ELSE 3 END, p.name, n.name, 0
+      FROM names n
+      JOIN tracks t ON t.id = n.current
+      LEFT JOIN players p ON p.id = n.author
+      WHERE NOT EXISTS (SELECT 1 FROM results r WHERE r.track = t.id AND r.layer = 0
+        AND r.laps BETWEEN 1 AND ${LISTED_LAPS} AND (r.time IS NOT NULL OR r.tries IS NOT NULL))
+  )`;
   const sql = {
-    // A published track: its mode and the author's current racer name.
+    // A published track: its mode, its name and the author's current racer name.
     track: db.prepare(
-      `SELECT t.mode, p.name AS author FROM tracks t LEFT JOIN players p ON p.id = t.author
+      `SELECT t.mode, n.name, p.name AS author FROM tracks t
+        LEFT JOIN names n ON n.id = t.named
+        LEFT JOIN players p ON p.id = ${AUTHOR}
         WHERE t.fingerprint = ? AND t.published IS NOT NULL`,
     ),
     top: db.prepare(
@@ -112,22 +137,18 @@ export function createBoards(db, now) {
         WHERE r.player = ? AND t.fingerprint = ? AND r.layer = 0 AND r.laps = ?
           AND r.time IS NOT NULL`,
     ),
-    // One row per published track and laps that has a time or tries, most tried first.
-    // One page only, one row more to know whether there is another: loading the whole list to show
-    // 20 rows took longer than the call may.
+    // Most tried first. One page only, one row more to know whether there is another: loading the
+    // whole list to show 20 rows took longer than the call may.
     listed: db.prepare(
-      `SELECT t.id, t.fingerprint, t.code, t.mode, r.laps, p.name AS author,
-          sum(coalesce(r.tries, 0)) AS tries
-        ${LISTED}
-          AND (:laps IS NULL OR r.laps = :laps)
-          AND (:mode IS NULL OR t.mode = :mode)
-          AND (:author IS NULL OR p.name = :author COLLATE NOCASE)
-        GROUP BY t.id, r.laps
-        ORDER BY tries DESC, t.published, t.fingerprint, r.laps
+      `${LISTED} SELECT * FROM listed
+        WHERE (:laps IS NULL OR laps = :laps)
+          AND (:mode IS NULL OR mode = :mode)
+          AND (:author IS NULL OR author = :author COLLATE NOCASE)
+        ORDER BY tries DESC, published, fingerprint, laps
         LIMIT ${PAGE + 1} OFFSET :skip`,
     ),
     authors: db.prepare(
-      `SELECT DISTINCT p.name AS author ${LISTED} AND p.name IS NOT NULL ORDER BY p.name`,
+      `${LISTED} SELECT DISTINCT author FROM listed WHERE author IS NOT NULL ORDER BY author`,
     ),
     timed: db.prepare(
       "SELECT track, laps FROM results WHERE player = ? AND layer = 0 AND time IS NOT NULL",
@@ -197,6 +218,7 @@ export function createBoards(db, now) {
         you,
         author: found.author === null ? null : String(found.author),
         builtIn: BY_FINGERPRINT.has(fingerprint),
+        name: nameOf(fingerprint, found.name),
       };
     },
 
@@ -231,6 +253,7 @@ export function createBoards(db, now) {
           laps: Number(r.laps),
           author: r.author === null ? null : String(r.author),
           builtIn: BY_FINGERPRINT.has(String(r.fingerprint)),
+          name: nameOf(String(r.fingerprint), r.name),
           tries: Number(r.tries),
           mine: mine.has(`${r.id}:${r.laps}`),
         })),

@@ -654,8 +654,8 @@
       "put": {
         "operationId": "publishTrack",
         "tags": ["tracks"],
-        "summary": "Publish a track: its code goes up once, and the first publisher becomes its author",
-        "description": "The server reads the code with the game's own reader and refuses (400) one that does not read or whose fingerprint is not the address's. The first publish stores the code and makes the caller the author, then checks the runs stored on that fingerprint; publishing again changes nothing and answers the author. Times of every synced player on that layout then show on its board. A refused code counts toward the hourly limit.",
+        "summary": "Publish a track under a unique name, or a new version of one; the first publisher becomes its author",
+        "description": "The server reads the code with the game's own reader and refuses (400) one that does not read or whose fingerprint is not the address's. The first publish stores the code and makes the caller the author, then checks the runs stored on that fingerprint; publishing again changes nothing and answers the author. Times of every synced player on that layout then show on its board. A refused code counts toward the hourly limit. Publishing under a name (spec 20-02): the name is unique across all players. With `of`, only the author adds a version. With `ask`, the call only answers. Refusals are checked in this order: `bad name`, `no track`, `not author`, `exists`, `taken`; a refused one counts toward the hourly limit, a call that changes nothing does not.",
         "security": [
           {
             "token": []
@@ -699,7 +699,14 @@
             "$ref": "#/components/responses/Unauthorised"
           },
           "404": {
-            "$ref": "#/components/responses/NoPlayer"
+            "description": "`no player`; `no track`: `of` is not a version of a named track, or `ask` about a layout that is not published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
             "description": "Over 10 publishes an hour for this player, or the usual call limits",
@@ -713,6 +720,26 @@
           },
           "507": {
             "$ref": "#/components/responses/Full"
+          },
+          "403": {
+            "description": "`not author`: with `of`, the caller is not the track's author",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`taken`: the name is another track's. `exists`: the layout is built in or a version of another named track.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NameRefused"
+                }
+              }
+            }
           }
         }
       }
@@ -853,6 +880,102 @@
           },
           "429": {
             "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/tracks/{track}/name": {
+      "parameters": [
+        {
+          "name": "track",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "description": "The fingerprint of any version of the track."
+        }
+      ],
+      "put": {
+        "operationId": "renameTrack",
+        "tags": ["tracks"],
+        "summary": "The author renames every version of a published track",
+        "description": "The old name is free at once. Renames share the hourly limit of publishes.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameTrackBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The track's name, also when it already had it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackName"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "`not author`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`no player`, or `no track`: not a version of a named track",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`taken`: the name is another track's. `exists`: the layout is built in or a version of another named track.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NameRefused"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over 10 changes an hour for this player, or the usual call limits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "507": {
+            "$ref": "#/components/responses/Full"
           }
         }
       }
@@ -1122,7 +1245,7 @@
       "Board": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["top", "you", "author", "builtIn"],
+        "required": ["top", "you", "author", "builtIn", "name"],
         "properties": {
           "top": {
             "type": "array",
@@ -1149,6 +1272,10 @@
           "builtIn": {
             "type": "boolean",
             "description": "True for one of the game's own tracks, which the game shows \"by Tabletop Racers\"."
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "The published name; null for a built-in track."
           }
         }
       },
@@ -1229,11 +1356,11 @@
       "Published": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["already", "builtIn", "author"],
+        "required": ["already", "builtIn", "author", "name", "yours", "newest"],
         "properties": {
           "already": {
             "type": "boolean",
-            "description": "True when the track was published before this call: nothing changed."
+            "description": "True when the layout was published before this call."
           },
           "builtIn": {
             "type": "boolean",
@@ -1242,6 +1369,18 @@
           "author": {
             "type": ["string", "null"],
             "description": "The author's current racer name, or null for a built-in track or an author who has left (shown \"a former racer\"). Never the author's ID."
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "The published name; null for a built-in track."
+          },
+          "yours": {
+            "type": "boolean",
+            "description": "The caller is the named track's author."
+          },
+          "newest": {
+            "type": "boolean",
+            "description": "This layout is its track's newest version."
           }
         }
       },
@@ -1256,7 +1395,20 @@
           "code": {
             "type": "string",
             "maxLength": 39,
-            "description": "The track's code (spec 10-03). No track name is sent."
+            "description": "The track's code (spec 10-03)."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 31,
+            "description": "A name from the game's lists (spec 20-02), for a first publish or to rename with a new version. Without it a first publish gets a drawn one; on an already published layout, without `of`, it is ignored."
+          },
+          "of": {
+            "type": "string",
+            "description": "The fingerprint of a version of the caller's named track: this layout becomes its newest version."
+          },
+          "ask": {
+            "type": "boolean",
+            "description": "Only ask who owns the layout: never writes, not counted toward the hourly limit, and sent without `name` or `of`."
           }
         }
       },
@@ -1281,7 +1433,7 @@
       },
       "ListedTrack": {
         "type": "object",
-        "required": ["code", "mode", "laps", "author", "builtIn", "tries", "mine"],
+        "required": ["code", "mode", "laps", "author", "builtIn", "tries", "mine", "name"],
         "properties": {
           "code": {
             "type": "string"
@@ -1304,6 +1456,10 @@
           },
           "mine": {
             "type": "boolean"
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "The published name; null for a built-in track."
           }
         }
       },
@@ -1334,6 +1490,52 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "NameRefused": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": ["taken", "exists"]
+          },
+          "suggestion": {
+            "type": "string",
+            "description": "With `taken`: a free name."
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "With `exists`: the name of the track holding the layout."
+          },
+          "author": {
+            "type": ["string", "null"],
+            "description": "With `exists`: its author's racer name."
+          }
+        }
+      },
+      "RenameTrackBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PlayerId"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 31
+          }
+        }
+      },
+      "TrackName": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string"
           }
         }
       }

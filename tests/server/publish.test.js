@@ -6,6 +6,7 @@ import test from "node:test";
 import { fingerprintOfCode } from "../../server/boards.js";
 import { boxOf, writeCode } from "../../src/game/code.js";
 import { writeSamples } from "../../src/game/ghost.js";
+import { readTrackName } from "../../src/game/track-names.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
 import { honest } from "../honest.js";
 import { start } from "./helpers.js";
@@ -62,9 +63,11 @@ test("publishing stores the code, marks the track published and makes the publis
   const s = await real(t);
   const me = await s.claim("Goofy Taco");
   const answer = await publish(s, me);
+  const { name, ...rest } = answer.body;
+  assert.ok(readTrackName(name), "a name is drawn for a game that sends none");
   assert.deepEqual(
-    [answer.status, answer.body],
-    [201, { already: false, builtIn: false, author: "Goofy Taco" }],
+    [answer.status, rest],
+    [201, { already: false, builtIn: false, author: "Goofy Taco", yours: true, newest: true }],
   );
   const r = row(s);
   assert.equal(r?.code, CODE);
@@ -90,12 +93,12 @@ test("the first to publish is the author; a second publish, or another player's,
   const s = await real(t);
   const first = await s.claim("Goofy Taco");
   const second = await s.claim("Silly Walrus");
-  await publish(s, first);
+  const { name } = (await publish(s, first)).body;
   const published = row(s)?.published;
   const again = await publish(s, first);
   assert.deepEqual(
     [again.status, again.body],
-    [200, { already: true, builtIn: false, author: "Goofy Taco" }],
+    [200, { already: true, builtIn: false, author: "Goofy Taco", name, yours: true, newest: true }],
   );
   const other = await publish(s, second);
   assert.deepEqual(
@@ -113,7 +116,7 @@ test("a built-in track is already published: no author, nothing changes", async 
   const answer = await publish(s, me, SHORT, fingerprintOfCode(SHORT));
   assert.deepEqual(
     [answer.status, answer.body],
-    [200, { already: true, builtIn: true, author: null }],
+    [200, { already: true, builtIn: true, author: null, name: null, yours: false, newest: true }],
   );
   assert.deepEqual({ ...row(s, fingerprintOfCode(SHORT)) }, { ...before });
 });
