@@ -19,10 +19,10 @@ The game's side of the messages ([[spec-21-05-keep-and-share]]). Changing how li
 
 ## Contract
 Needs: [[spec-21-01-layer-format]].
-Provides to [[spec-21-05-keep-and-share]]: every lobby message that carries `track`, in either direction, also carries `layers`, a string. From the phone it is optional (absent is `""`); from the server it is always there.
+Provides to [[spec-21-05-keep-and-share]]: every lobby message that carries `track`, in either direction, also carries `layers`, a string. From the phone it is optional (absent is `""`); from the server it is always there. The carriers are `create`, `track` and `suggest` from the phone, and `state`, `suggestion` and each item of `suggestions` from the server.
 
 ## Business rules
-- A `layers` that does not read for the track is refused as `bad_track`.
+- A `layers` that is not a string, does not read for the track, or is not empty on a built-in track is `bad_track`: `create` answers it, a `track` or `suggest` is dropped, as today.
 - Changing the map replaces the waypoints with it.
 - Two suggestions of the same track and laps stay one, with the waypoints of the first.
 - `PROTOCOL` stays 1.
@@ -30,6 +30,9 @@ Provides to [[spec-21-05-keep-and-share]]: every lobby message that carries `tra
 ## Decided by the agent
 - The host's phone says the waypoints: an unpublished track is known nowhere else.
 - An older game in the room ignores the field and must pass every tile, so it is slower, never wrong. A reload fixes it.
+- A suggestion keeps its `layers`, so accepting it applies them.
+- The all-null `suggestion` carries `layers: ""`.
+- The test that the largest `create` stays under 256 bytes uses `MAX_LAYERS`.
 
 ## Acceptance scenarios
 - **Carry.** Given a host who creates a lobby with a corner removed, when a guest joins, then the guest's state has the same `layers`.
@@ -39,4 +42,5 @@ Provides to [[spec-21-05-keep-and-share]]: every lobby message that carries `tra
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
+- [ ] `docs/current/multiplayer.md` describes the field
 - [ ] `make check` passes

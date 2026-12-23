@@ -40,6 +40,12 @@ Needs: nothing.
 - Positions are places in the race order, which the track code fixes.
 - A new layer kind (obstacles later) is a new section letter with its own body; its format is not fixed now.
 - An A to B track may remove every tile between start and finish.
+- `writeLayers` ignores `skip` on a locked tile; a lap left with no waypoint besides the start/finish writes `""`.
+- `readLayers` answers `bad` for a track `checkTrack` refuses and for input that is not a string.
+- `readTrack` keeps `skip` only when it is exactly `true` and drops any other value.
+- An empty `W1` body, a trailing `A`, a repeated section, an empty section or a character outside the alphabet is `bad`.
+- A well-formed section of an unknown kind or version makes the whole string `newer`; anything that is not letter, digit and body is `bad`.
+- `MAX_LAYERS` is 18 today; a longer string holding an unknown section still reads as `newer`.
 
 ## Answered by the owner
 | # | Question | Answer |

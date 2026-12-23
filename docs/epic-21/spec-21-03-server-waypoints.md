@@ -38,6 +38,15 @@ Provides to [[spec-21-05-keep-and-share]] and [[spec-21-06-builder-waypoints]]. 
 - Removal is its own call, as rename is, so it never needs the code.
 - Each version of a named track has its own waypoints.
 - The server is updated before the game is published.
+- The judge and the board and list answers read `layers` fresh (or drop it with the caches), so a removal counts at once; a test removes, then sends.
+- A built-in fingerprint always stores and answers `""`.
+- On publish, a non-string, too long or `newer` `layers` is 400 `bad layers`, also for a published layout; with `ask: true` it is ignored.
+- Refused publish and removal calls count toward the 10 an hour.
+- Removal refusals in order: body, token or player, hourly limit, `no track`, `not author`, `bad layers`, `adds waypoint`; a malformed fingerprint is `no track`.
+- A My tracks row carries the newest version's `layers`.
+- A run raced before a removal and sent after it is judged by the new waypoints.
+- The first publisher's waypoints win, so publishing may drop other players' earlier shortcut runs of that layout.
+- The API version in `api/openapi.json` goes up.
 
 ## Answered by the owner
 | # | Question | Answer |

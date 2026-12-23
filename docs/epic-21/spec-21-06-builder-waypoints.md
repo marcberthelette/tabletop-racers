@@ -18,7 +18,7 @@ A player chooses which tiles of their track are waypoints, and the author of a p
 Forks, obstacles and other layers. Adding waypoints back to a published track. Built-in tracks.
 
 ## Contract
-Needs: [[spec-21-05-keep-and-share]], `PUT /tracks/{fingerprint}/layers` of [[spec-21-03-server-waypoints]] (mocked until built) and `owners` of [[spec-20-04-author-actions]].
+Needs: [[spec-21-05-keep-and-share]], `PUT /tracks/{fingerprint}/layers` of [[spec-21-03-server-waypoints]] (mocked until built) `writeLayers` and `onlyRemoves` of [[spec-21-01-layer-format]], `pub` of [[spec-20-03-show-names]], and `owners` and the `ask` call of [[spec-20-04-author-actions]].
 Provides: nothing.
 
 ## Business rules
@@ -37,6 +37,14 @@ Provides: nothing.
 - Changed tiles with a new set of waypoints are a new layout: the usual save and new-version rules apply and nothing extra is asked.
 - A published removal is made by Save, not by Publish, and is not a new version.
 - A 409 `adds waypoint` takes the server's waypoints and says "Its waypoints changed".
+- On a published, otherwise unchanged layout, placing a removed tile again does not add its waypoint: Save restores the published set and says it cannot be added.
+- A published track with no `pub` on the phone is edited as unpublished; the server's waypoints replace the edit when an answer arrives.
+- A waypoint change that would save a duplicate of a built-in or another track cannot be saved; the "already exists" card says the waypoints are not kept.
+- A waypoint-only Save of an unpublished track uses the save card titled "Save changes", then the best-times warning when there are times.
+- Going back to an old layout that has best times, with other waypoints, clears them after the same warning.
+- An unfinished track keeps each tile's `skip`; a tile that becomes locked is a waypoint again.
+- Confirmations act once. A late answer for a track no longer open is recorded and leaves the grid alone.
+- 403 says "Only its author can change these waypoints"; 404 `no track` and 429 say "Not saved: try again later".
 
 ## Answered by the owner
 | # | Question | Answer |
