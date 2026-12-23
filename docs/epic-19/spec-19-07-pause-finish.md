@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "19"
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 # Spec 19-07: Race's pause and finish screens
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-19]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the two screens over a race
@@ -40,6 +40,7 @@ Needs: the frame of [[spec-19-01-track-picker]], `openRace` of [[spec-19-02-race
 - The layout test covers finish with and without a board, live results with 8 players, and pause.
 - Best lap and best so far are hidden when they equal the time.
 - Pause: Resume is large and first.
+- The "Time" label is read by a screen reader only, as in the mockup.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -54,8 +55,8 @@ Needs: the frame of [[spec-19-01-track-picker]], `openRace` of [[spec-19-02-race
 - **Back to Race.** Given a race from the Race screen, when Menu is confirmed, then the Race screen shows.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
-- [ ] `docs/current/` says how these screens work now
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
+- [x] `docs/current/` says how these screens work now
+- [x] `make check` passes
 - [x] The owner has approved a mockup of each screen (2026-12-22)

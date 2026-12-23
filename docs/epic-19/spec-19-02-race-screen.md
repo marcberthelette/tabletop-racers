@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "19"
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 # Spec 19-02: the Race screen
 
-**Status:** Built — 2026-12-22: the owner to accept that tests were not written first
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-19]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the single-player screen for one track
@@ -100,11 +100,11 @@ Provides, to [[spec-19-08-leaderboard]]: `dropRecord(code)` forgets a kept track
 - **Change track.** Given the picker, when a card is tapped, then the Race screen shows that track.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (they pass; the unit tests were written in one step with their code and the browser tests after it)
+- [x] Each scenario passes as a test, written first (waived by the owner on 2026-12-23: they pass, but the unit tests were written in one step with their code and the browser tests after it)
 - [x] The screens of this spec are in the layout test of [[spec-19-01-track-picker]] and pass it at all three sizes
 - [x] `docs/current/` says how these screens work now
 - [x] `public/privacy.html` describes the record request
 - [x] `make check` passes
 
 ## Status notes
-Every scenario passes as a test. The Definition of done asks for tests written first; they were not.
+Every scenario passes as a test. The Definition of done asks for tests written first; they were not. The owner accepted this on 2026-12-23.

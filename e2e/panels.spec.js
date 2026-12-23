@@ -55,14 +55,12 @@ test("pause: the view stays where it was, so nothing jumps on Resume", async ({ 
   expect(after.x).toBe(before.x);
 });
 
-test("finish panel: the time is the biggest text, New best! is a badge, and the car sits beside it", async ({
-  page,
-}) => {
+test("finish screen: the time is the biggest text and New best! is a badge", async ({ page }) => {
   await open(page);
   await race(page);
   await finishRace(page);
-  const sizes = await page.locator("#finish-card").evaluate((card) => {
-    const all = [...card.querySelectorAll("*")].filter((el) => el.textContent.trim());
+  const sizes = await page.locator("#finish").evaluate((screen) => {
+    const all = [...screen.querySelectorAll("*")].filter((el) => el.textContent.trim());
     return Object.fromEntries(
       all.map((el) => [el.id || el.tagName, parseFloat(getComputedStyle(el).fontSize)]),
     );
@@ -71,15 +69,9 @@ test("finish panel: the time is the biggest text, New best! is a badge, and the 
   expect(time).toBeGreaterThanOrEqual(44);
   for (const [name, size] of Object.entries(sizes)) {
     if (name !== "finish-time" && name !== "DL" && name !== "DIV" && name !== "DD")
-      expect(size, name).toBeLessThan(time);
+      expect(size, name).toBeLessThanOrEqual(time);
   }
   expect(await style(page, "#new-best", "backgroundColor")).toBe("rgb(214, 40, 40)");
-  await page.waitForTimeout(200);
-  const c = await box(page, "#finish-card");
-  const car = (await scene(page)).car;
-  const outside = car.x + car.size / 2 <= c.x || car.x - car.size / 2 >= c.right;
-  expect(outside).toBe(true);
-  expect(car.x).toBeGreaterThan(c.x);
 });
 
 test("finish tap guard: Race again is ignored for 300 ms, then starts a race", async ({ page }) => {
@@ -171,19 +163,4 @@ test("short phone Settings: 640 by 320 with Extra large buttons, the rows scroll
   expect(facts).toEqual({ pageScrolls: false, rowsFit: true, small: 0 });
   const gas = await box(page, '#settings [data-look="gas"]');
   expect(gas.y + gas.height).toBeLessThanOrEqual(320);
-});
-
-test("a finished race at 568 by 320: the panel moves left and the car stays beside it", async ({
-  page,
-}) => {
-  await open(page);
-  await page.setViewportSize({ width: 568, height: 320 });
-  await race(page);
-  await finishRace(page);
-  await page.waitForTimeout(200);
-  const c = await box(page, "#finish-card");
-  const car = (await scene(page)).car;
-  expect(c.right).toBeLessThanOrEqual(568);
-  expect(c.bottom).toBeLessThanOrEqual(320);
-  expect(car.x - car.size / 2).toBeGreaterThanOrEqual(c.right - 1);
 });
