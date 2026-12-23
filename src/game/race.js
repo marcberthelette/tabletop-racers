@@ -133,6 +133,7 @@ export function createRace({ track, mode, laps, car, world, place }) {
       sliding: false,
       slideSteps: 0,
       boost: 0,
+      skid: 0,
     });
     state.fall = 0;
     fromGrid = false;

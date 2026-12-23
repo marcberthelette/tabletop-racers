@@ -3,6 +3,14 @@
 
 /** How much of the closing speed comes back after a hit. */
 const BOUNCE = 0.5;
+/** How many times that exchange of speed each choice of Hits gives: a toy car may fly off. */
+export const HIT_STRENGTHS = { light: 1, normal: 1.5, strong: 3 };
+/** @typedef {keyof typeof HIT_STRENGTHS} Hits */
+/** How many steps the tyres stay loose after a knock, for each choice of Skid. */
+export const SKID_STEPS = { none: 0, short: 20, long: 45 };
+/** @typedef {keyof typeof SKID_STEPS} Skid */
+/** A hit closing slower than this, in tiles per second, only nudges: no skid. */
+const KNOCK = 0.2;
 
 /**
  * @typedef {object} Body
@@ -15,7 +23,8 @@ const BOUNCE = 0.5;
  * @property {number} length in tiles
  * @property {number} width in tiles
  * @property {boolean} solid whether it can bump now
- * @typedef {{ dx: number, dy: number, dvx: number, dvy: number }} Push
+ * @typedef {{ dx: number, dy: number, dvx: number, dvy: number, skid?: number }} Push `skid`: steps
+ *   of loose tyres
  */
 
 /** The middles of a car's two circles: nose, then tail. @param {Body} body */
@@ -55,8 +64,10 @@ export const touching = (a, b) => contact(a, b) !== null;
  * The contacts of one race: make a new one for each race and Restart. Two cars bump only after a
  * step in which both were solid and not touching, so a car put back onto another never flies
  * apart from it.
+ * @param {number} [strength] scales the speed a hit exchanges, not how far overlapping cars move
+ * @param {number} [skid] steps the tyres stay loose after a knock
  */
-export function createContacts() {
+export function createContacts(strength = 1, skid = 0) {
   /** The pairs that have been apart. @type {Set<string>} */
   let apart = new Set();
 
@@ -77,6 +88,7 @@ export function createContacts() {
           dy: sum.dy + sign * push.dy,
           dvx: sum.dvx + sign * push.dvx,
           dvy: sum.dvy + sign * push.dvy,
+          ...(sum.skid || push.skid ? { skid: Math.max(sum.skid ?? 0, push.skid ?? 0) } : {}),
         });
       };
       /** @type {Set<string>} */
@@ -93,12 +105,13 @@ export function createContacts() {
           // Equal weights: each moves half the overlap, and if they are closing they exchange
           // velocity along the line between the circles.
           const closing = Math.max(0, (a.vx - b.vx) * nx + (a.vy - b.vy) * ny);
-          const bounce = (closing * (1 + BOUNCE)) / 2;
+          const bounce = ((closing * (1 + BOUNCE)) / 2) * strength;
           const push = {
             dx: (nx * overlap) / 2,
             dy: (ny * overlap) / 2,
             dvx: nx * bounce,
             dvy: ny * bounce,
+            ...(skid && closing > KNOCK ? { skid } : {}),
           };
           add(a, -1, push);
           add(b, 1, push);

@@ -188,3 +188,62 @@ test("a computer car takes a push on its own race", () => {
   assert.equal(cars.states[0].car.x, first);
   assert.equal(cars.states[1].car.x, second + 0.05);
 });
+
+test("a stronger hit throws the cars apart faster, and moves them no further", () => {
+  const pair = /** @type {const} */ ([
+    body("a", { vx: 1 }),
+    body("b", { x: 1.3, heading: WEST, vx: -1 }),
+  ]);
+  const hit = (/** @type {number} */ strength) => {
+    const contacts = createContacts(strength);
+    contacts.step([{ ...pair[0], x: 0 }, pair[1]]);
+    return /** @type {any} */ (contacts.step([...pair]).get("b"));
+  };
+  assert.ok(Math.abs(hit(3).dvx - 3 * hit(1).dvx) < 1e-9);
+  assert.equal(hit(3).dx, hit(1).dx);
+});
+
+test("a real knock carries the skid chosen, a gentle one and a choice of none carry none", () => {
+  const hit = (/** @type {number} */ speed, /** @type {number} */ skid) => {
+    const contacts = createContacts(1, skid);
+    const [a, b] = [body("a", { vx: speed }), body("b", { x: 1.3, heading: WEST })];
+    contacts.step([{ ...a, x: 0 }, b]);
+    return contacts.step([a, b]).get("b");
+  };
+  assert.equal(hit(1, 45)?.skid, 45);
+  assert.equal(hit(0.1, 45)?.skid, undefined);
+  assert.equal(hit(1, 0)?.skid, undefined);
+});
+
+test("a skidding car keeps sliding the way it was knocked, then grips again", () => {
+  /** Sideways tiles a knock of 1 tile a second carries a car. */
+  const knocked = (/** @type {number} */ skid) => {
+    const race = started();
+    const { car } = race.state;
+    const [sx, sy] = [Math.cos(car.heading), Math.sin(car.heading)];
+    const from = car.x * sx + car.y * sy;
+    race.push({ dx: 0, dy: 0, dvx: sx, dvy: sy, skid });
+    for (let i = 0; i < 90; i++) race.step(NONE);
+    assert.equal(car.skid, 0);
+    assert.ok(Math.hypot(car.vx, car.vy) < 0.2);
+    return car.x * sx + car.y * sy - from;
+  };
+  assert.ok(knocked(20) > 1.5 * knocked(0));
+  assert.ok(knocked(45) > 1.3 * knocked(20));
+});
+
+test("sliding in a skid earns no boost", () => {
+  const race = started();
+  const { car } = race.state;
+  for (let i = 0; i < 90; i++) race.step(GAS);
+  const [sx, sy] = [Math.cos(car.heading), Math.sin(car.heading)];
+  race.push({ dx: 0, dy: 0, dvx: 2.5 * sx, dvy: 2.5 * sy, skid: 45 });
+  race.step(GAS);
+  assert.equal(car.sliding, true, "it shows as a slide");
+  for (let i = 0; i < 90; i++) {
+    race.step(GAS);
+    // The slide counts towards a boost only once the tyres have gripped again.
+    if (car.skid > 0) assert.equal(car.slideSteps, 0);
+    assert.equal(car.boost, 0);
+  }
+});

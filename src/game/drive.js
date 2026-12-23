@@ -11,6 +11,8 @@ export const OFF_ROAD = BREAKFAST.surface.offRoad.speed;
 export const SLIDE = (25 * Math.PI) / 180;
 /** How long a turn must be held at top speed for the drift to be complete: 0.3 s, in steps. */
 const HOLD = 18;
+/** The share of grip a car has left while it skids from a knock. */
+const SKID_GRIP = 0.2;
 /** The drift starts above this share of top speed and is complete at top speed. */
 const FAST = 0.5;
 /** Half the width of the road lane, in tiles. */
@@ -24,10 +26,10 @@ const LANE = 0.25;
  * @typedef {{ left: boolean, right: boolean, gas: boolean, brake: boolean }} Controls
  * @typedef {Pose & { tick: number, speed: number, vx: number, vy: number, falling: boolean,
  *   scale: number, hold: number, slide: number, sliding: boolean, slideSteps: number,
- *   boost: number }} DriveState falling and scale:
+ *   boost: number, skid: number }} DriveState falling and scale:
  *   off the table and how big it is drawn; hold: steps a turn has been held, up to 0.3 s; slide:
  *   the angle between where the car points and where it moves, in radians; sliding: past SLIDE; slideSteps: steps
- *   sliding in a row; boost: steps of boost left
+ *   sliding in a row; boost: steps of boost left; skid: steps of loose tyres left after a knock
  */
 
 // Edge midpoints of a tile, north, east, south, west, from its top-left corner.
@@ -152,6 +154,7 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
     sliding: false,
     slideSteps: 0,
     boost: 0,
+    skid: 0,
   };
   const reverse = -car.topSpeed / 3;
   /** @param {number} value @param {number} target @param {number} by */
@@ -170,7 +173,8 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
      * Take a hit (spec 23-01): the car moves and its velocity changes. Its speed takes the part
      * along its heading, which never carries it past its top speeds; the heading does not turn.
      */
-    push({ dx, dy, dvx, dvy }) {
+    push({ dx, dy, dvx, dvy, skid = 0 }) {
+      state.skid = Math.max(state.skid, skid);
       state.x += dx;
       state.y += dy;
       state.vx += dvx;
@@ -213,7 +217,10 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
       // The car's movement lags behind where it points: that lag is the slide, and grip removes it.
       const wantX = Math.sin(state.heading) * state.speed;
       const wantY = -Math.cos(state.heading) * state.speed;
-      const keep = Math.min(1, car.grip * surface.grip * (1 - drift * (1 - car.driftGrip)) * dt);
+      const loose = state.skid > 0;
+      if (loose) state.skid -= 1;
+      const hold = car.grip * surface.grip * (loose ? SKID_GRIP : 1);
+      const keep = Math.min(1, hold * (1 - drift * (1 - car.driftGrip)) * dt);
       state.vx += (wantX - state.vx) * keep;
       state.vy += (wantY - state.vy) * keep;
       if (Math.hypot(wantX - state.vx, wantY - state.vy) < 1e-6) {
@@ -233,7 +240,9 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
       state.sliding = state.slide > SLIDE;
       // A slide held long enough, ended at speed, pays back a boost. Stopping or reversing
       // cancels the count; a new boost refreshes the old one, it never adds.
-      if (state.sliding && state.speed > 0) state.slideSteps += 1;
+      // A skid from a knock is not the driver's slide: it earns nothing.
+      if (loose) state.slideSteps = 0;
+      else if (state.sliding && state.speed > 0) state.slideSteps += 1;
       else {
         if (
           wasSliding &&
