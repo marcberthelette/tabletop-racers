@@ -1,12 +1,12 @@
 ---
 type: spec
-status: In progress
+status: Complete
 epic: "23"
 updated: 2026-12-23
 ---
 # Spec 23-07: hits and skid
 
-**Status:** In progress — 2026-12-23
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-23]]
 **Pass:** later: changes how hard the shipped solo collision hits
 **Deliverable:** frontend: the Hits and Skid choices, and the rules they set
@@ -52,9 +52,9 @@ Provides, all additive:
 - **Fits.** Given a 568 by 320 phone, then every choice in Race against and its Done button can be reached.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, on both phones for the screen ones
-- [ ] `docs/current/` ([[racing]], [[settings]], [[driving]]) describes it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, on both phones for the screen ones
+- [x] `docs/current/` ([[racing]], [[settings]], [[driving]]) describes it
+- [x] `make check` passes
 
 ## Status notes
 Written after the code, on the owner's request (2026-12-23); its tests were written first. Design reviewed the same day: one round, no open questions.
