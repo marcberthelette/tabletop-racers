@@ -21,6 +21,7 @@ Placing it in the builder ([[spec-25-05-builder-pieces]]).
 ## Contract
 Needs: [[spec-25-01-wide-start-format]] and [[spec-25-02-wide-start-race]]; [[spec-25-03-wide-start-server]] for online and lobby tracks.
 Provides: `tileSvg("wideStartFinish", world)`, `trackSvg(track, world)` and the race scene draw the piece; a saved entry holding it is **format version 4**, the same fields as version 3.
+The game's lobby `hello` (`src/live.js`) gains `tracks: 3` beside `protocol`, which [[spec-25-03-wide-start-server]] reads. Additive.
 
 ## Business rules
 - The start line crosses the whole road, drawn as on the narrow start.
@@ -34,9 +35,15 @@ Provides: `tileSvg("wideStartFinish", world)`, `trackSvg(track, world)` and the 
 - Unfinished entries holding the piece are version 4 too; versions 2 to 4 are read, 5 and higher are newer.
 - Tests cover the next-tile mark, the props, and that a version 5 entry is left untouched.
 
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Which spec makes the game send `tracks: 3`? | This one |
+
 ## Acceptance scenarios
 - **Link.** Given a `T3` link, when opened and added, then it shows the line across the wide road and can be raced to the finish.
 - **Reload.** Given it saved, when the page reloads, then it is there with its best time.
+- **Hello.** Given the game opening the lobby socket, then its `hello` holds `protocol: 2` and `tracks: 3`.
 - **Pictures.** Given the picker and a lobby room, then the track's picture matches.
 
 ## Definition of done
