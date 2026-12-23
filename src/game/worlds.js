@@ -5,7 +5,8 @@
  * A shape, centred on (x, y) in tiles from the middle of what it belongs to.
  * @typedef {{ shape: "circle", x: number, y: number, r: number, colour: number, alpha?: number }
  *   | { shape: "ellipse" | "rect" | "roundRect", x: number, y: number, w: number, h: number,
- *       r?: number, colour: number, alpha?: number }} Part
+ *       r?: number, colour: number, alpha?: number, lamp?: boolean }} Part
+ * lamp: part of a car's lights, which the leaderboard ghost leaves out
  * @typedef {{ kind: string, radius: number, parts: Part[] }} PropKind radius: how far it reaches
  * @typedef {{ grip: number, speed: number }} Surface shares of the car's grip and top speed
  * @typedef {object} World

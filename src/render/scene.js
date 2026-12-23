@@ -323,6 +323,8 @@ export async function createScene(host) {
   let carLength = 0;
   /** The parts the car, the ghost and the board ghost were drawn from, for the browser tests. @type {Part[]} */
   let carParts = [];
+  /** What the board ghost was drawn from: the car's parts without its lamps. @type {Part[]} */
+  let rivalParts = [];
   /** @type {import("../game/worlds.js").Part[][]} */
   let remoteParts = [];
   // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
@@ -420,7 +422,9 @@ export async function createScene(host) {
       ghost.root.visible = false;
       rival.root = new Container();
       rival.root.label = "rival";
-      rival.root.addChild(drawParts(model.parts, RIVAL_ALPHA, RIVAL));
+      // No lamps: in one see-through colour they would only show as darker patches.
+      rivalParts = model.parts.filter((p) => !("lamp" in p));
+      rival.root.addChild(drawParts(rivalParts, RIVAL_ALPHA, RIVAL));
       rival.root.visible = false;
       // The other cars: all made now, shown only in a live race.
       remoteParts = [];
@@ -690,6 +694,7 @@ export async function createScene(host) {
           })),
         opponentParts: OPPONENT_CARS.slice(0, bots.length).map((c) => c.parts),
         rivalColour: RIVAL,
+        rivalParts,
         remotes: remotes.filter((r) => r.body.visible).map((r) => r.body.label),
         remoteNames: remotes.filter((r) => r.body.visible).map((r) => r.tag.text),
         remoteNameTags: remotes
