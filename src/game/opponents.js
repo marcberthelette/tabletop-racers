@@ -3,17 +3,14 @@
 // the same race always gives the same opponents.
 import { STEP } from "./drive.js";
 import { createRace } from "./race.js";
+import { CUTS, roadLine } from "./road.js";
 import { mulberry32 } from "./rng.js";
-import { isBend, isWide, lane, spaced } from "./pieces.js";
-import { linksOf } from "./track.js";
 import { BREAKFAST } from "./worlds.js";
 
 /**
  * @typedef {import("./race.js").RaceState} RaceState
  * @typedef {import("./drive.js").Controls} Controls
  * @typedef {import("./track.js").Track} Track
- * @typedef {import("./track.js").Tile} Tile
- * @typedef {{ x: number, y: number, tile: number, curve: boolean }} Point on the middle of the road
  */
 
 /** @type {readonly ["easy", "medium", "hard"]} */
@@ -39,72 +36,35 @@ const GRID = [
   { back: 0.14, side: 0.09 },
   { back: 0.2, side: -0.06 },
 ];
+/** How far past the middle of the tile it waits for a car may aim, in points of the road. */
+const PAST = 2;
 /** The steering error left alone, in radians, so the car does not weave. */
 const DEAD = 0.05;
-/** The points of the road's middle a tile is cut into. */
-const CUTS = 10;
-
-// Edge midpoints of a tile, north, east, south, west, from its top-left corner.
-const MID = [
-  [0.5, 0],
-  [1, 0.5],
-  [0.5, 1],
-  [0, 0.5],
-];
-
-/**
- * The middle of the road from the start tile to the end, point by point.
- * @param {Tile[]} path @param {import("./track.js").Mode} mode
- */
-function roadLine(path, mode) {
-  /** @type {Point[]} */
-  const line = [];
-  /** Where each piece's points start. @type {number[]} */
-  const starts = [];
-  const links = linksOf(path, mode);
-  path.forEach((tile, i) => {
-    starts.push(line.length);
-    const { in: into, out } = links[i];
-    const curve = isBend(tile.type);
-    if (isWide(tile.type)) {
-      for (const p of spaced(lane(tile, into), 1 / CUTS)) line.push({ ...p, tile: i, curve });
-      return;
-    }
-    const from = into ? MID[into.dir] : [0.5, 0.5];
-    // Past the finish's middle the line goes straight on, so a car aims across it.
-    const to = out ? MID[out.dir] : [1 - from[0], 1 - from[1]];
-    for (let k = 0; k < CUTS; k++) {
-      const t = k / CUTS;
-      let u = from[0] + (to[0] - from[0]) * t;
-      let v = from[1] + (to[1] - from[1]) * t;
-      if (curve) {
-        // A quarter circle round the corner between the two open edges.
-        const cx = from[0] === 0.5 ? to[0] : from[0];
-        const cy = from[1] === 0.5 ? to[1] : from[1];
-        const a = Math.atan2(from[1] - cy, from[0] - cx);
-        const b = Math.atan2(to[1] - cy, to[0] - cx);
-        const angle = a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
-        u = cx + Math.cos(angle) / 2;
-        v = cy + Math.sin(angle) / 2;
-      }
-      line.push({ x: tile.x + u, y: tile.y + v, tile: i, curve });
-    }
-  });
-  starts.push(line.length);
-  return { line, starts };
-}
-
 /**
  * Up to three computer cars on a track, stepped beside the player's race.
  * @param {{ track: Track, mode: import("./track.js").Mode, laps: number,
  *   car: import("./cars.js").Car, world?: import("./worlds.js").World, count: number,
- *   level: (typeof OPPONENT_LEVELS)[number] }} options
+ *   level: (typeof OPPONENT_LEVELS)[number], playerPlace?: number }} options with `playerPlace`
+ *   (spec 23-05, laps only) the computer cars take the other start grid places, front to back
  */
-export function createOpponents({ track, mode, laps, car, world = BREAKFAST, count, level }) {
+export function createOpponents({
+  track,
+  mode,
+  laps,
+  car,
+  world = BREAKFAST,
+  count,
+  level,
+  playerPlace,
+}) {
   if (!Number.isInteger(count) || count < 0 || count > MAX_OPPONENTS) {
     throw new Error(`Opponents are 0 to ${MAX_OPPONENTS}`);
   }
   if (!OPPONENT_LEVELS.includes(level)) throw new Error("Unknown opponent level");
+  const grid = mode === "laps" && playerPlace !== undefined;
+  if (grid && (!Number.isInteger(playerPlace) || playerPlace < 0 || playerPlace > count)) {
+    throw new Error("The player's place is 0 to the number of opponents");
+  }
   // Computer cars keep to the road, so every tile is a waypoint to them (spec 21-02).
   const road = {
     ...track,
@@ -125,14 +85,17 @@ export function createOpponents({ track, mode, laps, car, world = BREAKFAST, cou
     mode === "laps" ? line[(i + by) % line.length] : line[Math.min(i + by, line.length - 1)];
 
   const drivers = Array.from({ length: count }, (_, slot) => {
-    const race = createRace(setup);
+    const place = grid ? slot + (slot >= /** @type {number} */ (playerPlace) ? 1 : 0) : undefined;
+    const race = createRace({ ...setup, place });
     const { state } = race;
     const { car: body } = state;
-    const { back, side } = GRID[slot];
-    const sin = Math.sin(body.heading);
-    const cos = Math.cos(body.heading);
-    body.x += -sin * back + cos * side;
-    body.y += cos * back + sin * side;
+    if (!grid) {
+      const { back, side } = GRID[slot];
+      const sin = Math.sin(body.heading);
+      const cos = Math.cos(body.heading);
+      body.x += -sin * back + cos * side;
+      body.y += cos * back + sin * side;
+    }
     const random = mulberry32(slot + 1);
     const phase = random() * 2 * Math.PI;
     const rate = 1.5 + random();
@@ -157,20 +120,40 @@ export function createOpponents({ track, mode, laps, car, world = BREAKFAST, cou
       return best;
     }
 
+    /**
+     * The point to steer for: `ahead` on from the nearest one, but hardly past the middle of the
+     * tile it waits for, so a car knocked beyond that tile turns back for it (spec 23-02).
+     * @param {number} here
+     */
+    function steerFor(here) {
+      const n = path.length;
+      const t = mode === "laps" ? state.next % n : Math.min(state.next, n - 1);
+      const by = Math.round(ahead * CUTS);
+      // Waiting for the line, it drives on past the middle, to cross it.
+      const last = Math.floor((starts[t] + starts[t + 1]) / 2) + (state.next < n ? PAST : by);
+      // How far on from `here` that is, round the loop; behind it counts as below zero.
+      let room = last - here;
+      if (mode === "laps") {
+        room = ((room % line.length) + line.length) % line.length;
+        if (room > line.length / 2) room -= line.length;
+      }
+      return room < by ? line[(here + room + line.length) % line.length] : on(here, by);
+    }
+
     function drive() {
       const here = nearest();
-      const aim = on(here, Math.round(ahead * CUTS));
+      const aim = steerFor(here);
       const sway =
         ((wobble * Math.PI) / 180) * Math.sin(phase + body.tick * STEP * rate * 2 * Math.PI);
       const want = Math.atan2(aim.x - body.x, body.y - aim.y) + sway;
       const turn = Math.atan2(Math.sin(want - body.heading), Math.cos(want - body.heading));
       let bend = false;
       for (let i = 0; i <= BEFORE_BEND * CUTS; i++) bend ||= on(here, i).curve;
-      const target = bend ? cornering * share : top;
+      const pace = bend ? cornering * share : top;
       controls.left = turn < -DEAD;
       controls.right = turn > DEAD;
-      controls.brake = body.speed > target + 0.2;
-      controls.gas = !controls.brake && body.speed < target;
+      controls.brake = body.speed > pace + 0.2;
+      controls.gas = !controls.brake && body.speed < pace;
     }
 
     function step() {
@@ -179,7 +162,7 @@ export function createOpponents({ track, mode, laps, car, world = BREAKFAST, cou
       race.step(controls);
     }
 
-    return { state, controls, step };
+    return { state, controls, step, push: race.push };
   });
 
   return {
@@ -187,6 +170,8 @@ export function createOpponents({ track, mode, laps, car, world = BREAKFAST, cou
     controls: drivers.map((d) => d.controls),
     /** One fixed step for every opponent, countdown steps included. */
     step: () => drivers.forEach((d) => d.step()),
+    /** The computer car in this start slot takes a hit. @param {number} slot @param {import("./collision.js").Push} by */
+    push: (slot, by) => drivers[slot].push(by),
   };
 }
 

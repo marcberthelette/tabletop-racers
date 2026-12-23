@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "23"
 updated: 2026-12-23
 ---
 # Spec 23-05: start grid rules
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-23]]
 **Pass:** later: changes where shipped races start
 **Deliverable:** game rules: eight places behind the line
@@ -60,5 +60,5 @@ Provides:
 - **No place.** Given no `place`, then the start is today's.
 
 ## Definition of done
-- [ ] Each scenario passes as a unit test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a unit test, written first
+- [x] `make check` passes

@@ -1,6 +1,7 @@
 // A race against the clock: the countdown, the timer in game steps, and progress tile by tile.
 // Pure rules: the same controls step for step give the same times.
 import { STEP, createDrive, offTable, startPose } from "./drive.js";
+import { gridPose } from "./grid.js";
 import { nextWaypoint, previousWaypoint } from "./layers.js";
 import { footprint, halfway, isWide, lane } from "./pieces.js";
 import { STEP as DIRECTIONS, checkTrack, linksOf } from "./track.js";
@@ -73,14 +74,16 @@ export function respawnPose(path, mode, next) {
 
 /**
  * @param {{ track: import("./track.js").Track, mode: import("./track.js").Mode, laps: number,
- *   car: import("./cars.js").Car, world?: import("./worlds.js").World }} options
+ *   car: import("./cars.js").Car, world?: import("./worlds.js").World, place?: number }} options
+ *   `place` is a start grid place (spec 23-05), for laps only
  */
-export function createRace({ track, mode, laps, car, world }) {
+export function createRace({ track, mode, laps, car, world, place }) {
   const check = checkTrack(track, mode);
   if (!check.ok) throw new Error("This track cannot be raced");
   const { path, links } = check;
   const last = path.length - 1;
-  const drive = createDrive({ track, car, start: startPose(track, mode), world });
+  const grid = mode === "laps" && place !== undefined ? gridPose(path, place) : null;
+  const drive = createDrive({ track, car, start: grid ?? startPose(track, mode), world });
 
   // The line is across the middle of the start/finish tile, or of the finish tile. `along` is
   // how far past it the car is, in the direction the race crosses it.
@@ -93,6 +96,8 @@ export function createRace({ track, mode, laps, car, world }) {
   // Off the line's tile since the race started or the line was last crossed: a wobble on the
   // start line is not a missed tile.
   let away = false;
+  // Behind the line on the grid: the first crossing is the start, not a missed tile.
+  let fromGrid = grid !== null && /** @type {number} */ (place) > 0;
 
   /** @type {RaceState} */
   const state = {
@@ -130,6 +135,7 @@ export function createRace({ track, mode, laps, car, world }) {
       boost: 0,
     });
     state.fall = 0;
+    fromGrid = false;
     if (tile === line) away = false;
   }
 
@@ -164,6 +170,23 @@ export function createRace({ track, mode, laps, car, world }) {
     const before = along(state.car);
     drive.step(controls);
     state.time += 1;
+    moved(before);
+  }
+
+  /**
+   * Take a hit (spec 23-01). It counts as driving does, and does nothing in the countdown, after
+   * the finish or during a fall.
+   * @param {import("./collision.js").Push} by
+   */
+  function push(by) {
+    if (state.phase !== "racing" || state.car.falling) return;
+    const before = along(state.car);
+    drive.push(by);
+    moved(before);
+  }
+
+  /** What follows the car having moved. @param {number} before how far past the line it was */
+  function moved(before) {
     // Progress first: crossing the line in the step the car leaves the table still counts.
     const finished = progress(before);
     if (!finished && offTable(track, state.car.x, state.car.y)) {
@@ -193,14 +216,15 @@ export function createRace({ track, mode, laps, car, world }) {
       lapStart = state.time;
       state.next = nextWaypoint(path, 0);
       if (state.lap === state.laps) state.phase = "finished";
-    } else if (away) {
+    } else if (away && !fromGrid) {
       state.missedUntil = state.time + MISSED_FOR;
     }
     away = false;
+    fromGrid = false;
     return state.lap === state.laps;
   }
 
-  return { mode, path, state, step };
+  return { mode, path, state, step, push };
 }
 
 /**
