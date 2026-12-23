@@ -33,14 +33,17 @@ Provides:
 - Crossing the line for the first time from the grid counts no lap and shows no "Missed a tile".
 - A place changes only where the car starts: a car put back after a fall comes back as today.
 - The timer starts at Go for every car, so a back place drives farther.
-- A to B tracks have no grid: `place` and `playerPlace` are ignored and the start is today's.
-- When the only waypoint is the tile before the line, places 3 to 7 pass it on the way to their first crossing, so that crossing counts a lap. Accepted.
+- A to B tracks have no grid: `place` and `playerPlace` are ignored, even out of range, and the start is today's.
+- When every waypoint lies on the tiles between a back place and the line, that car passes them all on the way to its first crossing, so that crossing counts a lap. Accepted.
 - A `place` outside 0 to 7, or a `playerPlace` outside 0 to `count`, throws.
 - `RULES_VERSION` and the server's check of a run are unchanged.
 
 ## Decided by the agent
 - Two staggered columns, 0.2 tiles from one car to the next, 0.10 to the side: place 7 is 1.4 tiles back.
-- The front place is level with today's start, a little to the left.
+- The front place is level with today's start, a little to the left, and laps and "Missed a tile" work there as today.
+- The first crossing from the grid stays silent when a push takes the car over the line too.
+- `gridPose` is for lap tracks only and throws on a place out of range.
+- Computer cars keep their order in `states`, the first taking the frontmost free place.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -52,7 +55,7 @@ Provides:
 ## Acceptance scenarios
 - **No touching.** Given every built-in lap track, when 8 cars take the 8 places, then no two touch and every centre is on the road.
 - **Bend behind.** Given Toast rack, with a curve before its start tile, then the back places follow it and none touch.
-- **First crossing.** Given a car at place 7 driven forward, then no lap counts and no "Missed a tile" shows; its next full lap counts.
+- **First crossing.** Given a car at place 7 driven forward, on a built-in track, then no lap counts and no "Missed a tile" shows; its next full lap counts.
 - **Computer.** Given 3 computer cars and `playerPlace` 2, then they stand at places 0, 1 and 3, and all finish; given no `playerPlace`, their start is today's.
 - **No place.** Given no `place`, then the start is today's.
 
