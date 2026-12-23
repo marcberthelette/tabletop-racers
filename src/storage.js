@@ -94,8 +94,45 @@ export function createPublished(open) {
   return {
     published: (/** @type {string} */ code) => has(PUBLISHED, code),
     markPublished: (/** @type {string} */ code) => mark(PUBLISHED, code),
+    /** The server no longer has it: it can be published again. */
+    unmark: (/** @type {string} */ code) => {
+      try {
+        open().setItem(PUBLISHED + code, "0");
+      } catch {
+        // It stays marked: Publish is then not offered until storage works.
+      }
+    },
     asked: (/** @type {string} */ code) => has(ASKED, code),
     markAsked: (/** @type {string} */ code) => mark(ASKED, code),
+  };
+}
+
+const OWNER = `${PREFIX}owner:`;
+
+/**
+ * Whether a published track is this player's, as the server last said (spec 20-04), by the
+ * published code and the account's player ID. Nothing here throws.
+ * @param {() => Store} open
+ */
+export function createOwners(open) {
+  return {
+    /** @param {string} code @param {string} playerId @returns {{ yours: boolean } | null} */
+    get(code, playerId) {
+      try {
+        const value = open().getItem(`${OWNER}${playerId}:${code}`);
+        return value === "1" || value === "0" ? { yours: value === "1" } : null;
+      } catch {
+        return null;
+      }
+    },
+    /** @param {string} code @param {string} playerId @param {{ yours: boolean }} owner */
+    set(code, playerId, { yours }) {
+      try {
+        open().setItem(`${OWNER}${playerId}:${code}`, yours ? "1" : "0");
+      } catch {
+        // Asked again next time.
+      }
+    },
   };
 }
 
@@ -108,7 +145,8 @@ export const FORMAT = 2;
 
 /**
  * @typedef {Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">} TrackStore
- * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null, from?: "link" }} SavedTrack
+ * `pub` is the code of the published layout a track is, or was before its tiles changed (spec 20-03).
+ * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null, from?: "link", pub?: string }} SavedTrack
  * @typedef {"name" | "taken" | "full" | "newer" | "failed"} Refusal
  * @typedef {{ ok: true, id: string, code: string | null, same: boolean, gone?: true } | { ok: false, reason: Refusal } | { ok: false, reason: "exists", name: string }} SaveResult
  */
@@ -136,7 +174,7 @@ const modeOf = (track, saved) => {
  * One saved entry: a track (format 1 or 2), one written by a newer version of the game, or one
  * that cannot be read.
  * @param {string} text
- * @returns {{ kind: "track", version: number, name: string, mode: Mode, track: Track, code: string | null, from?: "link" } | { kind: "newer" | "broken" }}
+ * @returns {{ kind: "track", version: number, name: string, mode: Mode, track: Track, code: string | null, from?: "link", pub?: string | null } | { kind: "newer" | "broken" }}
  */
 function readEntry(text) {
   const broken = { kind: /** @type {const} */ ("broken") };
@@ -152,6 +190,11 @@ function readEntry(text) {
   // renamed at load (`renameOld`), never refused here.
   const name = typeof data.name === "string" ? data.name.trim() : "";
   if (name === "" || name.length > MAX_NAME_LENGTH || !MODES.includes(data.mode)) return broken;
+  // Absent: the old published mark may give one. Null: unlinked for good.
+  const pub =
+    typeof data.pub === "string" || data.pub === null
+      ? { pub: /** @type {string | null} */ (data.pub) }
+      : {};
   if (data.version === FORMAT && typeof data.code === "string") {
     const { cols, rows, x, y } = data;
     const read = [cols, rows, x, y].every(Number.isInteger)
@@ -166,6 +209,7 @@ function readEntry(text) {
       track: read.track,
       code: data.code,
       ...(data.from === "link" ? { from: /** @type {const} */ ("link") } : {}),
+      ...pub,
     };
   }
   // Tiles: an unfinished track (format 2), or any track of format 1.
@@ -180,6 +224,7 @@ function readEntry(text) {
     mode,
     track: read.track,
     code: writeCode(read.track, mode),
+    ...pub,
   };
 }
 
@@ -193,9 +238,9 @@ const keysStarting = (store, prefix) => {
   return keys;
 };
 
-/** @param {TrackStore} store */
-function scan(store) {
-  /** @type {(SavedTrack & { version: number })[]} */
+/** @param {TrackStore} store @param {(code: string) => boolean} [isPublished] */
+function scan(store, isPublished = () => false) {
+  /** @type {(Omit<SavedTrack, "pub"> & { version: number, pub?: string | null })[]} */
   const tracks = [];
   /** @type {string[]} */
   const broken = [];
@@ -205,6 +250,8 @@ function scan(store) {
     const entry = readEntry(store.getItem(key) ?? "");
     if (entry.kind === "track") {
       const { version, name, mode, track, code, from } = entry;
+      // A track the phone had marked as published is linked to that layout (spec 20-03).
+      const pub = entry.pub === undefined && code && isPublished(code) ? code : entry.pub;
       tracks.push({
         id: key.slice(TRACK.length),
         version,
@@ -213,6 +260,7 @@ function scan(store) {
         track,
         code,
         ...(from ? { from } : {}),
+        ...(pub === undefined ? {} : { pub }),
       });
     } else (entry.kind === "newer" ? newer : broken).push(key);
   }
@@ -220,11 +268,12 @@ function scan(store) {
   return { tracks, broken, newer };
 }
 
-/** A track's entry as saved now. @param {string} name @param {Mode} mode @param {Track} track @param {string | null} code @param {"link"} [from] opened from a link, so never published */
-function entryText(name, mode, track, code, from) {
+/** A track's entry as saved now. @param {string} name @param {Mode} mode @param {Track} track @param {string | null} code @param {"link"} [from] opened from a link, so never published @param {string | null} [pub] */
+function entryText(name, mode, track, code, from, pub) {
+  const link = pub === undefined ? {} : { pub };
   if (code === null) {
     const { cols, rows, tiles } = JSON.parse(writeTrack(track));
-    return JSON.stringify({ version: FORMAT, name, mode, tiles, cols, rows });
+    return JSON.stringify({ version: FORMAT, name, mode, tiles, cols, rows, ...link });
   }
   const { x, y } = boxOf(track);
   return JSON.stringify({
@@ -237,6 +286,7 @@ function entryText(name, mode, track, code, from) {
     x,
     y,
     ...(from ? { from } : {}),
+    ...link,
   });
 }
 
@@ -295,15 +345,24 @@ const randomId = () => Date.now().toString(36) + Math.random().toString(36).slic
  * two tabs saving the same track leave the last save.
  * @param {() => TrackStore} open gives the storage; it may throw, as browsers do when storage is off
  * @param {() => string} [newId] a new track's id
+ * @param {{ isPublished?: (code: string) => boolean, random?: () => number }} [options]
+ *   `isPublished` is the phone's old published mark, `random` draws a name in place of a taken one
  */
-export function createTracks(open, newId = randomId) {
+export function createTracks(
+  open,
+  newId = randomId,
+  { isPublished = () => false, random = Math.random } = {},
+) {
+  /** @param {TrackStore} store */
+  const read = (store) => scan(store, isPublished);
   const builtInNames = TRACKS.map((t) => nameKey(t.name));
   /** @param {Refusal} reason @returns {SaveResult} */
   const refuse = (reason) => ({ ok: false, reason });
 
   /**
    * The built-in or other saved track with this code, if there is one.
-   * @param {SavedTrack[]} tracks @param {string | undefined} id @param {string | null} code
+   * @param {{ id: string, name: string, code: string | null }[]} tracks
+   * @param {string | undefined} id @param {string | null} code
    */
   const sameAs = (tracks, id, code) =>
     code === null
@@ -315,30 +374,35 @@ export function createTracks(open, newId = randomId) {
   /**
    * Save a track, new when it has no id. Unfinished tracks are saved too, by their tiles; a
    * track that already exists is not saved again.
-   * @param {{ id?: string, name: string, mode: Mode, track: Track, from?: "link" }} entry `from`
-   *   marks a new track opened from a link; an edit keeps the mark while the code stays the same
+   * @param {{ id?: string, name: string, mode: Mode, track: Track, from?: "link", dropPub?: boolean }} entry
+   *   `from` marks a new track opened from a link; an edit keeps the mark while the code stays the
+   *   same. An edit keeps the link to the published layout unless `dropPub` cuts it
    * @returns {SaveResult}
    */
-  function save({ id, name, mode, track, from }) {
+  function save({ id, name, mode, track, from, dropPub = false }) {
     try {
       const store = open();
-      const { tracks, newer } = scan(store);
+      const { tracks, newer } = read(store);
       if (id !== undefined && newer.includes(TRACK + id)) return refuse("newer");
       const code = writeCode(track, mode);
       const same = sameAs(tracks, id, code);
       if (same) return { ok: false, reason: "exists", name: same.name };
-      if (readTrackName(name) === null) return refuse("name");
+      const before = tracks.find((t) => t.id === id);
       const clean = name.trim();
+      // A published name may stay though the lists no longer have its words.
+      if (readTrackName(name) === null && !(before?.pub && clean === before.name)) {
+        return refuse("name");
+      }
       const others = tracks.filter((t) => t.id !== id);
       const taken = [...builtInNames, ...others.map((t) => nameKey(t.name))];
       if (taken.includes(nameKey(clean))) return refuse("taken");
-      const before = tracks.find((t) => t.id === id);
       if (!before && others.length >= MAX_TRACKS) return refuse("full");
       // A track deleted in another tab is saved as a new one.
       const gone = id !== undefined && !before;
       const saved = id === undefined || gone ? newId() : id;
       const linked = before ? before.from === "link" && before.code === code : from === "link";
-      const text = entryText(clean, mode, track, code, linked ? "link" : undefined);
+      const pub = dropPub ? null : before?.pub;
+      const text = entryText(clean, mode, track, code, linked ? "link" : undefined, pub);
       withRoom(store, () => store.setItem(TRACK + saved, text));
       return {
         ok: true,
@@ -352,21 +416,146 @@ export function createTracks(open, newId = randomId) {
     }
   }
 
+  /**
+   * Make a name free for one track: another saved one without a published layout that holds it gets
+   * a random free name. Not free when a published copy holds it (spec 20-03).
+   * @param {string} name @param {string | undefined} exceptId
+   * @returns {{ free: boolean, renamed: { old: string, name: string } | null }}
+   */
+  function claimName(name, exceptId) {
+    const store = open();
+    const { tracks } = read(store);
+    const holders = tracks.filter((t) => t.id !== exceptId && nameKey(t.name) === nameKey(name));
+    if (holders.some((t) => t.pub)) return { free: false, renamed: null };
+    const [holder] = holders;
+    if (!holder) return { free: true, renamed: null };
+    const taken = [...builtInNames, ...tracks.map((t) => nameKey(t.name)), nameKey(name)];
+    const fresh = drawFreeName(random, taken);
+    const { mode, track, code, from, pub } = holder;
+    writeSure(store, TRACK + holder.id, entryText(fresh, mode, track, code, from, pub));
+    return { free: true, renamed: { old: holder.name, name: fresh } };
+  }
+
+  const nothing = () => ({ changed: false, renamed: null });
+
+  /**
+   * A published layout's name is seen: the saved track it belongs to takes it (spec 20-03). With
+   * `id` that track takes the name and is linked to the layout; without, a track with those tiles
+   * that is not linked elsewhere, else the earliest saved one linked to it.
+   * @param {string} code the published layout @param {string} name @param {string} [id]
+   * @returns {{ changed: boolean, renamed: { old: string, name: string } | null }}
+   */
+  function adopt(code, name, id) {
+    try {
+      if (readTrackName(name) === null) return nothing();
+      const store = open();
+      const { tracks } = read(store);
+      const linked = tracks.filter((t) => t.pub === code);
+      const found =
+        id !== undefined
+          ? tracks.find((t) => t.id === id)
+          : (tracks.find((t) => t.code === code && (!t.pub || t.pub === code)) ??
+            linked.sort((a, b) => (savedBefore(a.id, b.id) ? -1 : 1))[0]);
+      if (!found) return nothing();
+      const pub = id !== undefined ? code : (found.pub ?? code);
+      const clean = name.trim();
+      const claim = found.name === clean ? null : claimName(clean, found.id);
+      const next = claim?.free ? clean : found.name;
+      const key = TRACK + found.id;
+      // Read again, so a change made meanwhile in another tab is not written over.
+      const stored = readEntry(store.getItem(key) ?? "");
+      if (stored.kind !== "track") return nothing();
+      if (stored.name === next && stored.pub === pub) {
+        return { changed: false, renamed: claim?.renamed ?? null };
+      }
+      const { mode, track, code: now, from } = stored;
+      writeSure(store, key, entryText(next, mode, track, now, from, pub));
+      return { changed: true, renamed: claim?.renamed ?? null };
+    } catch {
+      // Storage failed: the next sighting tries again.
+      return nothing();
+    }
+  }
+
+  /**
+   * Save a published track of the player's from the server (spec 20-06), or find the copy the
+   * phone already has of that layout.
+   * @param {string} code @param {string} name
+   * @returns {{ ok: true, id: string, renamed: { old: string, name: string } | null } | { ok: false, reason: "full" | "failed" }}
+   */
+  function download(code, name) {
+    try {
+      const got = readCode(code);
+      if (!got.ok) return { ok: false, reason: "failed" };
+      const store = open();
+      const { tracks } = read(store);
+      const have = tracks.find((t) => t.code === code);
+      if (have) return { ok: true, id: have.id, renamed: adopt(code, name, have.id).renamed };
+      if (tracks.length >= MAX_TRACKS) return { ok: false, reason: "full" };
+      const claim = readTrackName(name) === null ? null : claimName(name.trim(), undefined);
+      const taken = [...builtInNames, ...read(store).tracks.map((t) => nameKey(t.name))];
+      const kept = claim?.free ? name.trim() : drawFreeName(random, taken);
+      const id = newId();
+      const text = entryText(kept, got.mode, got.track, code, undefined, code);
+      withRoom(store, () => store.setItem(TRACK + id, text));
+      return { ok: true, id, renamed: claim?.renamed ?? null };
+    } catch {
+      return { ok: false, reason: "failed" };
+    }
+  }
+
+  /**
+   * Move a saved copy to a newer version of its published track, under the same id (spec 20-06).
+   * @param {string} id @param {string} code the newest layout
+   * @returns {{ ok: boolean }}
+   */
+  function update(id, code) {
+    try {
+      const got = readCode(code);
+      const store = open();
+      const entry = readEntry(store.getItem(TRACK + id) ?? "");
+      if (!got.ok || entry.kind !== "track") return { ok: false };
+      const text = entryText(entry.name, got.mode, got.track, code, undefined, code);
+      withRoom(store, () => store.setItem(TRACK + id, text));
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  }
+
   return {
     save,
+    adopt,
+    claimName,
+    download,
+    update,
+
+    /** Cut a track's link to a published layout; the old mark does not give it back. @param {string} id */
+    unlink(id) {
+      try {
+        const store = open();
+        const t = read(store).tracks.find((o) => o.id === id);
+        if (!t) return;
+        const { name, mode, track, code, from } = t;
+        writeSure(store, TRACK + id, entryText(name, mode, track, code, from, null));
+      } catch {
+        // The next answer that says so tries again.
+      }
+    },
 
     /** @returns {{ tracks: SavedTrack[], broken: string[], newer: number }} */
     list() {
       try {
-        const { tracks, broken, newer } = scan(open());
+        const { tracks, broken, newer } = read(open());
         return {
-          tracks: tracks.map(({ id, name, mode, track, code, from }) => ({
+          tracks: tracks.map(({ id, name, mode, track, code, from, pub }) => ({
             id,
             name,
             mode,
             track,
             code,
             ...(from ? { from } : {}),
+            ...(pub ? { pub } : {}),
           })),
           broken,
           newer: newer.length,
@@ -417,9 +606,12 @@ export function createTracks(open, newId = randomId) {
       const changes = [];
       try {
         const store = open();
-        const invalid = scan(store).tracks.filter((t) => readTrackName(t.name, lists) === null);
+        // A published name is the server's to change, whatever the lists say (spec 20-03).
+        const invalid = read(store).tracks.filter(
+          (t) => !t.pub && readTrackName(t.name, lists) === null,
+        );
         for (const { id } of invalid) {
-          const { tracks } = scan(store);
+          const { tracks } = read(store);
           const t = tracks.find((o) => o.id === id);
           if (!t || readTrackName(t.name, lists) !== null) continue;
           const taken = [
@@ -427,7 +619,7 @@ export function createTracks(open, newId = randomId) {
             ...tracks.filter((o) => o.id !== id).map((o) => nameKey(o.name)),
           ];
           const name = drawFreeName(random, taken, lists);
-          writeSure(store, TRACK + id, entryText(name, t.mode, t.track, t.code, t.from));
+          writeSure(store, TRACK + id, entryText(name, t.mode, t.track, t.code, t.from, t.pub));
           changes.push({ old: t.name, name });
         }
       } catch {
@@ -475,7 +667,7 @@ export function createTracks(open, newId = randomId) {
       const lines = [];
       try {
         const store = open();
-        const { tracks } = scan(store);
+        const { tracks } = read(store);
         /** Old track ids (`short-loop`, `saved-<id>`) and where their times go. @type {Map<string, { code: string, at: { x: number, y: number } }>} */
         const where = new Map(BUILT_IN.map((t) => [t.id, { code: t.code, at: t.at }]));
         for (const t of tracks) {
@@ -506,12 +698,22 @@ export function createTracks(open, newId = randomId) {
             .reduce((a, b) => (savedBefore(b.id, a.id) ? b : a));
           const kept = builtIn ?? (first.id !== t.id ? first : null);
           if (!kept) continue;
+          // The entry kept takes the link to the published layout.
+          if (!builtIn && t.pub && !first.pub) {
+            const { name, mode, track, code, from } = first;
+            writeSure(store, TRACK + first.id, entryText(name, mode, track, code, from, t.pub));
+            first.pub = t.pub;
+          }
           store.removeItem(TRACK + t.id);
           lines.push(`${t.name} is the same as ${kept.name}: its times joined it`);
         }
         for (const t of tracks) {
           if (t.version === FORMAT || store.getItem(TRACK + t.id) === null) continue;
-          writeSure(store, TRACK + t.id, entryText(t.name, t.mode, t.track, t.code));
+          writeSure(
+            store,
+            TRACK + t.id,
+            entryText(t.name, t.mode, t.track, t.code, undefined, t.pub),
+          );
         }
       } catch {
         // Storage failed: what is not moved yet stays as it was, for the next load.

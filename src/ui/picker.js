@@ -19,10 +19,11 @@ const WHY_FOR = 3000;
  * @typedef {"builtIn" | "mine" | "online"} Source
  * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null, valid: boolean }} Kept
  * @typedef {{ code: string | null, id: string | null, name: string, mode: Mode, laps: number | null,
- *   source: Source }} Picked `laps` is null outside Online
+ *   source: Source, onServer?: boolean }} Picked `laps` is null outside Online; `onServer` is a
+ *   published track of the player's that the device does not have (spec 20-06)
  * @typedef {{ source: Source, id: string | null, code: string | null, laps: number }} Chosen
  * @typedef {{ tabs: Source[], tab: Source, laps: number, chosen: Chosen | null,
- *   allowUnfinished?: boolean, resume?: boolean, onPick: (picked: Picked) => void,
+ *   allowUnfinished?: boolean, resume?: boolean, server?: boolean, onPick: (picked: Picked) => void,
  *   onBack: () => void }} Options
  *
  * @param {{
@@ -30,6 +31,7 @@ const WHY_FOR = 3000;
  *   builtIn: () => Kept[],
  *   saved: () => Kept[],
  *   isPublished: (code: string) => boolean,
+ *   onServer: () => { name: string, code: string }[],
  *   best: (code: string, laps: number) => number | null,
  *   syncing: () => boolean,
  *   player: () => string,
@@ -176,6 +178,28 @@ export function createPicker(deps) {
     );
   };
 
+  /** A published track of mine the device does not have. @param {{ name: string, code: string }} row */
+  const serverCard = (row) => {
+    const read = readCode(row.code);
+    return card(
+      {
+        track: read.ok ? read.track : null,
+        title: row.name,
+        sub: "Published",
+        chosen: false,
+      },
+      () => ({
+        code: row.code,
+        id: null,
+        name: row.name,
+        mode: "laps",
+        laps: null,
+        source: "mine",
+        onServer: true,
+      }),
+    );
+  };
+
   const draw = () => {
     if (!options) return;
     for (const button of tabButtons) {
@@ -200,8 +224,9 @@ export function createPicker(deps) {
         ? loops(deps.builtIn())
         : mineOrder(loops(deps.saved()), !!options.allowUnfinished, deps.isPublished);
     const source = tab;
-    list.replaceChildren(...shown.map((t) => keptCard(source, t)));
-    line(shown.length ? "" : "No saved tracks");
+    const away = source === "mine" && options.server ? deps.onServer() : [];
+    list.replaceChildren(...shown.map((t) => keptCard(source, t)), ...away.map(serverCard));
+    line(shown.length || away.length ? "" : "No saved tracks");
   };
 
   /** @param {number} next the page to ask for; 1 starts the list again */
@@ -372,5 +397,7 @@ export function createPicker(deps) {
       if (tab === "online" && !listed) void load(1);
     },
     closePicker: close,
+    /** What the cards are made from changed. */
+    redraw: draw,
   };
 }

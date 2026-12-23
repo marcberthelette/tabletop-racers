@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "20"
 updated: 2026-12-23
 ---
 # Spec 20-05: the server answers my published tracks
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
 **Epic:** [[epic-20]]
 **Pass:** later: changes something shipped (publishing and saved tracks)
 **Deliverable:** backend: one call in `server/` and `api/openapi.json`
@@ -54,6 +54,6 @@ Provides to [[spec-20-06-my-tracks-builder]]:
 - **Token.** Given a token of another player, then 401.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `api/openapi.json` and `docs/current/server.md` describe the call
+- [x] Each scenario passes as a test, written first
+- [x] `api/openapi.json` and `docs/current/server.md` describe the call
 - [ ] `make check` passes

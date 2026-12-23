@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "20"
 updated: 2026-12-23
 ---
 # Spec 20-02: publish, new version and rename on the server
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
 **Epic:** [[epic-20]]
 **Pass:** later: changes something shipped (publishing, [[spec-09-06-shared-boards]])
 **Deliverable:** backend: the calls in `server/` and `api/openapi.json`
@@ -57,6 +57,7 @@ Unchanged: 401, 404 `no player`, 429, 507 and `GET /tracks/authors` (authors of 
 - A change clears the cached list and boards. The log never holds a name or a code.
 
 ## Decided by the agent
+- A publish with `ask` is not counted against the publish limit, a bad code included.
 - Rename is its own call, so it never needs the code.
 - The list and the board answer the name; there is no call only for names.
 - The older game keeps working: its publish gets a drawn name.
@@ -101,6 +102,6 @@ Unchanged: 401, 404 `no player`, 429, 507 and `GET /tracks/authors` (authors of 
 - **Limit.** Given 10 changes in an hour, then the eleventh is 429.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `api/openapi.json` and `docs/current/server.md` describe the calls
+- [x] Each scenario passes as a test, written first
+- [x] `api/openapi.json` and `docs/current/server.md` describe the calls
 - [ ] `make check` passes
