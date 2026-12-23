@@ -19,6 +19,8 @@ import {
 } from "../../src/game/lobby.js";
 import { ADJECTIVES, NOUNS, makeName } from "../../src/game/names.js";
 import { mulberry32 } from "../../src/game/rng.js";
+import { MAX_LAYERS, writeLayers } from "../../src/game/layers.js";
+import { checkTrack } from "../../src/game/track.js";
 import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
 
 const CODE = /** @type {string} */ (writeCode(SHORT_LOOP, "laps"));
@@ -32,6 +34,7 @@ const create = (over = {}) => ({
   type: "create",
   name: NAMES[0],
   track: CODE,
+  layers: "",
   laps: 3,
   mode: "laps",
   ...over,
@@ -758,7 +761,14 @@ test("looks: the longest create with a look fits in one frame", () => {
 // Map suggestions (spec 15-05): a guest suggests, only the host sees it and answers it.
 const suggest = (over = {}) => ({ type: "suggest", track: CODE, laps: 2, ...over });
 const answer = (/** @type {string} */ type, /** @type {unknown} */ id) => ({ type, id });
-const CLEAR = { type: "suggestion", id: null, name: null, track: null, laps: null };
+const CLEAR = {
+  type: "suggestion",
+  id: null,
+  name: null,
+  track: null,
+  layers: "",
+  laps: null,
+};
 
 /** Ana (a, host), Ben (b) and Cleo (c), with Ben's suggestion pending under id 1. */
 function suggesting(/** @type {number} */ n = 3) {
@@ -785,12 +795,12 @@ test("suggest: the host hears who and what, the guest hears pending, nobody else
   const { w } = room(3);
   const out = w.send("b", suggest());
   assert.deepEqual(old(out, "a"), [
-    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, laps: 2 },
+    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, layers: "", laps: 2 },
   ]);
   assert.deepEqual(results(out, "b"), ["pending"]);
   assert.deepEqual(old(out, "b"), []);
   assert.deepEqual(results(out, "c"), []);
-  const item = { id: 1, name: NAMES[1], track: CODE, laps: 2, count: 1 };
+  const item = { id: 1, name: NAMES[1], track: CODE, layers: "", laps: 2, count: 1 };
   assert.deepEqual(lists(out, "a"), [[{ ...item, yours: false }]]);
   assert.deepEqual(lists(out, "b"), [[{ ...item, yours: true }]]);
   assert.deepEqual(lists(out, "c"), [[{ ...item, yours: false }]]);
@@ -831,7 +841,7 @@ test("several: two guests with different maps make two items, each with one behi
   }
   // Today's host sees the newest.
   assert.deepEqual(old(out, "a"), [
-    { type: "suggestion", id: 2, name: NAMES[2], track: CODE, laps: 4 },
+    { type: "suggestion", id: 2, name: NAMES[2], track: CODE, layers: "", laps: 4 },
   ]);
 });
 
@@ -844,7 +854,7 @@ test("back: the item gains one, the backer's own item goes, and today's host see
   assert.deepEqual(counts(out, "a"), [[1, 2]]);
   assert.deepEqual(lists(out, "c")[0][0].yours, true);
   assert.deepEqual(old(out, "a"), [
-    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, laps: 2 },
+    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, layers: "", laps: 2 },
   ]);
 });
 
@@ -924,7 +934,7 @@ test("answer: declining the newest leaves today's host the one before", () => {
   const out = w.send("a", answer("decline", 2));
   assert.deepEqual(results(out, "c"), ["declined"]);
   assert.deepEqual(old(out, "a"), [
-    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, laps: 2 },
+    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, layers: "", laps: 2 },
   ]);
 });
 
@@ -1007,7 +1017,7 @@ test("the host leaves: the pending suggestion goes to the new host", () => {
   w.send("c", suggest());
   const out = w.send("a", { type: "leave" });
   assert.deepEqual(old(out, "b"), [
-    { type: "suggestion", id: 1, name: NAMES[2], track: CODE, laps: 2 },
+    { type: "suggestion", id: 1, name: NAMES[2], track: CODE, layers: "", laps: 2 },
   ]);
   assert.deepEqual(old(out, "c"), []);
 });
@@ -1208,4 +1218,74 @@ test("a countdown is cancelled when fewer than two racers remain", () => {
   w.send("a", { type: "start" });
   w.send("b", { type: "leave" });
   assert.equal(lobbyOf(w, code).phase, "room");
+});
+
+// Waypoints in a lobby (spec 21-04): the map's waypoints travel with its code.
+const checked = checkTrack(SHORT_LOOP, "laps");
+assert.ok(checked.ok);
+/** Short loop's code with waypoints removed, and a layout of its own to remove them from. */
+const OWN = {
+  ...SHORT_LOOP,
+  tiles: SHORT_LOOP.tiles.map((t) => (t.type === "startFinish" ? { ...t, rotation: 90 } : t)),
+};
+const OWN_CODE = /** @type {string} */ (writeCode(OWN, "laps"));
+const own = checkTrack(OWN, "laps");
+assert.ok(own.ok);
+const gone = new Set(own.path.slice(6, 9));
+const CUT = /** @type {string} */ (
+  writeLayers(
+    { ...OWN, tiles: OWN.tiles.map((t) => (gone.has(t) ? { ...t, skip: true } : t)) },
+    "laps",
+  )
+);
+const stateOf = (/** @type {any} */ out, /** @type {string} */ key) =>
+  to(out, key).find((/** @type {any} */ m) => m.type === "state");
+
+test("waypoints: a guest's state has the host's, and a new map replaces them", () => {
+  const w = world();
+  const code = codeOf(w.send("a", create({ track: OWN_CODE, layers: CUT })));
+  assert.equal(stateOf(w.send("b", join(code)), "b").layers, CUT);
+  const changed = w.send("a", { type: "track", track: CODE, laps: 3 });
+  assert.equal(stateOf(changed, "b").layers, "");
+});
+
+test("waypoints: layers that do not fit the track are bad_track", () => {
+  const w = world();
+  for (const layers of ["W1A", "O1AB", 5, null]) {
+    assert.deepEqual(to(w.send("a", create({ track: OWN_CODE, layers })), "a"), [
+      { type: "refused", reason: "bad_track" },
+    ]);
+  }
+  // A built-in track has every waypoint.
+  assert.deepEqual(to(w.send("a", create({ layers: CUT })), "a"), [
+    { type: "refused", reason: "bad_track" },
+  ]);
+  const code = codeOf(w.send("a", create({ track: OWN_CODE })));
+  w.send("b", join(code));
+  assert.equal(
+    w.send("a", { type: "track", track: OWN_CODE, laps: 2, layers: "W1A" }).replies.length,
+    0,
+  );
+  assert.equal(w.send("b", suggest({ track: OWN_CODE, layers: "W1A" })).replies.length, 0);
+});
+
+test("waypoints: a suggestion keeps them, and accepting applies them", () => {
+  const { w } = room(3);
+  const out = w.send("b", suggest({ track: OWN_CODE, layers: CUT }));
+  assert.equal(old(out, "a")[0].layers, CUT);
+  assert.equal(lists(out, "a")[0][0].layers, CUT);
+  // The same track and laps is one item, with the first's waypoints.
+  const second = w.send("c", suggest({ track: OWN_CODE }));
+  assert.equal(lists(second, "a").at(-1)?.[0].layers, CUT);
+  assert.equal(stateOf(w.send("a", answer("accept", 1)), "b").layers, CUT);
+});
+
+test("waypoints: the longest create still fits in one frame", () => {
+  const long = {
+    ...create({ look: look("yellow", "double", "violet") }),
+    name: "x".repeat(24),
+    track: "x".repeat(MAX_CODE),
+    layers: "x".repeat(MAX_LAYERS),
+  };
+  assert.ok(JSON.stringify(long).length <= 256, String(JSON.stringify(long).length));
 });
