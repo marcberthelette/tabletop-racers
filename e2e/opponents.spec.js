@@ -52,7 +52,7 @@ test("three opponents wait on the line, then drive while the player holds nothin
     .toBeGreaterThan(0.3);
 });
 
-test("the finish panel says the place among four, and both buttons fit a short phone", async ({
+test("the finish screen says the place among four, and both buttons fit a short phone", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 320 });
@@ -66,10 +66,11 @@ test("the finish panel says the place among four, and both buttons fit a short p
   for (const id of ["#finish-place", "#again", "#finish [data-to-menu]"]) {
     await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
   }
-  // With room to spare, so a phone with taller letters still shows it all: the panel stays in its
-  // space, under the timer and clear of the bottom edge.
-  const card = await page.locator("#finish-card").boundingBox();
-  expect(card.y + card.height).toBeLessThanOrEqual(320 - 12);
+  // All of the result fits its column, so a phone with taller letters still shows it.
+  const spare = await page
+    .locator("#finish-result")
+    .evaluate((el) => el.clientHeight - el.scrollHeight);
+  expect(spare).toBeGreaterThanOrEqual(0);
 });
 
 test("with none stored there is no place and no opponent", async ({ page }) => {

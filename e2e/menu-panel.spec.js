@@ -3,7 +3,6 @@
 import { expect, test } from "@playwright/test";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { TEST_WORLD } from "../tests/worlds.js";
-import { autopilot } from "../tests/autopilot.js";
 import {
   open,
   race,
@@ -42,49 +41,6 @@ async function seed(page, items) {
 }
 const size = (page, width, height) => page.setViewportSize({ width, height });
 const settle = (page) => page.waitForFunction(() => !window.__game.guarded());
-
-/** Finish a one-lap race, so the finish panel shows with the car beside it. */
-async function finished(page) {
-  await race(page, "Short loop", 1);
-  await page.evaluate((source) => {
-    const pilot = new Function(`return ${source}`)();
-    const r = window.__game.race();
-    for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) r.step(pilot(r));
-  }, autopilot.toString());
-  await expect(page.locator("#finish")).toBeVisible();
-}
-/** The car is outside the finish panel, on its right, and on the screen. */
-async function carBeside(page) {
-  const { width } = page.viewportSize();
-  await expect
-    .poll(async () => {
-      const c = await box(page, "#finish-card");
-      const car = await page.evaluate(() => window.__game.scene().car);
-      return car.x - car.size / 2 >= c.right && car.x + car.size / 2 <= width;
-    })
-    .toBe(true);
-}
-
-test("car beside the panel: outside it, on its right", async ({ page }) => {
-  await open(page);
-  await finished(page);
-  await carBeside(page);
-});
-
-for (const [width, height] of [
-  [664, 390],
-  [640, 320],
-  [568, 320],
-]) {
-  test(`no room beside a centred panel at ${width} by ${height}: the car is still on its right`, async ({
-    page,
-  }) => {
-    await open(page);
-    await size(page, width, height);
-    await finished(page);
-    await carBeside(page);
-  });
-}
 
 /** The background and text of the Race screen and of a card over it, with the card's corners. */
 async function look(page) {

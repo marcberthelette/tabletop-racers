@@ -1,7 +1,6 @@
 // Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
 // pausing and saving.
 import { findBuilt } from "./game/builder.js";
-import { TILES_HIGH, menuLayout } from "./game/camera.js";
 import { RACE_BUTTON, makeCar } from "./game/cars.js";
 import { boxOf, writeCode, readCode } from "./game/code.js";
 import { makeBurst } from "./game/confetti.js";
@@ -94,7 +93,7 @@ const lamps = [...shown.lights.querySelectorAll(".lamp")];
 const keys = readControls(document);
 const controls = keys.controls;
 const scene = await createScene(host);
-const confetti = createConfetti(host);
+const confetti = createConfetti($("#finish"));
 // The world and car for now; the browser tests may swap in test-only ones under ?test.
 let world = BREAKFAST;
 /** A test-only car; the player's own is built from the look they keep (spec 13-01). @type {import("./game/cars.js").Car | null} */
@@ -183,24 +182,6 @@ const screen = (name) => {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 };
 
-// The finish panel: where it goes, and where the car sits beside it (spec 07-01). Worked out again
-// when the screen changes size.
-const finishBox = $("#finish");
-/** The finish panel's widest, in pixels. */
-const FINISH_CARD = 360;
-let finishCarX = innerWidth / 2;
-const layoutFinish = () => {
-  const style = getComputedStyle(finishBox);
-  const inset = {
-    left: parseFloat(style.paddingLeft) || 0,
-    right: parseFloat(style.paddingRight) || 0,
-  };
-  const carSize = (currentCar().length * innerHeight) / TILES_HIGH;
-  const layout = menuLayout(innerWidth, carSize, inset, FINISH_CARD);
-  finishBox.style.setProperty("--card-left", `${layout.cardLeft}px`);
-  finishBox.style.setProperty("--card-width", `${layout.cardWidth}px`);
-  finishCarX = layout.carX;
-};
 /** A panel fades in when it appears: the menu on coming back, the pause and finish panels. */
 let fading = 0;
 const fadeIn = (/** @type {"home" | "menu" | "paused" | "finish"} */ name) => {
@@ -213,28 +194,13 @@ const fadeIn = (/** @type {"home" | "menu" | "paused" | "finish"} */ name) => {
 addEventListener("animationend", (event) => {
   if (
     event.target instanceof Element &&
-    event.target.matches("#home-card, #menu-card, #paused-card, #finish-card")
+    event.target.matches("#home-card, #menu-card, #paused-card, #finish")
   ) {
     clearTimeout(fading);
     delete document.body.dataset.fade;
   }
 });
-/** When Race again is pressed the view glides from beside the panel back to the car, if it fits. */
-const GLIDE = 400;
-/** @type {{ from: number, at: number } | null} */
-let glide = null;
 const calm = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** Where the car is held across the screen now: beside the finish panel, gliding, or in the middle. */
-const anchorNow = (/** @type {number} */ now) => {
-  if (document.body.dataset.screen === "finish") return finishCarX;
-  if (!glide) return null;
-  const p = Math.min(1, (now - glide.at) / GLIDE);
-  if (p >= 1) {
-    glide = null;
-    return null;
-  }
-  return glide.from + (innerWidth / 2 - glide.from) * (1 - (1 - p) ** 2);
-};
 
 /** @param {HTMLElement} el @param {string} text */
 const write = (el, text) => {
@@ -749,7 +715,6 @@ const showPad = () => {
 const setPaused = (on) => {
   paused = on;
   if (on) {
-    glide = null;
     fadeIn("paused");
     showPauseButtons();
   }
@@ -865,8 +830,6 @@ const start = (next) => {
     el.textContent = next.fromBuilder ? "Builder" : "Menu";
   }
   setPaused(false);
-  const from = document.body.dataset.screen === "finish" ? finishCarX : null;
-  glide = from !== null && calm() ? { from, at: -1 } : null;
   screen("race");
 };
 const leave = () => {
@@ -884,6 +847,14 @@ const leave = () => {
     race = null;
     setPaused(false);
     screen("builder");
+  } else if (document.body.dataset.screen === "finish" && setup?.code) {
+    // The Race screen shows the track and laps just raced (spec 19-07).
+    openRace({
+      code: setup.code,
+      mode: setup.mode,
+      laps: setup.laps,
+      name: setup.name ?? undefined,
+    });
   } else toMenu();
 };
 /** @param {NonNullable<typeof race>} done */
@@ -903,10 +874,11 @@ const finish = (done) => {
     $("#finish-place dd").textContent =
       `${["1st", "2nd", "3rd", "4th"][place - 1]} of ${computerCars.length + 1}`;
   const lap = $("#finish-lap");
-  lap.hidden = mode !== "laps";
+  // A best that is the time itself is not said twice.
+  lap.hidden = mode !== "laps" || formatTime(Math.min(...lapTimes)) === formatTime(time);
   $("#finish-lap dd").textContent = formatTime(Math.min(...lapTimes));
   const bestRow = $("#finish-best");
-  bestRow.hidden = best === null;
+  bestRow.hidden = best === null || formatTime(best) === formatTime(time);
   $("#finish-best dd").textContent = best === null ? "" : formatTime(best);
   $("#new-best").hidden = !isNew;
   finishBoard.hidden = true;
@@ -1278,7 +1250,6 @@ const pauseRace = () => {
 const check = () => {
   notice.hidden = !portrait();
   if (portrait()) {
-    glide = null;
     pauseRace();
   }
 };
@@ -1287,11 +1258,9 @@ addEventListener("resize", check);
 for (const type of ["gesturestart", "gesturechange"]) {
   document.addEventListener(type, (event) => event.preventDefault(), { passive: false });
 }
-addEventListener("resize", layoutFinish);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pauseRace();
 });
-layoutFinish();
 fillMenu();
 check();
 
@@ -1901,7 +1870,6 @@ const frame = (now) => {
     alpha: Math.abs(settings.nextTile) / 100,
     look: settings.nextTile < 0 ? "dim" : "tint",
   };
-  if (glide && glide.at < 0) glide.at = now;
   // The finish burst falls until its last piece is down, drawn apart from the scene.
   if (burst !== null) {
     const seconds = Math.max(0, (now - burstStart) / 1000);
@@ -1913,7 +1881,6 @@ const frame = (now) => {
     ghostPose,
     tinted,
     race ? { marks, time: race.state.time } : null,
-    anchorNow(now),
     rivalPose,
     race ? { boost: race.state.car.boost, time: race.state.time, still: !calm() } : null,
     liveNow?.others ?? null,

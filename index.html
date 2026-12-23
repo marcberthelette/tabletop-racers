@@ -236,6 +236,9 @@
     <section id="paused" class="screen">
       <div id="paused-card" class="card">
         <h2 id="paused-title">Paused</h2>
+        <button type="button" id="resume" class="main">
+          <span aria-hidden="true">▶</span> Resume
+        </button>
         <div class="row">
           <button type="button" id="pause-board" hidden>Leaderboard</button>
           <button type="button" id="pause-ghost" hidden>Ghost: Best time</button>
@@ -245,48 +248,52 @@
           <button type="button" id="pause-settings">Settings</button>
           <button type="button" data-to-menu>Menu</button>
         </div>
-        <button type="button" id="resume" class="main">Resume</button>
       </div>
     </section>
-    <section id="finish" class="screen">
-      <div id="finish-card" class="card">
-        <h2>Finished</h2>
-        <p id="finish-track"></p>
-        <p id="finish-update" class="update-line" hidden>
-          <span>New version available</span><span aria-hidden="true"> · </span>
-          <button type="button">Update</button>
-        </p>
-        <p id="finish-rules" hidden>Leaderboard not available right now</p>
-        <p id="new-best">New best!</p>
-        <dl>
-          <div id="finish-time-row">
-            <dt>Time</dt>
-            <dd id="finish-time"></dd>
-          </div>
-          <div id="finish-place" hidden>
-            <dt>Place</dt>
-            <dd></dd>
-          </div>
-          <div id="finish-lap">
-            <dt>Best lap</dt>
-            <dd></dd>
-          </div>
-          <div id="finish-best">
-            <dt>Best so far</dt>
-            <dd></dd>
-          </div>
-        </dl>
-        <div id="finish-board" hidden>
-          <h3>Leaderboard</h3>
-          <ol id="finish-board-rows"></ol>
+    <section id="finish" class="screen full">
+      <header class="full-head">
+        <h2>Finished<span id="finish-track"></span></h2>
+      </header>
+      <div id="finish-columns">
+        <div id="finish-result">
+          <p id="new-best">New best!</p>
+          <dl>
+            <div id="finish-time-row">
+              <dt>Time</dt>
+              <dd id="finish-time"></dd>
+            </div>
+            <div id="finish-place" hidden>
+              <dt>Place</dt>
+              <dd></dd>
+            </div>
+            <div id="finish-lap">
+              <dt>Best lap</dt>
+              <dd></dd>
+            </div>
+            <div id="finish-best">
+              <dt>Best so far</dt>
+              <dd></dd>
+            </div>
+          </dl>
+          <p id="live-wait" hidden>Waiting for others</p>
+          <p id="finish-update" class="update-line" hidden>
+            <span>New version available</span><span aria-hidden="true"> · </span>
+            <button type="button">Update</button>
+          </p>
         </div>
-        <p id="live-wait" hidden>Waiting for others</p>
-        <ol id="live-results" hidden></ol>
-        <div class="row">
-          <button type="button" id="again" class="main">Race again</button>
-          <button type="button" id="back-to-lobby" class="main" hidden>Back to lobby</button>
-          <button type="button" data-to-menu>Menu</button>
+        <div id="finish-side" class="full-body">
+          <p id="finish-rules" hidden>Leaderboard not available right now</p>
+          <div id="finish-board" hidden>
+            <h3>Leaderboard</h3>
+            <ol id="finish-board-rows"></ol>
+          </div>
+          <ol id="live-results" hidden></ol>
         </div>
+      </div>
+      <div class="full-bar">
+        <button type="button" data-to-menu>Menu</button>
+        <button type="button" id="again" class="main">Race again</button>
+        <button type="button" id="back-to-lobby" class="main" hidden>Back to lobby</button>
       </div>
     </section>
     <section id="more" class="screen">

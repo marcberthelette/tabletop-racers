@@ -1,5 +1,6 @@
 // Every full-screen menu fits the smallest phones (spec 19-01). Add each new screen to `SCREENS`.
 import { expect, test } from "@playwright/test";
+import { autopilot } from "../tests/autopilot.js";
 import { expectFits, SIZES } from "./layout.js";
 import { hold, tap, tapId, toRace } from "./helpers.js";
 import { BREAKFAST_NAMES, joinName, MAX_NAME_LENGTH } from "../src/game/track-names.js";
@@ -134,6 +135,85 @@ const SCREENS = [
     },
   ],
 ];
+
+/** Race the shown track to its finish screen. */
+async function finishNow(page) {
+  await tap(page, "Race");
+  await page.evaluate((source) => {
+    const pilot = new Function(`return ${source}`)();
+    const r = window.__game.race();
+    while (r.state.phase === "countdown") window.__game.step(null);
+    for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) window.__game.step(pilot(r));
+  }, autopilot.toString());
+  await expect(page.locator("#finish")).toBeVisible();
+}
+
+/** The screens over a race (spec 19-07). The board and the live rows are put in by hand. */
+const RACE_SCREENS = [
+  [
+    "Pause",
+    async (page) => {
+      await tap(page, "Race");
+      await tapId(page, "#pause");
+    },
+  ],
+  ["Finish", finishNow],
+  [
+    "Finish with a board",
+    async (page) => {
+      await finishNow(page);
+      await fillRows(page, "finish-board-rows", 4);
+      await page.locator("#finish-board").evaluate((el) => (el.hidden = false));
+    },
+  ],
+  [
+    "Finish, live results with 8 players",
+    async (page) => {
+      await finishNow(page);
+      await fillRows(page, "live-results", 8);
+    },
+  ],
+];
+
+const fillRows = (page, id, count) =>
+  page.evaluate(
+    ([id, names]) => {
+      const list = document.getElementById(id);
+      list.hidden = false;
+      list.replaceChildren(
+        ...names.map((name, i) => {
+          const li = document.createElement("li");
+          for (const text of [String(i + 1), name, "59:59.99"]) {
+            li.append(Object.assign(document.createElement("span"), { textContent: text }));
+          }
+          return li;
+        }),
+      );
+    },
+    [id, longest(count)],
+  );
+
+for (const [width, height] of SIZES) {
+  for (const [name, openIt] of RACE_SCREENS) {
+    test(`${name} fits ${width}x${height}`, async ({ page }) => {
+      await hold(page, "landscape");
+      await page.goto("/?test");
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+      await toRace(page);
+      await openIt(page);
+      await expectFits(page);
+      // On the finish screen only the board or the rows scroll.
+      const scrolled = await page.locator(".screen:visible").evaluate((screen) =>
+        [screen, ...screen.querySelectorAll("*")]
+          .filter((el) => el.scrollHeight > el.clientHeight + 1)
+          .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY))
+          .map((el) => el.id),
+      );
+      expect(scrolled.filter((id) => id !== "finish-side")).toEqual([]);
+    });
+  }
+}
 
 for (const [width, height] of SIZES) {
   for (const [name, openIt] of SCREENS) {

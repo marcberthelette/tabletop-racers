@@ -455,8 +455,6 @@ export async function createScene(host) {
      *   tile to mark, how strongly, and whether it is tinted or darkened
      * @param {{ marks: ReturnType<typeof import("../game/marks.js").createMarks>, time: number } | null} [trail]
      *   the tyre marks and the race's step count, which fades them
-     * @param {number | null} [anchor] pixels from the left where the car is held, beside the
-     *   menu; null keeps it in the middle
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [board] where the
      *   board ghost is, if one is raced against
      * @param {{ boost: number, time: number, still: boolean } | null} [boost] the car's boost
@@ -472,7 +470,6 @@ export async function createScene(host) {
       other = null,
       mark = null,
       trail = null,
-      anchor = null,
       board = null,
       boost = null,
       others = null,
@@ -506,7 +503,6 @@ export async function createScene(host) {
         mark?.alpha ?? 0,
         // Marks fading change the picture every step; once they are gone it stays still.
         trail?.marks.fading(trail.time) || dashesShown > 0 ? (trail?.time ?? -2) : -1,
-        anchor ?? width / 2,
         // The flames change every step while there is a boost, and are off otherwise.
         lit ? strength(boost.time, boost.still) : -1,
         others?.length ?? -1,
@@ -519,13 +515,11 @@ export async function createScene(host) {
       }
       if (drawn && now.length === drawn.length && now.every((v, i) => v === drawn?.[i])) return;
       drawn = now;
-      const camera = watch
-        ? fit(width, height, watch)
-        : view(width, height, pose.x, pose.y, anchor ?? width / 2);
+      const camera = watch ? fit(width, height, watch) : view(width, height, pose.x, pose.y);
       watched = watch && { box: watch, view: camera, width, height };
       // A spectator's names keep the size on screen a racer sees.
       const zoom = watch ? height / TILES_HIGH / camera.scale : 1;
-      carOnScreen = { x: anchor ?? width / 2, y: height / 2, size: carLength * camera.scale };
+      carOnScreen = { x: width / 2, y: height / 2, size: carLength * camera.scale };
       stage.scale.set(camera.scale);
       stage.position.set(camera.x, camera.y);
       car.root.position.set(pose.x, pose.y);

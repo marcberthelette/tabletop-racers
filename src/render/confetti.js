@@ -1,9 +1,9 @@
-// The finish confetti (spec 07-09): spinning rectangles on a canvas of their own, over the table
-// and under the page's panels. A second small canvas, not the scene's: the scene is drawn only
+// The finish confetti (spec 07-09): spinning rectangles on a canvas of their own, over the finish
+// screen's background and under its text and buttons (spec 19-07). A second small canvas, not the scene's: the scene is drawn only
 // when it changes, and falling pieces must not make it redraw every frame.
 import { piecePose } from "../game/confetti.js";
 
-/** @param {HTMLElement} host the element the scene's canvas is in */
+/** @param {HTMLElement} host the finish screen */
 export function createConfetti(host) {
   // Made at the first burst, so a page that never finishes a race has one canvas only.
   /** @type {HTMLCanvasElement | null} */
