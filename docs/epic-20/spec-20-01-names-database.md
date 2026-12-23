@@ -23,6 +23,8 @@ Provides to [[spec-20-02-names-server]], in `server/db.js` (`DB_VERSION` 9):
 - Column `tracks.named INTEGER REFERENCES names(id)`: the named track this layout is a version of, or null. An index on it.
 - `nameUnnamed(db, random)`: gives every published track that is not built in and has `named` null its own `names` row, with a free name drawn by `freeName` of `src/game/track-names.js`, the track's author and `current` the track. Answers how many it named.
 
+- `cleanup` in `server/cleanup.js` keeps a player who is the `author` of a `names` row, though they have no timed result.
+
 Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/game/`).
 
 ## Business rules
@@ -31,22 +33,31 @@ Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/gam
 - Two names never differ only in case.
 - `nameUnnamed` runs at every server start, so a track published by the server of format 9 before [[spec-20-02-names-server]] also gets a name. Run twice, it changes nothing.
 - The move adds the column only if it is not there, in one transaction, and loses no player, track, result or ghost.
+- The 7-day removal of a claimed name with no run never removes the author of a named track, so **Delete my times** costs no one their tracks. The 12-month inactivity removal is unchanged.
 - A deleted player (Opt out, cleanup) leaves the row, its name and its versions, with `author` empty.
 
 ## Decided by the agent
 - A separate `names` table rather than a name on each version: a rename is one row.
 - The newest version is a column, not the latest publish time, so going back to an earlier layout is possible.
+- `nameUnnamed` is called from `createApp` with its `random`, so `reset-player` never runs it.
+- It runs in one `BEGIN IMMEDIATE` transaction, reading the taken names once and adding each new one.
+- Built-ins are told apart by the `BUILT_IN` fingerprints, not by an empty author.
+- `tracks.named` is in the schema for new databases and added by the move only if missing; its index is made after the moves.
+- No handling for the name lists running out.
+- No index on `names.author` here; [[spec-20-05-my-tracks-server]] may add one.
 
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | Tracks already published? | A random free name each; the author can rename |
 | 8 | The author opts out or is cleaned up? | The name stays on the track, shown as a former racer; nobody can reuse it or add versions |
+| 14 | Keep the account of an author with no times left? | Yes |
 
 ## Acceptance scenarios
 - **Move.** Given a format 8 database with two published tracks and one built-in, when the server starts, then both published tracks have different names, the built-in has none and every result and ghost is there.
 - **Twice.** Given that database, when the server starts again, then no name changes.
 - **Opt out.** Given a named track, when its author opts out, then the row and its name stay with no author.
+- **Delete my times.** Given an author more than 7 days old who deleted their times, when the cleanup runs, then the account and its authorship stay.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
