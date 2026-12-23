@@ -15,7 +15,7 @@ updated: 2026-12-23
 The server publishes a track under a unique name, takes new versions and renames from its author only, lists only the newest version, and answers each published layout's name.
 
 ## Out of scope
-The game's screens ([[spec-20-03-show-names]], [[spec-20-04-author-actions]]). Version numbers. Showing older versions in the list. Unpublishing. Sending an author's tracks back to a new phone.
+The game's screens ([[spec-20-03-show-names]], [[spec-20-04-author-actions]]). Version numbers. Showing older versions in the list. Unpublishing. Answering an author's own tracks ([[spec-20-05-my-tracks-server]]).
 
 ## Contract
 Needs: [[spec-20-01-names-database]].

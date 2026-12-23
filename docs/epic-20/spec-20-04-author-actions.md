@@ -15,7 +15,7 @@ updated: 2026-12-23
 A player publishes a track under its name; the author updates it under the same name, publishes a changed copy as a new track, or renames it.
 
 ## Out of scope
-Getting a published track back after Delete track or on a new phone. Unpublishing. Version numbers.
+Getting a published track back after Delete track or on a new phone ([[spec-20-06-my-tracks-builder]]). Unpublishing. Version numbers.
 
 ## Contract
 Needs: the two `PUT` calls of [[spec-20-02-names-server]] (mocked until built), and `pub` and `tracks.adopt` of [[spec-20-03-show-names]].
@@ -53,7 +53,7 @@ Needs: the two `PUT` calls of [[spec-20-02-names-server]] (mocked until built), 
 | --- | --- | --- |
 | 4 | May a non-author rename a published track on their phone? | No; with changed tiles it is their own new track |
 | 7 | Does a new version need a best time? | No |
-| 9 | A new phone? | Open: logging in does not bring saved tracks back today ([[epic-20]]) |
+| 9 | A new phone? | Published tracks come back in the builder ([[spec-20-06-my-tracks-builder]]) |
 
 ## Acceptance scenarios
 - **Publish.** Given a finished saved track with a best time and Sync on, when Publish is tapped, then its name is sent.

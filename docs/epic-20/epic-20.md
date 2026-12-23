@@ -17,6 +17,8 @@ A published track has a unique name owned by its author, and versions under that
 2. [[spec-20-02-names-server]]: publish, new version and rename (`guarded`: the API contract).
 3. [[spec-20-03-show-names]]: published names in the game.
 4. [[spec-20-04-author-actions]]: Publish, Publish as and Rename (`guarded`: publishing sends the name).
+5. [[spec-20-05-my-tracks-server]]: the server answers my published tracks (`guarded`: the API contract).
+6. [[spec-20-06-my-tracks-builder]]: they come back in the builder on any device.
 
 The server is updated before the game is published.
 
@@ -36,15 +38,13 @@ The server is updated before the game is published.
 | 11 | Old versions' times? | Stay with the old layout |
 | 12 | Does a new version need a best time? | No |
 | 13 | The author leaves? | The name stays; nobody reuses it or adds versions |
-
-## Open
-- **A new phone.** The owner expects that logging in brings everything back. Today it brings the name, the look and ghosts, not saved tracks. Whether to build that, and how much, is not decided.
+| 14 | A new phone or a second device? | Published tracks come back in the builder, at their latest version, loaded when the builder loads them |
 
 ## Out of scope
 Showing older versions online, any history of names.
-Version numbers, unpublishing, search by name.
+Version numbers, unpublishing, search by name, syncing unpublished tracks.
 
 ## Definition of done
-- [ ] All four specs are built and their scenarios pass as tests, written first
+- [ ] All six specs are built and their scenarios pass as tests, written first
 - [ ] `docs/current/` describes names and versions
 - [ ] `make check` passes
