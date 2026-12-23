@@ -1,6 +1,6 @@
 ---
 type: standard
-updated: 2026-12-18
+updated: 2026-12-22
 ---
 # Spec template
 
@@ -19,6 +19,7 @@ updated: YYYY-MM-DD
 **Epic:** [[epic-NN]]
 **Pass:** <first: builds something not shipped yet; later: changes something shipped>
 **Deliverable:** <the one thing this spec builds: backend, frontend, database schema, art assets, or another that can be built and tested alone>
+**Guarded:** <no, or yes and which: architecture, security, money or the guardrails, in a few words; see "Who merges" in the agent rules>
 
 ## Outcome
 <What someone can do or see afterwards that they cannot today. Not how.>
@@ -27,7 +28,7 @@ updated: YYYY-MM-DD
 <What a reasonable reader might expect and will not get.>
 
 ## Contract
-<What this spec gives to, and takes from, the specs next to it, exact enough to build and test against alone: an endpoint's request, response and errors; a table's columns and types; an asset's file names, sizes and format. "Provides: [[spec-NN-MM]] builds on this." "Needs: [[spec-NN-MM]] gives this." "None" if it stands alone.>
+<What this spec gives to, and takes from, the specs next to it, exact enough to build and test against alone: an endpoint's request, response and errors; a table's columns and types; an asset's file names, sizes and format. "Provides: [[spec-NN-MM]] builds on this." "Needs: [[spec-NN-MM]] gives this." "None" if it stands alone. For a change to an existing contract, say additive or breaking; if breaking, the additive ways considered and why each fails.>
 
 ## Business rules
 <What must always hold, whatever the input or order of events.>
