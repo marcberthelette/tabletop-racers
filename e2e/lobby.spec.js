@@ -529,7 +529,7 @@ test("suggestion: Decline; the answer waits for a guest who closed the window, t
   await expect(result(b)).toHaveText("");
 });
 
-test("suggestion: a newer one replaces it, for the guest and on the host's card", async ({
+test("suggestion: two are pending; the host's card shows the newest, then the one before", async ({
   browser,
 }, testInfo) => {
   const a = await host(browser, testInfo);
@@ -541,11 +541,13 @@ test("suggestion: a newer one replaces it, for the guest and on the host's card"
   await openMap(c);
   await pickMap(c, "Egg cup");
   await tapId(c, "#map-go");
-  await expect(result(b)).toHaveText("Replaced by another suggestion");
   await expect(card(a.page)).toContainText("Egg cup");
+  await expect(result(b)).toHaveText("Waiting for the host to accept.");
   await settle(a.page);
   await tapId(a.page, "#map-accept");
   await expect(a.page.locator("#lobby-track")).toContainText("Egg cup");
+  await openMap(a.page);
+  await expect(card(a.page)).toContainText("Long loop");
 });
 
 test("suggestion: a tap just after the card changes sends nothing; a later one sends its id once", async ({
