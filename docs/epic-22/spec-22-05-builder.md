@@ -18,7 +18,7 @@ A player builds a wide track from the palette, flips pieces for left or right, s
 Wide pieces in Generate; wide start and finish pieces.
 
 ## Contract
-Needs: [[spec-22-01-piece-format]] gives `place`, `move`, `turn`, `flip`, `tileAt` and `footprint`; [[spec-22-04-drawing]] gives `tileSvg`, `trackSvg` and saving.
+Needs: [[spec-22-01-piece-format]] gives `place`, `move`, `remove`, `turn`, `flip`, `tileAt`, `footprint`, `sameEdit`, `checkTrack`'s problem cells and the `T2` code that Share writes; [[spec-22-02-race-rules]] gives the test drive; [[spec-22-04-drawing]] gives `tileSvg` and saving.
 Provides: none.
 
 ## Business rules
@@ -34,6 +34,14 @@ Provides: none.
 - Two palette columns, not pages: every piece stays one touch away.
 - Flip is a mode button, so no piece needs to be selected first.
 - A turn never removes another piece.
+- At 568 wide the side column stays 96 and the palette is two 44-pixel buttons with a 4-pixel gap and no padding, giving 28-pixel cells; the test that expects 29 changes to 28.
+- Flip and the waypoint button sit side by side in one row: stacked, they do not fit.
+- A dragged piece is centred on the finger and snaps to the nearest top-left cell, whichever cell was grabbed. It is off the grid when the finger is.
+- Flipping a curve says "Turn this piece instead"; the other pieces that cannot flip say "This piece looks the same flipped".
+- Flip mode rests the palette as waypoint mode does, is always offered, and is turned off by Generate, New track and Open.
+- A new piece from the palette is unflipped; a moved piece keeps its flip.
+- The "No room" blocking piece is below the wide straight's left cell, because a turn keeps the top-left cell.
+- The redraw checks for grid cells and the dragged piece include `flip`.
 
 ## Acceptance scenarios
 - **Build.** Given an empty grid, when a lap with every new piece is dragged, turned and flipped, then Race is enabled and the lap can be driven.
