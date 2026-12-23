@@ -21,9 +21,9 @@
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css?v=c5d24f8" />
+    <link rel="stylesheet" href="./src/style.css?v=e9fb508" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=c5d24f8" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=e9fb508" } }
     </script>
   </head>
   <body data-screen="home">
@@ -208,10 +208,18 @@
     <section id="builder">
       <div id="palette" class="card" role="group" aria-label="Pieces">
         <button type="button" data-piece="straight" aria-label="Straight"></button>
+        <button type="button" data-piece="wideStraight" aria-label="Wide road"></button>
         <button type="button" data-piece="curve" aria-label="Curve"></button>
+        <button type="button" data-piece="wideCurve" aria-label="Wide bend"></button>
         <button type="button" data-piece="startFinish" aria-label="Start/finish"></button>
+        <button type="button" data-piece="widen" aria-label="Widening"></button>
         <button type="button" data-piece="start" aria-label="Start"></button>
+        <button type="button" data-piece="outerTurn" aria-label="Outer turn"></button>
         <button type="button" data-piece="finish" aria-label="Finish"></button>
+        <button type="button" data-piece="innerTurn" aria-label="Inner turn"></button>
+        <button type="button" id="build-flip" aria-label="Flip" aria-pressed="false">
+          <span aria-hidden="true">⇋</span>
+        </button>
         <button type="button" id="build-waypoints" aria-label="Waypoints" aria-pressed="false">
           <span aria-hidden="true">⚑</span>
         </button>
@@ -741,6 +749,6 @@
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js?v=c5d24f8"></script>
+    <script type="module" src="./src/main.js?v=e9fb508"></script>
   </body>
 </html>
