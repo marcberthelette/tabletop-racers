@@ -53,16 +53,17 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   onNew: () => void,
  *   onDelete: (id: string) => void,
  *   onShare: (code: string) => Promise<string | null>,
- *   publishable: (id: string, code: string) => boolean,
- *   onPublish: (id: string, code: string) => Promise<string | null>,
+ *   publishing: ReturnType<typeof import("./publishing.js").createPublishing>,
+ *   syncing: () => boolean,
+ *   onLoad: (id: string) => void,
  *   bestText: (code: string, mode: Mode) => string | null,
  *   hasTimes: (code: string, mode: Mode) => boolean,
  *   isPublished: (code: string) => boolean,
  *   random: () => number,
  *   guarded: () => boolean,
  *   arm: () => void,
- * }} options `onOpen` picks another track, told the one on the grid; `publishable` whether the
- *   saved track may be published; `guarded` and `arm` are the tap guard. `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none;
+ * }} options `onOpen` picks another track, told the one on the grid; `publishing` publishes and
+ *   renames a saved track; `onLoad` hears each saved track put on the grid; `guarded` and `arm` are the tap guard. `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none;
  *   `hasTimes` whether a code has a best time at any laps, `isPublished` whether it is on the
  *   server's boards; `random` draws a track name
  */
@@ -76,8 +77,9 @@ export function createBuilder({
   onNew,
   onDelete,
   onShare,
-  publishable,
-  onPublish,
+  publishing,
+  syncing,
+  onLoad,
   bestText,
   hasTimes,
   isPublished,
@@ -104,6 +106,10 @@ export function createBuilder({
   const deleteButton = byId("build-delete");
   const shareButton = byId("build-share");
   const publishButton = byId("build-publish");
+  const publishAsButton = byId("build-publish-as");
+  const renameButton = byId("build-rename");
+  const namePicker = byId("name-picker");
+  const randomButton = byId("name-random");
 
   /** @type {HTMLElement[][]} */
   const cells = [];
@@ -129,6 +135,12 @@ export function createBuilder({
   let track = emptyTrack();
   /** What was last saved, to tell unsaved changes. @type {{ mode: Mode, track: Track } | null} */
   let saved = null;
+
+  /** Changes with every track opened and every edit, so a late answer can tell. */
+  let edits = 0;
+  /** The saved track on the grid as stored, or undefined. */
+  const stored = () =>
+    id === undefined ? undefined : tracks.list().tracks.find((t) => t.id === id);
 
   /** The tiles Generate last put on the grid, to tell whether the player has changed them. @type {Track | null} */
   let generated = null;
@@ -265,6 +277,7 @@ export function createBuilder({
     } else if (!gesture.moved) track = turn(track, from[0], from[1]);
     else if (to) track = move(track, from[0], from[1], to[0], to[1]);
     else track = remove(track, from[0], from[1]);
+    edits++;
     end();
     render();
   });
@@ -275,6 +288,7 @@ export function createBuilder({
   for (const b of modeButtons) {
     b.addEventListener("pointerdown", () => {
       mode = /** @type {Mode} */ (/** @type {HTMLElement} */ (b).dataset.mode);
+      edits++;
       render();
     });
   }
@@ -290,6 +304,7 @@ export function createBuilder({
     mode = "laps";
     track = generateLap(seed ?? crypto.getRandomValues(new Uint32Array(1))[0], track);
     generated = track;
+    edits++;
     render();
   }
   onTap("build-generate", () => generate());
@@ -297,8 +312,15 @@ export function createBuilder({
   // More: the actions on the whole track. Any choice closes it.
   onTap("build-more", () => {
     if (document.body.dataset.dialog) return;
-    const code = writeCode(track, mode);
-    publishButton.hidden = id === undefined || code === null || dirty() || !publishable(id, code);
+    const at = dirty() ? undefined : id;
+    const offered = at === undefined ? null : publishing.actions(at);
+    publishButton.hidden = !offered?.publish;
+    publishAsButton.hidden = !offered?.publishAs;
+    renameButton.hidden = !offered?.rename;
+    // Whose it is, asked once; what More offers follows at its next opening.
+    if (at !== undefined && syncing() && stored()?.pub && publishing.yours(at) === null) {
+      void publishing.askOwner(at);
+    }
     builderEl.inert = true;
     document.body.dataset.dialog = "more";
     arm();
@@ -325,14 +347,29 @@ export function createBuilder({
     const text = await onShare(code);
     if (text) note(text);
   });
-  onMore("build-publish", async () => {
+  /**
+   * A publish or rename from More: its message shows if the same track is still on the grid.
+   * @param {(at: string) => Promise<string | null>} action
+   */
+  const sharing = (action) => async () => {
     const at = id;
+    if (at === undefined) return;
     const code = writeCode(track, mode);
-    if (at === undefined || code === null) return;
-    const text = await onPublish(at, code);
-    // Dropped when another track is on the grid by then.
+    const text = await action(at);
     if (text && id === at && writeCode(track, mode) === code) note(text);
-  });
+  };
+  onMore(
+    "build-publish",
+    sharing((at) => publishing.publish(at, nameCard)),
+  );
+  onMore(
+    "build-publish-as",
+    sharing((at) => publishing.publishAs(at, nameCard, tracks.freeName(random))),
+  );
+  onMore(
+    "build-rename",
+    sharing((at) => publishing.rename(at, nameCard)),
+  );
   onTap("build-open", async () => {
     if (document.body.dataset.dialog) return;
     if (dirty() && !(await ask("Discard changes?", "Discard", "Keep editing"))) return;
@@ -353,7 +390,12 @@ export function createBuilder({
   onMore("build-delete", async () => {
     const gone = id;
     if (gone === undefined) return;
-    if (await ask(`Delete ${name}?`, "Delete", "Cancel")) onDelete(gone);
+    // Yours, or not known to be another's: it stays published (spec 20-06).
+    const kept = syncing() && stored()?.pub && publishing.yours(gone) !== false;
+    const question = kept
+      ? `Delete ${name}? It stays published. Its times on this device and unpublished changes are lost`
+      : `Delete ${name}?`;
+    if (await ask(question, "Delete", "Cancel")) onDelete(gone);
   });
 
   // The four boxes of a name: one or two words before the noun, the noun, and an optional last
@@ -394,8 +436,18 @@ export function createBuilder({
   /** @param {string} name @param {string} code */
   const exists = (name, code) =>
     tell(`This track already exists: ${name} · ${bestText(code, mode) ?? "no best time yet"}`);
-  /** Which Save the card is for, set when it opens. @type {"new" | "rename" | "changed"} */
-  let kind = "new";
+  /** What the card does when open for a publish or rename, instead of saving. @type {{ done: (name: string) => Promise<import("./publishing.js").Named>, resolve: (text: string | null) => void, sending: boolean } | null} */
+  let naming = null;
+  /** The save drops the link to the published layout: another author's changed track. */
+  let dropPub = false;
+  /** Whether the card asks for a name; a published one is never typed over. @param {boolean} on */
+  const boxes = (on) => {
+    for (const el of [namePicker, nameLine, randomButton]) el.hidden = !on;
+  };
+  const show = () => {
+    builderEl.inert = true;
+    document.body.dataset.dialog = "save";
+  };
   onTap("build-save", () => {
     if (document.body.dataset.dialog) return;
     const same = tracks.existing(id, mode, track);
@@ -403,21 +455,37 @@ export function createBuilder({
       exists(same.name, same.code);
       return;
     }
-    kind = saveCase(
+    const mine = stored();
+    // A published name may have changed since the track was opened.
+    if (mine) name = mine.name;
+    const kind = saveCase(
       { id, mode: saved?.mode ?? mode, track: saved?.track ?? track },
       { mode, track },
     );
-    // A new track offers its own name if it has a good one (a built-in track's copy), else a random one.
-    setPicker(kind === "new" && readTrackName(name) === null ? tracks.freeName(random) : name);
+    // A published track of yours, or one whose author the phone does not know yet, keeps its name;
+    // another author's keeps it only while its tiles are the published ones (spec 20-04).
+    const pub = mine?.pub;
+    const yours = pub !== undefined && publishing.yours(/** @type {string} */ (id)) !== false;
+    const theirs = pub !== undefined && !yours;
+    const off = theirs && writeCode(track, mode) !== pub;
+    const fixed = yours || (theirs && !off);
+    dropPub = off;
+    if (fixed && kind === "rename") {
+      if (yours) write(name, true);
+      else void tell("It keeps its published name");
+      return;
+    }
+    boxes(!fixed);
+    // A new track offers its own name if it has a good one (a built-in track's copy), else a random
+    // one; another author's changed track always a random one.
+    const drawn = off || (kind === "new" && readTrackName(name) === null);
+    setPicker(drawn ? tracks.freeName(random) : name);
     saveTitle.textContent =
       kind === "new" ? "Name your track" : kind === "rename" ? "Rename track" : "Save changes";
     confirmButton.textContent = kind === "changed" ? `Replace ${name}` : "Save";
     newButton.hidden = kind !== "changed";
     // What stays behind with the old layout when it is replaced.
-    const old =
-      kind === "changed" && id !== undefined
-        ? tracks.list().tracks.find((t) => t.id === id)?.code
-        : null;
+    const old = kind === "changed" ? mine?.code : null;
     const lead = [
       old && hasTimes(old, mode) ? "Its best times stay with the old layout" : "",
       old && isPublished(old) ? "Its board stays with the old layout" : "",
@@ -425,8 +493,7 @@ export function createBuilder({
     saveLead.textContent = lead.join(". ");
     saveLead.hidden = lead.length === 0;
     saveMessage.textContent = "";
-    builderEl.inert = true;
-    document.body.dataset.dialog = "save";
+    show();
   });
   const close = () => {
     delete document.body.dataset.dialog;
@@ -434,11 +501,50 @@ export function createBuilder({
     setTimeout(() => (builderEl.inert = false), 300);
   };
   /**
+   * The name card for a publish or rename: it stays open while the name is taken.
+   * @type {import("./publishing.js").NameCard}
+   */
+  const nameCard = ({ title, button, name: offered, note: line = "", done }) =>
+    new Promise((resolve) => {
+      naming = { done, resolve, sending: false };
+      boxes(true);
+      setPicker(offered);
+      saveTitle.textContent = title;
+      confirmButton.textContent = button;
+      newButton.hidden = true;
+      saveLead.hidden = true;
+      saveMessage.textContent = line;
+      show();
+    });
+  const sendName = async () => {
+    const card = naming;
+    if (!card || card.sending) return;
+    card.sending = true;
+    saveMessage.textContent = "";
+    const answer = await card.done(picked());
+    card.sending = false;
+    const open = naming === card && document.body.dataset.dialog === "save";
+    if (open && "taken" in answer) {
+      setPicker(answer.taken);
+      saveMessage.textContent = "That name is taken";
+      return;
+    }
+    if (open) close();
+    if (naming === card) naming = null;
+    card.resolve("message" in answer ? answer.message : null);
+  };
+  /**
    * Save under a name: over this track (`over`) or as a new one.
    * @param {string} newName @param {boolean} over
    */
   const write = (newName, over) => {
-    const result = tracks.save({ id: over ? id : undefined, name: newName, mode, track });
+    const result = tracks.save({
+      id: over ? id : undefined,
+      name: newName,
+      mode,
+      track,
+      dropPub: over && dropPub,
+    });
     if (!result.ok) {
       if (result.reason === "exists") {
         close();
@@ -451,7 +557,7 @@ export function createBuilder({
     onSaved(id);
     name = newName.trim();
     saved = { mode, track };
-    close();
+    if (document.body.dataset.dialog === "save") close();
     render();
     if (result.code) {
       const best = bestText(result.code, mode);
@@ -468,17 +574,24 @@ export function createBuilder({
   };
   // Save and Replace go over this track (a new one has no id yet); a second tap finds the card shut.
   const confirm = () => {
-    if (document.body.dataset.dialog === "save") write(picked(), true);
+    if (document.body.dataset.dialog !== "save") return;
+    if (naming) void sendName();
+    else write(namePicker.hidden ? name : picked(), true);
   };
   // Save as new track leaves the original as it was. The original's own name draws a free one.
   const saveNew = () => {
-    if (document.body.dataset.dialog !== "save") return;
-    const wanted = picked();
+    if (document.body.dataset.dialog !== "save" || naming) return;
+    const wanted = namePicker.hidden ? name : picked();
     write(nameKey(wanted) === nameKey(name) ? tracks.freeName(random) : wanted, false);
   };
   onTap("save-confirm", confirm);
   onTap("save-new", saveNew);
-  onTap("save-cancel", close);
+  onTap("save-cancel", () => {
+    // A send on its way is still recorded; its answer is not shown here.
+    if (naming && !naming.sending) naming.resolve(null);
+    naming = null;
+    close();
+  });
 
   return {
     /**
@@ -492,8 +605,21 @@ export function createBuilder({
       track = entry?.track ?? emptyTrack();
       saved = entry ? { mode, track } : null;
       generated = null;
+      edits++;
       render();
+      if (id !== undefined) onLoad(id);
     },
     generate,
+    /** Say something in the line under the grid. */
+    note,
+    /** The stored name may have changed: a published one was seen. */
+    refresh() {
+      const mine = stored();
+      if (!mine || mine.name === name) return;
+      name = mine.name;
+      render();
+    },
+    /** The saved track on the grid, and whether it was touched since it was opened or saved. */
+    shown: () => ({ id, edits, changed: dirty(), code: writeCode(track, mode) }),
   };
 }

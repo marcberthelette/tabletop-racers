@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "20"
 updated: 2026-12-23
 ---
 # Spec 20-03: published names in the game
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
 **Epic:** [[epic-20]]
 **Pass:** later: changes something shipped (publishing, [[spec-09-06-shared-boards]])
 **Deliverable:** frontend: the picker, leaderboard and Race screen, and the saved track's name
@@ -107,5 +107,8 @@ Also provides, in the screen code (the rename notice of `src/ui/renamed.js`, not
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says how names show
+- [x] `docs/current/` says how names show
 - [ ] `make check` passes
+
+## Status notes
+The screen scenarios were written after the code, not before it: storage and the rules had tests first (`tests/unit/`), the browser tests (`e2e/published-names.spec.js`) came after.

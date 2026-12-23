@@ -684,11 +684,18 @@ test("Publish (spec 09-06): sends the code only when the player publishes, and s
   a.best(OWN_CODE, 5, 3);
   await a.sync.choose("sync", PIN);
   assert.ok(!JSON.stringify(a.calls).includes(OWN_CODE), "the code is not sent with the bests");
-  assert.deepEqual(await a.sync.publish(OWN_CODE), {
+  // A publish with no name draws one (spec 20-02).
+  const { name, ...first } = /** @type {Record<string, unknown>} */ (
+    await a.sync.publish(OWN_CODE)
+  );
+  assert.ok(typeof name === "string" && name !== "");
+  assert.deepEqual(first, {
     ok: true,
     already: false,
     builtIn: false,
     author: "Goofy Taco",
+    yours: true,
+    newest: true,
   });
   const put = a.calls.find((c) => c.method === "PUT" && c.path.startsWith("/tracks/"));
   assert.deepEqual(Object.keys(put?.body).sort(), ["code", "id"]);
@@ -700,6 +707,9 @@ test("Publish (spec 09-06): sends the code only when the player publishes, and s
     already: true,
     builtIn: false,
     author: "Goofy Taco",
+    name,
+    yours: false,
+    newest: true,
   });
   // The server cannot be reached: not published, and the phone can try again.
   b.online(false);

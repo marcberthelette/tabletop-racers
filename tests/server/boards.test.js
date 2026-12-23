@@ -63,7 +63,13 @@ test("every built-in track has a board; a fingerprint not on the table has none"
     assert.match(built.fingerprint, /^[A-Za-z0-9_-]{43}$/);
     const answer = await board(server, built.fingerprint, built.mode === "aToB" ? 1 : 3);
     assert.equal(answer.status, 200, built.name);
-    assert.deepEqual(answer.body, { top: [], you: null, author: null, builtIn: true });
+    assert.deepEqual(answer.body, {
+      top: [],
+      you: null,
+      author: null,
+      builtIn: true,
+      name: null,
+    });
   }
   const own = createHash("sha256").update("T1someones-own-track").digest("base64url");
   for (const fingerprint of [own, "x".repeat(43)]) {
@@ -284,7 +290,7 @@ test("a database of format 2 is moved up to the current format: times get ghost 
   `);
   old.close();
   const db = openDatabase(dir);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "8");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "9");
   const rows = db.prepare("SELECT entry, place FROM results").all();
   assert.equal(rows.length, 2);
   assert.equal(new Set(rows.map((r) => r.entry)).size, 2);

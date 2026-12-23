@@ -1,7 +1,8 @@
 // What the server forgets on its own (spec 09-01): a player with no call carrying their token for
 // 12 months, a claimed name with no run after 7 days (owner answer #34), and locks on names that
 // have had no failure for a week. Run at start and then hourly. Deleting a player deletes their
-// token hashes and runs with them (foreign keys), and frees the name.
+// token hashes and runs with them (foreign keys), and frees the name. An author of a published track
+// is not removed for having no time (spec 20-01), so Delete my times costs no one their tracks.
 import { FORGET } from "./locks.js";
 
 export const DAY = 24 * 60 * 60 * 1000;
@@ -20,7 +21,10 @@ export function cleanup(db, now) {
   const unused = db
     .prepare(
       `DELETE FROM players WHERE created <= ? AND NOT EXISTS
-        (SELECT 1 FROM results WHERE results.player = players.id AND results.time IS NOT NULL)`,
+        (SELECT 1 FROM results WHERE results.player = players.id AND results.time IS NOT NULL)
+        AND id NOT IN (SELECT author FROM names WHERE author IS NOT NULL)
+        AND id NOT IN
+          (SELECT author FROM tracks WHERE author IS NOT NULL AND published IS NOT NULL)`,
     )
     .run(now - UNUSED).changes;
   const quiet = db.prepare("DELETE FROM players WHERE active <= ?").run(now - QUIET).changes;

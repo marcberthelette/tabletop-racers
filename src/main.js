@@ -34,6 +34,7 @@ import {
   createAccount,
   createBests,
   createGhosts,
+  createOwners,
   createPublished,
   createSettings,
   createTracks,
@@ -46,6 +47,9 @@ import { createBuilder } from "./ui/builder.js";
 import { createGhostCheck } from "./ghost-check.js";
 import { createPicker } from "./ui/picker.js";
 import { createRenamedNotice } from "./ui/renamed.js";
+import { createPublishing } from "./ui/publishing.js";
+import { createMyTracks } from "./ui/mine.js";
+import { readTrackName } from "./game/track-names.js";
 import { ask, tell, dismiss as dismissQuestion } from "./ui/dialog.js";
 import { shareTrack } from "./ui/share.js";
 import { createUpdateNotice } from "./ui/update-notice.js";
@@ -108,8 +112,12 @@ const showTrack = (track, props, car = currentCar(), opponents = 0) =>
   scene.show({ track, world, car, props: props ? placeProps(track, world) : [], opponents });
 const bests = createBests(() => localStorage);
 const ghosts = createGhosts(() => localStorage);
-const tracks = createTracks(() => localStorage);
 const published = createPublished(() => localStorage);
+const tracks = createTracks(() => localStorage, undefined, {
+  isPublished: published.published,
+  random: nameRandom,
+});
+const owners = createOwners(() => localStorage);
 // What older versions saved moves to keys under each track's code, at every load (spec 10-03).
 const merged = tracks.move();
 // Tracks saved with a typed name, or one a list has lost, get a list name (spec 10-04).
@@ -138,6 +146,7 @@ const sync = createSync({
     accountScreen.render();
     showRecord();
   },
+  onNames: (seen) => namesSeen(seen),
   // The look of spec 13-02: the phone's own, and the one an account gives it at login.
   look: () => settings.look,
   onLook: (look) => {
@@ -241,24 +250,53 @@ const records = createRecordCheck({
 /** Forget a kept track record, at every lap count. @param {string} code */
 const dropRecord = (code) => records.drop(code);
 
-/** Whether the Leaderboard offers Publish for a code: a saved one among the choices, with Sync on. @param {string} code */
-const publishableCode = (code) =>
-  isSyncing(account.get()) && choices.some((c) => c.saved && c.code === code && canPublish(c));
+/** The saved track with these tiles. @param {string} code */
+const savedFor = (code) => tracks.list().tracks.find((t) => t.code === code);
+/** A best time under a code, at any lap count. @param {string} code @param {Mode} mode */
+const hasBest = (code, mode) =>
+  [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, mode, mode === "laps" ? n : 1)) !== null);
 
-// Publish (spec 09-06): a track the player saved, with a best time, that is not published yet.
-/** @param {Pick<Choice, "saved" | "from" | "valid" | "code" | "mode">} c */
-const canPublish = (c) => {
-  const code = c.code;
-  if (!c.saved || c.from === "link" || !c.valid || code === null) return false;
-  if (published.published(code)) return false;
-  return [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, c.mode, c.mode === "laps" ? n : 1)));
-};
+/** My published tracks, for the builder (spec 20-06). */
+const myTracks = createMyTracks({
+  tracks,
+  published,
+  owners,
+  sync,
+  player: () => account.get().id,
+  syncing: () => isSyncing(account.get()),
+  now: () => performance.now(),
+  renamed: (change) => renamedNotice.renamed(change),
+  changed: () => {
+    redrawNames();
+    redrawPicker();
+  },
+});
 
-/** The builder's Publish, with the saved track read again. @param {string} id @param {string} code */
-const publishableTrack = (id, code) => {
-  const t = tracks.list().tracks.find((o) => o.id === id);
-  if (!t || t.code !== code) return false;
-  return canPublish({ ...t, saved: true, valid: checkTrack(t.track, t.mode).ok });
+/** Publish, Publish as and Rename (spec 20-04). */
+const publishing = createPublishing({
+  tracks,
+  published,
+  owners,
+  sync,
+  player: () => account.get().id,
+  syncing: () => isSyncing(account.get()),
+  hasBest,
+  openAccount: (note) => openAccount("menu", note),
+  renamed: (change) => renamedNotice.renamed(change),
+  changed: (code) => {
+    // A kept "Not published", and the list of my tracks, are out of date now.
+    dropRecord(code);
+    myTracks.forget();
+    redrawNames();
+    showRecord();
+  },
+  stale: (code) => myTracks.stale(code),
+});
+
+/** Whether the Leaderboard offers Publish for a code. @param {string} code */
+const publishableCode = (code) => {
+  const t = savedFor(code);
+  return !!t && isSyncing(account.get()) && publishing.actions(t.id).publish !== null;
 };
 
 /** Short loop, 3 laps: what shows when nothing else can. */
@@ -349,9 +387,9 @@ const showRecord = () => {
   const { code } = choice();
   if (document.body.dataset.screen === "menu" && code !== null) records.choose(code, laps);
 };
-const showChoice = () => {
+/** Write the track shown on the main menu and the Race screen. */
+const drawChoice = () => {
   const c = choice();
-  chosen = c.key;
   write($("#home-track"), c.name);
   raceScreen.show({
     name: c.name,
@@ -360,6 +398,47 @@ const showChoice = () => {
     best: c.code === null ? null : bests.get(bestKey(c.code, c.mode, laps)),
     world,
   });
+};
+/** Saved names changed: show them, without asking the server for anything. */
+const redrawNames = () => {
+  readChoices();
+  drawChoice();
+  builder.refresh();
+};
+/**
+ * Published names a list or board answered: saved tracks take them (spec 20-03), and so do the
+ * unsaved online track and the last raced one.
+ * @param {{ code: string, name: string }[]} seen
+ */
+const namesSeen = (seen) => {
+  const mine = tracks.list().tracks;
+  let changed = false;
+  for (const { code, name } of seen) {
+    if (readTrackName(name) === null) continue;
+    if (foreign?.code === code && foreign.name !== name) {
+      foreign.name = name;
+      changed = true;
+    }
+    if (mine.some((t) => (t.code === code || t.pub === code) && (t.name !== name || !t.pub))) {
+      const result = tracks.adopt(code, name);
+      if (result.renamed) renamedNotice.renamed(result.renamed);
+      changed ||= result.changed || result.renamed !== null;
+    }
+    const last = settings.last;
+    // The phone's own copy of that layout has its own name.
+    const own = tracks.list().tracks.find((t) => t.code === code)?.name ?? name;
+    if (last?.code === code && last.name !== own) {
+      settings = { ...settings, last: { ...last, name: own } };
+      saved.set({ last: settings.last });
+      changed = true;
+    }
+  }
+  if (changed) redrawNames();
+};
+const showChoice = () => {
+  const c = choice();
+  chosen = c.key;
+  drawChoice();
   showRecord();
   // The table behind the dialogs, redrawn only when the track changes.
   if (shownKey !== c.key) {
@@ -412,30 +491,6 @@ const checkGhost = (code, mode, n) => {
 const say = (text) => {
   menuMessage.textContent = text;
 };
-let publishing = false;
-/**
- * Publish a track and say how it went. With Sync off the Account screen opens instead.
- * @param {string} code
- * @returns {Promise<string | null>} what to tell the player, or null when nothing happened here
- */
-const publishTrack = async (code) => {
-  if (publishing) return null;
-  if (!isSyncing(account.get())) {
-    openAccount("menu", "Turn Sync on to publish");
-    return null;
-  }
-  publishing = true;
-  const result = await sync.publish(code);
-  publishing = false;
-  if (!result.ok) return "Not published: try again later";
-  published.markPublished(code);
-  // A kept "Not published" is out of date now.
-  dropRecord(code);
-  showRecord();
-  if (!result.already) return "Published: anyone can now race it";
-  const by = result.builtIn ? "Tabletop Racers" : (result.author ?? "a former racer");
-  return `Already published by ${by}`;
-};
 /** Show the main menu or the Race screen. @param {"home" | "menu"} name */
 const enter = (name) => {
   race = null;
@@ -446,10 +501,24 @@ const enter = (name) => {
   // After the switch: the Race screen asks for its record and ghost, the main menu for nothing.
   fillMenu();
   fadeIn(name);
-  if (name === "home") updateNotice.show("menu");
+  if (name === "home") {
+    showRenamed();
+    updateNotice.show("menu");
+  }
   void openLink();
 };
 const toMenu = () => enter("menu");
+/** Lines queued since the notice was last shown go up once the main menu is free (spec 20-03). */
+const showRenamed = () => {
+  if (document.body.dataset.screen !== "home" || document.body.dataset.dialog) return;
+  if (!savesNotice.hidden) return;
+  const lines = renamedNotice.take();
+  if (lines.length === 0) return;
+  renamedCard.hidden = false;
+  savesCard.hidden = true;
+  renamedNotice.show(lines);
+  showNotice(true);
+};
 const toHome = () => enter("home");
 
 // Saved tracks that cannot be read, or that a newer version wrote: told once per load.
@@ -471,6 +540,8 @@ const showNotice = (/** @type {boolean} */ on) => {
   $("#home-card").inert = on;
 };
 const hasSaves = lines.length > 0 || merged.length > 0;
+/** The saves notice is told once per load. */
+let savesDone = false;
 // The rename notice comes first, in the same overlay: pages of five lines, then the saves notice.
 const renamedCard = $("#renamed-card");
 const savesCard = $("#saves-card");
@@ -482,9 +553,10 @@ const renamedNotice = createRenamedNotice({
   next: $("#renamed-next"),
   ok: $("#renamed-ok"),
   onOk: () => {
+    const next = hasSaves && !savesDone;
     renamedCard.hidden = true;
-    savesCard.hidden = !hasSaves;
-    if (!hasSaves) {
+    savesCard.hidden = !next;
+    if (!next) {
       showNotice(false);
       void openLink();
     }
@@ -497,6 +569,7 @@ if (renamed.length > 0) {
 }
 showNotice(renamed.length > 0 || hasSaves);
 onTap($("#saves-ok"), () => {
+  savesDone = true;
   showNotice(false);
   void openLink();
 });
@@ -504,8 +577,10 @@ onTap(deleteBroken, async () => {
   const what =
     broken.length > 1 ? "the tracks that could not be read" : "the track that could not be read";
   if (!(await ask(`Delete ${what}?`, "Delete", "Cancel"))) return;
-  if (tracks.removeBroken()) showNotice(false);
-  else write(homeMessage, "Could not delete on this phone");
+  if (tracks.removeBroken()) {
+    savesDone = true;
+    showNotice(false);
+  } else write(homeMessage, "Could not delete on this phone");
 });
 
 // The best time for the laps last chosen on the menu (3 at first), as a save and a link say it.
@@ -632,9 +707,9 @@ const builder = createBuilder({
     toHome();
   },
   onShare: (code) => shareTrack(code),
-  publishable: publishableTrack,
-  onPublish: async (id, code) =>
-    publishableTrack(id, code) ? publishTrack(code) : "Not published: try again later",
+  publishing,
+  syncing: () => isSyncing(account.get()),
+  onLoad: (id) => void loaded(id),
   bestText,
   hasTimes: (code, mode) =>
     [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, mode, mode === "laps" ? n : 1)) !== null),
@@ -643,6 +718,34 @@ const builder = createBuilder({
   guarded: () => guarded(),
   arm: () => (guardUntil = performance.now() + TAP_GUARD),
 });
+const NEWER = "A newer version is available: delete this copy, then open the track again to get it";
+/**
+ * The builder put a saved track on the grid: a published one of mine is checked against the server
+ * (spec 20-06). A late answer changes nothing once the grid was touched or another track opened.
+ * @param {string} id
+ */
+const loaded = async (id) => {
+  if (!tracks.list().tracks.find((t) => t.id === id)?.pub) return;
+  const before = builder.shown().edits;
+  await myTracks.refresh();
+  const row = myTracks.of(id);
+  const t = tracks.list().tracks.find((o) => o.id === id);
+  const now = builder.shown();
+  if (!row || !t?.pub || now.id !== id || now.edits !== before) return;
+  if (document.body.dataset.screen !== "builder" || document.body.dataset.dialog) return;
+  if (row.code === t.pub) return;
+  // The newest layout saved beside an older copy: the older one stays.
+  if (tracks.list().tracks.some((o) => o.id !== id && o.code === row.code)) return;
+  if (t.code !== t.pub || now.changed) return void tell(NEWER);
+  if (!tracks.update(id, row.code).ok) return;
+  published.markPublished(row.code);
+  owners.set(row.code, account.get().id, { yours: true });
+  tracks.adopt(row.code, row.name, id);
+  myTracks.forget();
+  const entry = builtEntry({ id });
+  if (entry) build(entry);
+  builder.note("Updated to the latest version");
+};
 /** The builder opens here next time, after a reload too. @param {import("./game/builder.js").BuiltRef | undefined} built */
 const rememberBuilt = (built) => {
   settings = { ...settings, built };
@@ -924,20 +1027,24 @@ const finish = (done) => {
 const askToPublish = async (done) => {
   const code = done.code;
   if (code === null || done.fromBuilder || BUILT_IN_CODES.has(code)) return;
-  if (!isSyncing(account.get()) || published.published(code) || published.asked(code)) return;
-  if (!tracks.list().tracks.some((t) => t.code === code && t.from !== "link")) return;
+  if (!isSyncing(account.get()) || published.asked(code)) return;
+  const t = savedFor(code);
+  if (!t || t.from === "link") return;
+  // A changed track of a published one: whose it is decides what to ask.
+  if (t.pub && t.pub !== code && publishing.yours(t.id) === null) await publishing.askOwner(t.id);
+  const { publish } = publishing.actions(t.id);
+  const version = publish === "version";
+  if (!publish || (version && publishing.yours(t.id) === null)) return;
   if (setup !== done || document.body.dataset.screen !== "finish") return;
   published.markAsked(code);
-  if (
-    !(await ask(
-      "Publish this track? Anyone can then race it on its leaderboard",
-      "Publish",
-      "Not now",
-    ))
-  ) {
-    return;
-  }
-  const text = await publishTrack(code);
+  const name = savedFor(code)?.name ?? t.name;
+  const question = !version
+    ? "Publish this track? Anyone can then race it on its leaderboard"
+    : t.pub && myTracks.stale(t.pub)
+      ? "This replaces a newer version. Publish?"
+      : `Publish the new version of ${name}? It starts an empty board`;
+  if (!(await ask(question, "Publish", "Not now"))) return;
+  const text = await publishing.publish(t.id, null, { asked: true });
   if (text !== null) void tell(text);
 };
 const finishBoard = $("#finish-board");
@@ -1059,11 +1166,16 @@ const openRace = (what = {}) => {
 };
 
 // Change track opens the picker (spec 19-01): a card becomes the track shown.
-const { openPicker, closePicker } = createPicker({
+const {
+  openPicker,
+  closePicker,
+  redraw: redrawPicker,
+} = createPicker({
   world: () => world,
   builtIn: () => BUILT_INS,
   saved: () => choices.filter((c) => c.saved).map((c) => ({ ...c, id: c.key.slice(6) })),
   isPublished: (code) => published.published(code),
+  onServer: () => myTracks.missing(),
   best: (code, n) => bests.get(bestKey(code, "laps", n)),
   syncing: () => isSyncing(account.get()),
   player: () => account.get().id,
@@ -1121,15 +1233,18 @@ const pickForBuilder = ({ id, code }) => {
   const builtIn = id === undefined && BUILT_INS.some((t) => t.code === code);
   const source = id === undefined ? "builtIn" : "mine";
   const n = lastRaced().laps;
+  void myTracks.refresh();
   openPicker({
     tabs: ["builtIn", "mine"],
     tab: source,
     laps: n,
     chosen: id !== undefined || builtIn ? { source, id: id ?? null, code, laps: n } : null,
     allowUnfinished: true,
+    server: true,
     // The Race screen's online list stays as it was.
     resume: true,
     onPick: (picked) => {
+      if (picked.onServer) return takeMine(/** @type {string} */ (picked.code));
       // Gone meanwhile: the grid stays as it was.
       const entry = builtEntry(
         picked.source === "mine" ? { id: picked.id ?? "" } : { code: picked.code ?? "" },
@@ -1138,6 +1253,20 @@ const pickForBuilder = ({ id, code }) => {
     },
     onBack: () => {},
   });
+};
+/** A track of mine picked from the server: saved on the device, then opened. @param {string} code */
+const takeMine = (code) => {
+  const result = myTracks.take(code);
+  if (!result.ok) {
+    void tell(
+      result.reason === "full"
+        ? "The list is full: delete a track to save another"
+        : "Could not save on this phone",
+    );
+    return;
+  }
+  const entry = builtEntry({ id: result.id });
+  if (entry) build(entry);
 };
 /**
  * The room's Change track or Suggest (spec 19-05): the picker over the room.
@@ -1520,7 +1649,8 @@ const boardScreen = createBoardScreen({
   guarded,
   onBack: closeBoard,
   onPublish: async (code) => {
-    const text = await publishTrack(code);
+    const t = savedFor(code);
+    const text = t ? await publishing.publish(t.id, null) : "Not published: try again later";
     // Publishing changes what the Race screen shows behind the board.
     if (text !== null) showChoice();
     return text;

@@ -48,7 +48,7 @@ test("a database of format 5 moves up to the current format and loses no time, g
   `);
   old.close();
   const db = openDatabase(file);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "8");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "9");
   const results = db
     .prepare(
       `SELECT t.fingerprint, r.laps, r.layer, r.time, r.saved, r.entry, r.place, r.tries

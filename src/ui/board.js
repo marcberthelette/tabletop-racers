@@ -150,6 +150,8 @@ export function createBoardScreen(deps) {
     by.hidden = false;
     // From the pause menu the button picks the ghost and goes on with the race (issue #150).
     const action = { label: resume ? "Resume" : "Race ghost", tap: raceGhost };
+    // The published name, over the one the phone knew (spec 20-03).
+    if (board.name) byId("board-track").textContent = boardTrack(board.name, laps, !!track.aToB);
     fillRows(list, board, account.get().name, { action });
     say(note ?? (board.top.length === 0 ? "No times yet. Be the first." : ""));
   };

@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Built
 epic: "20"
 updated: 2026-12-23
 ---
 # Epic 20: track names and versions
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
 **Kind:** Feature
 
 ## Goal
@@ -46,5 +46,5 @@ Version numbers, unpublishing, search by name, syncing unpublished tracks.
 
 ## Definition of done
 - [ ] All six specs are built and their scenarios pass as tests, written first
-- [ ] `docs/current/` describes names and versions
+- [x] `docs/current/` describes names and versions
 - [ ] `make check` passes

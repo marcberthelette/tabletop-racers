@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "20"
 updated: 2026-12-23
 ---
 # Spec 20-01: the database holds names and versions
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
 **Epic:** [[epic-20]]
 **Pass:** later: changes something shipped (publishing, [[spec-09-06-shared-boards]])
 **Deliverable:** database schema: format 9 and its move, with the cleanup rule and the privacy page's sentence about it
@@ -76,7 +76,7 @@ Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/gam
 - **Delete my times.** Given an author more than 7 days old who deleted their times, when the cleanup runs, then the account and its authorship stay.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `public/privacy.html` says who is kept after 7 days
-- [ ] `docs/current/server.md` describes format 9
+- [x] Each scenario passes as a test, written first
+- [x] `public/privacy.html` says who is kept after 7 days
+- [x] `docs/current/server.md` describes format 9
 - [ ] `make check` passes

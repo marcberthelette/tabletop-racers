@@ -1,8 +1,9 @@
 // The track picker's rules (specs 17-02 and 19-01).
+import { readTrackName } from "./track-names.js";
 
 /**
  * @typedef {{ code: string, mode: string, laps: number, author: string | null, builtIn: boolean,
- *   tries: number, mine: boolean }} FoundTrack
+ *   tries: number, mine: boolean, name?: string | null }} FoundTrack
  */
 
 /**
@@ -33,8 +34,13 @@ export function addRows(shown, page) {
   return [...shown, ...page.filter((r) => !have.has(key(r)))];
 }
 
-/** An online card's title: the phone's own name for the track, else whose it is. @param {{ author: string | null, builtIn: boolean }} row @param {string} own */
+/**
+ * An online card's title: a built-in keeps its own name; else the published name (spec 20-03),
+ * else the phone's own name for the track, else whose it is.
+ * @param {{ author: string | null, builtIn: boolean, name?: string | null }} row @param {string} own
+ */
 export function cardTitle(row, own) {
+  if (!row.builtIn && readTrackName(row.name)) return /** @type {string} */ (row.name).trim();
   if (own) return own;
   const who = authorWords(row);
   return `${who}${who.endsWith("s") ? "'" : "'s"} track`;

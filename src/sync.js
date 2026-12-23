@@ -69,7 +69,14 @@ export function newPlayerId() {
  * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed
  * @typedef {{ ok: true } | { ok: false, reason: "wrong" | "locked" | "unavailable" }} LoggedIn
  * @typedef {{ rank: number, name: string, time: number, tries: number | null, ghost: string }} BoardRow
- * @typedef {{ ok: true, top: BoardRow[], you: BoardRow | null, author: string | null, builtIn: boolean } | { ok: false, reason: "none" | "unavailable" }} Board
+ * @typedef {{ ok: true, top: BoardRow[], you: BoardRow | null, author: string | null, builtIn: boolean, name: string | null } | { ok: false, reason: "none" | "unavailable" }} Board
+ * What the server says of a published layout (spec 20-02).
+ * @typedef {{ already: boolean, builtIn: boolean, author: string | null, name: string | null,
+ *   yours: boolean, newest: boolean }} About
+ * @typedef {{ ok: false, reason: "sync" | "unavailable" | "loggedOut" | "noTrack" | "notAuthor" | "refused" }
+ *   | { ok: false, reason: "taken", suggestion: string }
+ *   | { ok: false, reason: "exists", name: string | null, author: string | null }} NotDone
+ * @typedef {{ name: string, code: string, mode: string, versions: string[] }} MyTrack
  */
 
 /**
@@ -82,7 +89,9 @@ export function newPlayerId() {
  *   onChange?: () => void,
  *   look?: () => unknown,
  *   onLook?: (look: import("./game/cars.js").Look) => void,
- * }} options `look` is the phone's look now; `onLook` takes the look an account holds (spec 13-02)
+ *   onNames?: (seen: { code: string, name: string }[]) => void,
+ * }} options `look` is the phone's look now; `onLook` takes the look an account holds (spec 13-02);
+ *   `onNames` hears each published name a list or board answers (spec 20-03)
  */
 export function createSync({
   account,
@@ -93,6 +102,7 @@ export function createSync({
   onChange = () => {},
   look: lookNow = () => null,
   onLook = () => {},
+  onNames = () => {},
 }) {
   /** @type {Omit<Status, "needsPin">} */
   let status = { available: null, taken: null, loggedOut: false, full: false, rules: null };
@@ -140,6 +150,64 @@ export function createSync({
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  /** A published name an answer carried, or null. @param {string} code @param {unknown} name */
+  const seen = (code, name) => {
+    if (typeof name !== "string") return null;
+    onNames([{ code, name }]);
+    return name;
+  };
+
+  /**
+   * What a refused publish or rename answered. Only 401 or `no player` logs out.
+   * @param {{ status: number, body: any }} answer @returns {NotDone}
+   */
+  const notDone = ({ status: code, body }) => {
+    if (code === 401 || body?.error === "no player") {
+      loggedOut();
+      return { ok: false, reason: "loggedOut" };
+    }
+    if (code === 404 && body?.error === "no track") return { ok: false, reason: "noTrack" };
+    if (code === 403) return { ok: false, reason: "notAuthor" };
+    if (code === 409 && body?.error === "taken") {
+      return { ok: false, reason: "taken", suggestion: String(body.suggestion) };
+    }
+    if (code === 409 && body?.error === "exists") {
+      return { ok: false, reason: "exists", name: body.name ?? null, author: body.author ?? null };
+    }
+    return { ok: false, reason: "refused" };
+  };
+
+  /** @param {any} body @returns {About} */
+  const about = (body) => ({
+    already: !!body.already,
+    builtIn: !!body.builtIn,
+    author: body.author ?? null,
+    name: typeof body.name === "string" ? body.name : null,
+    yours: !!body.yours,
+    newest: !!body.newest,
+  });
+
+  /**
+   * A call about a published layout, by its code's fingerprint.
+   * @param {string} code @param {string} rest after the fingerprint @param {Record<string, unknown>} body
+   * @returns {Promise<{ ok: true, status: number, body: any } | NotDone>}
+   */
+  async function trackCall(code, rest, body) {
+    const { id, token, choice } = account.get();
+    if (choice !== "sync" || !token) return { ok: false, reason: "sync" };
+    let track;
+    try {
+      track = await fingerprint(code);
+    } catch {
+      report({ available: false });
+      return { ok: false, reason: "unavailable" };
+    }
+    const answer = await call("PUT", `/tracks/${track}${rest}`, { id, ...body }, token);
+    if (!answer) return { ok: false, reason: "unavailable" };
+    if (answer.status !== 200 && answer.status !== 201) return notDone(answer);
+    return { ok: true, status: answer.status, body: answer.body };
   }
 
   /** The token no longer works: this phone shows itself logged out, with Sync off. */
@@ -498,8 +566,10 @@ export function createSync({
       if (!answer) return { ok: false, reason: "unavailable" };
       if (answer.status === 404) return { ok: false, reason: "none" };
       if (answer.status !== 200) return { ok: false, reason: "unavailable" };
+      const name = seen(code, answer.body.name);
       return {
         ok: true,
+        name,
         top: answer.body.top,
         you: answer.body.you,
         author: typeof answer.body.author === "string" ? answer.body.author : null,
@@ -510,7 +580,7 @@ export function createSync({
     /**
      * A track's board for its record (spec 19-02): no player ID, and never from the browser's cache.
      * @param {string} code @param {number} laps
-     * @returns {Promise<{ ok: true, top: import("./sync.js").BoardRow[] } | { ok: false, reason: "none" | "unavailable" }>}
+     * @returns {Promise<{ ok: true, top: import("./sync.js").BoardRow[], name: string | null } | { ok: false, reason: "none" | "unavailable" }>}
      */
     async record(code, laps) {
       let track;
@@ -525,7 +595,7 @@ export function createSync({
       if (answer?.status !== 200 || !Array.isArray(answer.body?.top)) {
         return { ok: false, reason: "unavailable" };
       }
-      return { ok: true, top: answer.body.top };
+      return { ok: true, top: answer.body.top, name: seen(code, answer.body.name) };
     },
 
     /**
@@ -549,6 +619,11 @@ export function createSync({
       if (answer?.status !== 200 || !Array.isArray(answer.body?.tracks)) {
         return { ok: false, reason: "unavailable" };
       }
+      onNames(
+        answer.body.tracks.filter(
+          (/** @type {any} */ t) => typeof t?.name === "string" && typeof t.code === "string",
+        ),
+      );
       return { ok: true, tracks: answer.body.tracks, more: answer.body.more === true };
     },
 
@@ -564,30 +639,64 @@ export function createSync({
 
     /**
      * Publish a track (spec 09-06): the bests owed go first, so the author's own time is on the new
-     * board, then the track's code goes up, never before. The first to publish is its author.
-     * @param {string} code the track's code
-     * @returns {Promise<{ ok: true, already: boolean, builtIn: boolean, author: string | null } | { ok: false, reason: "sync" | "unavailable" | "loggedOut" | "refused" }>}
+     * board, then the track's code goes up, never before. With `of`, the code of a published
+     * version, this layout becomes that track's newest (spec 20-02).
+     * @param {string} code the track's code @param {{ name?: string, of?: string }} [options]
+     * @returns {Promise<({ ok: true } & About) | NotDone>}
      */
-    async publish(code) {
-      const { id, token, choice } = account.get();
-      if (choice !== "sync" || !token) return { ok: false, reason: "sync" };
-      let track;
+    async publish(code, { name, of } = {}) {
+      if (!isSyncing(account.get())) return { ok: false, reason: "sync" };
+      /** @type {string | undefined} */
+      let base;
       try {
-        track = await fingerprint(code);
+        base = of === undefined ? undefined : await fingerprint(of);
       } catch {
         report({ available: false });
         return { ok: false, reason: "unavailable" };
       }
       await sendUnsent();
-      const answer = await call("PUT", `/tracks/${track}`, { id, code }, token);
-      if (!answer) return { ok: false, reason: "unavailable" };
-      if (answer.status === 401 || answer.status === 404) {
-        loggedOut();
-        return { ok: false, reason: "loggedOut" };
+      const answer = await trackCall(code, "", { code, name, of: base });
+      return answer.ok ? { ok: true, ...about(answer.body) } : answer;
+    },
+
+    /**
+     * Whose a published layout is and what it is called; it never publishes (spec 20-02).
+     * @param {string} code @returns {Promise<({ ok: true } & About) | NotDone>}
+     */
+    async ask(code) {
+      const answer = await trackCall(code, "", { code, ask: true });
+      return answer.ok ? { ok: true, ...about(answer.body) } : answer;
+    },
+
+    /**
+     * Rename every version of the author's track.
+     * @param {string} code any version of it @param {string} name
+     * @returns {Promise<{ ok: true, name: string } | NotDone>}
+     */
+    async renameTrack(code, name) {
+      const answer = await trackCall(code, "/name", { name });
+      return answer.ok ? { ok: true, name: String(answer.body.name) } : answer;
+    },
+
+    /**
+     * The tracks this player published (spec 20-05), or null when they cannot be had. With Sync
+     * off nothing is asked, and an answer for an account that has since changed is dropped.
+     * @returns {Promise<MyTrack[] | null>}
+     */
+    async myTracks() {
+      const asked = account.get();
+      if (!isSyncing(asked)) return null;
+      const answer = await call("GET", `/players/${asked.id}/tracks`, undefined, asked.token);
+      const now = account.get();
+      if (!answer || !isSyncing(now) || now.id !== asked.id || now.token !== asked.token) {
+        return null;
       }
-      if (answer.status !== 200 && answer.status !== 201) return { ok: false, reason: "refused" };
-      const { already, builtIn, author } = answer.body;
-      return { ok: true, already: !!already, builtIn: !!builtIn, author: author ?? null };
+      if (answer.status === 401 || answer.body?.error === "no player") {
+        loggedOut();
+        return null;
+      }
+      const tracks = answer.body?.tracks;
+      return answer.status === 200 && Array.isArray(tracks) ? tracks : null;
     },
 
     /**

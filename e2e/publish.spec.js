@@ -9,24 +9,25 @@ const API = "http://127.0.0.1:4174";
 // The server keeps what is published for the whole run: each test that publishes has a layout of its own.
 const [OWN, SECOND, THIRD, FOURTH, FIFTH, LINKED] = loops(6);
 
-/** Open the game on the test server with the saved track Sticky Toast. @param {import("@playwright/test").Page} page @param {typeof OWN} track */
-async function open(page, track) {
+/** Open the game on the test server with one saved track; a published name is held by one track, so
+ * each test that publishes has its own. @param {import("@playwright/test").Page} page @param {typeof OWN} track */
+async function open(page, track, name = "Sticky Toast") {
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}`);
   await ready(page);
-  await page.evaluate((track) => {
+  await page.evaluate(([track, name]) => {
     localStorage.setItem(
       "tabletop-racers:track:kitchen",
       JSON.stringify({
         version: 1,
-        name: "Sticky Toast",
+        name,
         mode: "laps",
         cols: track.cols,
         rows: track.rows,
         tiles: track.tiles,
       }),
     );
-  }, track);
+  }, /** @type {const} */ ([track, name]));
   await page.reload();
   await ready(page);
 }
@@ -75,14 +76,14 @@ test("the first best time on a saved track asks once, and Not now leaves the boa
 });
 
 test("the question's Publish puts the track on the server and says so", async ({ page }) => {
-  await open(page, SECOND);
+  await open(page, SECOND, "Soggy Toast");
   await syncOn(page);
   /** @type {number[]} */
   const answers = [];
   page.on("response", (r) => {
     if (r.request().method() === "PUT" && r.url().includes("/tracks/")) answers.push(r.status());
   });
-  await race(page, "Sticky Toast", 1);
+  await race(page, "Soggy Toast", 1);
   await drive(page);
   await tapId(page, "#confirm-ok");
   await expect(question(page)).toHaveText("Published: anyone can now race it");
@@ -94,13 +95,11 @@ test("the question's Publish puts the track on the server and says so", async ({
   await expect(page.locator("#board-publish")).toBeHidden();
 });
 
-test("the board's Publish publishes, and a second phone is told it is already published", async ({
-  page,
-}) => {
+test("the board's Publish publishes, and a second phone is not asked again", async ({ page }) => {
   test.setTimeout(60_000);
-  await open(page, THIRD);
+  await open(page, THIRD, "Crispy Toast");
   await syncOn(page);
-  await race(page, "Sticky Toast", 1);
+  await race(page, "Crispy Toast", 1);
   await drive(page);
   await tapId(page, "#confirm-cancel");
   await tap(page, "Menu");
@@ -109,14 +108,20 @@ test("the board's Publish publishes, and a second phone is told it is already pu
   await expect(page.locator("#board-line")).toHaveText("Published: anyone can now race it");
   await expect(page.locator("#board-publish")).toBeHidden();
 
-  // Another phone, another player, the same layout: the first publisher stays the author.
+  // Another phone, another player, the same layout: the board it sees says it is published, under
+  // the published name, so nothing is asked or offered and the first publisher stays the author.
   await page.evaluate(() => localStorage.clear());
-  await open(page, THIRD);
+  await open(page, THIRD, "Soggy Waffle");
   await syncOn(page, "512093");
-  await race(page, "Sticky Toast", 1);
+  await race(page, "Soggy Waffle", 1);
   await drive(page);
-  await tapId(page, "#confirm-ok");
-  await expect(question(page)).toContainText("Already published by ");
+  await expect(page.locator("#finish-board")).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(question(page)).toBeHidden();
+  await tap(page, "Menu");
+  await board(page);
+  await expect(page.locator("#board-track")).toHaveText("Crispy Toast · 1 lap");
+  await expect(page.locator("#board-publish")).toBeHidden();
 });
 
 test("with Sync off the board offers no Publish", async ({ page }) => {
@@ -137,9 +142,9 @@ test("a friend opens the board of a published track, sees its author and races i
   page,
 }) => {
   test.setTimeout(60_000);
-  await open(page, FOURTH);
+  await open(page, FOURTH, "Crunchy Toast");
   await syncOn(page);
-  await race(page, "Sticky Toast", 1);
+  await race(page, "Crunchy Toast", 1);
   await drive(page);
   await tapId(page, "#confirm-ok");
   await expect(question(page)).toHaveText("Published: anyone can now race it");
@@ -148,12 +153,12 @@ test("a friend opens the board of a published track, sees its author and races i
 
   // The friend's phone: the same layout, never raced, Sync on.
   await page.evaluate(() => localStorage.clear());
-  await open(page, FOURTH);
+  await open(page, FOURTH, "Crunchy Toast");
   await syncOn(page, "512093");
-  await pick(page, "Sticky Toast");
+  await pick(page, "Crunchy Toast");
   await pickLaps(page, 1);
   await tap(page, "Leaderboard");
-  await expect(page.locator("#board-track")).toHaveText("Sticky Toast · 1 lap");
+  await expect(page.locator("#board-track")).toHaveText("Crunchy Toast · 1 lap");
   await expect(page.locator("#board-by")).toHaveText(`by ${author}`);
   await expect(page.locator("#board-rows li")).toHaveCount(1);
   await expect(page.locator("#board-rows li")).toContainText(author);
@@ -167,9 +172,9 @@ test("an unpublished track says so on its board, and Publish there publishes it"
   page,
 }) => {
   test.setTimeout(60_000);
-  await open(page, FIFTH);
+  await open(page, FIFTH, "Buttery Toast");
   await syncOn(page);
-  await race(page, "Sticky Toast", 1);
+  await race(page, "Buttery Toast", 1);
   await drive(page);
   await tapId(page, "#confirm-cancel");
   await tap(page, "Menu");
