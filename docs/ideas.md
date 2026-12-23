@@ -11,7 +11,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Sharing ghosts and multiple ghosts: a player sets a good time and shares it with a friend; opening the link imports the ghost beside the friend's own. Today a race draws one ghost at most (the leaderboard ghost picked on the pause menu, else your own best); this lets several ghosts run at once, so each needs its own colour and visibility, and no two ghosts share one. A ghost section in Settings sets each ghost's colour and visibility and deletes imported ghosts; your own ghost can be hidden but never deleted. Picking one leaderboard ghost already ships (spec 09-04). Through the server (epic 09, owner answer #1).
 - A UX pass on racing other players' ghosts: today it happens only through the leaderboard (a ghost picked on the pause menu), and it is not easy to find or follow; it needs its own design.
 - New tile kinds: crossings, junctions, wide or chicane pieces, for more varied tracks; the track check must learn paths that cross.
-- Surfaces and objects on the track, in a second editing layer: first the tile layer as today, then a layer of "crap" placed on top of the base tiles. Surfaces: honey slows you down, milk or juice makes the car stickier or more slippery, crumbs slow it. Objects: an orange juice cup that cannot be moved, cereal pieces that are pushed away when touched and slow you down a bit. For tracks that need more than steering. The layer gets its own code; a race is on the track code and the layer code together, so the track keeps its code (spec 10-03, owner answer #16).
+- Surfaces and objects on the track: a layer of "crap" placed on top of the base tiles, as a new layer of [[epic-21]]. Surfaces: honey slows you down, milk or juice makes the car stickier or more slippery, crumbs slow it. Objects: an orange juice cup that cannot be moved, cereal pieces that are pushed away when touched and slow you down a bit. For tracks that need more than steering. The layer gets its own code; whether it makes a different race (own times and boards), unlike waypoints, is to decide.
 - Mirrored and reversed tracks as options of one track: race any track forward or backward, and mirrored or not, from the menu; one saved track gives four races (forward, backward, mirrored forward, mirrored backward), with best times and later leaderboard kept per option, so a single update to a track is four races for players and no extra work in the editor. Owner's preference (2026-12-17), which replaces answers #12 and #15 of spec 10-03 (one code and one track per variant) once that spec is changed; until then the spec stands. Good: one entry in search and the menu. Bad: the menu needs a choice of option, and the best-time list shows up to four bests per track.
 - Track pictures in the menu: a small drawing of each track's layout beside its name, so choosing is easier.
 - Gap to the ghost at each lap: in a multi-lap race, when a lap is completed, show for a moment how many seconds (to a tenth or hundredth) the player is ahead of or behind the ghost, like an F1 timing checkpoint; needs a ghost, so it follows spec 04-01.
@@ -19,7 +19,6 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Daily race challenge: a race to beat each day, which could have a limit of tries.
 - Collision between racers: an option the player can turn on and off; if collision is on with no other car, no impact will be seen.
 - Weapons on cars: the owner plans guns; when designed, revisit the privacy page's line that the game is not aimed at children under 13 (spec 09-01, owner answer #39).
-- Waypoint layer: right now every track tile is a waypoint, so players must pass every tile; make waypoints their own layer, on by default for every tile, so the builder can remove some, e.g. the 4 corner waypoints of the 2 loops track, letting players cut a corner to save time; needed anyway for Y tiles and similar.
 - Centralized logging, light weight: Prometheus, Loki and Grafana, added beside the Dockerized server (spec 09-03) to see player count, peak players and server errors; unique IPs and client errors still to decide (the no-IP rule in epic 09; a new endpoint).
 - Racer line and login on the main menu: a "Racer - Guest" line with a Login button beside the title, so login is not buried in Settings; the owner is not sure about the layout and the flow, to rethink before designing.
 - Random track on the menu, back after the menu rework (spec 07-07 removed its stop): one stop that races one of the built-in loops with chance, never the one picked last; the rule `pickTrack` is kept.
@@ -41,7 +40,8 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Friends: add and remove friends, and see who has the best time on a track among them (needs the server and holds personal data).
 - Challenge someone: a button under More in the Track Builder that publishes the track, creates a multiplayer lobby on it and gives a link that joins that lobby; today publishing needs Sync on and a best time on the track.
 - Multiplayer room options: the room will need options of its own (not designed; dropped from the room mockup of epic 19 for now).
-- Levels, ramps and bridges (owner, 2026-12-22; next after epic 20): first a layer for tracks with a few basic new tiles; then height on those tiles while the game stays 2D, with ramps up and down and racing under the raised track, built as a level system on top of the layer system; needs more design (see New tile kinds, Surfaces and objects, Waypoint layer; the track code, track check, computer cars and ghosts all feel it).
+- Levels, ramps and bridges (owner, 2026-12-22): a few basic new tiles with height on them while the game stays 2D, ramps up and down and racing under the raised track, as a level system built on the layers of [[epic-21]]; needs more design (see New tile kinds, Surfaces and objects, Split courses; the track code, track check, computer cars and ghosts all feel it).
+- Split courses: tiles that fork the road into two ways that join again, with a waypoint passed by either (ground work in [[epic-21]]; needs new tiles and a track check that knows forks).
 
 ## Flaky tests to watch
 
@@ -62,12 +62,11 @@ Scored by the owner's son, 2026-12-18 (out of 10). Highest first; ties keep the 
 | 3 | Collision | 6 |
 | 4 | Gap to the ghost at each lap | 6 |
 | 5 | Weather | 6 |
-| 6 | Waypoint layer | 6 |
-| 7 | Rank track menu | 5 |
-| 8 | Sound stuff | 4 |
-| 9 | More worlds | 4 |
-| 10 | Menu | 3 |
-| 11 | Car editor | 3 |
-| 12 | Mirror/reverse | 3 |
+| 6 | Rank track menu | 5 |
+| 7 | Sound stuff | 4 |
+| 8 | More worlds | 4 |
+| 9 | Menu | 3 |
+| 10 | Car editor | 3 |
+| 11 | Mirror/reverse | 3 |
 - Overwrite only your own tracks: once saved tracks follow an account across devices, only the track's author may replace it, and another player's copy offers Save as new track only (spec 12-01, replaced by 10-04, did not build it).
 - Merged tracks keep the name of the one saved first (spec 10-03): let the player choose which name a merge keeps, or keep both.
