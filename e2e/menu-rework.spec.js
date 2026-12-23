@@ -39,7 +39,7 @@ const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`
 const settle = (page) => page.waitForFunction(() => !window.__game.guarded());
 const noScroll = (page) =>
   page.evaluate(() => {
-    const cards = ["menu-card", "settings-card", "account-card"]
+    const cards = ["menu-card", "settings-rows", "account"]
       .map((id) => document.getElementById(id))
       .filter((el) => el && el.getClientRects().length > 0);
     return (
@@ -84,10 +84,10 @@ test("the back arrow: Settings and Account turn their icon into Back; tapping it
   const back = page.getByRole("button", { name: "Back", exact: true });
   await expect(back).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeHidden();
-  const card = await box(page, "#settings-card");
+  // Back is at the start of the head bar.
   const b = await back.boundingBox();
-  expect(b.y).toBeLessThan(card.y + 80);
-  expect(b.x + b.width).toBeLessThanOrEqual(card.right);
+  expect(b.y).toBeLessThan(48);
+  expect(b.x).toBeLessThan(60);
   await expect(page.getByRole("button", { name: "What's new", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Account", exact: true })).toBeVisible();
   await tap(page, "Back");
@@ -133,7 +133,7 @@ test("the icons move between screens: Settings to Account and back, and the Race
   await expect(page.locator("#menu")).toBeVisible();
 });
 
-test("Settings is smaller: no Racer name row and no Sync control; the ? is in the title row, in place of Leaderboard", async ({
+test("Settings has no racer name and no Sync control; What's new and Account are in the head bar", async ({
   page,
 }) => {
   await open(page);
@@ -142,17 +142,14 @@ test("Settings is smaller: no Racer name row and no Sync control; the ? is in th
   await expect(page.locator("#settings").getByText("Sync")).toHaveCount(0);
   await expect(page.locator("#settings").getByRole("link", { name: "Privacy" })).toHaveCount(0);
   for (const name of ["Button size", "On-screen controls", "Next tile"]) {
-    await expect(page.locator("#settings-card").getByText(name).first()).toBeVisible();
+    await expect(page.locator("#settings-rows").getByText(name).first()).toBeVisible();
   }
-  // The title row holds ?, Account and Back, in that order, and no Leaderboard.
+  // The head bar holds Back, What's new and Account, in that order, and no Leaderboard.
   const names = await page
-    .locator("#settings-card .card-head .icons button")
-    .evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label")));
-  expect(names).toEqual(["What's new", "Account", "Back"]);
-  await expect(page.locator("#settings").getByRole("button", { name: "Leaderboard" })).toHaveCount(
-    0,
-  );
-  const head = await box(page, "#settings-card .card-head");
+    .locator("#settings .full-head button")
+    .evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent));
+  expect(names).toEqual(["Back", "What's new", "Account"]);
+  const head = await box(page, "#settings .full-head");
   const q = await box(page, "#open-version");
   expect(q.y).toBeGreaterThanOrEqual(head.y - 1);
   expect(q.bottom).toBeLessThanOrEqual(head.bottom + 1);
@@ -160,28 +157,15 @@ test("Settings is smaller: no Racer name row and no Sync control; the ? is in th
   expect(q.height).toBeGreaterThanOrEqual(44);
 });
 
-test("the Settings window is drawn over the gas and brake buttons", async ({ page }) => {
+test("the rows end where the button preview starts: neither covers the other", async ({ page }) => {
   await open(page);
   await tap(page, "Settings");
-  // Where the card and the gas button overlap, the card is what a touch would hit.
-  const card = await box(page, "#settings-card");
+  const rows = await box(page, "#settings-rows");
+  const preview = await box(page, "#settings-preview");
   const gas = await box(page, '#settings [data-look="gas"]');
-  const x = Math.round(Math.max(card.x, gas.x) + 4);
-  const y = Math.round(Math.max(card.y, gas.y) + 4);
-  const overlap = card.x + card.width > gas.x && card.y + card.height > gas.y;
-  if (overlap) {
-    const top = await page.evaluate(
-      ([px, py]) => document.elementFromPoint(px, py)?.closest("#settings-card") !== null,
-      [x, y],
-    );
-    expect(top).toBe(true);
-  }
-  // The card keeps no room for the pads: it may reach down to the bottom of the screen.
-  const zs = await page.evaluate(() => {
-    const z = (sel) => Number(getComputedStyle(document.querySelector(sel)).zIndex);
-    return [z("#settings-card"), z("#settings .pad-right")];
-  });
-  expect(zs[0]).toBeGreaterThan(zs[1]);
+  expect(rows.bottom).toBeLessThanOrEqual(preview.y + 1);
+  expect(gas.y).toBeGreaterThanOrEqual(preview.y);
+  expect(gas.bottom).toBeLessThanOrEqual(preview.bottom);
 });
 
 test("the label: the pointer resting on the Account icon says Guest, or the racer name once logged in", async ({
@@ -335,19 +319,14 @@ for (const [width, height] of [
     await settle(page);
     expect(await noScroll(page)).toBe(false);
     expect(await small()).toEqual([]);
-    const card = await box(page, "#account-card");
-    expect(card.bottom).toBeLessThanOrEqual(height);
-    // The pop-ups fit, too.
+    // The other screens fit, too.
     await tapId(page, "#open-login");
-    expect(await box(page, "#login-card")).toMatchObject({ y: expect.any(Number) });
-    expect((await box(page, "#login-card")).bottom).toBeLessThanOrEqual(height);
+    expect((await box(page, "#login-go")).bottom).toBeLessThanOrEqual(height);
     await tapId(page, "#login-back");
     await tapId(page, "#open-create");
     await page.locator("#create-pin").fill("402913");
     await page.locator("#create-again").fill("402914");
-    const create = await box(page, "#create-card");
-    expect(create.y).toBeGreaterThanOrEqual(0);
-    expect(create.bottom).toBeLessThanOrEqual(height);
+    expect((await box(page, "#create-go")).bottom).toBeLessThanOrEqual(height);
     for (const id of ["#create-pin", "#create-again", "#create-go", "#create-back"]) {
       const b = await box(page, id);
       expect(b.height, id).toBeGreaterThanOrEqual(44);

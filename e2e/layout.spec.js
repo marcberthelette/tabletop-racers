@@ -1,7 +1,7 @@
 // Every full-screen menu fits the smallest phones (spec 19-01). Add each new screen to `SCREENS`.
 import { expect, test } from "@playwright/test";
 import { expectFits, SIZES } from "./layout.js";
-import { hold, tapId, toRace } from "./helpers.js";
+import { hold, tap, tapId, toRace } from "./helpers.js";
 import { BREAKFAST_NAMES, joinName, MAX_NAME_LENGTH } from "../src/game/track-names.js";
 import { API, settle, tapMultiplayer } from "./lobby-helpers.js";
 
@@ -41,6 +41,36 @@ const createRoom = async (page) => {
 const SCREENS = [
   ["Main menu", async () => {}],
   ["Race", async () => {}],
+  ["Settings", async (page) => tap(page, "Settings")],
+  [
+    "What's new",
+    async (page) => {
+      await tap(page, "Settings");
+      await tapId(page, "#open-version");
+    },
+  ],
+  ["Account", async (page) => tap(page, "Account")],
+  [
+    "Car",
+    async (page) => {
+      await tap(page, "Account");
+      await tapId(page, "#open-car");
+    },
+  ],
+  [
+    "Log in",
+    async (page) => {
+      await tap(page, "Account");
+      await tapId(page, "#open-login");
+    },
+  ],
+  [
+    "Create account",
+    async (page) => {
+      await tap(page, "Account");
+      await tapId(page, "#open-create");
+    },
+  ],
   ["Race against", async (page) => tapId(page, "#open-against")],
   [
     "Leaderboard",

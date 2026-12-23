@@ -3,18 +3,7 @@
 // is cached for 10 seconds, and a board another test filled would hide this test's time.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import {
-  KITCHEN,
-  hold,
-  pick,
-  pickLaps,
-  race,
-  release,
-  sure,
-  tap,
-  syncOn,
-  ready,
-} from "./helpers.js";
+import { KITCHEN, hold, pick, pickLaps, race, tapId, sure, tap, syncOn, ready } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 
@@ -79,7 +68,7 @@ test("without Sync the board opens with no ID sent, and the player's row is foun
   // Pause keeps the entry on the board.
   const { name } = await page.evaluate(() => window.__game.account());
   await tap(page, "Account");
-  await release(page, "slide-sync", 1);
+  await tapId(page, '[data-sync="pause"]');
   await tap(page, "Back");
 
   /** @type {Record<string, string>[]} */

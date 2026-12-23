@@ -127,7 +127,7 @@ test("a small phone: the rows scroll and every button is at least 44 by 44", asy
     expect(w, name).toBeGreaterThanOrEqual(44);
     expect(h, name).toBeGreaterThanOrEqual(44);
   }
-  const box = await page.locator("#car-card").boundingBox();
+  const box = await page.locator("#car").boundingBox();
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(320);
   const overflow = await page.locator("#car-rows").evaluate((el) => getComputedStyle(el).overflowY);

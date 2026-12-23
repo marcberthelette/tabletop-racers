@@ -51,7 +51,10 @@ test("from the menu: Settings shows Normal and Auto chosen; Back returns to the 
   await expect(settingsScreen(page)).toBeVisible();
   await expect(page.locator("#menu")).toBeHidden();
   await expect(page.locator("#size-value")).toHaveText("Normal");
-  await expect(page.locator("#slide-size")).toHaveValue("1");
+  await expect(page.locator('#settings [data-button-size="normal"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(await pressed(page, "Auto")).toBe("true");
   await settle(page);
   await tap(page, "Back");
@@ -209,7 +212,7 @@ test.describe("on a PC", () => {
     await expect(page.locator("#hint")).toBeHidden();
   });
 
-  test("keyboard: the arrows on Button size choose Large, Esc goes Back to the pause menu, Enter and P do nothing", async ({
+  test("keyboard: Enter on Large chooses it, Esc goes Back to the pause menu, Enter and P do nothing", async ({
     page,
   }) => {
     await open(page);
@@ -223,9 +226,10 @@ test.describe("on a PC", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.press("KeyP");
     await expect(settingsScreen(page)).toBeVisible();
-    await page.getByRole("slider", { name: "Button size", exact: true }).focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(page.locator("#size-value")).toHaveText("Large");
+    const large = page.locator('#settings [data-button-size="large"]');
+    await large.focus();
+    await page.keyboard.press("Enter");
+    await expect(large).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
     await expect(settingsScreen(page)).toBeHidden();
     await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
