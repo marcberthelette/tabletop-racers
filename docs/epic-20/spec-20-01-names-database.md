@@ -23,7 +23,7 @@ Provides to [[spec-20-02-names-server]], in `server/db.js` (`DB_VERSION` 9):
 - Column `tracks.named INTEGER REFERENCES names(id)`: the named track this layout is a version of, or null. An index on it.
 - `nameUnnamed(db, random)`: gives every published track that is not built in and has `named` null its own `names` row, with a free name drawn by `freeName` of `src/game/track-names.js`, the track's author and `current` the track. Answers how many it named.
 
-- `cleanup` in `server/cleanup.js` keeps a player who is the `author` of a `names` row, though they have no timed result.
+- `cleanup` in `server/cleanup.js` keeps a player who is the `author` of a `names` row or of a published track (`tracks.author`), though they have no timed result.
 
 Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/game/`).
 
@@ -33,8 +33,8 @@ Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/gam
 - Two names never differ only in case.
 - `nameUnnamed` runs at every server start, so a track published by the server of format 9 before [[spec-20-02-names-server]] also gets a name. Run twice, it changes nothing.
 - The move adds the column only if it is not there, in one transaction, and loses no player, track, result or ghost.
-- The 7-day removal of a claimed name with no run never removes the author of a named track, so **Delete my times** costs no one their tracks. The 12-month inactivity removal is unchanged.
-- `public/privacy.html` says a name claimed with no time sent within 7 days is deleted "unless you have published a track". That page is published before the server is updated.
+- The 7-day removal of a claimed name with no run never removes the author of a named or published track, so **Delete my times** costs no one their tracks. The 12-month inactivity removal is unchanged.
+- `public/privacy.html` says a name claimed with no time sent within 7 days is deleted "unless you have published a track". That page goes live first: the owner runs `make publish` from this spec's merge, before [[spec-20-03-show-names]] or [[spec-20-04-author-actions]] merge, then `make server`.
 - A deleted player (Opt out, cleanup) leaves the row, its name and its versions, with `author` empty.
 
 ## Decided by the agent
@@ -52,6 +52,11 @@ Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/gam
 - `docs/current/server.md` says to back up before updating, since an older server refuses format 9.
 - A published track whose author already left gets a name with no author.
 - An account that publishes one track and never races keeps its racer name until the 12-month removal.
+- The move adds `tracks.named` only if missing and makes the index afterwards.
+- The `names` row is inserted first, then `tracks.named` is set.
+- The list of taken names is built once and each new name added to it.
+- A test that assumes format 8 is the newest is updated, not weakened.
+- Only the 7-day sentence of the privacy page changes; the wording about names is [[spec-20-04-author-actions]]'s.
 - No index on `names.author` here; [[spec-20-05-my-tracks-server]] may add one.
 
 ## Answered by the owner
@@ -61,6 +66,8 @@ Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/gam
 | 8 | The author opts out or is cleaned up? | The name stays on the track, shown as a former racer; nobody can reuse it or add versions |
 | 14 | Keep the account of an author with no times left? | Yes |
 | 17 | Which spec corrects the privacy page about that? | This one, live before the server update |
+| 19 | A published track not yet named: is its author kept? | Yes |
+| 20 | How does the page go live first? | `make publish` from this merge, before 20-03 or 20-04 merge, then `make server` |
 
 ## Acceptance scenarios
 - **Move.** Given a format 8 database with two published tracks and one built-in, when the server starts, then both published tracks have different names, the built-in has none and every result and ghost is there.
