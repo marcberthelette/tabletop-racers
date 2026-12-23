@@ -19,7 +19,7 @@ In Race against, a player turns Collision on. The computer's cars are then solid
 Lobby races ([[spec-23-04-live-collision]]), ghosts (never solid), computer cars that steer round anyone, effects or sound on a hit.
 
 ## Contract
-Needs: [[spec-23-01-contact-rules]] gives `createContacts`, `race.push` and `opponents.push`.
+Needs: [[spec-23-01-contact-rules]] gives `createContacts`, `race.push` and `opponents.push`. The Start row it sits under is [[spec-23-06-solo-grid]]'s, built first.
 
 Provides: a setting `collision` (boolean, default false) in `createSettings` (`src/storage.js`, entry `tabletop-racers:settings`); only an explicit `true` reads as on. Additive.
 
@@ -39,6 +39,14 @@ Provides: a setting `collision` (boolean, default false) in `createSettings` (`s
 - The wording of the finish line.
 - A finished computer car is driven through, so it never blocks the line.
 - The builder's test drive has no computer cars, so collision does nothing there.
+- Whether collision acts is fixed at each start and Restart and not read again at the finish.
+- When it acts, the finish also leaves the track's stored waypoints and times as they are (no `tracks.setTimesLayers`).
+- The finish panel still shows the stored best, with no "New best" and the smaller confetti; older unsent bests still upload.
+- `collision` is part of the unchanged-value check in `createSettings().set`.
+- Every car goes to `step` on each racing step, with `solid: false` when falling or finished, and each push is applied once.
+- A `?test` hook places cars, so the browser tests repeat.
+- A pushed computer car that cannot find its way back is fixed in `src/game/opponents.js`, with a unit test.
+- At most 4 cars holds the frame rate; no separate test for it.
 
 ## Acceptance scenarios
 - **Kept.** Given no setting, then Off; given On tapped and the game reloaded, then On.
