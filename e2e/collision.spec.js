@@ -154,3 +154,28 @@ test("Hits is Normal at first, and Strong stays after a reload", async ({ page }
   await openAgainst();
   await expect(chosen).toHaveText("Strong");
 });
+
+test("Long skid loosens the computer car's tyres when it is knocked", async ({ page }) => {
+  await withSettings(page, { opponents: 1, collision: true, skid: "long" });
+  await race(page);
+  await shove(page);
+  expect(await page.evaluate(() => window.__game.computer()[0].skid)).toBeGreaterThan(40);
+});
+
+test("Skid is None at first, and Long stays after a reload", async ({ page }) => {
+  await open(page);
+  const openAgainst = async () => {
+    await page.waitForFunction(() => !window.__game.guarded());
+    await tapId(page, "#open-against");
+    await page.waitForFunction(() => !window.__game.guarded());
+  };
+  const chosen = page.locator('#against [data-skid][aria-pressed="true"]');
+  await openAgainst();
+  await expect(chosen).toHaveText("None");
+  await tapId(page, '#against [data-skid="long"]');
+  await expect(chosen).toHaveText("Long");
+  await page.reload();
+  await ready(page);
+  await openAgainst();
+  await expect(chosen).toHaveText("Long");
+});

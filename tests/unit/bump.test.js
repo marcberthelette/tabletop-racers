@@ -69,7 +69,8 @@ test("computer cars knocked about still come back to the road and finish", () =>
             const angle = random() * 2 * Math.PI;
             const [x, y] = [Math.cos(angle), Math.sin(angle)];
             const far = random() * 0.6;
-            computer.push(slot, { dx: x * far, dy: y * far, dvx: 2 * x, dvy: 2 * y });
+            const skid = seed % 2 ? 45 : 0;
+            computer.push(slot, { dx: x * far, dy: y * far, dvx: 2 * x, dvy: 2 * y, skid });
           }
         }
         assert.ok(done(), `${name}, ${level}, seed ${seed}`);

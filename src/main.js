@@ -16,7 +16,7 @@ import {
 } from "./game/ghost.js";
 import { createMarks } from "./game/marks.js";
 import { randomName, readName } from "./game/names.js";
-import { HIT_STRENGTHS, bump, createContacts } from "./game/collision.js";
+import { HIT_STRENGTHS, SKID_STEPS, bump, createContacts } from "./game/collision.js";
 import { startPlace } from "./game/grid.js";
 import { createOpponents, finishPlace } from "./game/opponents.js";
 import { sizeOf } from "./game/pieces.js";
@@ -1074,7 +1074,10 @@ const start = (entry) => {
   // The choices are read here, so a change made while paused waits for the next start.
   const count = next.fromBuilder || next.live ? 0 : settings.opponents;
   // Whether collision acts is fixed here, not read again at the finish (spec 23-02).
-  contacts = count && settings.collision ? createContacts(HIT_STRENGTHS[settings.hits]) : null;
+  contacts =
+    count && settings.collision
+      ? createContacts(HIT_STRENGTHS[settings.hits], SKID_STEPS[settings.skid])
+      : null;
   // Against the computer a lap race starts on the grid (spec 23-06).
   const playerPlace =
     count && next.mode === "laps"

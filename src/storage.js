@@ -2,7 +2,7 @@
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
 import { readLast } from "./game/race-screen.js";
-import { HIT_STRENGTHS } from "./game/collision.js";
+import { HIT_STRENGTHS, SKID_STEPS } from "./game/collision.js";
 import { OPPONENT_LEVELS } from "./game/opponents.js";
 import { nameKey, readBuilt } from "./game/builder.js";
 import {
@@ -1120,9 +1120,10 @@ export const NAME_SIZES = /** @type {const} */ (["small", "big", "off"]);
 const HIT_CHOICES = /** @type {import("./game/collision.js").Hits[]} */ (
   Object.keys(HIT_STRENGTHS)
 );
+const SKID_CHOICES = /** @type {import("./game/collision.js").Skid[]} */ (Object.keys(SKID_STEPS));
 /** Where the player starts against the computer (spec 23-06). */
 export const START_CHOICES = /** @type {const} */ (["front", "back", "random"]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, hits: import("./game/collision.js").Hits, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
 const DEFAULTS = {
@@ -1137,6 +1138,7 @@ const DEFAULTS = {
   start: "front",
   collision: false,
   hits: "normal",
+  skid: "none",
 };
 
 /** A stored look: only the known words match, each part on its own, so anything else reads as today's. @param {any} stored @returns {import("./game/cars.js").Look} */
@@ -1150,7 +1152,7 @@ const sameLook = (a, b) =>
   a.primary === b.primary && a.secondary === b.secondary && a.pattern === b.pattern;
 
 /**
- * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost, look, names, opponents, level, start, collision, hits }`. A value that is not one of the
+ * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost, look, names, opponents, level, start, collision, hits, skid }`. A value that is not one of the
  * known choices falls back to its default on its own (a look, part by part); storage that fails gives the defaults.
  * @param {() => Store} open gives the storage; it may throw
  * @returns {{ get: () => Settings, set: (patch: Partial<Settings>) => void }}
@@ -1184,6 +1186,7 @@ export function createSettings(open) {
       start: START_CHOICES.find((s) => s === data?.start) ?? DEFAULTS.start,
       collision: data?.collision === true,
       hits: HIT_CHOICES.find((h) => h === data?.hits) ?? DEFAULTS.hits,
+      skid: SKID_CHOICES.find((k) => k === data?.skid) ?? DEFAULTS.skid,
       ...(last ? { last } : {}),
       ...(built ? { built } : {}),
     };
@@ -1213,6 +1216,7 @@ export function createSettings(open) {
           next.start === now.start &&
           next.collision === now.collision &&
           next.hits === now.hits &&
+          next.skid === now.skid &&
           sameLook(next.look, now.look) &&
           JSON.stringify(next.last) === JSON.stringify(now.last) &&
           JSON.stringify(next.built) === JSON.stringify(now.built);

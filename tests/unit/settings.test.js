@@ -22,6 +22,7 @@ const DEFAULTS = {
   start: "front",
   collision: false,
   hits: "normal",
+  skid: "none",
 };
 
 /** A stand-in for the browser's localStorage. */
@@ -66,6 +67,7 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     start: "front",
     collision: false,
     hits: "normal",
+    skid: "none",
   });
   assert.deepEqual([...store.items.keys()], [KEY]);
   assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
@@ -81,6 +83,7 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     start: "front",
     collision: false,
     hits: "normal",
+    skid: "none",
   });
 });
 
@@ -98,6 +101,7 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     start: "front",
     collision: false,
     hits: "normal",
+    skid: "none",
   });
   const edited = memory({ [KEY]: JSON.stringify({ v: 1, size: "small", controls: 7 }) });
   assert.deepEqual(createSettings(() => edited).get(), {
@@ -112,6 +116,7 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     start: "front",
     collision: false,
     hits: "normal",
+    skid: "none",
   });
 });
 
@@ -166,6 +171,7 @@ test("a change reads what is saved first, so another tab's other setting is not 
     start: "front",
     collision: false,
     hits: "normal",
+    skid: "none",
   });
 });
 
@@ -200,6 +206,7 @@ test("Next tile: Off by default, Dim and Tint kept, text reads Off, the rest kep
     start: "front",
     collision: false,
     hits: "normal",
+    skid: "none",
   });
   // "-40" (and one with a true minus) is text, never converted.
   for (const bad of ["40", "-40", "\u221240", null, undefined]) {
@@ -220,6 +227,7 @@ test("Next tile: Off by default, Dim and Tint kept, text reads Off, the rest kep
         start: "front",
         collision: false,
         hits: "normal",
+        skid: "none",
       },
       String(bad),
     );
@@ -237,6 +245,7 @@ test("Next tile: Off by default, Dim and Tint kept, text reads Off, the rest kep
     start: "front",
     collision: false,
     hits: "normal",
+    skid: "none",
   });
 });
 
@@ -402,5 +411,15 @@ test("hits are Light, Normal or Strong; anything else reads as Normal", () => {
   for (const hits of /** @type {const} */ (["light", "strong", "normal"])) {
     settings.set({ hits });
     assert.equal(createSettings(() => store).get().hits, hits);
+  }
+});
+
+test("skid is None, Short or Long; anything else reads as None", () => {
+  const store = memory({ [KEY]: JSON.stringify({ v: 1, skid: "forever" }) });
+  const settings = createSettings(() => store);
+  assert.equal(settings.get().skid, "none");
+  for (const skid of /** @type {const} */ (["short", "long", "none"])) {
+    settings.set({ skid });
+    assert.equal(createSettings(() => store).get().skid, skid);
   }
 });
