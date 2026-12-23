@@ -351,10 +351,10 @@ test("bad messages: wrong types, a second create and a message before create are
   assert.equal(client.socket.readyState, WebSocket.OPEN);
 });
 
-test("size: a frame over 256 bytes closes the socket (the library's own cap)", async (t) => {
+test("size: a frame over 512 bytes closes the socket (the library's own cap)", async (t) => {
   const s = await setup(t);
   const client = await s.connect();
-  client.send(JSON.stringify({ type: "create", name: "x".repeat(300) }));
+  client.send(JSON.stringify({ type: "create", name: "x".repeat(600) }));
   assert.equal((await client.closed).code, 1009);
 });
 

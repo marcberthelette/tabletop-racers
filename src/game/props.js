@@ -12,7 +12,9 @@ import { mulberry32 } from "./rng.js";
 export function trackSeed(track) {
   const text = [
     `${track.cols}x${track.rows}`,
-    ...track.tiles.map((t) => `${t.x},${t.y},${t.type},${t.rotation}`).sort(),
+    ...track.tiles
+      .map((t) => `${t.x},${t.y},${t.type},${t.rotation}${t.flip ? ",flip" : ""}`)
+      .sort(),
   ].join(";");
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);

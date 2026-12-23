@@ -9,6 +9,12 @@
 // URL-safe base64 alphabet, so a code is safe in links and file names. The route is walked from
 // the start tile in race direction, so a track has one way to be written. Every tile but the start
 // and the last has a turn; the last tile is the finish (A to B) or leads back to the start (laps).
+//
+// Format, version 2 (spec 22-01), for a track with a piece bigger than a cell; every other track
+// still writes version 1. `T2`, one character for the mode and the first heading (mode × 4 +
+// heading), the same four of box and start, then one character for every piece after the start in
+// race order, the finish left out: the move the driver makes, from a narrow or a wide road.
+import { footprint, isWide, ports } from "./pieces.js";
 import { MAX_COLS, MAX_ROWS, checkTrack, edges } from "./track.js";
 
 /**
@@ -18,14 +24,17 @@ import { MAX_COLS, MAX_ROWS, checkTrack, edges } from "./track.js";
  * @typedef {import("./track.js").Problem} Problem
  * @typedef {import("./track.js").Rotation} Rotation
  * @typedef {{ x: number, y: number, cols: number, rows: number }} Box
+ * @typedef {import("./pieces.js").Port} Port
  */
 
 const B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const HEADER = 7;
 /** The most turns a track has: every cell but the start and the last. */
 const MAX_TURNS = MAX_COLS * MAX_ROWS - 2;
-/** The longest code: 7 header characters and 32 for the route. */
-export const MAX_CODE = HEADER + Math.ceil(MAX_TURNS / 3);
+/** The longest version 1 code: 7 header characters and 32 for the route. */
+const MAX_T1 = HEADER + Math.ceil(MAX_TURNS / 3);
+/** The longest code: a version 2 code with a piece on every cell but the start's. */
+export const MAX_CODE = HEADER + MAX_COLS * MAX_ROWS - 1;
 const MODES = /** @type {const} */ (["laps", "aToB"]);
 const STEP = [
   [0, -1],
@@ -40,13 +49,44 @@ const RIGHT = 2;
 const ROTATIONS = [0, 90, 180, 270];
 
 /**
+ * What a character of a version 2 code stands for, by the width of the road it is driven from, in
+ * the order A to I: a piece, whether it is mirrored, and the turn the driver makes.
+ * @type {Record<1 | 2, [Tile["type"], boolean, number][]>}
+ */
+const MOVES = {
+  1: [
+    ["straight", false, STRAIGHT],
+    ["curve", false, LEFT],
+    ["curve", false, RIGHT],
+    ["widen", false, STRAIGHT],
+    ["widen", true, STRAIGHT],
+    ["outerTurn", false, RIGHT],
+    ["outerTurn", true, LEFT],
+    ["innerTurn", false, RIGHT],
+    ["innerTurn", true, LEFT],
+  ],
+  2: [
+    ["wideStraight", false, STRAIGHT],
+    ["wideCurve", false, LEFT],
+    ["wideCurve", false, RIGHT],
+    ["widen", true, STRAIGHT],
+    ["widen", false, STRAIGHT],
+    ["outerTurn", true, RIGHT],
+    ["outerTurn", false, LEFT],
+    ["innerTurn", true, RIGHT],
+    ["innerTurn", false, LEFT],
+  ],
+};
+
+/**
  * The smallest box round a track's tiles.
  * @param {Track} track
  * @returns {Box}
  */
 export function boxOf(track) {
-  const xs = track.tiles.map((t) => t.x);
-  const ys = track.tiles.map((t) => t.y);
+  const cells = track.tiles.flatMap(footprint);
+  const xs = cells.map((c) => c.x);
+  const ys = cells.map((c) => c.y);
   const x = Math.min(...xs);
   const y = Math.min(...ys);
   return { x, y, cols: Math.max(...xs) - x + 1, rows: Math.max(...ys) - y + 1 };
@@ -64,8 +104,32 @@ const turnOf = (from, to) => (to === from ? STRAIGHT : to === (from + 3) % 4 ? L
 export function writeCode(track, mode) {
   const check = checkTrack(track, mode);
   if (!check.ok) return null;
-  const { path } = check;
+  const { path, links } = check;
   const box = boxOf(track);
+  if (path.some((t) => isWide(t.type))) {
+    let route = "";
+    const end = mode === "laps" ? path.length : path.length - 1;
+    for (let i = 1; i < end; i++) {
+      const { in: from, out: to } = /** @type {{ in: Port, out: Port }} */ (links[i]);
+      const turn = turnOf((from.dir + 2) % 4, to.dir);
+      const flip = path[i].flip === true;
+      route +=
+        B[
+          MOVES[from.width].findIndex(
+            ([type, mirrored, t]) => type === path[i].type && mirrored === flip && t === turn,
+          )
+        ];
+    }
+    return (
+      "T2" +
+      B[MODES.indexOf(mode) * 4 + /** @type {Port} */ (links[0].out).dir] +
+      B[box.cols] +
+      B[box.rows] +
+      B[path[0].x - box.x] +
+      B[path[0].y - box.y] +
+      route
+    );
+  }
   /** @param {number} i heading of the move out of path[i] */
   const out = (i) => {
     const a = path[i];
@@ -122,9 +186,16 @@ export function readCode(text, at) {
     return fail("This is not a track code");
   }
   if (!text.startsWith("T")) return fail("This is not a track code");
-  if (text[1] !== "1") return fail("This track code is from another version of the game");
+  if (text[1] !== "1" && text[1] !== "2") {
+    return fail("This track code is from another version of the game");
+  }
+  if (text[1] === "1" && text.length > MAX_T1) return fail("This is not a track code");
   const n = [...text.slice(2)].map((c) => B.indexOf(c));
   if (n.includes(-1)) return fail("This is not a track code");
+  if (text[1] === "2") {
+    const built = walk(n);
+    return "tiles" in built ? placed(text, built, at) : fail(built.message);
+  }
   const [kind, cols, rows, sx, sy] = n;
   const route = n.slice(HEADER - 2);
   if (kind >= 24) return fail("This is not a track code");
@@ -171,24 +242,6 @@ export function readCode(text, at) {
     }
     cells.push({ x, y, into, out: i < count || laps ? heading : null });
   }
-  const box = boxOf({
-    cols,
-    rows,
-    tiles: cells.map((c) => ({ ...c, type: "straight", rotation: 0 })),
-  });
-  if (box.x !== 0 || box.y !== 0 || box.cols !== cols || box.rows !== rows) {
-    return fail("This is not a track code");
-  }
-
-  const place = at ?? {
-    cols: MAX_COLS,
-    rows: MAX_ROWS,
-    x: Math.floor((MAX_COLS - cols) / 2),
-    y: Math.floor((MAX_ROWS - rows) / 2),
-  };
-  if (place.x < 0 || place.y < 0 || place.x + cols > place.cols || place.y + rows > place.rows) {
-    return fail("This track does not fit the grid");
-  }
   /** @type {Tile[]} */
   const tiles = cells.map((c, i) => {
     /** @type {Tile["type"]} */
@@ -210,9 +263,114 @@ export function readCode(text, at) {
         : c.out === null
           ? [((c.into ?? 0) + 2) % 4]
           : [((c.into ?? 0) + 2) % 4, c.out];
-    return { x: c.x + place.x, y: c.y + place.y, type, rotation: rotationFor(type, open) };
+    return { x: c.x, y: c.y, type, rotation: rotationFor(type, open) };
   });
-  const track = { cols: place.cols, rows: place.rows, tiles };
+  return placed(text, { mode, cols, rows, tiles }, at);
+}
+
+/**
+ * The pieces of a version 2 route, in the box's own coordinates.
+ * @param {number[]} n the code's numbers, from the third character
+ * @returns {{ mode: Mode, cols: number, rows: number, tiles: Tile[] } | { message: string }}
+ */
+function walk(n) {
+  const bad = { message: "This is not a track code" };
+  const [kind, cols, rows, sx, sy] = n;
+  if (kind >= 8) return bad;
+  const mode = MODES[Math.floor(kind / 4)];
+  const first = /** @type {Rotation} */ ((kind % 4) * 90);
+  if (cols < 1 || cols > MAX_COLS || rows < 1 || rows > MAX_ROWS || sx >= cols || sy >= rows) {
+    return { message: "This track code does not fit the grid" };
+  }
+  /** @type {Tile} */
+  const start = { x: sx, y: sy, type: mode === "laps" ? "startFinish" : "start", rotation: first };
+  const tiles = [start];
+  const taken = new Set([`${sx},${sy}`]);
+  /** The end of the road so far. */
+  let end = ports(start)[0];
+
+  /**
+   * Set a piece against the end of the road, entered by its end `entry`.
+   * @param {Tile["type"]} type @param {boolean} flip @param {number | null} turn
+   * @returns {string | null} what is wrong, or null
+   */
+  const add = (type, flip, turn) => {
+    const heading = end.dir;
+    for (const rotation of ROTATIONS) {
+      /** @type {Tile} */
+      const tile = { x: 0, y: 0, type, rotation, ...(flip && { flip }) };
+      const own = ports(tile);
+      for (const [i, port] of own.entries()) {
+        if (port.dir !== (heading + 2) % 4 || port.width !== end.width) continue;
+        if (turn !== null && turnOf(heading, own[1 - i].dir) !== turn) continue;
+        tile.x = end.cells[0].x + STEP[heading][0] - port.cells[0].x;
+        tile.y = end.cells[0].y + STEP[heading][1] - port.cells[0].y;
+        for (const c of footprint(tile)) {
+          if (c.x < 0 || c.y < 0 || c.x >= cols || c.y >= rows) return "This track leaves the grid";
+          if (taken.has(`${c.x},${c.y}`)) return "This track crosses itself";
+          taken.add(`${c.x},${c.y}`);
+        }
+        tiles.push(tile);
+        const out = ports(tile)[1 - i];
+        if (out) end = out;
+        return null;
+      }
+    }
+    return "This is not a track code";
+  };
+
+  for (const code of n.slice(HEADER - 2)) {
+    const move = MOVES[end.width][code];
+    if (!move) return bad;
+    const wrong = add(...move);
+    if (wrong) return { message: wrong };
+  }
+  if (mode === "aToB") {
+    const wrong = add("finish", false, null);
+    if (wrong) return { message: wrong };
+  } else {
+    const back = ports(start)[1];
+    const closes =
+      end.width === 1 &&
+      end.dir === (back.dir + 2) % 4 &&
+      end.cells[0].x + STEP[end.dir][0] === sx &&
+      end.cells[0].y + STEP[end.dir][1] === sy;
+    if (!closes) return { message: "This lap track does not close" };
+  }
+  return { mode, cols, rows, tiles };
+}
+
+/**
+ * Put the pieces read from a code on the table, and accept them only if they write the same code.
+ * @param {string} text
+ * @param {{ mode: Mode, cols: number, rows: number, tiles: Tile[] }} built
+ * @param {{ cols: number, rows: number, x: number, y: number }} [at]
+ * @returns {{ ok: true, mode: Mode, track: Track } | { ok: false, problems: Problem[] }}
+ */
+function placed(text, { mode, cols, rows, tiles }, at) {
+  /** @param {string} message */
+  const fail = (message) => ({
+    ok: /** @type {const} */ (false),
+    problems: [{ cell: null, message }],
+  });
+  const box = boxOf({ cols, rows, tiles });
+  if (box.x !== 0 || box.y !== 0 || box.cols !== cols || box.rows !== rows) {
+    return fail("This is not a track code");
+  }
+  const place = at ?? {
+    cols: MAX_COLS,
+    rows: MAX_ROWS,
+    x: Math.floor((MAX_COLS - cols) / 2),
+    y: Math.floor((MAX_ROWS - rows) / 2),
+  };
+  if (place.x < 0 || place.y < 0 || place.x + cols > place.cols || place.y + rows > place.rows) {
+    return fail("This track does not fit the grid");
+  }
+  const track = {
+    cols: place.cols,
+    rows: place.rows,
+    tiles: tiles.map((t) => ({ ...t, x: t.x + place.x, y: t.y + place.y })),
+  };
   // A last guard: only the one way of writing this track reads.
   if (writeCode(track, mode) !== text) return fail("This is not a track code");
   return { ok: /** @type {const} */ (true), mode, track };
