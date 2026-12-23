@@ -24,7 +24,7 @@ Needs: [[spec-23-01-contact-rules]] gives `createContacts`, `race.push` and `opp
 Provides: a setting `collision` (boolean, default false) in `createSettings` (`src/storage.js`, entry `tabletop-racers:settings`); only an explicit `true` reads as on. Additive.
 
 ## Business rules
-- **The choice** is a "Collision" row, Off and On, in Race against under Level. It applies and is saved on the tap, and is read when a race starts, as the opponents are.
+- **The choice** is a "Collision" row, Off and On, in Race against under Start ([[spec-23-06-solo-grid]]). It applies and is saved on the tap, and is read when a race starts, as the opponents are.
 - **When it acts:** Collision on and at least one computer car. Otherwise the race is exactly today's: same driving, times, ghost and board.
 - **Who is solid:** the player's and the computer's cars while racing. Not solid: in the countdown, while falling, after finishing. Ghosts never.
 - **Each step:** every car drives, then the contacts are worked out and every push applied. A paused or finished race works out none.

@@ -31,7 +31,7 @@ Provides, on `createOpponents` in `src/game/opponents.js`: `push(slot, push)`, t
 
 ## Business rules
 - **Shape.** A car is two circles of radius half its width, centred on its long axis so that together they are as long and wide as the car. Two cars touch when any circle of one overlaps any circle of the other.
-- **Pairs start apart.** Two cars bump only after a step in which both were solid and not touching. A car that is not solid loses this with every other car, so cars stacked on the start line, or a car put back after a fall, never fly apart.
+- **Pairs start apart.** Two cars bump only after a step in which both were solid and not touching. A car that is not solid loses this with every other car, so a car put back onto another after a fall never flies apart.
 - **A hit.** Equal weights. Each car moves half the overlap away. If they are closing, they exchange velocity along the line between the touching circles, with a bounce of 0.5. A hit never turns a car's heading.
 - **Taking a push.** The car's position and velocity change by the push. Its speed changes by the part of `dvx, dvy` along its heading, never to more than its top speed (boosted when boosted) unless it was already faster, and never below its reverse top speed.
 - **A push counts.** A waypoint or the line reached by a push counts exactly as if driven, the last lap included. A car pushed off the table falls.
@@ -46,7 +46,7 @@ Provides, on `createOpponents` in `src/game/opponents.js`: `push(slot, push)`, t
 - **Head on.** Given two solid cars, once apart, driving at each other, when they overlap, then both are pushed apart, equally and opposite.
 - **From behind.** Given a faster car running into a slower one, then the slower speeds up, the faster slows, and neither passes its top speed.
 - **Side by side.** Given two cars 0.19 tiles apart sideways and parallel, then nothing happens; at 0.17 they are pushed sideways.
-- **Stacked start.** Given two cars overlapping since the first step, then no push until they have been apart once.
+- **Overlapping.** Given two cars overlapping since the first step, then no push until they have been apart once.
 - **Not solid.** Given a car that is not solid, then nobody is pushed by it; when solid again over another car, no push until apart.
 - **Over the line.** Given a car just behind the line with every waypoint passed, when a push takes it across, then the lap counts.
 - **Off the table.** Given a car at the edge, when pushed past it, then it falls.
