@@ -172,3 +172,4 @@ One entry per line: `A-N`, date, what, why, how to undo.
 - A-160 (2026-12-23): saved entries with new pieces are format version 3. Why: an older tab then keeps them instead of calling them broken. Undo: change [[spec-22-04-drawing]] before it ships.
 - A-161 (2026-12-23): the builder's palette is two columns of ten pieces with a Flip mode button, and a turn never removes a neighbour. Why: all pieces stay one touch away on 568 by 320. Undo: change [[spec-22-05-builder]].
 - A-162 (2026-12-23): Generate and the built-in tracks use no wide piece, and computer cars keep to the middle of the wide road. Why: a first batch to try by hand. Undo: a later spec.
+- A-163 (2026-12-23): the five [[epic-22]] design reviews ran one after another and land in one pull request from the session's branch, which carries the design commits. Why: the specs and epic were not on the default branch and share contracts. Undo: split the pull request by spec.
