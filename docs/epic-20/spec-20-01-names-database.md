@@ -9,7 +9,7 @@ updated: 2026-12-23
 **Status:** Specified — 2026-12-23
 **Epic:** [[epic-20]]
 **Pass:** later: changes something shipped (publishing, [[spec-09-06-shared-boards]])
-**Deliverable:** database schema: format 9 and its move
+**Deliverable:** database schema: format 9 and its move, with the cleanup rule and the privacy page's sentence about it
 
 ## Outcome
 The server's database can hold a published track's unique name, its author and its versions. Every track already published has a name.
@@ -34,6 +34,7 @@ Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/gam
 - `nameUnnamed` runs at every server start, so a track published by the server of format 9 before [[spec-20-02-names-server]] also gets a name. Run twice, it changes nothing.
 - The move adds the column only if it is not there, in one transaction, and loses no player, track, result or ghost.
 - The 7-day removal of a claimed name with no run never removes the author of a named track, so **Delete my times** costs no one their tracks. The 12-month inactivity removal is unchanged.
+- `public/privacy.html` says a name claimed with no time sent within 7 days is deleted "unless you have published a track". That page is published before the server is updated.
 - A deleted player (Opt out, cleanup) leaves the row, its name and its versions, with `author` empty.
 
 ## Decided by the agent
@@ -44,6 +45,13 @@ Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/gam
 - Built-ins are told apart by the `BUILT_IN` fingerprints, not by an empty author.
 - `tracks.named` is in the schema for new databases and added by the move only if missing; its index is made after the moves.
 - No handling for the name lists running out.
+- `nameUnnamed` lives in `server/db.js` and takes the built-in fingerprints from `server/boards.js`.
+- `createApp` calls it after the built-in rows exist, which is also before the first cleanup, so existing authors are kept.
+- A published row left over from an older built-in layout gets a name like any other track.
+- If a later built-in matches a named layout, the row stays and the track is treated as built-in.
+- `docs/current/server.md` says to back up before updating, since an older server refuses format 9.
+- A published track whose author already left gets a name with no author.
+- An account that publishes one track and never races keeps its racer name until the 12-month removal.
 - No index on `names.author` here; [[spec-20-05-my-tracks-server]] may add one.
 
 ## Answered by the owner
@@ -52,6 +60,7 @@ Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/gam
 | 1 | Tracks already published? | A random free name each; the author can rename |
 | 8 | The author opts out or is cleaned up? | The name stays on the track, shown as a former racer; nobody can reuse it or add versions |
 | 14 | Keep the account of an author with no times left? | Yes |
+| 17 | Which spec corrects the privacy page about that? | This one, live before the server update |
 
 ## Acceptance scenarios
 - **Move.** Given a format 8 database with two published tracks and one built-in, when the server starts, then both published tracks have different names, the built-in has none and every result and ghost is there.
@@ -61,5 +70,6 @@ Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/gam
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
+- [ ] `public/privacy.html` says who is kept after 7 days
 - [ ] `docs/current/server.md` describes format 9
 - [ ] `make check` passes
