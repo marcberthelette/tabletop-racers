@@ -18,9 +18,10 @@ import {
   skipCountdown,
   tap,
   tapId,
-  toBuilder,
+  toHome,
   touch,
 } from "./helpers.js";
+import { API, chooseTrack, confirmLaps, room, tapMultiplayer } from "./lobby-helpers.js";
 
 const TRACK = { ...WIDE_LAP, cols: 12 };
 const CODE = String(writeCode(TRACK, "laps"));
@@ -169,6 +170,32 @@ test("a link to a wide track is added, driven, kept over a reload and drawn", as
   expect(best).toBe(true);
   await tapId(page, "#change-track");
   await expect(page.locator(`#picker svg[viewBox="2 0 8 8"]`)).toHaveCount(1);
+});
+
+test("pictures: the leaderboard and a lobby room draw a wide track in its shape", async ({
+  page,
+}) => {
+  await hold(page, "landscape");
+  await page.goto(`/?test&api=${API}#t=${CODE}`);
+  await ready(page);
+  await tapId(page, "#confirm-ok");
+  await tap(page, "Leaderboard");
+  await expect(page.locator(`#board-drawing svg[viewBox="2 0 8 8"]`)).toBeVisible();
+  await tap(page, "Back");
+
+  await toHome(page);
+  await tapMultiplayer(page);
+  await tapId(page, "#lobby-create");
+  await expect(room(page)).toBeVisible();
+  const name = await page.evaluate(() =>
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith("tabletop-racers:track:"))
+      .map((k) => JSON.parse(localStorage.getItem(k) ?? "{}").name)
+      .pop(),
+  );
+  await chooseTrack(page, name);
+  await confirmLaps(page);
+  await expect(page.locator(`#lobby-room svg[viewBox="2 0 8 8"]`)).toBeVisible();
 });
 
 test("small phone: the ten pieces, Flip, the grid and the buttons are all on screen", async ({
