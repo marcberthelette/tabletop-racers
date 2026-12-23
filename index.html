@@ -21,9 +21,9 @@
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css?v=289891d" />
+    <link rel="stylesheet" href="./src/style.css?v=cd0d4bf" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=289891d" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=cd0d4bf" } }
     </script>
   </head>
   <body data-screen="home">
@@ -204,6 +204,22 @@
           <div class="row">
             <button type="button" data-collision="off">Off</button>
             <button type="button" data-collision="on">On</button>
+          </div>
+        </div>
+        <div class="choice" role="group" aria-label="Hits">
+          <span aria-hidden="true">Hits</span>
+          <div class="row">
+            <button type="button" data-hits="light">Light</button>
+            <button type="button" data-hits="normal">Normal</button>
+            <button type="button" data-hits="strong">Strong</button>
+          </div>
+        </div>
+        <div class="choice" role="group" aria-label="Skid">
+          <span aria-hidden="true">Skid</span>
+          <div class="row">
+            <button type="button" data-skid="none">None</button>
+            <button type="button" data-skid="short">Short</button>
+            <button type="button" data-skid="long">Long</button>
           </div>
         </div>
         <div class="choice" role="group" aria-label="My ghost">
@@ -765,6 +781,6 @@
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js?v=289891d"></script>
+    <script type="module" src="./src/main.js?v=cd0d4bf"></script>
   </body>
 </html>
