@@ -5,14 +5,19 @@ import { onTap } from "../input/tap.js";
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
+/** Answers the open question "no"; nothing when none is open. */
+let dismissOpen = () => {};
+export const dismiss = () => dismissOpen();
+
 /**
  * @param {string} question
  * @param {string} yes the answer that goes ahead
  * @param {string | null} no the answer that stays, or null for a notice with one button
  * @param {string | null} [field] a read-only text shown under the question, selected when tapped
+ * @param {() => boolean} [ignore] taps do nothing while this is true
  * @returns {Promise<boolean>}
  */
-export function ask(question, yes, no, field = null) {
+export function ask(question, yes, no, field = null, ignore = () => false) {
   const ok = byId("confirm-ok");
   // A text to select and copy by hand, such as a link the phone could not share.
   const copy = /** @type {HTMLInputElement} */ (byId("confirm-field"));
@@ -28,10 +33,12 @@ export function ask(question, yes, no, field = null) {
   const opener = document.activeElement;
   if (opener instanceof HTMLElement) opener.blur();
   const menu = byId("menu");
+  const home = byId("home");
   const builder = byId("builder");
   // The pause panel can be under a question too (spec 09-04).
   const paused = byId("paused");
   menu.inert = true;
+  home.inert = true;
   builder.inert = true;
   paused.inert = true;
   // A question asked from another panel (Racer name) goes back to it once answered.
@@ -45,6 +52,7 @@ export function ask(question, yes, no, field = null) {
       if (before) document.body.dataset.dialog = before;
       else delete document.body.dataset.dialog;
       menu.inert = before !== undefined;
+      home.inert = before !== undefined;
       // A question asked from another panel keeps the pause panel shut; otherwise it is usable again.
       paused.inert = before !== undefined;
       // The builder stays shut a moment longer, so a second tap cannot reach a tile under the dim.
@@ -53,10 +61,15 @@ export function ask(question, yes, no, field = null) {
       if (opener instanceof HTMLButtonElement && opener.isConnected && !opener.disabled) {
         opener.focus();
       }
+      dismissOpen = () => {};
       resolve(answer);
     };
-    const offOk = onTap(ok, answer(true));
-    const offCancel = onTap(cancel, answer(false));
+    const tapped = (/** @type {() => void} */ done) => () => {
+      if (!ignore()) done();
+    };
+    const offOk = onTap(ok, tapped(answer(true)));
+    const offCancel = onTap(cancel, tapped(answer(false)));
+    dismissOpen = answer(false);
   });
 }
 

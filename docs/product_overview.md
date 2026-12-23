@@ -10,6 +10,6 @@ updated: 2026-12-11
 - **Play:** left, right, gas and brake. Race laps or from A to B, and beat your best time.
 - **Build:** drag track tiles onto a grid, turn them, and race the result once it connects.
 - **Look:** toy cars in everyday places. First the breakfast table; later boats in a bath, cars on a pool table, jeeps in a sandpit.
-- **Not (yet):** computer opponents, multiplayer, accounts, sharing, sound.
+- **Not (yet):** multiplayer, accounts, sharing, sound.
 
 Roadmap: [[epic-02]].

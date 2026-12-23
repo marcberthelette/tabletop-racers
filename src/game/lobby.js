@@ -1,21 +1,30 @@
 // The rules of a live lobby ([[spec-14-01-lobby-rules]]): who is in, who is host, who is ready,
-// when the host may start, how a race ends and what the results are, and how a phone turns the
+// who only watches, when the host may start, how a race ends and what the results are, and how a phone turns the
 // server's start time into its own clock. Pure rules: no socket, clock or chance. The time and
 // random values come in as arguments, and every call takes the state and returns a new one.
-import { readCode } from "./code.js";
+import { DEFAULT_LOOK, PATTERNS, SECONDARIES, strictLook } from "./cars.js";
+import { readCode, writeCode } from "./code.js";
+import { readLayers } from "./layers.js";
 import { readName } from "./names.js";
+import { TRACKS } from "./tracks.js";
 
 /**
+ * A member who gave no racer name is `nameless`: their `name` says what they are doing.
  * @typedef {{ id: string, name: string, steps: number | null, order: number | null }} Racer
  * @typedef {{
  *   id: string, key: string, name: string, ready: boolean, seen: number,
- *   finished: number | null, rate: number[],
+ *   finished: number | null, rate: number[], look: import("./cars.js").Look,
+ *   suggestedAt: number | null, spectating: boolean, nameless: boolean,
  * }} Member
+ * A suggested map: who first suggested it, and the IDs of the members behind it.
+ * `layers` says which tiles are not waypoints (spec 21-04).
+ * @typedef {{ id: number, name: string, track: string, layers: string, laps: number,
+ *   backers: string[] }} Suggestion
  * @typedef {{
- *   code: string, track: string, laps: number, cols: number, rows: number,
+ *   code: string, track: string, layers: string, laps: number, cols: number, rows: number,
  *   phase: "room" | "countdown" | "race", host: string, members: Member[],
  *   created: number, active: number, at: number | null, firstFinish: number | null,
- *   racers: Racer[], finishes: number,
+ *   racers: Racer[], finishes: number, items: Suggestion[], suggestions: number,
  * }} Lobby
  * @typedef {{ lobbies: Record<string, Lobby>, banned: Record<string, number> }} State
  * @typedef {{ to: string, message: Record<string, unknown> }} Reply
@@ -23,7 +32,7 @@ import { readName } from "./names.js";
  * @typedef {{ sent: number, server: number, received: number }} Sample
  */
 
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 export const MAX_MEMBERS = 8;
 export const MAX_LOBBIES = 10;
 /** Four of these make a lobby code: no I, O or Q, so no lookalikes. */
@@ -35,12 +44,14 @@ const ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const SILENCE = 20 * SECOND;
+/** A spectator sends nothing while watching: only a dead connection is quiet this long. */
+const SPECTATOR_SILENCE = 2 * MINUTE;
 const FINISH_WAIT = 60 * SECOND;
 const ROOM_IDLE = 30 * MINUTE;
 const LIFE = 120 * MINUTE;
 const RACE_CAP = 60 * MINUTE;
 const BAN = 10 * MINUTE;
-const FRAME_BYTES = 256;
+const FRAME_BYTES = 512;
 const POSITION_BYTES = 128;
 const POSITIONS_A_SECOND = 15;
 const MAX_STEPS = 60 * 60 * 60;
@@ -48,6 +59,8 @@ const MAX_LAPS = 5;
 const MARGIN = 300;
 const NAME_LENGTH = 24;
 const TRIES = 20;
+/** The least time between two calls to suggest or back taken from one member (spec 19-10). */
+const SUGGEST_EVERY = 2 * SECOND;
 const MAX_ROUND_TRIP = 2 * SECOND;
 // Control characters, zero-width characters and direction overrides.
 const HIDDEN = /[\p{Cc}\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/gu;
@@ -69,10 +82,23 @@ const stateFor = (lobby, member) => ({
   you: member.id,
   host: lobby.host,
   track: lobby.track,
+  layers: lobby.layers,
   laps: lobby.laps,
   phase: lobby.phase,
-  members: lobby.members.map(({ id, name, ready }) => ({ id, name, ready })),
+  members: lobby.members.map((m) => ({
+    id: m.id,
+    name: m.name,
+    ready: m.ready,
+    look: m.look,
+    spectating: m.spectating,
+  })),
 });
+
+/** What a member who gave no racer name is called. @param {boolean} spectating */
+const stranger = (spectating) => (spectating ? "Spectator" : "Racer");
+
+/** The members who race: everyone but the spectators. @param {Lobby} lobby */
+const racing = (lobby) => lobby.members.filter((m) => !m.spectating);
 
 /** The whole lobby to every member. @param {Out} out @param {Lobby} lobby */
 function tellAll(out, lobby) {
@@ -83,7 +109,43 @@ function tellAll(out, lobby) {
 function cleanName(name) {
   const text =
     typeof name === "string" ? name.replace(HIDDEN, "").trim().slice(0, NAME_LENGTH) : "";
-  return readName(text) ? text : "Racer";
+  return readName(text) ? text : "";
+}
+
+/** Do two cars look the same? `none` draws no second colour. @param {import("./cars.js").Look} a @param {import("./cars.js").Look} b */
+const sameCar = (a, b) =>
+  a.primary === b.primary &&
+  a.pattern === b.pattern &&
+  (a.pattern === "none" || a.secondary === b.secondary);
+
+/** The list from `from` on, wrapping. @template T @param {readonly T[]} list @param {number} from */
+const turned = (list, from) => [...list.slice(from), ...list.slice(0, from)];
+
+/**
+ * The look a joiner gets (spec 15-02): their own, else the next free second colour, else the next
+ * pattern. A plain car that is taken gets a stripe first. A primary has 10 different looks, more
+ * than a lobby has members, so one is always free.
+ * @param {unknown} asked what the phone sent @param {Member[]} members who is in already
+ * @returns {import("./cars.js").Look}
+ */
+function freeLook(asked, members) {
+  const own = strictLook(asked) ?? DEFAULT_LOOK;
+  const free = (/** @type {import("./cars.js").Look} */ look) =>
+    !members.some((m) => sameCar(m.look, look));
+  if (free(own)) return { ...own };
+  const plain = own.pattern === "none";
+  const from = SECONDARIES.indexOf(own.secondary);
+  const patterns = turned(PATTERNS, PATTERNS.indexOf(plain ? "single" : own.pattern));
+  for (const [i, pattern] of patterns.entries()) {
+    // At the joiner's own pattern the colours follow theirs; at any other they start at black.
+    const colours =
+      i > 0 ? SECONDARIES : turned(SECONDARIES, plain ? from : (from + 1) % SECONDARIES.length);
+    for (const secondary of colours) {
+      const look = { primary: own.primary, secondary, pattern };
+      if (free(look)) return look;
+    }
+  }
+  return { ...own };
 }
 
 /** @param {() => number} random @param {string} alphabet @param {number} length */
@@ -113,17 +175,84 @@ function locate(state, key) {
   return null;
 }
 
-/** Read a track code and laps. @param {unknown} track @param {unknown} laps @param {unknown} mode */
-function readTrack(track, laps, mode) {
+/** The codes of the built-in tracks: they have every waypoint. */
+const BUILT_INS = new Set(TRACKS.map((t) => writeCode(t.track, t.mode)));
+
+/**
+ * The track of a room, a suggestion or a member's map as the game races it: with its waypoints, a
+ * built-in one with every waypoint (spec 21-07). Null when the code or the waypoints do not read.
+ * @param {string} code @param {unknown} [layers]
+ */
+export function roomTrack(code, layers = "") {
+  const read = readCode(code);
+  if (!read.ok || BUILT_INS.has(code)) return read.ok ? read : null;
+  const marked = readLayers(read.track, read.mode, /** @type {string} */ (layers));
+  return marked.ok ? { ...read, track: marked.track } : null;
+}
+
+/**
+ * Read a track code, its waypoints and laps.
+ * @param {unknown} track @param {unknown} laps @param {unknown} mode @param {unknown} [layers]
+ */
+function readTrack(track, laps, mode, layers = "") {
   const read = typeof track === "string" ? readCode(track) : null;
   if (!read || !read.ok || read.mode !== "laps" || mode !== "laps") return "bad_track";
+  if (typeof layers !== "string" || !readLayers(read.track, "laps", layers).ok) return "bad_track";
+  if (layers !== "" && BUILT_INS.has(/** @type {string} */ (track))) return "bad_track";
   if (!whole(laps, 1, MAX_LAPS)) return "bad_laps";
   return {
     track: /** @type {string} */ (track),
+    layers,
     laps: /** @type {number} */ (laps),
     cols: read.track.cols,
     rows: read.track.rows,
   };
+}
+
+/** The pending items as one member sees them: the most backed first, then the oldest. @param {Lobby} lobby @param {Member} member */
+const itemsFor = (lobby, member) =>
+  lobby.items
+    .map(({ id, name, track, layers, laps, backers }) => ({
+      id,
+      name,
+      track,
+      layers,
+      laps,
+      count: backers.length,
+      yours: backers.includes(member.id),
+    }))
+    .sort((a, b) => b.count - a.count || a.id - b.id);
+
+/** What each member was last told of the suggestions, to compare with after a change. @param {Lobby} lobby */
+const suggested = (lobby) => ({
+  host: lobby.host,
+  newest: lobby.items.at(-1)?.id,
+  views: new Map(lobby.members.map((m) => [m.key, JSON.stringify(itemsFor(lobby, m))])),
+});
+
+/**
+ * Tell what changed since `before` (spec 19-10): the list to every member whose view of it did,
+ * and the newest item alone to the host (spec 15-05, all null when none), when it is another one
+ * or the host is new. `state` carries no suggestion.
+ * @param {Out} out @param {Lobby} lobby @param {ReturnType<typeof suggested>} before
+ */
+function tellSuggestions(out, lobby, before) {
+  for (const member of lobby.members) {
+    const items = itemsFor(lobby, member);
+    if (JSON.stringify(items) !== (before.views.get(member.key) ?? "[]"))
+      say(out, member.key, { type: "suggestions", items });
+  }
+  const newest = lobby.items.at(-1);
+  if (newest?.id === before.newest && (!newest || lobby.host === before.host)) return;
+  const host = /** @type {Member} */ (lobby.members.find((m) => m.id === lobby.host));
+  const { id = null, name = null, track = null, layers = "", laps = null } = newest ?? {};
+  say(out, host.key, { type: "suggestion", id, name, track, layers, laps });
+}
+
+/** Take a member from behind every item: one with nobody behind it goes. @param {Lobby} lobby @param {string} id */
+function unback(lobby, id) {
+  for (const item of lobby.items) item.backers = item.backers.filter((b) => b !== id);
+  lobby.items = lobby.items.filter((item) => item.backers.length > 0);
 }
 
 /** Close a lobby and ban its code for a while. @param {State} state @param {Lobby} lobby @param {number} now @param {Out} out @param {string | null} reason */
@@ -165,17 +294,28 @@ function endRace(lobby, now, out) {
 }
 
 /** Has everyone still in the race finished? @param {Lobby} lobby */
-const allFinished = (lobby) => lobby.members.every((m) => m.finished !== null);
+const allFinished = (lobby) => racing(lobby).every((m) => m.finished !== null);
 
 /** Take a member out (left or silent) and settle what that changes. @param {State} state @param {Lobby} lobby @param {Member} member @param {number} now @param {Out} out */
 function remove(state, lobby, member, now, out) {
+  const before = suggested(lobby);
   lobby.members = lobby.members.filter((m) => m !== member);
   if (lobby.members.length === 0) {
     close(state, lobby, now, out, null);
     return;
   }
-  if (lobby.host === member.id) lobby.host = lobby.members[0].id;
-  if (lobby.phase === "countdown" && lobby.members.length < 2) {
+  const drivers = racing(lobby);
+  // Spectators cannot keep a lobby open (spec 15-08).
+  if (drivers.length === 0) {
+    close(state, lobby, now, out, "empty");
+    return;
+  }
+  if (lobby.host === member.id) lobby.host = drivers[0].id;
+  // Nobody who left, or who is now the host, is behind a suggestion.
+  unback(lobby, member.id);
+  unback(lobby, lobby.host);
+  tellSuggestions(out, lobby, before);
+  if (lobby.phase === "countdown" && drivers.length < 2) {
     toRoom(lobby);
     tellAll(out, lobby);
   } else if (lobby.phase === "race" && allFinished(lobby)) {
@@ -188,7 +328,7 @@ function remove(state, lobby, member, now, out) {
 /** @param {State} state @param {string} from @param {any} m @param {number} now @param {() => number} random @param {Out} out */
 function create(state, from, m, now, random, out) {
   if (locate(state, from)) return say(out, from, { type: "refused", reason: "ignored" });
-  const read = readTrack(m.track, m.laps, m.mode);
+  const read = readTrack(m.track, m.laps, m.mode, m.layers);
   if (typeof read === "string") return say(out, from, { type: "refused", reason: read });
   if (Object.keys(state.lobbies).length >= MAX_LOBBIES) {
     return say(out, from, { type: "refused", reason: "busy" });
@@ -207,7 +347,19 @@ function create(state, from, m, now, random, out) {
     phase: "room",
     host: id,
     members: [
-      { id, key: from, name: cleanName(m.name), ready: false, seen: now, finished: null, rate: [] },
+      {
+        id,
+        key: from,
+        name: cleanName(m.name) || stranger(false),
+        nameless: !cleanName(m.name),
+        look: freeLook(m.look, []),
+        ready: false,
+        seen: now,
+        finished: null,
+        rate: [],
+        suggestedAt: null,
+        spectating: false,
+      },
     ],
     created: now,
     active: now,
@@ -215,6 +367,8 @@ function create(state, from, m, now, random, out) {
     firstFinish: null,
     racers: [],
     finishes: 0,
+    items: [],
+    suggestions: 0,
   };
   state.lobbies[code] = lobby;
   tellAll(out, lobby);
@@ -232,35 +386,116 @@ function join(state, from, m, now, random, out) {
     random,
     lobby.members.map((x) => x.id),
   );
+  const before = suggested(lobby);
   lobby.members.push({
     id,
     key: from,
-    name: cleanName(m.name),
+    name: cleanName(m.name) || stranger(m.spectate === true),
+    nameless: !cleanName(m.name),
+    look: freeLook(m.look, lobby.members),
     ready: false,
     seen: now,
     finished: null,
     rate: [],
+    suggestedAt: null,
+    spectating: m.spectate === true,
   });
   tellAll(out, lobby);
+  tellSuggestions(out, lobby, before);
 }
 
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
 function setReady(lobby, member, m, now, out) {
   if (lobby.phase !== "room" || typeof m.ready !== "boolean" || member.ready === m.ready) return;
+  if (member.spectating) return;
   member.ready = m.ready;
   lobby.active = now;
+  tellAll(out, lobby);
+}
+
+/**
+ * Watch, or race again (spec 15-08). The host always races. It does not count as activity, so it
+ * never keeps an idle room open.
+ * @param {Lobby} lobby @param {Member} member @param {any} m @param {Out} out
+ */
+function setSpectating(lobby, member, m, out) {
+  if (lobby.phase !== "room" || lobby.host === member.id) return;
+  if (typeof m.on !== "boolean" || member.spectating === m.on) return;
+  member.spectating = m.on;
+  if (member.nameless) member.name = stranger(m.on);
+  if (m.on) member.ready = false;
   tellAll(out, lobby);
 }
 
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
 function setTrack(lobby, member, m, now, out) {
   if (lobby.phase !== "room" || lobby.host !== member.id) return;
-  const read = readTrack(m.track, m.laps, "laps");
+  const read = readTrack(m.track, m.laps, "laps", m.layers);
   if (typeof read === "string") return;
   Object.assign(lobby, read);
   for (const other of lobby.members) other.ready = false;
   lobby.active = now;
   tellAll(out, lobby);
+}
+
+/** May this member suggest or back now? @param {Lobby} lobby @param {Member} member @param {number} now */
+const maySuggest = (lobby, member, now) =>
+  lobby.phase === "room" &&
+  lobby.host !== member.id &&
+  (member.suggestedAt === null || now - member.suggestedAt >= SUGGEST_EVERY);
+
+/** Put a member behind this item, and so behind no other. @param {Lobby} lobby @param {Member} member @param {Suggestion} item @param {number} now @param {Out} out */
+function moveTo(lobby, member, item, now, out) {
+  const before = suggested(lobby);
+  member.suggestedAt = now;
+  if (!item.backers.includes(member.id)) {
+    unback(lobby, member.id);
+    item.backers.push(member.id);
+    if (!lobby.items.includes(item)) lobby.items.push(item);
+  }
+  say(out, member.key, { type: "suggested", result: "pending" });
+  tellSuggestions(out, lobby, before);
+}
+
+/** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
+function suggest(lobby, member, m, now, out) {
+  if (!maySuggest(lobby, member, now)) return;
+  const read = readTrack(m.track, m.laps, "laps", m.layers);
+  if (typeof read === "string") return;
+  const { track, layers, laps } = read;
+  const item = lobby.items.find((i) => i.track === track && i.laps === laps) ?? {
+    id: ++lobby.suggestions,
+    name: member.name,
+    track,
+    layers,
+    laps,
+    backers: [],
+  };
+  moveTo(lobby, member, item, now, out);
+}
+
+/** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
+function back(lobby, member, m, now, out) {
+  if (!maySuggest(lobby, member, now)) return;
+  const item = lobby.items.find((i) => i.id === m.id);
+  if (item && !item.backers.includes(member.id)) moveTo(lobby, member, item, now, out);
+}
+
+/**
+ * The host's yes or no to a pending item, heard by everyone behind it.
+ * @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out
+ */
+function answerSuggestion(lobby, member, m, now, out) {
+  const item = lobby.items.find((i) => i.id === m.id);
+  if (lobby.phase !== "room" || lobby.host !== member.id || !item) return;
+  const accepted = m.type === "accept";
+  const result = accepted ? "accepted" : "declined";
+  for (const other of lobby.members)
+    if (item.backers.includes(other.id)) say(out, other.key, { type: "suggested", result });
+  const before = suggested(lobby);
+  lobby.items = lobby.items.filter((i) => i !== item);
+  tellSuggestions(out, lobby, before);
+  if (accepted) setTrack(lobby, member, item, now, out);
 }
 
 /** @param {Lobby} lobby @param {Member} member @param {number} now @param {Out} out */
@@ -269,20 +504,24 @@ function start(lobby, member, now, out) {
     say(out, member.key, { type: "refused", reason });
   if (lobby.phase !== "room") return refuse("ignored");
   if (lobby.host !== member.id) return refuse("not_host");
-  if (lobby.members.length < 2) return refuse("alone");
-  if (lobby.members.some((m) => m.id !== lobby.host && !m.ready)) return refuse("not_ready");
+  const drivers = racing(lobby);
+  if (drivers.length < 2) return refuse("alone");
+  if (drivers.some((m) => m.id !== lobby.host && !m.ready)) return refuse("not_ready");
   lobby.phase = "countdown";
   lobby.at = now + START_DELAY;
   lobby.active = now;
-  lobby.racers = lobby.members.map(({ id, name }) => ({ id, name, steps: null, order: null }));
+  lobby.racers = drivers.map(({ id, name }) => ({ id, name, steps: null, order: null }));
+  const before = suggested(lobby);
+  lobby.items = [];
+  tellSuggestions(out, lobby, before);
   tellAll(out, lobby);
-  const members = lobby.members.map((m) => m.id);
+  const members = drivers.map((m) => m.id);
   for (const to of lobby.members) say(out, to.key, { type: "start", at: lobby.at, members });
 }
 
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
 function position(lobby, member, m, now, out) {
-  if (lobby.phase === "room" || member.finished !== null) return;
+  if (lobby.phase === "room" || member.spectating || member.finished !== null) return;
   if (JSON.stringify(m).length > POSITION_BYTES) return;
   const { x, y, h, f, n } = m;
   const inside =
@@ -302,7 +541,8 @@ function position(lobby, member, m, now, out) {
 
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
 function finish(lobby, member, m, now, out) {
-  if (lobby.phase !== "race" || member.finished !== null || !whole(m.steps, 0, MAX_STEPS)) return;
+  if (lobby.phase !== "race" || member.spectating || member.finished !== null) return;
+  if (!whole(m.steps, 0, MAX_STEPS)) return;
   member.finished = m.steps;
   const racer = /** @type {Racer} */ (lobby.racers.find((r) => r.id === member.id));
   racer.steps = m.steps;
@@ -354,8 +594,13 @@ export function handle(state, from, message, now, random) {
   } else {
     const { lobby, member } = found;
     if (m.type === "ready") setReady(lobby, member, m, now, out);
+    else if (m.type === "spectate") setSpectating(lobby, member, m, out);
     else if (m.type === "track") setTrack(lobby, member, m, now, out);
     else if (m.type === "start") start(lobby, member, now, out);
+    else if (m.type === "suggest") suggest(lobby, member, m, now, out);
+    else if (m.type === "back") back(lobby, member, m, now, out);
+    else if (m.type === "accept" || m.type === "decline")
+      answerSuggestion(lobby, member, m, now, out);
     else if (m.type === "pos") position(lobby, member, m, now, out);
     else if (m.type === "finish") finish(lobby, member, m, now, out);
     else if (m.type === "leave") remove(next, lobby, member, now, out);
@@ -376,7 +621,8 @@ export function tick(state, now) {
   const out = { state: next, replies: [], closed: [] };
   for (const lobby of Object.values(next.lobbies)) {
     for (const member of [...lobby.members]) {
-      if (now - member.seen >= SILENCE && next.lobbies[lobby.code])
+      const patience = member.spectating ? SPECTATOR_SILENCE : SILENCE;
+      if (now - member.seen >= patience && next.lobbies[lobby.code])
         remove(next, lobby, member, now, out);
     }
     if (!next.lobbies[lobby.code]) continue;

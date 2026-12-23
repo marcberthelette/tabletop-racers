@@ -1,10 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CONTROL_MODES, NEXT_TILE_STEPS, SIZES, createSettings } from "../../src/storage.js";
+import {
+  CONTROL_MODES,
+  NAME_SIZES,
+  NEXT_TILE_STEPS,
+  SIZES,
+  createSettings,
+} from "../../src/storage.js";
 
 const KEY = "tabletop-racers:settings";
 const LOOK = { primary: "red", secondary: "white", pattern: "single" };
-const DEFAULTS = { size: "normal", controls: "auto", nextTile: 0, ghost: true, look: LOOK };
+const DEFAULTS = {
+  size: "normal",
+  controls: "auto",
+  nextTile: 0,
+  ghost: true,
+  look: LOOK,
+  names: "big",
+  opponents: 0,
+  level: "medium",
+  start: "front",
+  collision: false,
+};
 
 /** A stand-in for the browser's localStorage. */
 const memory = (/** @type {Record<string, string>} */ start = {}) => {
@@ -27,11 +44,7 @@ const broken = {
 test("the four sizes and three control choices, Normal and Auto first by default", () => {
   assert.deepEqual(SIZES, ["small", "normal", "large", "xlarge"]);
   assert.deepEqual(CONTROL_MODES, ["auto", "always", "never"]);
-  assert.deepEqual(
-    NEXT_TILE_STEPS,
-    [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60],
-    "13 stops: dim to the left of Off, tint to the right",
-  );
+  assert.deepEqual(NEXT_TILE_STEPS, [-30, 0, 30], "Dim, Off and Tint, each at 30%");
   assert.deepEqual(createSettings(() => memory()).get(), DEFAULTS);
 });
 
@@ -46,6 +59,11 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     nextTile: 0,
     ghost: true,
     look: LOOK,
+    names: "big",
+    opponents: 0,
+    level: "medium",
+    start: "front",
+    collision: false,
   });
   assert.deepEqual([...store.items.keys()], [KEY]);
   assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
@@ -55,6 +73,11 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     nextTile: 0,
     ghost: true,
     look: LOOK,
+    names: "big",
+    opponents: 0,
+    level: "medium",
+    start: "front",
+    collision: false,
   });
 });
 
@@ -66,6 +89,11 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     nextTile: 0,
     ghost: true,
     look: LOOK,
+    names: "big",
+    opponents: 0,
+    level: "medium",
+    start: "front",
+    collision: false,
   });
   const edited = memory({ [KEY]: JSON.stringify({ v: 1, size: "small", controls: 7 }) });
   assert.deepEqual(createSettings(() => edited).get(), {
@@ -74,7 +102,27 @@ test("an unknown value falls back on its own and the other setting is kept", () 
     nextTile: 0,
     ghost: true,
     look: LOOK,
+    names: "big",
+    opponents: 0,
+    level: "medium",
+    start: "front",
+    collision: false,
   });
+});
+
+test("a Next tile strength saved by the old slider reads as Dim or Tint (spec 19-06)", () => {
+  for (const [kept, read] of [
+    [-60, -30],
+    [-10, -30],
+    [10, 30],
+    [35, 30],
+    [60, 30],
+    [0, 0],
+    ["40", 0],
+  ]) {
+    const store = memory({ [KEY]: JSON.stringify({ v: 1, nextTile: kept }) });
+    assert.equal(createSettings(() => store).get().nextTile, read, String(kept));
+  }
 });
 
 test("garbage, a wrong shape or no entry gives the defaults", () => {
@@ -107,6 +155,11 @@ test("a change reads what is saved first, so another tab's other setting is not 
     nextTile: 0,
     ghost: true,
     look: LOOK,
+    names: "big",
+    opponents: 0,
+    level: "medium",
+    start: "front",
+    collision: false,
   });
 });
 
@@ -120,33 +173,46 @@ test("choosing the value already saved writes nothing", () => {
   assert.equal(writes, 0);
 });
 
-test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), any other value reads Off, the rest kept", () => {
+test("Next tile: Off by default, Dim and Tint kept, text reads Off, the rest kept", () => {
   const store = memory();
   const settings = createSettings(() => store);
-  for (const step of [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60]) {
+  for (const step of [-30, 30, 0, -30]) {
     settings.set({ nextTile: step });
     assert.equal(createSettings(() => store).get().nextTile, step, String(step));
   }
-  settings.set({ nextTile: 40 });
-  assert.equal(createSettings(() => store).get().nextTile, 40);
-  settings.set({ nextTile: 60 });
-  assert.equal(createSettings(() => store).get().nextTile, 60);
+  settings.set({ nextTile: 30 });
   assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
     v: 1,
     size: "normal",
     controls: "auto",
-    nextTile: 60,
+    nextTile: 30,
     ghost: true,
     look: LOOK,
+    names: "big",
+    opponents: 0,
+    level: "medium",
+    start: "front",
+    collision: false,
   });
-  // 35, -35 and -70 are not steps; "-40" (and one with a true minus) is text, never converted.
-  for (const bad of [35, -35, -70, 100, "40", "-40", "\u221240", null, 20.5, -20.5, undefined]) {
+  // "-40" (and one with a true minus) is text, never converted.
+  for (const bad of ["40", "-40", "\u221240", null, undefined]) {
     const edited = memory({
       [KEY]: JSON.stringify({ v: 1, size: "large", controls: "never", nextTile: bad }),
     });
     assert.deepEqual(
       createSettings(() => edited).get(),
-      { size: "large", controls: "never", nextTile: 0, ghost: true, look: LOOK },
+      {
+        size: "large",
+        controls: "never",
+        nextTile: 0,
+        ghost: true,
+        look: LOOK,
+        names: "big",
+        opponents: 0,
+        level: "medium",
+        start: "front",
+        collision: false,
+      },
       String(bad),
     );
   }
@@ -157,6 +223,11 @@ test("Next tile: Off by default, -60 to 60 in steps of 10 kept (a minus dims), a
     nextTile: 0,
     ghost: true,
     look: LOOK,
+    names: "big",
+    opponents: 0,
+    level: "medium",
+    start: "front",
+    collision: false,
   });
 });
 
@@ -260,4 +331,57 @@ test("storage that fails still gives a look, and a choice made then is not an er
   const settings = createSettings(() => broken);
   assert.deepEqual(settings.get().look, LOOK);
   assert.doesNotThrow(() => settings.set({ look: { ...LOOK, primary: "green" } }));
+});
+
+test("other racers' names: Small, Big or Off, Big by default and for anything unknown", () => {
+  assert.deepEqual(NAME_SIZES, ["small", "big", "off"]);
+  for (const names of NAME_SIZES) {
+    const store = memory();
+    createSettings(() => store).set({ names });
+    assert.equal(createSettings(() => store).get().names, names);
+  }
+  const huge = memory({ [KEY]: JSON.stringify({ v: 1, names: "huge" }) });
+  assert.equal(createSettings(() => huge).get().names, "big");
+});
+
+test("a change of the names alone is saved over an entry that is already there", () => {
+  const store = memory();
+  const settings = createSettings(() => store);
+  settings.set({ size: "large" });
+  settings.set({ names: "off" });
+  assert.equal(JSON.parse(store.items.get(KEY) ?? "").names, "off");
+});
+
+test("opponents: each value falls back on its own, and a written one is read back", () => {
+  const stored = memory({ [KEY]: JSON.stringify({ opponents: 2, level: "hard" }) });
+  assert.equal(createSettings(() => stored).get().opponents, 2);
+  assert.equal(createSettings(() => stored).get().level, "hard");
+  const bad = memory({ [KEY]: JSON.stringify({ opponents: 9, level: "Impossible" }) });
+  assert.equal(createSettings(() => bad).get().opponents, 0);
+  assert.equal(createSettings(() => bad).get().level, "medium");
+  const settings = createSettings(() => bad);
+  settings.set({ opponents: 3 });
+  settings.set({ level: "easy" });
+  assert.equal(createSettings(() => bad).get().opponents, 3);
+  assert.equal(createSettings(() => bad).get().level, "easy");
+});
+
+test("the start is Front, Back or Random; anything else reads as Front (spec 23-06)", () => {
+  const store = memory({ [KEY]: JSON.stringify({ v: 1, start: "pole" }) });
+  const settings = createSettings(() => store);
+  assert.equal(settings.get().start, "front");
+  settings.set({ start: "back" });
+  assert.equal(createSettings(() => store).get().start, "back");
+  settings.set({ start: "random" });
+  assert.equal(JSON.parse(store.items.get(KEY) ?? "").start, "random");
+});
+
+test("collision is off unless it was turned on (spec 23-02)", () => {
+  for (const collision of [undefined, "true", 1, false]) {
+    const store = memory({ [KEY]: JSON.stringify({ v: 1, collision }) });
+    assert.equal(createSettings(() => store).get().collision, false, String(collision));
+  }
+  const store = memory();
+  createSettings(() => store).set({ collision: true });
+  assert.equal(createSettings(() => store).get().collision, true);
 });

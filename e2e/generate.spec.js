@@ -1,7 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { checkTrack } from "../src/game/track.js";
 import { autopilot } from "../tests/autopilot.js";
-import { drag, open, pick, skipCountdown, tap, touch, newTrack, saveAs } from "./helpers.js";
+import {
+  drag,
+  open,
+  pick,
+  skipCountdown,
+  tap,
+  touch,
+  newTrack,
+  saveAs,
+  toBuilder,
+} from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
 const generate = (page, seed) => page.evaluate((s) => window.__game.generate(s), seed);
@@ -127,7 +137,7 @@ test("save it: a generated track saved under a new name is listed and races", as
   await emptyBuilder(page);
   await generate(page, 21);
   await saveAs(page, "Lucky Waffle");
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await expect(page.getByText("Discard changes?")).toBeHidden();
   await expect(page.locator("#name-value")).toHaveText("Lucky Waffle");
   await pick(page, "Lucky Waffle");
@@ -138,7 +148,7 @@ test("save it: a generated track saved under a new name is listed and races", as
 test("leave: an unsaved generated track asks Discard changes?", async ({ page }) => {
   await emptyBuilder(page);
   await generate(page, 2);
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await expect(page.getByText("Discard changes?")).toBeVisible();
 });
 
@@ -148,9 +158,9 @@ test("a saved track opened in the builder is asked about before Generate replace
   await emptyBuilder(page);
   await generate(page, 3);
   await saveAs(page, "Silly Toast");
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await pick(page, "Silly Toast");
-  await tap(page, "Track Editor");
+  await toBuilder(page);
   await expect(page.locator("#grid")).toBeVisible();
   await tap(page, "Generate");
   await replace(page);

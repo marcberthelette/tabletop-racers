@@ -12,8 +12,11 @@ import { LIMITS, createWindow, ipKeys } from "./abuse.js";
 import { BUILT_IN, createBoards, fingerprintOfCode } from "./boards.js";
 import { checkStored, createJudge, refuse } from "./check.js";
 import { MAX_CODE, readCode } from "../src/game/code.js";
+import { onlyRemoves, readLayers } from "../src/game/layers.js";
 import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
 import { createResults } from "./results.js";
+import { nameUnnamed } from "./db.js";
+import { createNames } from "./names.js";
 import { RULES_VERSION } from "../src/game/rules.js";
 import { NO_FLAGS } from "./flags.js";
 import { failed, isLocked } from "./locks.js";
@@ -24,10 +27,16 @@ import { LIVE_PATH, createLive } from "./live.js";
 export const MAX_BODY = 256 * 1024;
 /** Calls a minute for one player ID; beyond it 429. */
 export const CALLS_PER_MINUTE = 10;
+/** A player's own limit for ghost checks, so choosing tracks never uses up the other one. */
+const GHOST_CALLS_PER_MINUTE = 30;
+/** The same for asking for one's own published tracks (spec 20-05). */
+const OWN_TRACK_CALLS_PER_MINUTE = 30;
 /** Tokens kept for one player: past this the oldest is dropped. */
 const MAX_TOKENS = 10;
 /** The most laps a run may have. */
 const MAX_LAPS = 9;
+/** The longest author name a search may ask for: two of the longest list words. */
+const MAX_NAME = 22;
 /** The longest packed ghost a run may carry: the samples of the longest race, in base64. */
 const MAX_GHOST = Math.ceil(((Math.floor(MAX_STEPS / EVERY) + 1) * FIELDS * 2) / 3) * 4;
 const MINUTE = 60_000;
@@ -67,6 +76,25 @@ const isObject = (value) => typeof value === "object" && value !== null && !Arra
 
 /** @param {Record<string, unknown>} body @param {string[]} keys */
 const only = (body, keys) => Object.keys(body).every((k) => keys.includes(k));
+
+/**
+ * The query of the list of tracks (spec 17-01), or null for anything outside its rules.
+ * @param {URLSearchParams} query
+ */
+function readFind(query) {
+  const fields = ["laps", "mode", "author", "page"];
+  const keys = [...query.keys()];
+  if (new Set(keys).size !== keys.length || !keys.every((k) => fields.includes(k))) return null;
+  const laps = query.get("laps");
+  const mode = query.get("mode");
+  const author = query.get("author");
+  const page = query.get("page") ?? "1";
+  if (laps !== null && !/^[1-5]$/.test(laps)) return null;
+  if (mode !== null && mode !== "laps" && mode !== "aToB") return null;
+  if (author !== null && (author.length < 1 || author.length > MAX_NAME)) return null;
+  if (!/^[1-9][0-9]*$/.test(page) || !Number.isSafeInteger(Number(page) * 100)) return null;
+  return { laps: laps === null ? null : Number(laps), mode, author, page: Number(page) };
+}
 
 /**
  * One run as the game sends it, or null when any part is malformed.
@@ -139,6 +167,9 @@ const isTable = (table) =>
   table[1] >= 1 &&
   table[1] <= MAX_ROWS;
 
+/** @param {string} fingerprint */
+const isBuiltIn = (fingerprint) => BUILT_IN.some((b) => b.fingerprint === fingerprint);
+
 /** A layout's position: two whole numbers, each a grid cell. @param {unknown} at */
 const isPlace = (at) =>
   Array.isArray(at) && at.length === 2 && at.every((n) => Number.isInteger(n) && n >= 0 && n < 100);
@@ -175,6 +206,9 @@ export function createApp({
 }) {
   const max = { ...LIMITS, ...limits };
   const boards = createBoards(db, now);
+  // After the built-in rows exist and before the first cleanup (spec 20-01).
+  nameUnnamed(db, random);
+  const names = createNames(db, random);
   const results = createResults(db);
   const sql = {
     player: db.prepare("SELECT id, name, name_key, pin FROM players WHERE id = ?"),
@@ -205,15 +239,12 @@ export function createApp({
     ),
     seen: db.prepare("SELECT 1 FROM sends WHERE player = ? AND send = ?"),
     sent: db.prepare("INSERT INTO sends (player, send, at) VALUES (?, ?, ?)"),
-    track: db.prepare(
-      `SELECT t.published, t.author, p.name FROM tracks t LEFT JOIN players p ON p.id = t.author
-        WHERE t.fingerprint = ?`,
-    ),
     // The first publish sets the code, the time and the author; a track published once never
     // takes another author, whatever happens to the first.
     publish: db.prepare(
-      "UPDATE tracks SET code = ?, published = ?, author = ? WHERE fingerprint = ? AND published IS NULL",
+      "UPDATE tracks SET code = ?, published = ?, author = ?, layers = ? WHERE fingerprint = ? AND published IS NULL",
     ),
+    layers: db.prepare("UPDATE tracks SET layers = ? WHERE fingerprint = ?"),
     holding: db.prepare(
       `SELECT count(*) AS rows, coalesce(sum(coalesce(length(g.ghost), 0) + ${ROW_BYTES}), 0) AS bytes
         FROM results r LEFT JOIN ghosts g ON g.player = r.player AND g.track = r.track
@@ -233,6 +264,8 @@ export function createApp({
   const newPlayers = createWindow(max.newPerDay, DAY);
   const renames = createWindow(max.renamesPerDay, DAY);
   const publishes = createWindow(max.publishesPerHour, HOUR);
+  const ghostChecks = createWindow(GHOST_CALLS_PER_MINUTE, MINUTE);
+  const ownTracks = createWindow(OWN_TRACK_CALLS_PER_MINUTE, MINUTE);
 
   /** The address the call came from: Cloudflare's header, else the socket's. @param {import("node:http").IncomingMessage} req */
   const addressOf = (req) => {
@@ -259,7 +292,9 @@ export function createApp({
   const sweep = setInterval(() => {
     const at = now();
     for (const [id, times] of calls) if (times.every((t) => t <= at - MINUTE)) calls.delete(id);
-    for (const window of [ipCalls, ipNew, newPlayers, renames, publishes]) window.sweep(at);
+    for (const window of [ipCalls, ipNew, newPlayers, renames, publishes, ghostChecks, ownTracks]) {
+      window.sweep(at);
+    }
   }, MINUTE);
   sweep.unref();
 
@@ -545,16 +580,72 @@ export function createApp({
   }
 
   /**
-   * PUT /tracks/<fingerprint>: publish the track whose code comes in the body (spec 09-06, part b).
-   * The server reads the code itself and takes the fingerprint from it. The first publish makes the
-   * player the author, for good; the runs stored before are checked then, in the same write.
+   * The list of published tracks and their authors (spec 17-01): for a logged-in account only.
+   * @param {import("node:http").IncomingMessage} req @param {boolean} names
+   * @param {{ id: string | null }} ctx
+   */
+  function find(req, names, ctx) {
+    if (req.method !== "GET") throw new Refusal(405, "method not allowed");
+    const id = req.headers["x-player-id"];
+    if (typeof id !== "string" || !ID.test(id)) throw new Refusal(401, "unauthorised");
+    ctx.id = id;
+    authorise(req, id);
+    let body;
+    if (names) body = { authors: boards.authors() };
+    else {
+      const query = readFind(new URL(req.url ?? "/", "http://server").searchParams);
+      if (!query) throw new Refusal(400, "bad_query");
+      body = boards.tracks(id, query);
+    }
+    return { status: 200, body, headers: { "Cache-Control": "private, no-store" } };
+  }
+
+  /**
+   * What a published or built-in layout answers: whose it is and what it is called.
+   * @param {string} fingerprint @param {string} player
+   */
+  function about(fingerprint, player) {
+    const builtIn = isBuiltIn(fingerprint);
+    const row = builtIn ? null : names.published(fingerprint);
+    return {
+      builtIn,
+      author: row?.authorName == null ? null : String(row.authorName),
+      name: row?.name == null ? null : String(row.name),
+      yours: row?.named != null && row.author === player,
+      newest: row?.named == null || row.current === row.id,
+      layers: row == null ? "" : String(row.layers),
+    };
+  }
+
+  /**
+   * A change to the published tracks, or a refused one: both count toward the hourly limit.
+   * @param {string} id @param {boolean} full whether the database's size cap is checked
+   * @param {import("./names.js").Refused | undefined} refused
+   */
+  function counted(id, full, refused) {
+    if (!publishes.hit(id, now())) throw new Refusal(429, "too many publishes");
+    if (full) roomLeft();
+    if (refused) throw new Refusal(...refused);
+  }
+
+  /**
+   * PUT /tracks/<fingerprint>: publish the track whose code comes in the body (spec 09-06, part b),
+   * under a unique name, or as a new version `of` a named track of the player's (spec 20-02). The
+   * server reads the code itself and takes the fingerprint from it. The first publish makes the
+   * player the author; the runs stored before are checked then, in the same write. With `ask` it
+   * only answers and writes nothing.
    * @param {import("node:http").IncomingMessage} req @param {string} fingerprint
    * @param {unknown} body @param {{ id: string | null }} ctx
    */
   function publish(req, fingerprint, body, ctx) {
-    if (!isObject(body) || !only(body, ["id", "code"])) throw new Refusal(400, "bad body");
-    const { id, code } = body;
+    if (!isObject(body) || !only(body, ["id", "code", "name", "of", "ask", "layers"])) {
+      throw new Refusal(400, "bad body");
+    }
+    const { id, code, name, of, ask, layers = "" } = body;
     if (typeof id !== "string" || !ID.test(id)) throw new Refusal(400, "bad body");
+    if (of !== undefined && typeof of !== "string") throw new Refusal(400, "bad body");
+    if (ask !== undefined && typeof ask !== "boolean") throw new Refusal(400, "bad body");
+    if (ask && (name !== undefined || of !== undefined)) throw new Refusal(400, "bad body");
     ctx.id = id;
     count(id);
     authorise(req, id);
@@ -563,38 +654,156 @@ export function createApp({
         ? readCode(code)
         : /** @type {const} */ ({ ok: false });
     const fits = read.ok && typeof code === "string" && fingerprintOfCode(code) === fingerprint;
-    // A publish again of a track already published changes nothing and is not counted (spec 09-06);
-    // a refused code is, so the address cannot be used to try codes for free.
-    const again = fits && sql.track.get(fingerprint)?.published != null;
-    if (!again) {
-      if (!publishes.hit(id, now())) throw new Refusal(429, "too many publishes");
-      roomLeft();
+    if (ask) {
+      if (!fits) throw new Refusal(400, "bad code");
+      if (!isBuiltIn(fingerprint) && !names.published(fingerprint)) {
+        throw new Refusal(404, "no track");
+      }
+      return { status: 200, body: { already: true, ...about(fingerprint, id) } };
     }
-    if (!fits || !read.ok) throw new Refusal(400, "bad code");
-    const at = now();
-    const builtIn = BUILT_IN.some((b) => b.fingerprint === fingerprint);
-    db.exec("BEGIN");
-    try {
-      const made = results.track(fingerprint, read.mode, at);
-      if (made === null) throw new Refusal(400, "bad code");
-      const already = sql.track.get(fingerprint)?.published != null;
-      if (!already) {
-        sql.publish.run(code, at, id, fingerprint);
+    // A refused code is counted, so the address cannot be used to try codes for free.
+    if (!fits || !read.ok) {
+      counted(id, true, [400, "bad code"]);
+      throw new Refusal(400, "bad code");
+    }
+    // The waypoints (spec 21-03), kept only when this layout is first published.
+    if (typeof layers !== "string" || !readLayers(read.track, read.mode, layers).ok) {
+      counted(id, true, [400, "bad layers"]);
+    }
+    const plan = names.publish(fingerprint, id, { name, of }, isBuiltIn);
+    // A call that changes nothing is not counted (spec 09-06).
+    if ("refused" in plan) counted(id, false, plan.refused);
+    else if (plan.change) counted(id, true, undefined);
+    const already = names.published(fingerprint) !== null || isBuiltIn(fingerprint);
+    if ("change" in plan && plan.change) {
+      const at = now();
+      db.exec("BEGIN");
+      try {
+        const track = results.track(fingerprint, read.mode, at);
+        if (track === null) throw new Refusal(400, "bad code");
+        if (!already) sql.publish.run(code, at, id, /** @type {string} */ (layers), fingerprint);
+        names.write(plan, track, id);
         // The runs stored before are checked now, in the same write: a board never shows one that
         // is not valid.
-        checkStored(db, judge, flagLog, fingerprint);
+        if (!already) checkStored(db, judge, flagLog, fingerprint);
+        db.exec("COMMIT");
+      } catch (error) {
+        if (db.isTransaction) db.exec("ROLLBACK");
+        throw error;
       }
-      db.exec("COMMIT");
-      if (!already) boards.clear();
-      const author = sql.track.get(fingerprint);
-      return {
-        status: already ? 200 : 201,
-        body: { already, builtIn, author: author?.author ? String(author.name) : null },
-      };
-    } catch (error) {
-      if (db.isTransaction) db.exec("ROLLBACK");
-      throw error;
+      boards.clear();
     }
+    return { status: already ? 200 : 201, body: { already, ...about(fingerprint, id) } };
+  }
+
+  /**
+   * PUT /tracks/<fingerprint>/name (spec 20-02): the author renames every version at once.
+   * @param {import("node:http").IncomingMessage} req @param {string} fingerprint
+   * @param {unknown} body @param {{ id: string | null }} ctx
+   */
+  function rename(req, fingerprint, body, ctx) {
+    if (!isObject(body) || !only(body, ["id", "name"])) throw new Refusal(400, "bad body");
+    const { id, name } = body;
+    if (typeof id !== "string" || !ID.test(id)) throw new Refusal(400, "bad body");
+    ctx.id = id;
+    count(id);
+    authorise(req, id);
+    const known = KEY.test(fingerprint) && !isBuiltIn(fingerprint) ? fingerprint : null;
+    const plan = names.rename(known, id, name);
+    if ("refused" in plan) {
+      counted(id, false, plan.refused);
+      throw new Refusal(...plan.refused);
+    }
+    if (plan.change) {
+      counted(id, true, undefined);
+      plan.write();
+      boards.clear();
+    }
+    return { status: 200, body: { name: plan.name } };
+  }
+
+  /**
+   * PUT /tracks/<fingerprint>/layers (spec 21-03): the author removes waypoints; one is never
+   * added back, so every entry already on a board stays valid.
+   * @param {import("node:http").IncomingMessage} req @param {string} fingerprint
+   * @param {unknown} body @param {{ id: string | null }} ctx
+   */
+  function removeWaypoints(req, fingerprint, body, ctx) {
+    if (!isObject(body) || !only(body, ["id", "layers"])) throw new Refusal(400, "bad body");
+    const { id, layers } = body;
+    if (typeof id !== "string" || !ID.test(id)) throw new Refusal(400, "bad body");
+    ctx.id = id;
+    count(id);
+    authorise(req, id);
+    if (!publishes.peek(id, now())) throw new Refusal(429, "too many publishes");
+    /** A refused call counts too. @param {import("./names.js").Refused} refused @returns {never} */
+    const deny = (refused) => {
+      counted(id, false, refused);
+      throw new Refusal(...refused);
+    };
+    const row =
+      KEY.test(fingerprint) && !isBuiltIn(fingerprint) ? names.published(fingerprint) : null;
+    if (!row || row.named === null) return deny([404, "no track"]);
+    if (row.author !== id) return deny([403, "not author"]);
+    const stored = String(row.layers);
+    const read = readCode(String(row.code));
+    if (!read.ok || typeof layers !== "string" || !readLayers(read.track, read.mode, layers).ok) {
+      return deny([400, "bad layers"]);
+    }
+    if (!onlyRemoves(read.track, read.mode, stored, layers)) {
+      return deny([409, "adds waypoint", { layers: stored }]);
+    }
+    if (layers !== stored) {
+      counted(id, true, undefined);
+      sql.layers.run(layers, fingerprint);
+      boards.clear();
+    }
+    return { status: 200, body: { layers } };
+  }
+
+  /**
+   * GET /players/<id>/ghosts/<fingerprint>/<laps> (spec 18-01): the ghost of the player's own best
+   * time there, on any track. With `have`, the time of the one the phone holds, 204 unless the
+   * server's is faster.
+   * @param {import("node:http").IncomingMessage} req @param {string} id
+   * @param {string} fingerprint @param {string} lapsText @param {{ id: string | null }} ctx
+   */
+  function ownGhost(req, id, fingerprint, lapsText, ctx) {
+    if (!ID.test(id)) throw new Refusal(400, "bad id");
+    ctx.id = id;
+    if (req.method !== "GET") throw new Refusal(405, "method not allowed");
+    if (!ghostChecks.hit(id, now())) throw new Refusal(429, "too many calls");
+    authorise(req, id);
+    const laps = /^[0-9]+$/.test(lapsText) ? Number(lapsText) : 0;
+    if (laps < 1 || laps > MAX_LAPS) throw new Refusal(400, "bad laps");
+    const have = new URL(req.url ?? "/", "http://server").searchParams.get("have");
+    if (have !== null && !(/^[0-9]+$/.test(have) && Number(have) > 0)) {
+      throw new Refusal(400, "bad have");
+    }
+    const found = KEY.test(fingerprint) ? boards.ownGhost(id, fingerprint, laps) : null;
+    if (!found) throw new Refusal(404, "no ghost");
+    const headers = { "Cache-Control": "private, no-store" };
+    if (have !== null && found.time >= Number(have)) return { status: 204, headers };
+    return { status: 200, body: found, headers };
+  }
+
+  /**
+   * GET /players/<id>/tracks (spec 20-05): the tracks this player published, each as its newest
+   * version.
+   * @param {import("node:http").IncomingMessage} req @param {string} id
+   * @param {{ id: string | null }} ctx
+   */
+  function myTracks(req, id, ctx) {
+    if (!ID.test(id)) throw new Refusal(400, "bad id");
+    ctx.id = id;
+    if (req.method !== "GET") throw new Refusal(405, "method not allowed");
+    if (!ownTracks.hit(id, now())) throw new Refusal(429, "too many calls");
+    authorise(req, id);
+    return {
+      status: 200,
+      body: { tracks: names.mine(id, isBuiltIn) },
+      headers: { "Cache-Control": "private, no-store" },
+    };
   }
 
   /**
@@ -637,6 +846,10 @@ export function createApp({
       }
       throw new Refusal(405, "method not allowed");
     }
+    const theirs = /^\/api\/v1\/players\/([^/]+)\/tracks$/.exec(path);
+    if (theirs) return myTracks(req, theirs[1], ctx);
+    const own = /^\/api\/v1\/players\/([^/]+)\/ghosts\/([^/]+)\/([^/]+)$/.exec(path);
+    if (own) return ownGhost(req, own[1], own[2], own[3], ctx);
     const boardCall = /^\/api\/v1\/boards\/([^/]+)\/([^/]+)$/.exec(path);
     if (boardCall) {
       if (req.method !== "GET") throw new Refusal(405, "method not allowed");
@@ -654,6 +867,18 @@ export function createApp({
           "Cache-Control": req.headers["x-player-id"] ? "private, no-store" : "public, max-age=10",
         },
       };
+    }
+    if (path === "/api/v1/tracks") return find(req, false, ctx);
+    if (path === "/api/v1/tracks/authors") return find(req, true, ctx);
+    const layersCall = /^\/api\/v1\/tracks\/([^/]+)\/layers$/.exec(path);
+    if (layersCall) {
+      if (req.method !== "PUT") throw new Refusal(405, "method not allowed");
+      return removeWaypoints(req, layersCall[1], await readBody(), ctx);
+    }
+    const renameCall = /^\/api\/v1\/tracks\/([^/]+)\/name$/.exec(path);
+    if (renameCall) {
+      if (req.method !== "PUT") throw new Refusal(405, "method not allowed");
+      return rename(req, renameCall[1], await readBody(), ctx);
     }
     const trackCall = /^\/api\/v1\/tracks\/([^/]+)$/.exec(path);
     if (trackCall) {
@@ -716,7 +941,7 @@ export function createApp({
     }
     log({ id: ctx.id, address: addressOf(req), route: describe(req), status: answer.status });
     if (answer.status === 413) res.setHeader("Connection", "close");
-    if (answer.body === undefined) res.writeHead(answer.status).end();
+    if (answer.body === undefined) res.writeHead(answer.status, answer.headers).end();
     else {
       res.writeHead(answer.status, { "Content-Type": "application/json", ...answer.headers });
       res.end(JSON.stringify(answer.body));
@@ -781,6 +1006,9 @@ const databaseBytes = (db) =>
  * @param {import("node:http").IncomingMessage} req
  */
 function describe(req) {
-  const path = (req.url ?? "/").split("?")[0].replace(/^(\/api\/v1\/players\/)[^/]+/, "$1:id");
+  const path = (req.url ?? "/")
+    .split("?")[0]
+    .replace(/^(\/api\/v1\/players\/)[^/]+/, "$1:id")
+    .replace(/^(\/api\/v1\/players\/:id\/ghosts\/)[^/]+/, "$1:track");
   return `${req.method} ${path}`.replace(/[^\x21-\x7e ]/g, "?").slice(0, 80);
 }

@@ -5,6 +5,7 @@
 // the code. Nothing is sent while Sync is off. Each call waits at most 5 seconds, and a failure is
 // retried at the next finished race or when the screen opens, never in a loop.
 
+import { isSyncing } from "./storage.js";
 import { strictLook } from "./game/cars.js";
 import { MAX_STEPS, readSamples } from "./game/ghost.js";
 import { randomName } from "./game/names.js";
@@ -20,6 +21,20 @@ const TRIES = 5;
 const MOST_TRIES = 50;
 /** Where each delete still owed goes. */
 const PENDING_PATHS = { player: "", runs: "/runs", token: "/token" };
+
+/**
+ * A ghost as the server answers it, or null when it cannot be read.
+ * @param {any} body
+ * @returns {{ time: number, samples: Int16Array, at: [number, number] | null } | null}
+ */
+function readGhostAnswer(body) {
+  const { time, ghost, at } = body ?? {};
+  if (!Number.isInteger(time) || time < 1 || time > MAX_STEPS) return null;
+  const samples = typeof ghost === "string" ? readSamples(ghost, time) : null;
+  if (!samples) return null;
+  const placed = Array.isArray(at) && at.length === 2 && at.every(Number.isInteger);
+  return { time, samples, at: placed ? [at[0], at[1]] : null };
+}
 
 /**
  * The fingerprint of a track: the SHA-256 of its code in URL-safe base64. The code starts with its
@@ -54,7 +69,15 @@ export function newPlayerId() {
  * @typedef {{ ok: true } | { ok: false, reason: "taken", suggestion: string } | { ok: false, reason: "unavailable" }} Renamed
  * @typedef {{ ok: true } | { ok: false, reason: "wrong" | "locked" | "unavailable" }} LoggedIn
  * @typedef {{ rank: number, name: string, time: number, tries: number | null, ghost: string }} BoardRow
- * @typedef {{ ok: true, top: BoardRow[], you: BoardRow | null, author: string | null, builtIn: boolean } | { ok: false, reason: "none" | "unavailable" }} Board
+ * @typedef {{ ok: true, top: BoardRow[], you: BoardRow | null, author: string | null, builtIn: boolean, name: string | null } | { ok: false, reason: "none" | "unavailable" }} Board
+ * What the server says of a published layout (spec 20-02).
+ * @typedef {{ already: boolean, builtIn: boolean, author: string | null, name: string | null,
+ *   yours: boolean, newest: boolean, layers?: string }} About
+ * @typedef {{ ok: false, reason: "sync" | "unavailable" | "loggedOut" | "noTrack" | "notAuthor" | "refused" }
+ *   | { ok: false, reason: "taken", suggestion: string }
+ *   | { ok: false, reason: "addsWaypoint", layers: string }
+ *   | { ok: false, reason: "exists", name: string | null, author: string | null }} NotDone
+ * @typedef {{ name: string, code: string, mode: string, versions: string[], layers?: string }} MyTrack
  */
 
 /**
@@ -67,7 +90,11 @@ export function newPlayerId() {
  *   onChange?: () => void,
  *   look?: () => unknown,
  *   onLook?: (look: import("./game/cars.js").Look) => void,
- * }} options `look` is the phone's look now; `onLook` takes the look an account holds (spec 13-02)
+ *   onNames?: (seen: { code: string, name: string }[]) => void,
+ *   onWaypoints?: (seen: { code: string, layers: string }[]) => void,
+ * }} options `look` is the phone's look now; `onLook` takes the look an account holds (spec 13-02);
+ *   `onNames` hears each published name a list or board answers (spec 20-03);
+ *   `onWaypoints` each published layout's waypoints an answer names (spec 21-06)
  */
 export function createSync({
   account,
@@ -78,6 +105,8 @@ export function createSync({
   onChange = () => {},
   look: lookNow = () => null,
   onLook = () => {},
+  onNames = () => {},
+  onWaypoints = () => {},
 }) {
   /** @type {Omit<Status, "needsPin">} */
   let status = { available: null, taken: null, loggedOut: false, full: false, rules: null };
@@ -96,7 +125,7 @@ export function createSync({
    * @param {Record<string, string>} [extra] more headers
    * @returns {Promise<{ status: number, body: any } | null>}
    */
-  async function call(method, path, body, token, extra = {}) {
+  async function call(method, path, body, token, extra = {}, init = {}) {
     const control = new AbortController();
     const timer = setTimeout(() => control.abort(), TIMEOUT);
     try {
@@ -109,6 +138,7 @@ export function createSync({
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: control.signal,
+        ...init,
       });
       const text = await response.text();
       if ((response.status >= 500 && response.status !== 507) || response.status === 429) {
@@ -124,6 +154,74 @@ export function createSync({
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  /** A published name an answer carried, or null. @param {string} code @param {unknown} name */
+  const seen = (code, name) => {
+    if (typeof name !== "string") return null;
+    onNames([{ code, name }]);
+    return name;
+  };
+
+  /** Pass on the waypoints answers carried. @param {any[]} tracks each a code and its layers */
+  const heard = (tracks) => {
+    const named = tracks.filter((t) => typeof t?.code === "string" && typeof t.layers === "string");
+    if (named.length) onWaypoints(named.map(({ code, layers }) => ({ code, layers })));
+  };
+
+  /**
+   * What a refused publish or rename answered. Only 401 or `no player` logs out.
+   * @param {{ status: number, body: any }} answer @returns {NotDone}
+   */
+  const notDone = ({ status: code, body }) => {
+    if (code === 401 || body?.error === "no player") {
+      loggedOut();
+      return { ok: false, reason: "loggedOut" };
+    }
+    if (code === 404 && body?.error === "no track") return { ok: false, reason: "noTrack" };
+    if (code === 403) return { ok: false, reason: "notAuthor" };
+    if (code === 409 && body?.error === "taken") {
+      return { ok: false, reason: "taken", suggestion: String(body.suggestion) };
+    }
+    if (code === 409 && body?.error === "adds waypoint") {
+      return { ok: false, reason: "addsWaypoint", layers: String(body.layers) };
+    }
+    if (code === 409 && body?.error === "exists") {
+      return { ok: false, reason: "exists", name: body.name ?? null, author: body.author ?? null };
+    }
+    return { ok: false, reason: "refused" };
+  };
+
+  /** @param {any} body @returns {About} */
+  const about = (body) => ({
+    already: !!body.already,
+    builtIn: !!body.builtIn,
+    author: body.author ?? null,
+    name: typeof body.name === "string" ? body.name : null,
+    yours: !!body.yours,
+    newest: !!body.newest,
+    ...(typeof body.layers === "string" ? { layers: body.layers } : {}),
+  });
+
+  /**
+   * A call about a published layout, by its code's fingerprint.
+   * @param {string} code @param {string} rest after the fingerprint @param {Record<string, unknown>} body
+   * @returns {Promise<{ ok: true, status: number, body: any } | NotDone>}
+   */
+  async function trackCall(code, rest, body) {
+    const { id, token, choice } = account.get();
+    if (choice !== "sync" || !token) return { ok: false, reason: "sync" };
+    let track;
+    try {
+      track = await fingerprint(code);
+    } catch {
+      report({ available: false });
+      return { ok: false, reason: "unavailable" };
+    }
+    const answer = await call("PUT", `/tracks/${track}${rest}`, { id, ...body }, token);
+    if (!answer) return { ok: false, reason: "unavailable" };
+    if (answer.status !== 200 && answer.status !== 201) return notDone(answer);
+    return { ok: true, status: answer.status, body: answer.body };
   }
 
   /** The token no longer works: this phone shows itself logged out, with Sync off. */
@@ -482,8 +580,11 @@ export function createSync({
       if (!answer) return { ok: false, reason: "unavailable" };
       if (answer.status === 404) return { ok: false, reason: "none" };
       if (answer.status !== 200) return { ok: false, reason: "unavailable" };
+      const name = seen(code, answer.body.name);
+      heard([{ code, layers: answer.body.layers }]);
       return {
         ok: true,
+        name,
         top: answer.body.top,
         you: answer.body.you,
         author: typeof answer.body.author === "string" ? answer.body.author : null,
@@ -492,31 +593,144 @@ export function createSync({
     },
 
     /**
-     * Publish a track (spec 09-06): the bests owed go first, so the author's own time is on the new
-     * board, then the track's code goes up, never before. The first to publish is its author.
-     * @param {string} code the track's code
-     * @returns {Promise<{ ok: true, already: boolean, builtIn: boolean, author: string | null } | { ok: false, reason: "sync" | "unavailable" | "loggedOut" | "refused" }>}
+     * A track's board for its record (spec 19-02): no player ID, and never from the browser's cache.
+     * @param {string} code @param {number} laps
+     * @returns {Promise<{ ok: true, top: import("./sync.js").BoardRow[], name: string | null } | { ok: false, reason: "none" | "unavailable" }>}
      */
-    async publish(code) {
-      const { id, token, choice } = account.get();
-      if (choice !== "sync" || !token) return { ok: false, reason: "sync" };
+    async record(code, laps) {
       let track;
       try {
         track = await fingerprint(code);
+      } catch {
+        return { ok: false, reason: "unavailable" };
+      }
+      const path = `/boards/${track}/${laps}`;
+      const answer = await call("GET", path, undefined, null, {}, { cache: "no-store" });
+      if (answer?.status === 404) return { ok: false, reason: "none" };
+      if (answer?.status !== 200 || !Array.isArray(answer.body?.top)) {
+        return { ok: false, reason: "unavailable" };
+      }
+      heard([{ code, layers: answer.body.layers }]);
+      return { ok: true, top: answer.body.top, name: seen(code, answer.body.name) };
+    },
+
+    /**
+     * Published tracks, most tried first (spec 17-02); loops only. A refused token logs out.
+     * @param {{ laps: number, author: string, page: number }} query `laps` 0 is any
+     * @returns {Promise<{ ok: true, tracks: import("./game/find.js").FoundTrack[], more: boolean } | { ok: false, reason: "unavailable" | "loggedOut" }>}
+     */
+    async find({ laps, author, page }) {
+      const { id, token, choice } = account.get();
+      if (choice !== "sync" || !token) return { ok: false, reason: "loggedOut" };
+      const query = new URLSearchParams();
+      if (laps) query.set("laps", String(laps));
+      query.set("mode", "laps");
+      if (author) query.set("author", author);
+      query.set("page", String(page));
+      const answer = await call("GET", `/tracks?${query}`, undefined, token, { "X-Player-ID": id });
+      if (answer?.status === 401 || answer?.body?.error === "no player") {
+        loggedOut();
+        return { ok: false, reason: "loggedOut" };
+      }
+      if (answer?.status !== 200 || !Array.isArray(answer.body?.tracks)) {
+        return { ok: false, reason: "unavailable" };
+      }
+      onNames(
+        answer.body.tracks.filter(
+          (/** @type {any} */ t) => typeof t?.name === "string" && typeof t.code === "string",
+        ),
+      );
+      heard(answer.body.tracks);
+      return { ok: true, tracks: answer.body.tracks, more: answer.body.more === true };
+    },
+
+    /** The racer names that made a listed track; none when they cannot be had. @returns {Promise<string[]>} */
+    async authors() {
+      const { id, token, choice } = account.get();
+      if (choice !== "sync" || !token) return [];
+      const answer = await call("GET", "/tracks/authors", undefined, token, { "X-Player-ID": id });
+      return answer?.status === 200 && Array.isArray(answer.body?.authors)
+        ? answer.body.authors
+        : [];
+    },
+
+    /**
+     * Publish a track (spec 09-06): the bests owed go first, so the author's own time is on the new
+     * board, then the track's code goes up, never before. With `of`, the code of a published
+     * version, this layout becomes that track's newest (spec 20-02).
+     * @param {string} code the track's code @param {{ name?: string, of?: string, layers?: string }} [options]
+     * @returns {Promise<({ ok: true } & About) | NotDone>}
+     */
+    async publish(code, { name, of, layers } = {}) {
+      if (!isSyncing(account.get())) return { ok: false, reason: "sync" };
+      /** @type {string | undefined} */
+      let base;
+      try {
+        base = of === undefined ? undefined : await fingerprint(of);
       } catch {
         report({ available: false });
         return { ok: false, reason: "unavailable" };
       }
       await sendUnsent();
-      const answer = await call("PUT", `/tracks/${track}`, { id, code }, token);
-      if (!answer) return { ok: false, reason: "unavailable" };
-      if (answer.status === 401 || answer.status === 404) {
-        loggedOut();
-        return { ok: false, reason: "loggedOut" };
+      const answer = await trackCall(code, "", { code, name, of: base, layers });
+      if (!answer.ok) return answer;
+      heard([{ code, layers: answer.body.layers }]);
+      return { ok: true, ...about(answer.body) };
+    },
+
+    /**
+     * Whose a published layout is and what it is called; it never publishes (spec 20-02).
+     * @param {string} code @returns {Promise<({ ok: true } & About) | NotDone>}
+     */
+    async ask(code) {
+      const answer = await trackCall(code, "", { code, ask: true });
+      if (!answer.ok) return answer;
+      heard([{ code, layers: answer.body.layers }]);
+      return { ok: true, ...about(answer.body) };
+    },
+
+    /**
+     * Remove waypoints from the author's published layout, for everyone (spec 21-08). Adding one
+     * back is refused with the server's set.
+     * @param {string} code the published layout @param {string} layers
+     * @returns {Promise<{ ok: true, layers: string } | NotDone>}
+     */
+    async removeWaypoints(code, layers) {
+      const answer = await trackCall(code, "/layers", { layers });
+      return answer.ok ? { ok: true, layers: String(answer.body.layers) } : answer;
+    },
+
+    /**
+     * Rename every version of the author's track.
+     * @param {string} code any version of it @param {string} name
+     * @returns {Promise<{ ok: true, name: string } | NotDone>}
+     */
+    async renameTrack(code, name) {
+      const answer = await trackCall(code, "/name", { name });
+      return answer.ok ? { ok: true, name: String(answer.body.name) } : answer;
+    },
+
+    /**
+     * The tracks this player published (spec 20-05), or null when they cannot be had. With Sync
+     * off nothing is asked, and an answer for an account that has since changed is dropped.
+     * @returns {Promise<MyTrack[] | null>}
+     */
+    async myTracks() {
+      const asked = account.get();
+      if (!isSyncing(asked)) return null;
+      const answer = await call("GET", `/players/${asked.id}/tracks`, undefined, asked.token);
+      const now = account.get();
+      if (!answer || !isSyncing(now) || now.id !== asked.id || now.token !== asked.token) {
+        return null;
       }
-      if (answer.status !== 200 && answer.status !== 201) return { ok: false, reason: "refused" };
-      const { already, builtIn, author } = answer.body;
-      return { ok: true, already: !!already, builtIn: !!builtIn, author: author ?? null };
+      if (answer.status === 401 || answer.body?.error === "no player") {
+        loggedOut();
+        return null;
+      }
+      const tracks = answer.body?.tracks;
+      if (answer.status !== 200 || !Array.isArray(tracks)) return null;
+      heard(tracks);
+      return tracks;
     },
 
     /**
@@ -526,13 +740,37 @@ export function createSync({
      */
     async ghostOf(entry) {
       const answer = await call("GET", `/ghosts/${entry}`);
-      if (answer?.status !== 200) return null;
-      const { time, ghost, at } = answer.body;
-      if (!Number.isInteger(time) || time < 1 || time > MAX_STEPS) return null;
-      const samples = typeof ghost === "string" ? readSamples(ghost, time) : null;
-      if (!samples) return null;
-      const placed = Array.isArray(at) && at.length === 2 && at.every(Number.isInteger);
-      return { time, samples, at: placed ? [at[0], at[1]] : null };
+      return answer?.status === 200 ? readGhostAnswer(answer.body) : null;
+    },
+
+    /**
+     * The player's own ghost on a track and laps, when the server's is faster than the one held,
+     * or null: nothing to take (spec 18-02). With Sync off nothing is asked. It does not wait
+     * behind run uploads, and an answer for an account that has since changed is dropped.
+     * @param {string} code the track's code @param {number} laps
+     * @param {number | null} have the time of the ghost the phone holds
+     */
+    async ownGhost(code, laps, have) {
+      const asked = account.get();
+      if (!isSyncing(asked)) return null;
+      let track;
+      try {
+        track = await fingerprint(code);
+      } catch {
+        return null;
+      }
+      const query = have === null ? "" : `?have=${have}`;
+      const path = `/players/${asked.id}/ghosts/${track}/${laps}${query}`;
+      const answer = await call("GET", path, undefined, asked.token);
+      const now = account.get();
+      if (!answer || !isSyncing(now) || now.id !== asked.id || now.token !== asked.token) {
+        return null;
+      }
+      if (answer.status === 401 || (answer.status === 404 && answer.body?.error === "no player")) {
+        loggedOut();
+        return null;
+      }
+      return answer.status === 200 ? readGhostAnswer(answer.body) : null;
     },
 
     /** Log out on this phone only: its token is revoked, and it becomes a new player, Sync off. */

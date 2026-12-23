@@ -106,6 +106,13 @@ test("a build versions every file, and the same commit builds the same files twi
       assert.ok(spec.endsWith(`?v=${v}`), `${file}: ${spec}`);
     }
   }
+  // Our own modules and stylesheet are sent minified: the download has a limit (scripts/budget.mjs).
+  for (const file of ["dist/src/main.js", "dist/src/style.css"]) {
+    const sent = readFileSync(file, "utf8");
+    const source = readFileSync(file.replace("dist/", ""), "utf8");
+    assert.ok(sent.split("\n").length < source.split("\n").length / 10, `${file} is not minified`);
+    assert.ok(!sent.includes("/*"), `${file} keeps its comments`);
+  }
   const page = readFileSync("dist/index.html", "utf8");
   assert.ok(page.includes(`src="./src/main.js?v=${v}"`));
   assert.ok(page.includes(`href="./src/style.css?v=${v}"`), "the stylesheet carries the version");

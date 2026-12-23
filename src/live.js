@@ -15,10 +15,15 @@ const ROUNDS = 4;
  * @typedef {{
  *   offset: number | null,
  *   on: (type: string, handler: (message: any) => void) => void,
- *   create: (name: string, track: string, laps: number) => void,
- *   join: (code: string, name: string) => void,
+ *   create: (name: string, track: string, laps: number, look?: import("./game/cars.js").Look, layers?: string) => void,
+ *   join: (code: string, name: string, look?: import("./game/cars.js").Look, watch?: boolean) => void,
+ *   spectate: (on: boolean) => void,
  *   ready: (on: boolean) => void,
- *   setTrack: (track: string, laps: number) => void,
+ *   suggest: (track: string, laps: number, layers?: string) => void,
+ *   back: (id: number) => void,
+ *   accept: (id: number) => void,
+ *   decline: (id: number) => void,
+ *   setTrack: (track: string, laps: number, layers?: string) => void,
  *   start: () => void,
  *   leave: () => void,
  *   sendPosition: (pos: { x: number, y: number, h: number, f: number, n: number }) => void,
@@ -103,15 +108,46 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
       listeners.set(type, [...(listeners.get(type) ?? []), handler]);
       if (type === "ready" && ready) handler(client);
     },
-    /** @param {string} name @param {string} track @param {number} laps */
-    create: (name, track, laps) =>
-      send({ type: "create", name, track, laps: Math.min(5, Math.max(1, laps)), mode: "laps" }),
-    /** @param {string} code @param {string} name */
-    join: (code, name) => send({ type: "join", code, name }),
+    /** @param {string} name @param {string} track @param {number} laps @param {import("./game/cars.js").Look} [look] @param {string} [layers] the removed waypoints */
+    create: (name, track, laps, look, layers) =>
+      send({
+        type: "create",
+        name,
+        track,
+        laps: Math.min(5, Math.max(1, laps)),
+        mode: "laps",
+        look,
+        ...(layers ? { layers } : {}),
+      }),
+    /** @param {string} code @param {string} name @param {import("./game/cars.js").Look} [look] @param {boolean} [watch] */
+    join: (code, name, look, watch) =>
+      send({ type: "join", code, name, look, ...(watch ? { spectate: true } : {}) }),
+    /** @param {boolean} on */
+    spectate: (on) => send({ type: "spectate", on }),
     /** @param {boolean} on */
     ready: (on) => send({ type: "ready", ready: on }),
-    /** @param {string} track @param {number} laps */
-    setTrack: (track, laps) => send({ type: "track", track, laps: Math.min(5, Math.max(1, laps)) }),
+    /** @param {string} track @param {number} laps @param {string} [layers] */
+    setTrack: (track, laps, layers) =>
+      send({
+        type: "track",
+        track,
+        laps: Math.min(5, Math.max(1, laps)),
+        ...(layers ? { layers } : {}),
+      }),
+    /** @param {string} track @param {number} laps @param {string} [layers] */
+    suggest: (track, laps, layers) =>
+      send({
+        type: "suggest",
+        track,
+        laps: Math.min(5, Math.max(1, laps)),
+        ...(layers ? { layers } : {}),
+      }),
+    /** @param {number} id */
+    back: (id) => send({ type: "back", id }),
+    /** @param {number} id */
+    accept: (id) => send({ type: "accept", id }),
+    /** @param {number} id */
+    decline: (id) => send({ type: "decline", id }),
     start: () => send({ type: "start" }),
     leave: () => send({ type: "leave" }),
     /** @param {{ x: number, y: number, h: number, f: number, n: number }} pos */

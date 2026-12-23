@@ -42,7 +42,19 @@ export function createRenamedNotice({ lines, page, prev, next, ok, onOk }) {
     }
   });
   onTap(ok, onOk);
+  /** Names changed since the notice was last shown. @type {{ old: string, name: string }[]} */
+  let pending = [];
   return {
+    /** Queue a line for the next notice. @param {{ old: string, name: string }} change */
+    renamed(change) {
+      pending.push(change);
+    },
+    /** The queued lines, which are then no longer pending. */
+    take() {
+      const lines = pending;
+      pending = [];
+      return lines;
+    },
     /** The page starts at 1 whenever the notice opens. @param {{ old: string, name: string }[]} changes */
     show(changes) {
       items = changes;

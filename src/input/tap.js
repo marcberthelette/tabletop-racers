@@ -23,3 +23,15 @@ export function onTap(el, action) {
 export function press(el) {
   actions.get(el)?.();
 }
+
+/**
+ * A button that acts on the click, for one in a list that scrolls under a finger. The keyboard runs
+ * it as it runs the others.
+ * @param {Element} el
+ * @param {() => unknown} action
+ */
+export function onClick(el, action) {
+  const run = () => void action();
+  el.addEventListener("click", run);
+  actions.set(el, run);
+}

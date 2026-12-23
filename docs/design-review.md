@@ -1,6 +1,6 @@
 ---
 type: standard
-updated: 2026-12-18
+updated: 2026-12-22
 ---
 # Design review
 
@@ -10,7 +10,7 @@ Run on a draft spec in a **fresh context**: not the session that wrote it. `/des
 Review the draft spec at <path>. Read only this repository and the draft. Change nothing and build nothing.
 
 Answer three questions, in this order:
-1. Could you build this alone against its `## Contract`, with the neighbouring specs mocked or absent? Read the specs the contract names; is each name, shape and type the same on both sides? Does the spec hold more than one deliverable (backend, frontend, schema, assets)?
+1. Could you build this alone against its `## Contract`, with the neighbouring specs mocked or absent? Read the specs the contract names; is each name, shape and type the same on both sides? Does the spec hold more than one deliverable (backend, frontend, schema, assets)? Does it break an existing contract? If so, argue against it: propose the additive way that gives the same outcome, and accept the break only if none does.
 2. What would you need to ask me to build this with no help?
 3. How could this be abused, or run twice?
 

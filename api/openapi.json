@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Tabletop Racers server",
-    "version": "1.8.0",
+    "version": "1.10.0",
     "description": "The game's own server (spec 09-01). Every call can fail: the game then says \"Not available right now\" and plays as usual. Every write carries a token issued at claim or login, as `Authorization: Bearer <token>`; the server keeps only its SHA-256. One player ID may make 10 calls a minute (429 beyond); a body may be at most 256 KB (413 beyond). A PIN is kept only as a scrypt hash with a salt and a pepper. Five wrong PINs lock a name's new logins (423), for 15 minutes, then 1 hour, then 24 hours; 100 failed logins an hour server-wide refuse new logins (503) until the hour ends. A lock never stops a device already logged in. Limits (spec 09-01): 60 calls a minute per address (an IPv6 /64), 5 new players a day per address (an IPv6 /48) and 200 a day server-wide, 5 renames a day per player, about 2 MB and so many runs per player (413), and a 500 MB database past which every write is refused (507). Address limits are counted in memory only; the server's log, kept by Docker, names the address and the player ID of each call. Boards (spec 09-02): the top 10 of a built-in track and laps is public and cached for 10 seconds; with the player ID in `X-Player-ID` the answer also holds that player's own rank, never cached. A run on a built-in track is checked against the game's rules when it is sent (spec 09-02, part b): one that fails is kept off the boards and answered like any other. Tries and rules (spec 09-02, part c): every send carries the game's rules version; a different one from the server's is refused with 409 and nothing of it is counted. Each send may carry the tries counted since the last one, under a random send ID kept 30 days, so a resend is not counted twice. Publishing (spec 09-06, part b): `PUT /tracks/{track}` with the player's token sends a saved track's code once, the only call that ever carries one; the server reads it, checks it against the fingerprint, stores it, checks the runs it already holds and makes the first publisher the track's author. 10 publishes an hour per player (429), refused codes counted. Boards (spec 09-06, part c): a published track has a board like a built-in one, naming its author. The car's look (spec 13-02): one look per player, three known words, kept with the account; `PUT /players/{id}/look` with the player's token sets it (the same look again changes nothing), a login answers it, a new claim may carry it as the first. It is in no board or ghost answer and never in the log.",
     "license": {
       "name": "Proprietary",
@@ -226,6 +226,88 @@
           },
           "404": {
             "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/players/{id}/ghosts/{track}/{laps}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlayerId"
+        }
+      ],
+      "get": {
+        "operationId": "getOwnGhost",
+        "tags": ["players"],
+        "summary": "The ghost of the player's own best time on a track",
+        "description": "Any track, published or not; only the token's own player. With `have`, the time of the ghost the caller holds, the answer is 204 unless the server's time is faster. It has its own limit of 30 calls a minute per player and leaves the other calls' limit alone. Checked in this order: address limit, ID (400), method, player limit, token, laps and `have`, then the time. Never stored by caches.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "track",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The track's fingerprint, as in the board call."
+          },
+          {
+            "name": "laps",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "have",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The time, in steps, of the ghost the caller holds."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ghost",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardGhost"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The caller's ghost is up to date"
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "description": "`no ghost`: no time with a ghost there; `no player`: unknown player",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
             "$ref": "#/components/responses/TooMany"
@@ -572,8 +654,8 @@
       "put": {
         "operationId": "publishTrack",
         "tags": ["tracks"],
-        "summary": "Publish a track: its code goes up once, and the first publisher becomes its author",
-        "description": "The server reads the code with the game's own reader and refuses (400) one that does not read or whose fingerprint is not the address's. The first publish stores the code and makes the caller the author, then checks the runs stored on that fingerprint; publishing again changes nothing and answers the author. Times of every synced player on that layout then show on its board. A refused code counts toward the hourly limit.",
+        "summary": "Publish a track under a unique name, or a new version of one; the first publisher becomes its author",
+        "description": "The server reads the code with the game's own reader and refuses (400) one that does not read or whose fingerprint is not the address's. The first publish stores the code and makes the caller the author, then checks the runs stored on that fingerprint; publishing again changes nothing and answers the author. Times of every synced player on that layout then show on its board. A refused code counts toward the hourly limit. Publishing under a name (spec 20-02): the name is unique across all players. With `of`, only the author adds a version. With `ask`, the call only answers. Refusals are checked in this order: `bad name`, `no track`, `not author`, `exists`, `taken`; a refused one counts toward the hourly limit, a call that changes nothing does not.",
         "security": [
           {
             "token": []
@@ -617,10 +699,411 @@
             "$ref": "#/components/responses/Unauthorised"
           },
           "404": {
-            "$ref": "#/components/responses/NoPlayer"
+            "description": "`no player`; `no track`: `of` is not a version of a named track, or `ask` about a layout that is not published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
             "description": "Over 10 publishes an hour for this player, or the usual call limits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "507": {
+            "$ref": "#/components/responses/Full"
+          },
+          "403": {
+            "description": "`not author`: with `of`, the caller is not the track's author",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`taken`: the name is another track's. `exists`: the layout is built in or a version of another named track.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NameRefused"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tracks": {
+      "get": {
+        "operationId": "listTracks",
+        "tags": ["tracks"],
+        "summary": "The published tracks, most tried first, 20 a page",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Player-ID",
+            "in": "header",
+            "required": true,
+            "description": "The asking player's ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "laps",
+            "in": "query",
+            "required": false,
+            "description": "Only these laps",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "description": "Only this mode",
+            "schema": {
+              "type": "string",
+              "enum": ["laps", "aToB"]
+            }
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "required": false,
+            "description": "A whole racer name, case ignored",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 22
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "From 1",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK, private, no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query outside the rules: `bad_query`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/tracks/authors": {
+      "get": {
+        "operationId": "listAuthors",
+        "tags": ["tracks"],
+        "summary": "The names of the authors in the list, each once, in alphabetical order",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Player-ID",
+            "in": "header",
+            "required": true,
+            "description": "The asking player's ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK, private, no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Authors"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/tracks/{track}/name": {
+      "parameters": [
+        {
+          "name": "track",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "description": "The fingerprint of any version of the track."
+        }
+      ],
+      "put": {
+        "operationId": "renameTrack",
+        "tags": ["tracks"],
+        "summary": "The author renames every version of a published track",
+        "description": "The old name is free at once. Renames share the hourly limit of publishes.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameTrackBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The track's name, also when it already had it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackName"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "`not author`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`no player`, or `no track`: not a version of a named track",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`taken`: the name is another track's. `exists`: the layout is built in or a version of another named track.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NameRefused"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over 10 changes an hour for this player, or the usual call limits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "507": {
+            "$ref": "#/components/responses/Full"
+          }
+        }
+      }
+    },
+    "/players/{id}/tracks": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlayerId"
+        }
+      ],
+      "get": {
+        "operationId": "getOwnTracks",
+        "tags": ["players"],
+        "summary": "The tracks the player published, each at its newest version",
+        "description": "Only the token's own player. Every named track whose author this is, by name; `code` and `mode` are the newest version's. Its own limit of 30 calls a minute per player. It changes nothing. Never stored by caches.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tracks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnTracks"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/tracks/{track}/layers": {
+      "parameters": [
+        {
+          "name": "track",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "description": "The fingerprint of any version of the track."
+        }
+      ],
+      "put": {
+        "operationId": "removeWaypoints",
+        "tags": ["tracks"],
+        "summary": "The author removes waypoints from a published track",
+        "description": "A waypoint is never added back, so every board entry stays. Shares the hourly limit of publishes; a call that changes nothing does not count.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayersBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The track's waypoints, also when unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Layers"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "`not author`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`no player`, or `no track`: unpublished, built in or unnamed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`adds waypoint`: it does not only remove. The stored string is answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddsWaypoint"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over 10 changes an hour for this player, or the usual call limits",
             "content": {
               "application/json": {
                 "schema": {
@@ -900,7 +1383,7 @@
       "Board": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["top", "you", "author", "builtIn"],
+        "required": ["top", "you", "author", "builtIn", "name", "layers"],
         "properties": {
           "top": {
             "type": "array",
@@ -927,6 +1410,15 @@
           "builtIn": {
             "type": "boolean",
             "description": "True for one of the game's own tracks, which the game shows \"by Tabletop Racers\"."
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "The published name; null for a built-in track."
+          },
+          "layers": {
+            "type": "string",
+            "maxLength": 18,
+            "description": "The tiles that are not waypoints (spec 21-01); \"\" when every tile is one."
           }
         }
       },
@@ -1007,11 +1499,11 @@
       "Published": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["already", "builtIn", "author"],
+        "required": ["already", "builtIn", "author", "name", "yours", "newest", "layers"],
         "properties": {
           "already": {
             "type": "boolean",
-            "description": "True when the track was published before this call: nothing changed."
+            "description": "True when the layout was published before this call."
           },
           "builtIn": {
             "type": "boolean",
@@ -1020,6 +1512,23 @@
           "author": {
             "type": ["string", "null"],
             "description": "The author's current racer name, or null for a built-in track or an author who has left (shown \"a former racer\"). Never the author's ID."
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "The published name; null for a built-in track."
+          },
+          "yours": {
+            "type": "boolean",
+            "description": "The caller is the named track's author."
+          },
+          "newest": {
+            "type": "boolean",
+            "description": "This layout is its track's newest version."
+          },
+          "layers": {
+            "type": "string",
+            "maxLength": 18,
+            "description": "The tiles that are not waypoints (spec 21-01); \"\" when every tile is one."
           }
         }
       },
@@ -1033,8 +1542,26 @@
           },
           "code": {
             "type": "string",
-            "maxLength": 39,
-            "description": "The track's code (spec 10-03). No track name is sent."
+            "maxLength": 102,
+            "description": "The track's code (spec 10-03)."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 31,
+            "description": "A name from the game's lists (spec 20-02), for a first publish or to rename with a new version. Without it a first publish gets a drawn one; on an already published layout, without `of`, it is ignored."
+          },
+          "of": {
+            "type": "string",
+            "description": "The fingerprint of a version of the caller's named track: this layout becomes its newest version."
+          },
+          "ask": {
+            "type": "boolean",
+            "description": "Only ask who owns the layout: never writes, not counted toward the hourly limit, and sent without `name` or `of`."
+          },
+          "layers": {
+            "type": "string",
+            "maxLength": 18,
+            "description": "Absent is \"\". Stored when this layout is first published; later calls never change it. Ignored with `ask`."
           }
         }
       },
@@ -1054,6 +1581,210 @@
           "pattern": {
             "type": "string",
             "enum": ["none", "single", "double", "cross"]
+          }
+        }
+      },
+      "ListedTrack": {
+        "type": "object",
+        "required": [
+          "code",
+          "mode",
+          "laps",
+          "author",
+          "builtIn",
+          "tries",
+          "mine",
+          "name",
+          "layers"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["laps", "aToB"]
+          },
+          "laps": {
+            "type": "integer"
+          },
+          "author": {
+            "type": ["string", "null"]
+          },
+          "builtIn": {
+            "type": "boolean"
+          },
+          "tries": {
+            "type": "integer"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "The published name; null for a built-in track."
+          },
+          "layers": {
+            "type": "string",
+            "maxLength": 18,
+            "description": "The tiles that are not waypoints (spec 21-01); \"\" when every tile is one."
+          }
+        }
+      },
+      "TrackList": {
+        "type": "object",
+        "required": ["tracks", "page", "more"],
+        "properties": {
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListedTrack"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Authors": {
+        "type": "object",
+        "required": ["authors"],
+        "properties": {
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "NameRefused": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": ["taken", "exists"]
+          },
+          "suggestion": {
+            "type": "string",
+            "description": "With `taken`: a free name."
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "With `exists`: the name of the track holding the layout."
+          },
+          "author": {
+            "type": ["string", "null"],
+            "description": "With `exists`: its author's racer name."
+          }
+        }
+      },
+      "RenameTrackBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PlayerId"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 31
+          }
+        }
+      },
+      "TrackName": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "OwnTracks": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tracks"],
+        "properties": {
+          "tracks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "code", "mode", "versions", "layers"],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": ["laps", "aToB"]
+                },
+                "versions": {
+                  "type": "array",
+                  "description": "The fingerprints of every version, the newest included, in no promised order.",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "layers": {
+                  "type": "string",
+                  "maxLength": 18,
+                  "description": "The tiles that are not waypoints (spec 21-01); \"\" when every tile is one."
+                }
+              }
+            }
+          }
+        }
+      },
+      "LayersBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "layers"],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PlayerId"
+          },
+          "layers": {
+            "type": "string",
+            "maxLength": 18
+          }
+        }
+      },
+      "Layers": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["layers"],
+        "properties": {
+          "layers": {
+            "type": "string",
+            "maxLength": 18,
+            "description": "The tiles that are not waypoints (spec 21-01); \"\" when every tile is one."
+          }
+        }
+      },
+      "AddsWaypoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error", "layers"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": ["adds waypoint"]
+          },
+          "layers": {
+            "type": "string",
+            "maxLength": 18,
+            "description": "The tiles that are not waypoints (spec 21-01); \"\" when every tile is one."
           }
         }
       }

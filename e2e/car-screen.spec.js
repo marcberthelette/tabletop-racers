@@ -1,7 +1,7 @@
 // The Car screen (spec 13-03): from the Account screen (the look is kept with the account), pick the look; it is kept and drawn in the next race.
 import { expect, test } from "@playwright/test";
 import { makeCar } from "../src/game/cars.js";
-import { open, race, skipCountdown, tap } from "./helpers.js";
+import { open, race, skipCountdown, tap, ready } from "./helpers.js";
 
 const scene = (page) => page.evaluate(() => window.__game.scene());
 const carScreen = (page) => page.locator("#car");
@@ -106,7 +106,7 @@ test("in the race: violet, yellow and cross chosen are the car in the race, and 
   await skipCountdown(page);
   expect((await scene(page)).carParts).toEqual(violet);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   expect((await scene(page)).carParts).toEqual(violet);
   await tap(page, "Account");
   await settle(page);
@@ -127,7 +127,7 @@ test("a small phone: the rows scroll and every button is at least 44 by 44", asy
     expect(w, name).toBeGreaterThanOrEqual(44);
     expect(h, name).toBeGreaterThanOrEqual(44);
   }
-  const box = await page.locator("#car-card").boundingBox();
+  const box = await page.locator("#car").boundingBox();
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(320);
   const overflow = await page.locator("#car-rows").evaluate((el) => getComputedStyle(el).overflowY);

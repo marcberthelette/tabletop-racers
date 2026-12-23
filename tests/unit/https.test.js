@@ -7,7 +7,7 @@ const root = new URL("../..", import.meta.url).pathname;
 const html = readFileSync(`${root}index.html`, "utf8");
 const DOMAIN = readFileSync(`${root}public/CNAME`, "utf8").trim();
 // The first script in the page with no type: a classic script that runs before the module.
-const first = /<script>([\s\S]*?)<\/script>/.exec(html);
+const first = /<script>([\s\S]*?)<\/script>/i.exec(html);
 
 /** Run the switch against a pretend address; return where it sent the page, if anywhere. */
 function open(url) {

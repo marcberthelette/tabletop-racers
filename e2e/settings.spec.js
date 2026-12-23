@@ -1,6 +1,17 @@
 // Settings: the size of the driving buttons and when they show, from the menu and the pause menu.
 import { expect, test } from "@playwright/test";
-import { frames, open, race, sizeTo, skipCountdown, state, tap, wait } from "./helpers.js";
+import {
+  frames,
+  open,
+  race,
+  sizeTo,
+  skipCountdown,
+  state,
+  tap,
+  tapId,
+  wait,
+  ready,
+} from "./helpers.js";
 
 const screen = (page) => page.evaluate(() => window.__game.screen());
 const paused = (page) => page.evaluate(() => window.__game.paused());
@@ -8,6 +19,7 @@ const held = (page) => page.evaluate(() => window.__game.controls());
 const pressed = (page, name) =>
   page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed");
 const settingsScreen = (page) => page.locator("#settings");
+const chosenSize = (page, size) => page.locator(`#settings [data-button-size="${size}"]`);
 /** Taps in the first 300 ms after a screen change are ignored; wait them out. */
 const settle = (page) => page.waitForTimeout(350);
 const box = async (page, name) => page.getByRole("button", { name, exact: true }).boundingBox();
@@ -39,13 +51,16 @@ test("from the menu: Settings shows Normal and Auto chosen; Back returns to the 
   await tap(page, "Settings");
   await expect(settingsScreen(page)).toBeVisible();
   await expect(page.locator("#menu")).toBeHidden();
-  await expect(page.locator("#size-value")).toHaveText("Normal");
-  await expect(page.locator("#slide-size")).toHaveValue("1");
+  await expect(chosenSize(page, "normal")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#settings [data-button-size="normal"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(await pressed(page, "Auto")).toBe("true");
   await settle(page);
   await tap(page, "Back");
   await expect(settingsScreen(page)).toBeHidden();
-  await expect(page.getByRole("button", { name: /^Race\b/ })).toBeVisible();
+  await expect(page.locator("#go")).toBeVisible();
   await expect(page.locator("#menu")).toBeVisible();
 });
 
@@ -68,7 +83,7 @@ test("bigger buttons: Extra large makes the driving buttons 96 pixels, inside th
 }) => {
   await settingsFromPause(page);
   await sizeTo(page, "Extra large");
-  await expect(page.locator("#size-value")).toHaveText("Extra large");
+  await expect(chosenSize(page, "xlarge")).toHaveAttribute("aria-pressed", "true");
   await resume(page);
   const { width, height } = page.viewportSize();
   // The size is the keys' and the brake's width; the pedals are taller, gas 1.25 times wider too
@@ -116,9 +131,9 @@ test("kept: Large survives a reload, in Settings and in the race", async ({ page
   await settle(page);
   await sizeTo(page, "Large");
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await tap(page, "Settings");
-  await expect(page.locator("#size-value")).toHaveText("Large");
+  await expect(chosenSize(page, "large")).toHaveAttribute("aria-pressed", "true");
   await settle(page);
   await tap(page, "Back");
   await settle(page);
@@ -198,7 +213,7 @@ test.describe("on a PC", () => {
     await expect(page.locator("#hint")).toBeHidden();
   });
 
-  test("keyboard: the arrows on Button size choose Large, Esc goes Back to the pause menu, Enter and P do nothing", async ({
+  test("keyboard: Enter on Large chooses it, Esc goes Back to the pause menu, Enter and P do nothing", async ({
     page,
   }) => {
     await open(page);
@@ -212,9 +227,10 @@ test.describe("on a PC", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.press("KeyP");
     await expect(settingsScreen(page)).toBeVisible();
-    await page.getByRole("slider", { name: "Button size", exact: true }).focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(page.locator("#size-value")).toHaveText("Large");
+    const large = page.locator('#settings [data-button-size="large"]');
+    await large.focus();
+    await page.keyboard.press("Enter");
+    await expect(large).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
     await expect(settingsScreen(page)).toBeHidden();
     await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
@@ -248,4 +264,25 @@ test.describe("on a PC", () => {
     expect((await held(page)).gas).toBe(false);
     expect((await state(page)).speed).toBe(0);
   });
+});
+
+test("other racers' names: Big by default; Off is still Off after a reload", async ({ page }) => {
+  await open(page);
+  await tapId(page, "#open-settings");
+  await expect(page.getByRole("group", { name: "Other racers' names" })).toBeVisible();
+  await expect(page.locator('[data-names="big"]')).toHaveAttribute("aria-pressed", "true");
+  await tapId(page, '[data-names="off"]');
+  await page.reload();
+  await ready(page);
+  await tapId(page, "#open-settings");
+  await expect(page.locator('[data-names="off"]')).toHaveAttribute("aria-pressed", "true");
+});
+
+test("other racers' names: a saved value nobody knows shows Big", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("tabletop-racers:settings", JSON.stringify({ v: 1, names: "huge" })),
+  );
+  await open(page);
+  await tapId(page, "#open-settings");
+  await expect(page.locator('[data-names="big"]')).toHaveAttribute("aria-pressed", "true");
 });

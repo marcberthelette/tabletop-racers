@@ -3,7 +3,7 @@
 // is cached for 10 seconds, and a board another test filled would hide this test's time.
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
-import { KITCHEN, hold, pick, race, release, slide, sure, tap, syncOn } from "./helpers.js";
+import { KITCHEN, hold, pick, pickLaps, race, tapId, sure, tap, syncOn, ready } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
 
@@ -11,7 +11,7 @@ const API = "http://127.0.0.1:4174";
 async function open(page) {
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
 
 /**
@@ -49,7 +49,7 @@ test("with Sync on the finish panel shows the board with the new time, and the b
   await tap(page, "Menu");
   await tap(page, "Leaderboard");
   await expect(page.locator("#board")).toBeVisible();
-  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Short loop - 5 laps");
+  await expect(page.locator("#board-track")).toHaveText("Short loop · 5 laps");
   await expect(page.locator("#board-rows li.mine")).toContainText(name);
   await tap(page, "Back");
   await expect(page.locator("#board")).toBeHidden();
@@ -68,7 +68,7 @@ test("without Sync the board opens with no ID sent, and the player's row is foun
   // Pause keeps the entry on the board.
   const { name } = await page.evaluate(() => window.__game.account());
   await tap(page, "Account");
-  await release(page, "slide-sync", 1);
+  await tapId(page, '[data-sync="pause"]');
   await tap(page, "Back");
 
   /** @type {Record<string, string>[]} */
@@ -89,11 +89,8 @@ test("a board ghost races beside the player", async ({ page }) => {
   await drive(page);
   await tap(page, "Menu");
   await tap(page, "Leaderboard");
-  const touch = { pointerType: "touch", isPrimary: true };
   await page.waitForFunction(() => !window.__game.guarded());
-  await page.locator("#board-rows li button").first().dispatchEvent("pointerdown", touch);
-  await expect(page.locator("#board-race")).toBeEnabled();
-  await page.locator("#board-race").dispatchEvent("pointerdown", touch);
+  await page.locator("#board-rows li button").first().dispatchEvent("click");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   expect(await page.evaluate(() => window.__game.boardGhost())).not.toBeNull();
   await page.evaluate(() => {
@@ -115,24 +112,6 @@ test("server off: the board says Not available right now and the menu still work
   await expect(page.locator("#board-line")).toHaveText("Not available right now");
   await tap(page, "Back");
   await expect(page.locator("#menu")).toBeVisible();
-});
-
-test("a custom track has no board", async ({ page }) => {
-  await open(page);
-  await page.evaluate(() => {
-    const tiles = JSON.parse(
-      '[{"x":1,"y":1,"type":"startFinish","rotation":0},{"x":2,"y":1,"type":"straight","rotation":90}]',
-    );
-    localStorage.setItem(
-      "tabletop-racers:track:cu",
-      JSON.stringify({ version: 1, name: "Big Jam", mode: "laps", cols: 12, rows: 8, tiles }),
-    );
-  });
-  await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
-  await pick(page, "Big Jam");
-  await tap(page, "Leaderboard");
-  await expect(page.locator("#board-line")).toContainText("Finish the track");
 });
 
 /**
@@ -218,7 +197,7 @@ test("Tries count on a player's own track too, sent by its fingerprint (spec 09-
     );
   }, KITCHEN);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await syncOn(page);
   /** @type {string[]} */
   const sent = [];
@@ -270,12 +249,12 @@ test("the board's title names the track and its laps", async ({ page }) => {
     route.fulfill({ json: { top: [], you: null } }),
   );
   await tap(page, "Leaderboard");
-  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Short loop - 3 laps");
+  await expect(page.locator("#board-track")).toHaveText("Short loop · 3 laps");
   await tap(page, "Back");
   await pick(page, "Egg cup");
-  await slide(page, "slide-laps", 1);
+  await pickLaps(page, 1);
   await tap(page, "Leaderboard");
-  await expect(page.locator("#board-title")).toHaveText("Leaderboard - Egg cup - 1 lap");
+  await expect(page.locator("#board-track")).toHaveText("Egg cup · 1 lap");
 });
 
 test("a time with an unknown count shows a dash, a known one its tries", async ({ page }) => {
@@ -316,7 +295,7 @@ test("the player's own row is readable: dark text on a light gold, never gold on
     }),
   );
   await tap(page, "Leaderboard");
-  const mine = page.locator("#board-rows li.mine > button");
+  const mine = page.locator("#board-rows li.mine");
   await expect(mine).toBeVisible();
   const colours = await mine.evaluate((el) => {
     const s = getComputedStyle(el);

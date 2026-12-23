@@ -13,7 +13,10 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from guard import PATHS  # noqa: E402
+from guard import DEFAULT_PATHS, GUARDRAILS, load_project  # noqa: E402
+
+_project = load_project()
+PATHS = GUARDRAILS + (_project.PATHS if _project else DEFAULT_PATHS)
 
 EXTRA = [r"(^|/)package-lock\.json$"]
 

@@ -3,7 +3,7 @@
 # A break the owner wants stays red: the pull request is guarded, and the owner merges it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-spec=api/openapi.json
+spec=${OPENAPI_FILE:-api/openapi.json}
 .tools/bin/vacuum lint --no-banner --fail-severity error "$spec"
 
 base=${OPENAPI_BASE:-origin/main}

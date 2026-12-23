@@ -6,7 +6,6 @@ import { autopilot } from "../tests/autopilot.js";
 import {
   frames,
   open,
-  pick,
   race,
   skipCountdown,
   state,
@@ -14,6 +13,10 @@ import {
   wait,
   KITCHEN,
   newTrack,
+  ready,
+  toHome,
+  openBuilder,
+  openInBuilder,
 } from "./helpers.js";
 
 test.use({
@@ -110,7 +113,8 @@ test("Esc during the countdown pauses", async ({ page }) => {
 
 test("Tab and Enter: Track Editor runs from the menu and no race starts", async ({ page }) => {
   await open(page);
-  await tabTo(page, "Track Editor");
+  await toHome(page);
+  await tabTo(page, "Track Builder");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("builder");
 });
@@ -125,10 +129,12 @@ test("Tab and Enter: the pause button works during a race", async ({ page }) => 
 
 test("click then Enter: the clicked track races", async ({ page }) => {
   await open(page);
-  // A click at the far end of Track name lands on Teapot, the last Loop stop; Enter then races it.
-  const slider = await page.locator("#slide-name").boundingBox();
-  await page.mouse.click(slider.x + slider.width - 4, slider.y + slider.height / 2);
+  // A mouse picks Teapot with Change track; Enter then races it.
+  await page.locator("#change-track").click();
+  await page.waitForFunction(() => !window.__game.guarded());
+  await page.locator("#picker-cards button", { hasText: "Teapot" }).click();
   await expect(page.locator("#name-value")).toHaveText("Teapot");
+  await page.waitForFunction(() => !window.__game.guarded());
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("race");
   expect(await page.evaluate(() => window.__game.race().path.length)).toBe(40);
@@ -241,25 +247,39 @@ test("Delete track in the builder asks: Cancel and Esc-free Enter delete nothing
     entry("Sticky Toast"),
   );
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
+  await toHome(page);
   const saved = () => page.evaluate(() => localStorage.getItem("tabletop-racers:track:k") !== null);
-  await pick(page, "Sticky Toast");
-  await tabTo(page, "Track Editor");
+  await openBuilder(page);
+  await openInBuilder(page, "Sticky Toast");
+  await tap(page, "Back");
+  await expect.poll(() => screen(page)).toBe("home");
+  await page.waitForFunction(() => !window.__game.guarded());
+  await tabTo(page, "Track Builder");
   await page.keyboard.press("Enter");
   await expect.poll(() => screen(page)).toBe("builder");
+  await tap(page, "More");
+  await page.waitForFunction(() => !window.__game.guarded());
   await page.getByRole("button", { name: "Delete track" }).click();
   await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  // The More panel has just closed: the question takes no tap for a moment.
+  await page.waitForFunction(() => !window.__game.guarded());
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByText("Delete Sticky Toast?")).toBeHidden();
   expect(await saved()).toBe(true);
   await page.waitForFunction(() => !document.getElementById("builder").inert);
 
+  await tap(page, "More");
+  await page.waitForFunction(() => !window.__game.guarded());
+  await tap(page, "More");
+  await page.waitForFunction(() => !window.__game.guarded());
   await page.getByRole("button", { name: "Delete track" }).click();
   await expect(page.getByText("Delete Sticky Toast?")).toBeVisible();
+  await page.waitForFunction(() => !window.__game.guarded());
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect.poll(saved).toBe(false);
-  await expect.poll(() => screen(page)).toBe("menu");
+  await expect.poll(() => screen(page)).toBe("home");
 });
 
 test("no scrolling: the arrow keys are taken during a race", async ({ page }) => {

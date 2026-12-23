@@ -55,14 +55,12 @@ test("pause: the view stays where it was, so nothing jumps on Resume", async ({ 
   expect(after.x).toBe(before.x);
 });
 
-test("finish panel: the time is the biggest text, New best! is a badge, and the car sits beside it", async ({
-  page,
-}) => {
+test("finish screen: the time is the biggest text and New best! is a badge", async ({ page }) => {
   await open(page);
   await race(page);
   await finishRace(page);
-  const sizes = await page.locator("#finish-card").evaluate((card) => {
-    const all = [...card.querySelectorAll("*")].filter((el) => el.textContent.trim());
+  const sizes = await page.locator("#finish").evaluate((screen) => {
+    const all = [...screen.querySelectorAll("*")].filter((el) => el.textContent.trim());
     return Object.fromEntries(
       all.map((el) => [el.id || el.tagName, parseFloat(getComputedStyle(el).fontSize)]),
     );
@@ -71,15 +69,9 @@ test("finish panel: the time is the biggest text, New best! is a badge, and the 
   expect(time).toBeGreaterThanOrEqual(44);
   for (const [name, size] of Object.entries(sizes)) {
     if (name !== "finish-time" && name !== "DL" && name !== "DIV" && name !== "DD")
-      expect(size, name).toBeLessThan(time);
+      expect(size, name).toBeLessThanOrEqual(time);
   }
   expect(await style(page, "#new-best", "backgroundColor")).toBe("rgb(214, 40, 40)");
-  await page.waitForTimeout(200);
-  const c = await box(page, "#finish-card");
-  const car = (await scene(page)).car;
-  const outside = car.x + car.size / 2 <= c.x || car.x - car.size / 2 >= c.right;
-  expect(outside).toBe(true);
-  expect(car.x).toBeGreaterThan(c.x);
 });
 
 test("finish tap guard: Race again is ignored for 300 ms, then starts a race", async ({ page }) => {
@@ -125,30 +117,28 @@ for (const [from, open_] of [
     },
   ],
 ]) {
-  test(`Settings panel from ${from}: rows in the card, the preview under it and the back arrow in its corner`, async ({
+  test(`Settings panel from ${from}: the whole screen, the preview under the rows and the back arrow first`, async ({
     page,
   }) => {
     await open(page);
     await open_(page);
-    await expect(page.locator("#settings-card")).toBeVisible();
-    expect(await page.locator("#settings-card #settings-rows").count()).toBe(1);
-    expect(await page.locator("#settings-card .pad").count()).toBe(0);
-    const card = await box(page, "#settings-card");
-    const { height } = page.viewportSize();
+    await expect(page.locator("#settings")).toBeVisible();
+    const screen = await box(page, "#settings");
+    const { width, height } = page.viewportSize();
+    expect([screen.width, screen.height]).toEqual([width, height]);
+    const rows = await box(page, "#settings-rows");
     const left = await box(page, "#settings .pad-left");
     const back = await box(page, "#settings-back");
-    // The preview is not in the card; the card goes over it where they meet, so only the screen bounds it.
-    expect(left.bottom).toBeLessThanOrEqual(height);
-    expect(card.bottom).toBeLessThanOrEqual(height);
-    // The back arrow is the card's top-right icon, and there is no bottom Back button.
-    expect(back.right).toBeLessThanOrEqual(card.right);
-    expect(back.y).toBeLessThan(card.y + 80);
+    expect(left.y).toBeGreaterThanOrEqual(rows.y + rows.height);
+    expect(left.y + left.height).toBeLessThanOrEqual(height);
+    expect(back.x).toBeLessThan(60);
+    expect(back.y).toBeLessThan(48);
     await expect(page.getByRole("button", { name: "Back", exact: true })).toHaveCount(1);
-    expect(await style(page, "#settings-card", "backgroundColor")).toBe("rgb(251, 243, 228)");
+    expect(await style(page, "#settings", "backgroundColor")).toBe("rgb(251, 243, 228)");
   });
 }
 
-test("short phone Settings: 640 by 320 with Extra large buttons, the card fits the screen and goes over the pads", async ({
+test("short phone Settings: 640 by 320 with Extra large buttons, the rows scroll above the preview", async ({
   page,
 }) => {
   await open(page);
@@ -171,23 +161,6 @@ test("short phone Settings: 640 by 320 with Extra large buttons, the card fits t
     };
   });
   expect(facts).toEqual({ pageScrolls: false, rowsFit: true, small: 0 });
-  // Nothing is kept free for the pads: the card may reach over them, but stays on the screen.
-  const card = await box(page, "#settings-card");
-  expect(card.y).toBeGreaterThanOrEqual(0);
-  expect(card.bottom).toBeLessThanOrEqual(320);
-});
-
-test("a finished race at 568 by 320: the panel moves left and the car stays beside it", async ({
-  page,
-}) => {
-  await open(page);
-  await page.setViewportSize({ width: 568, height: 320 });
-  await race(page);
-  await finishRace(page);
-  await page.waitForTimeout(200);
-  const c = await box(page, "#finish-card");
-  const car = (await scene(page)).car;
-  expect(c.right).toBeLessThanOrEqual(568);
-  expect(c.bottom).toBeLessThanOrEqual(320);
-  expect(car.x - car.size / 2).toBeGreaterThanOrEqual(c.right - 1);
+  const gas = await box(page, '#settings [data-look="gas"]');
+  expect(gas.y + gas.height).toBeLessThanOrEqual(320);
 });

@@ -5,7 +5,7 @@ import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
 import { BREAKFAST_NAMES, readTrackName } from "../src/game/track-names.js";
 import { A_TO_B, SHORT_LOOP } from "../src/game/tracks.js";
-import { hold, loops, newTrack, tap, tapId } from "./helpers.js";
+import { hold, loops, newTrack, tap, tapId, ready, toBuilder, toRace } from "./helpers.js";
 
 const [TRACK, OTHER] = loops(2);
 const CODE = String(writeCode(TRACK, "laps"));
@@ -16,8 +16,18 @@ const SAVED = "tabletop-racers:track:";
 async function openAt(page, hash = "") {
   await hold(page, "landscape");
   await page.goto(`/?test${hash}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
 }
+
+/** Share is in the builder, which opens on the Race screen's track (spec 19-02). @param {import("@playwright/test").Page} page */
+async function share(page) {
+  await toBuilder(page);
+  await tap(page, "More");
+  await expect(page.locator("#build-share")).toBeVisible();
+  await tap(page, "Share");
+}
+const builderLine = (/** @type {import("@playwright/test").Page} */ page) =>
+  page.locator("#problems");
 
 /** The saved tracks, as stored. @param {import("@playwright/test").Page} page */
 const stored = (page) =>
@@ -81,7 +91,7 @@ test("a reload after an import saves nothing again", async ({ page }) => {
   await tapId(page, "#confirm-ok");
   await expect(menuLine(page)).toContainText("New track from a link");
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await expect(question(page)).toBeHidden();
   expect(await stored(page)).toHaveLength(1);
 });
@@ -119,6 +129,7 @@ for (const [what, hash] of /** @type {const} */ ([
     await expect(question(page)).toBeHidden();
     expect(await stored(page)).toEqual([]);
     expect(await hashNow(page)).toBe("");
+    await toRace(page);
     await tap(page, "Race");
     await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   });
@@ -140,7 +151,7 @@ test("a link to an A to B track says the type is not available yet", async ({ pa
 });
 
 test("a code of a newer version says to reload", async ({ page }) => {
-  await openAt(page, `#t=T2${CODE.slice(2)}`);
+  await openAt(page, `#t=T3${CODE.slice(2)}`);
   await expect(question(page)).toHaveText("This link needs a newer version of the game: reload");
 });
 
@@ -168,7 +179,7 @@ test("with 50 saved tracks a new link is not saved and says the phone is full", 
     [many, SAVED, BREAKFAST_NAMES.prefixes],
   );
   await page.goto(`/?test#t=${writeCode(many[51], "laps")}`);
-  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await ready(page);
   await expect(question(page)).toHaveText("Your phone is full of tracks: delete one first");
   await tapId(page, "#confirm-ok");
   expect(await stored(page)).toHaveLength(50);
@@ -180,7 +191,7 @@ test("Share hands the link to the share sheet: address, #t= and the code", async
     window.sharedWith = null;
     navigator.share = async (data) => void (window.sharedWith = data);
   });
-  await tap(page, "Share");
+  await share(page);
   await expect.poll(() => page.evaluate(() => window.sharedWith)).not.toBeNull();
   const origin = new URL(page.url()).origin;
   expect(await page.evaluate(() => window.sharedWith)).toEqual({
@@ -189,7 +200,7 @@ test("Share hands the link to the share sheet: address, #t= and the code", async
   });
 });
 
-test("with no share sheet the link is copied and the menu says so", async ({ page }) => {
+test("with no share sheet the link is copied and the builder says so", async ({ page }) => {
   await openAt(page);
   await page.evaluate(() => {
     Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
@@ -198,8 +209,8 @@ test("with no share sheet the link is copied and the menu says so", async ({ pag
       configurable: true,
     });
   });
-  await tap(page, "Share");
-  await expect(menuLine(page)).toHaveText("Link copied");
+  await share(page);
+  await expect(builderLine(page)).toHaveText("Link copied");
   expect(await page.evaluate(() => window.copied)).toBe(
     `${new URL(page.url()).origin}/#t=${SHORT}`,
   );
@@ -218,7 +229,7 @@ test("when neither works the link is shown to copy by hand", async ({ page }) =>
       configurable: true,
     });
   });
-  await tap(page, "Share");
+  await share(page);
   await expect(page.locator("#confirm-field")).toBeVisible();
   await expect(page.locator("#confirm-field")).toHaveValue(
     `${new URL(page.url()).origin}/#t=${SHORT}`,
@@ -233,17 +244,20 @@ test("a closed share sheet does nothing", async ({ page }) => {
       throw new DOMException("closed", "AbortError");
     };
   });
-  await tap(page, "Share");
+  await share(page);
   await page.waitForTimeout(300);
   await expect(question(page)).toBeHidden();
-  await expect(menuLine(page)).toHaveText("");
+  await expect(builderLine(page)).not.toContainText("Link");
 });
 
-test("an unfinished track has no Share button on the menu or in the builder", async ({ page }) => {
+test("an unfinished track has no Share button in the builder", async ({ page }) => {
   await openAt(page);
   await newTrack(page);
+  await tap(page, "More");
   await expect(page.locator("#build-share")).toBeHidden();
+  await tap(page, "Close");
   await page.evaluate(() => window.__game.generate(7));
+  await tap(page, "More");
   await expect(page.locator("#build-share")).toBeVisible();
 });
 
@@ -259,6 +273,7 @@ test("round trip: a track built and shared is raced from its link on a phone wit
     navigator.share = async (data) => void (window.sharedWith = data);
   });
   await page.evaluate(() => window.__game.generate(11));
+  await tap(page, "More");
   await tap(page, "Share");
   await expect.poll(() => page.evaluate(() => window.sharedWith)).not.toBeNull();
   const { url } = await page.evaluate(() => window.sharedWith);
@@ -283,6 +298,6 @@ test("a link that arrives in the builder waits for the menu", async ({ page }) =
   await page.evaluate((hash) => (location.hash = hash), `#t=${writeCode(OTHER, "laps")}`);
   await page.waitForTimeout(300);
   await expect(question(page)).toBeHidden();
-  await tap(page, "Menu");
+  await tap(page, "Back");
   await expect(question(page)).toHaveText(/^Add .+\?$/);
 });

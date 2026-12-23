@@ -1,6 +1,6 @@
 ---
 type: standard
-updated: 2026-12-18
+updated: 2026-12-22
 ---
 # Agent rules
 
@@ -9,7 +9,7 @@ updated: 2026-12-18
 ## The decision rule
 Every spec names its pass. **First:** it builds something not shipped yet (shipped means merged to `main`); the goal is to get it out, try it and give feedback. **Later:** it changes something already shipped. A spec that names none is a first pass.
 
-> Always ask the owner if the choice costs money, affects security or personal data, changes the architecture (a new service, data store or host, an API contract, how the main parts depend on each other), adds a major dependency, or is hard to undo (a public address, saved data that cannot be moved, a rewrite of what exists).
+> Always ask the owner if the choice costs money, affects security or personal data, changes the architecture (a new service, data store or host, a breaking change to a contract, how the main parts depend on each other), adds a major dependency, or is hard to undo (a public address, saved data that cannot be moved, a rewrite of what exists).
 >
 > In a later pass, also ask if the choice changes what users see or can do.
 >
@@ -22,6 +22,8 @@ Every spec names its pass. **First:** it builds something not shipped yet (shipp
 - With no issue to mark, park that part, say why, and continue with what does not depend on it.
 - A new runtime dependency meets the rule. A pinned development or CI tool does not.
 - Migrations, schema, data model and indexes are yours to decide until the first release.
+- **Contracts** (an API, or a record or file format another program reads). An additive change is yours to decide: everything that works today keeps working, with no change on the other side. Document it in the contract itself, and tell every repository that uses the contract (its issue or pull request is linked from yours). A new field the other side would reject today is not additive until that side accepts it.
+- **A breaking contract change is the last resort.** Look for an additive way first: a new optional field, a new endpoint or version beside the old one, accepting both for a while. Bring the owner a break only with the additive ways you tried, why each fails, who breaks and how they move over. "Cleaner" is not a reason. Never start one that the owner has not approved in the spec.
 - Record your decisions in `docs/decisions/agent.md`. `docs/decisions/owner.md` is the owner's: read it, never edit it.
 - **Split by deliverable.** A spec is one deliverable that can be built and tested alone: a backend, a frontend, a database schema, a set of art assets. An idea that needs a new API call and a screen is two specs, the backend first. An idea that needs a schema, a backend, a frontend and art is four, whatever the size of each. Split while designing, not when a review says the spec is too big. The exception: pieces that cannot be tested apart stay one spec (a one-line backend field and its label). Each spec's `## Contract` states what it gives to and takes from the others, exactly enough to build against with the other side mocked or absent.
 - A new spec follows `docs/spec-template.md` and passes `docs/design-review.md` before its issue is `ready`.
@@ -33,7 +35,7 @@ These are not questions.
 - Delete files, data or branches beyond what the task requires.
 - Edit or contradict an owner decision.
 - Commit a secret.
-- Post, file issues or spend money outside the repository.
+- Post, file issues or spend money outside the repository. The one exception: an issue in a repository `CLAUDE.md` names as a user of a contract you changed.
 - Remove a `guarded` label, or merge a guarded pull request.
 
 ## Who merges
@@ -43,12 +45,12 @@ These are not questions.
 | Not `guarded` | You: your own, with every check green, from the unattended runner (the `work-issue` skill) or when the owner asks |
 
 A pull request is `guarded` when it touches any of these:
-- **Architecture:** a new service, data store or runtime dependency, an API contract, how the main parts depend on each other, or a major version.
+- **Architecture:** a new service, data store or runtime dependency, a breaking change to a contract, how the main parts depend on each other, or a major version.
 - **Security:** authentication, permissions, secrets, encryption or personal data.
 - **Money:** anything that costs or charges money, including paid services, hosting and payments.
 - **The guardrails:** CI workflows, check configuration, these rules, skills, `CLAUDE.md` and `docs/decisions/owner.md`.
 
-Label your pull request `guarded` yourself when it meets one, whether or not a check did. When in doubt, label it. Never split a change to avoid the label.
+The spec's `Guarded` line says at design time whether to expect it; the guard and the change itself decide. Label your pull request `guarded` yourself when it meets one, whether or not a check did. When in doubt, label it. Never split a change to avoid the label.
 
 ## Working rules
 - Be straight with the owner. When asked for feedback, say how it is: push back on an idea that is odd, badly defined, or contradicts an owner decision (name it). No automatic yes; no objections invented for show.
