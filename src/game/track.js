@@ -1,6 +1,6 @@
 // The tile track: which pieces connect, whether a track can be raced, and the order of its tiles.
 // Pure rules: no browser, clock or chance.
-import { canFlip, footprint, isPiece, ports } from "./pieces.js";
+import { canFlip, footprint, isPiece, isStartFinish, ports } from "./pieces.js";
 
 export const MAX_COLS = 12;
 export const MAX_ROWS = 8;
@@ -8,7 +8,7 @@ export const VERSION = 1;
 
 /**
  * @typedef {"straight" | "curve" | "startFinish" | "start" | "finish" | "wideStraight" |
- *   "wideCurve" | "widen" | "outerTurn" | "innerTurn"} TileType
+ *   "wideCurve" | "widen" | "outerTurn" | "innerTurn" | "wideStartFinish"} TileType
  * @typedef {0 | 90 | 180 | 270} Rotation
  * @typedef {{ x: number, y: number, type: TileType, rotation: Rotation, flip?: boolean,
  *   skip?: boolean }} Tile
@@ -123,10 +123,11 @@ export function checkTrack(track, mode) {
   }
 
   const laps = mode === "laps";
-  const first = laps ? "startFinish" : "start";
-  /** @param {TileType} type @param {string} name */
-  const exactlyOne = (type, name) => {
-    const found = track.tiles.filter((t) => t.type === type);
+  /** @param {TileType} type */
+  const isFirst = (type) => (laps ? isStartFinish(type) : type === "start");
+  /** @param {(type: TileType) => boolean} is @param {string} name */
+  const exactlyOne = (is, name) => {
+    const found = track.tiles.filter((t) => is(t.type));
     if (found.length === 0) problems.push({ cell: null, message: `This track needs a ${name}` });
     if (found.length > 1) {
       for (const t of found) {
@@ -134,24 +135,26 @@ export function checkTrack(track, mode) {
       }
     }
   };
-  /** @param {TileType[]} types @param {string} message */
-  const none = (types, message) => {
-    for (const t of track.tiles)
-      if (types.includes(t.type)) problems.push({ cell: cellOf(t), message });
+  /** @param {(type: TileType) => boolean} is @param {string} message */
+  const none = (is, message) => {
+    for (const t of track.tiles) if (is(t.type)) problems.push({ cell: cellOf(t), message });
   };
   if (laps) {
-    exactlyOne("startFinish", "start/finish line");
-    none(["start", "finish"], "Lap tracks use the start/finish line, not start or finish pieces");
+    exactlyOne(isStartFinish, "start/finish line");
+    none(
+      (type) => type === "start" || type === "finish",
+      "Lap tracks use the start/finish line, not start or finish pieces",
+    );
   } else {
-    exactlyOne("start", "start piece");
-    exactlyOne("finish", "finish piece");
-    none(["startFinish"], "A to B tracks use start and finish pieces, not the start/finish line");
+    exactlyOne((type) => type === "start", "start piece");
+    exactlyOne((type) => type === "finish", "finish piece");
+    none(isStartFinish, "A to B tracks use start and finish pieces, not the start/finish line");
   }
   if (problems.length > 0) return { ok: false, problems };
 
   // Every tile is connected on all its ends, so following them from the start tile walks
   // the whole track: back to the start/finish for laps, on to the finish for A to B.
-  const start = /** @type {Tile} */ (track.tiles.find((t) => t.type === first));
+  const start = /** @type {Tile} */ (track.tiles.find((t) => isFirst(t.type)));
   const path = [start];
   let out = /** @type {Port} */ (shapes.get(start)?.[0]);
   /** @type {Link[]} */

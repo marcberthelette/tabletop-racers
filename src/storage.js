@@ -211,7 +211,7 @@ const BUILT_IN = TRACKS.map((t) => ({
  */
 const modeOf = (track, saved) => {
   const has = (/** @type {string} */ type) => track.tiles.some((t) => t.type === type);
-  if (has("startFinish")) return "laps";
+  if (has("startFinish") || has("wideStartFinish")) return "laps";
   if (has("start") && has("finish")) return "aToB";
   return saved === "aToB" ? "aToB" : "laps";
 };
