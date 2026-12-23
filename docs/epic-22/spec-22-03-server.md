@@ -18,7 +18,7 @@ A wide track can be published, searched, timed on a board and raced in a lobby.
 Any change to the database schema or to what is kept about a player.
 
 ## Contract
-Needs: [[spec-22-01-piece-format]] gives `readCode` for `T2` and `MAX_CODE`; [[spec-22-02-race-rules]] gives `checkRun`.
+Needs: [[spec-22-01-piece-format]] gives `readCode` for `T2`, `MAX_CODE`, `readLayers` on the new piece types and the 512-byte lobby message limit; [[spec-22-02-race-rules]] gives `checkRun`.
 Provides to the game: every call that takes a track code takes a `T2` code, with the same requests, answers and errors as `T1`. The lobby's `PROTOCOL` becomes 2: a game saying another number is closed with 4000 `update`, as today.
 
 ## Business rules
@@ -29,6 +29,10 @@ Provides to the game: every call that takes a track code takes a `T2` code, with
 ## Decided by the agent
 - `PROTOCOL` goes to 2, so an old game is asked to reload instead of being sent a room track it cannot read.
 - The server is updated at the same time as the game is published, not days before, because of the protocol change.
+- The tests that pin protocol 1 move to 2.
+- `docs/current/server.md` notes that `make server` waits for the game's publish, and that rolling the server back after a `T2` publish leaves those runs unchecked; no code for it.
+- `docs/current/multiplayer.md` gets the new protocol number in it and in its close-code row.
+- REST answers stay as they are: an old game already drops online rows it cannot read.
 
 ## Acceptance scenarios
 - **Publish.** Given a valid `T2` code, when published and asked for, then it is listed with its name and code.
