@@ -474,12 +474,23 @@ button:disabled {
 
 body[data-fade="home"] #home-card,
 body[data-fade="menu"] #menu-card,
-body[data-fade="paused"] #paused-card,
-body[data-fade="finish"] #finish {
+body[data-fade="paused"] #paused-card {
   animation: card-in 150ms ease-out;
 }
 
+/* A full screen only fades: sliding it would push its bottom bar off the screen. */
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+}
+
+body[data-fade="finish"] #finish {
+  animation: screen-in 150ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  body[data-fade="finish"] #finish,
   body[data-fade] .card,
   body[data-fade] #home-card,
   body[data-fade] #menu-card {
@@ -1827,13 +1838,6 @@ body[data-live] #paused-title {
 
 #live-wait {
   margin: 0;
-}
-
-#live-results {
-  max-height: 40vh;
-  max-height: 40dvh;
-  overflow-y: auto;
-  touch-action: pan-y;
 }
 
 #live-results li {
