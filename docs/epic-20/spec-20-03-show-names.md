@@ -24,6 +24,7 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 - `pub` is an optional field of the format 2 entry, kept by load, move and rewrite.
 - `tracks.adopt(code, name, id?)`: the saved track `id`, else the one whose tiles are that code, else one whose `pub` is it (the earliest saved), takes the name and `pub = code`; answers `{ changed, renamed }`. Saving changed tiles over an entry keeps `pub`; `save` with `dropPub: true` removes it; "Save as new track" does not copy it.
 - `tracks.claimName(name, exceptId)`: another saved track with that name and no `pub` gets a random free one; answers `{ free, renamed: { old, name } | null }`, `free` false when a track with `pub` holds the name. `adopt` calls it.
+- `notice.renamed({ old, name })`: queues that line for the "Your tracks have new names" notice.
 - `tracks.list()` returns `pub`, the one taken from the old published mark included (`createTracks` is given `isPublished(code)`).
 - `tracks.unlink(id)`: removes `pub` without saving the track, and the old mark does not give it back.
 
@@ -34,7 +35,7 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 - An older version saved on a phone takes the track's current name from its leaderboard.
 - The Race screen, the picker's Mine and the builder show the adopted name.
 - A name that `readTrackName` refuses is ignored: the card says "<author>'s track".
-- Two saved tracks never share a name. A track with no `pub` holding a published name gets a random free one, and the "Your tracks have new names" notice says so when the main menu next shows.
+- Two saved tracks never share a name. When a saved track takes a published name, another saved track with no `pub` holding it gets a random free one, and the "Your tracks have new names" notice says so when the main menu next shows.
 - A published copy that already has the name keeps it, also when it is another track whose author has since renamed it, until the phone sees that track again; the other copy keeps a name of its own (a download gets a random one).
 - A saved track follows the published name by its code or its `pub`, so a changed draft follows too.
 - The load-time renaming of names not made from the lists leaves entries with `pub` alone.
@@ -64,6 +65,12 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 - A `pub` entry whose name left the word lists can still be saved under it.
 - A pending notice shows the next time the main menu is free of dialogs, on the existing card.
 - A null `name` (built-in) counts as no name.
+- A list or board answer for a track that is not saved changes no saved track; `adopt` with no match answers `{ changed: false, renamed: null }`, and an unpublished saved track and an Online card may show the same name.
+- `createTracks` takes `isPublished` and a random function in an options argument.
+- `unlink` stores `pub: null`, so the old published mark cannot give it back.
+- The contract names the call that queues a rename for the notice, which [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]] use too.
+- An adopted name is also written to the stored last-raced track.
+- A draft follows its name through a list or board answer for its `pub` layout.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -75,6 +82,7 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 | 21 | Another saved track already has that name? | It must not be possible: the other one gets a new random name |
 | 28 | Two copies of one published track: which has the name? | The one that already has it |
 | 33 | Another published track holds an old name this one now has? | It keeps it until the phone sees it again |
+| 35 | Is a saved track renamed because an unsaved Online track has its name? | No, only when a saved track takes the name |
 
 ## Acceptance scenarios
 - **Online.** Given Sync on and a listed track named "Sticky Toast", then its card says so, though the phone saved it as "Soggy Waffle".
@@ -83,6 +91,7 @@ Provides to [[spec-20-04-author-actions]] and [[spec-20-06-my-tracks-builder]], 
 - **Older version.** Given a saved older version, when its leaderboard is opened, then it takes the current name.
 - **Clash.** Given another saved track with that name and no `pub`, then it gets a new random name and the notice says so.
 - **Two copies.** Given a published copy that holds the name, when another copy is sighted, then both keep their names and no notice shows.
+- **Browsing.** Given an unsaved Online track with the name of my unpublished track, when the list shows, then mine keeps its name.
 - **Draft.** Given a saved track with changed tiles and `pub`, when the board answers a new name, then it has it.
 - **Fits.** Given a 31-character name on 568x320, then every control is on screen.
 
