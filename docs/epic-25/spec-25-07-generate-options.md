@@ -32,6 +32,10 @@ The settings entry `tabletop-racers:settings` gains `genLength` (`small`, `mediu
 ## Decided by the agent
 - The panel is a small card like More, shut by its close button or a tap outside.
 - Under `?test`, `window.__game.generate(seed)` skips the panel and uses the saved choices.
+- `genLength` and `genRoad` are written only once chosen, are read one by one, and count in the settings' "changed" check.
+- Taps are ignored for 300 ms after the panel opens or closes, and Esc closes it.
+- The panel closes before "Replace the tiles?" is asked. Flip and waypoint modes turn off only when a track is generated.
+- Browser tests that tap Generate go through the panel.
 
 ## Answered by the owner
 | # | Question | Answer |

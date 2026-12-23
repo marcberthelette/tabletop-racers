@@ -39,6 +39,11 @@ Needs: [[spec-22-01-piece-format]] (in the code today). Provides to every other 
 - The piece is 2 by 1, the size of the wide straight, with the road 1.5 wide.
 - A `T3` code rather than new letters in `T2`, as A-169 sets for new pieces.
 - `api/openapi.json` changes in words only: the length limit is the same.
+- The tests that use `T3` as an example of a newer version move to `T4`.
+- `writeCode` picks `T3` before the `T2` branch, since `isWide` is true for the new piece.
+- The code's start cell is the top-left of the two-cell footprint; reading marks both cells taken and needs the closing end wide and on both.
+- A version 3 code with an A to B kind is refused. Zero or two start/finish pieces give today's messages.
+- `docs/current/tracks.md` describes `T3`.
 
 ## Answered by the owner
 | # | Question | Answer |

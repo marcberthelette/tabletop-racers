@@ -20,7 +20,7 @@ Placing it in the builder ([[spec-25-05-builder-pieces]]).
 
 ## Contract
 Needs: [[spec-25-01-wide-start-format]] and [[spec-25-02-wide-start-race]]; [[spec-25-03-wide-start-server]] for online and lobby tracks.
-Provides: `tileSvg("wideStartFinish", world)` and the race scene draw the piece; a saved entry holding it is **format version 4**, the same fields as version 3.
+Provides: `tileSvg("wideStartFinish", world)`, `trackSvg(track, world)` and the race scene draw the piece; a saved entry holding it is **format version 4**, the same fields as version 3.
 
 ## Business rules
 - The start line crosses the whole road, drawn as on the narrow start.
@@ -30,6 +30,9 @@ Provides: `tileSvg("wideStartFinish", world)` and the race scene draw the piece;
 
 ## Decided by the agent
 - Version 4, because an older game would call an unknown piece in a version 3 entry broken.
+- The line is drawn as on the narrow start on each surface, across the whole road, with squares the same size, at all four rotations.
+- Unfinished entries holding the piece are version 4 too; versions 2 to 4 are read, 5 and higher are newer.
+- Tests cover the next-tile mark, the props, and that a version 5 entry is left untouched.
 
 ## Acceptance scenarios
 - **Link.** Given a `T3` link, when opened and added, then it shows the line across the wide road and can be raced to the finish.

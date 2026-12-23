@@ -19,8 +19,8 @@ A player places a wide start/finish from the palette. The A to B start and finis
 Removing A to B from the code, saved tracks or best times; it stays switched off as today.
 
 ## Contract
-Needs: [[spec-25-01-wide-start-format]] and [[spec-25-04-wide-start-drawing]].
-Provides: none.
+Needs: [[spec-25-01-wide-start-format]], [[spec-25-02-wide-start-race]] for the test drive and [[spec-25-04-wide-start-drawing]].
+Provides: the piece in the palette, which [[spec-25-07-generate-options]] relies on for editing.
 
 ## Business rules
 - The palette holds nine pieces: straight, curve, start/finish, wide road, wide bend, wide start/finish, widening, outer turn, inner turn.
@@ -31,6 +31,9 @@ Provides: none.
 ## Decided by the agent
 - The label is "Wide start/finish".
 - Two palette columns as today, with one place left empty.
+- The wide start/finish sits beside the narrow one; the empty place is last.
+- An old start or finish piece still turns on a tap; a test seeds one in an unfinished saved lap and turns, moves and removes it.
+- `toggleWaypoint` uses `isStartFinish`. Tests that expect the old palette are updated.
 
 ## Answered by the owner
 | # | Question | Answer |

@@ -31,6 +31,9 @@ Provides: `createRace`, `startPose`, `respawnPose`, `gridPose`, `freeLap`, `chec
 
 ## Decided by the agent
 - The grid stays two close columns in the middle of the wide road, not spread across it.
+- Both cells count as the line, and the car has left it only when off both (`race.js`, `liverace.js`).
+- `liverace.js` tells a lap race by `isStartFinish`; `startPose` uses the middle of the whole piece.
+- Tested at all four rotations: grid and computer cars with a bend or widening behind the start, a fall back to the start, and a recorded lap crossing on the second cell.
 
 ## Acceptance scenarios
 - **Either side.** Given a race on a wide start, when the line is crossed on either of its two cells, then the lap counts.
