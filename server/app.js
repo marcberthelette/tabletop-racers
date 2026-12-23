@@ -12,6 +12,7 @@ import { LIMITS, createWindow, ipKeys } from "./abuse.js";
 import { BUILT_IN, createBoards, fingerprintOfCode } from "./boards.js";
 import { checkStored, createJudge, refuse } from "./check.js";
 import { MAX_CODE, readCode } from "../src/game/code.js";
+import { onlyRemoves, readLayers } from "../src/game/layers.js";
 import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
 import { createResults } from "./results.js";
 import { nameUnnamed } from "./db.js";
@@ -241,8 +242,9 @@ export function createApp({
     // The first publish sets the code, the time and the author; a track published once never
     // takes another author, whatever happens to the first.
     publish: db.prepare(
-      "UPDATE tracks SET code = ?, published = ?, author = ? WHERE fingerprint = ? AND published IS NULL",
+      "UPDATE tracks SET code = ?, published = ?, author = ?, layers = ? WHERE fingerprint = ? AND published IS NULL",
     ),
+    layers: db.prepare("UPDATE tracks SET layers = ? WHERE fingerprint = ?"),
     holding: db.prepare(
       `SELECT count(*) AS rows, coalesce(sum(coalesce(length(g.ghost), 0) + ${ROW_BYTES}), 0) AS bytes
         FROM results r LEFT JOIN ghosts g ON g.player = r.player AND g.track = r.track
@@ -611,6 +613,7 @@ export function createApp({
       name: row?.name == null ? null : String(row.name),
       yours: row?.named != null && row.author === player,
       newest: row?.named == null || row.current === row.id,
+      layers: row == null ? "" : String(row.layers),
     };
   }
 
@@ -635,10 +638,10 @@ export function createApp({
    * @param {unknown} body @param {{ id: string | null }} ctx
    */
   function publish(req, fingerprint, body, ctx) {
-    if (!isObject(body) || !only(body, ["id", "code", "name", "of", "ask"])) {
+    if (!isObject(body) || !only(body, ["id", "code", "name", "of", "ask", "layers"])) {
       throw new Refusal(400, "bad body");
     }
-    const { id, code, name, of, ask } = body;
+    const { id, code, name, of, ask, layers = "" } = body;
     if (typeof id !== "string" || !ID.test(id)) throw new Refusal(400, "bad body");
     if (of !== undefined && typeof of !== "string") throw new Refusal(400, "bad body");
     if (ask !== undefined && typeof ask !== "boolean") throw new Refusal(400, "bad body");
@@ -663,6 +666,10 @@ export function createApp({
       counted(id, true, [400, "bad code"]);
       throw new Refusal(400, "bad code");
     }
+    // The waypoints (spec 21-03), kept only when this layout is first published.
+    if (typeof layers !== "string" || !readLayers(read.track, read.mode, layers).ok) {
+      counted(id, true, [400, "bad layers"]);
+    }
     const plan = names.publish(fingerprint, id, { name, of }, isBuiltIn);
     // A call that changes nothing is not counted (spec 09-06).
     if ("refused" in plan) counted(id, false, plan.refused);
@@ -674,7 +681,7 @@ export function createApp({
       try {
         const track = results.track(fingerprint, read.mode, at);
         if (track === null) throw new Refusal(400, "bad code");
-        if (!already) sql.publish.run(code, at, id, fingerprint);
+        if (!already) sql.publish.run(code, at, id, /** @type {string} */ (layers), fingerprint);
         names.write(plan, track, id);
         // The runs stored before are checked now, in the same write: a board never shows one that
         // is not valid.
@@ -713,6 +720,45 @@ export function createApp({
       boards.clear();
     }
     return { status: 200, body: { name: plan.name } };
+  }
+
+  /**
+   * PUT /tracks/<fingerprint>/layers (spec 21-03): the author removes waypoints; one is never
+   * added back, so every entry already on a board stays valid.
+   * @param {import("node:http").IncomingMessage} req @param {string} fingerprint
+   * @param {unknown} body @param {{ id: string | null }} ctx
+   */
+  function removeWaypoints(req, fingerprint, body, ctx) {
+    if (!isObject(body) || !only(body, ["id", "layers"])) throw new Refusal(400, "bad body");
+    const { id, layers } = body;
+    if (typeof id !== "string" || !ID.test(id)) throw new Refusal(400, "bad body");
+    ctx.id = id;
+    count(id);
+    authorise(req, id);
+    if (!publishes.peek(id, now())) throw new Refusal(429, "too many publishes");
+    /** A refused call counts too. @param {import("./names.js").Refused} refused @returns {never} */
+    const deny = (refused) => {
+      counted(id, false, refused);
+      throw new Refusal(...refused);
+    };
+    const row =
+      KEY.test(fingerprint) && !isBuiltIn(fingerprint) ? names.published(fingerprint) : null;
+    if (!row || row.named === null) return deny([404, "no track"]);
+    if (row.author !== id) return deny([403, "not author"]);
+    const stored = String(row.layers);
+    const read = readCode(String(row.code));
+    if (!read.ok || typeof layers !== "string" || !readLayers(read.track, read.mode, layers).ok) {
+      return deny([400, "bad layers"]);
+    }
+    if (!onlyRemoves(read.track, read.mode, stored, layers)) {
+      return deny([409, "adds waypoint", { layers: stored }]);
+    }
+    if (layers !== stored) {
+      counted(id, true, undefined);
+      sql.layers.run(layers, fingerprint);
+      boards.clear();
+    }
+    return { status: 200, body: { layers } };
   }
 
   /**
@@ -824,6 +870,11 @@ export function createApp({
     }
     if (path === "/api/v1/tracks") return find(req, false, ctx);
     if (path === "/api/v1/tracks/authors") return find(req, true, ctx);
+    const layersCall = /^\/api\/v1\/tracks\/([^/]+)\/layers$/.exec(path);
+    if (layersCall) {
+      if (req.method !== "PUT") throw new Refusal(405, "method not allowed");
+      return removeWaypoints(req, layersCall[1], await readBody(), ctx);
+    }
     const renameCall = /^\/api\/v1\/tracks\/([^/]+)\/name$/.exec(path);
     if (renameCall) {
       if (req.method !== "PUT") throw new Refusal(405, "method not allowed");
