@@ -28,9 +28,9 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Clean up old published tracks: a maintenance script the owner runs by hand on the server, with a window to set (such as 12 months with no race), that deletes published tracks nobody races; once deleted, the next player to publish one becomes its author (spec 09-06, owner answer #13).
 - More ways to search tracks: the Find a track screen (epic 17) lists published loops, most tried first, filtered by laps and author; left are search by track name (once names are in), by best time, by number of unique players and by time published, and listing only the newest version of each track.
 - Track versions list: opening a track shows all its versions (for example Nasty Donut and its v2), each with its own best time and counts; older versions are not listed in search (epic 12 keeps them stored).
-- Stats per version: each version keeps its own tries, unique players and best time; search sorts by the newest version's numbers; decide whether a track's totals across versions are shown too (needs the server, epic 09).
+- Stats across versions: decide whether a published track's totals across all its versions are shown; each version already has its own (epic 20).
 - Old-version popup: opening a shared link to an older version of a track asks "a newer version of this track is available, race that one instead?"; the race of the old version still records its stats to that version (needs the server and the version in the link, epic 09).
-- Renamed tracks stay separate: a track saved under a new name (Big Nasty Donut, from Nasty Donut) is a separate track with no link to the old one; only the name and author tie versions together (epic 12 rule).
+- Version numbers: show players which version of a published track they race, such as v2 (epic 20, left for later).
 - Weather, two big kinds: one that affects driving (for example raining) and one that affects the visuals (for example fog and night).
 - Snowstorm: weather that is both, affecting driving and the visuals at once.
 - Car editor: allow the player to design their own car; a review process would be required before a design can be published.
@@ -41,6 +41,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Friends: add and remove friends, and see who has the best time on a track among them (needs the server and holds personal data).
 - Challenge someone: a button under More in the Track Builder that publishes the track, creates a multiplayer lobby on it and gives a link that joins that lobby; today publishing needs Sync on and a best time on the track.
 - Multiplayer room options: the room will need options of its own (not designed; dropped from the room mockup of epic 19 for now).
+- Levels, ramps and bridges (owner, 2026-12-22; next after epic 20): first a layer for tracks with a few basic new tiles; then height on those tiles while the game stays 2D, with ramps up and down and racing under the raised track, built as a level system on top of the layer system; needs more design (see New tile kinds, Surfaces and objects, Waypoint layer; the track code, track check, computer cars and ghosts all feel it).
 
 ## Flaky tests to watch
 
