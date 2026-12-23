@@ -6,6 +6,7 @@ import { SIZES, expectFits } from "./layout.js";
 const PIN = "402913";
 
 const API = "http://127.0.0.1:4174";
+const SMALL = { width: SIZES[0][0], height: SIZES[0][1] };
 
 /** The game talking to the test server, with every call that reaches it. */
 async function openWithServer(page) {
@@ -49,7 +50,7 @@ test("Account fits: at 568 by 320 a member sees every button without scrolling",
   page,
 }) => {
   await openWithServer(page);
-  await page.setViewportSize(SIZES[0]);
+  await page.setViewportSize(SMALL);
   await tap(page, "Account");
   await tapId(page, "#open-create");
   await page.locator("#create-pin").fill(PIN);
@@ -71,7 +72,7 @@ test("Preview: at 568 by 320 Settings shows the four driving buttons at their re
   page,
 }) => {
   await open(page);
-  await page.setViewportSize(SIZES[0]);
+  await page.setViewportSize(SMALL);
   await tap(page, "Settings");
   await full(page, "#settings");
   for (const look of ["left", "right", "brake", "gas"]) {
@@ -83,7 +84,7 @@ test("Log in and Create account are screens of their own, with the note kept bes
   page,
 }) => {
   await open(page);
-  await page.setViewportSize(SIZES[0]);
+  await page.setViewportSize(SMALL);
   await tap(page, "Account");
   await tapId(page, "#open-create");
   await full(page, "#create");
