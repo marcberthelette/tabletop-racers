@@ -34,13 +34,14 @@ Provides to all the other specs, in `src/game/`.
 
 `flip` is allowed on `widen`, `outerTurn` and `innerTurn` only. `wideStraight` uses rotation 0 and 90 only, as written by the check and the code; 180 and 270 read as 0 and 90.
 
-**`pieces.js`**: `footprint(tile)` (its cells), `ports(tile)` (`{ dir: 0..3 north clockwise, cells, width: 1 | 2 }`), `borders(tile)` (two point lists in track coordinates, left then right, curves cut into at least 16 segments) and `centre(tile)` (the middle of the road: a point list from one port to the other). For start and finish pieces, `borders` and `centre` run from the middle of the cell to the single port. The five old types answer them too.
+**`pieces.js`**: `footprint(tile)` (its cells, `[{ x, y }]` in track coordinates), `ports(tile)` (`{ dir: 0..3 north clockwise, cells, width: 1 | 2 }`, `cells` as in `footprint`), `borders(tile)` (two point lists in track coordinates, left then right, curves cut into at least 16 segments) and `centre(tile)` (the middle of the road: a point list from one port to the other). `borders` and `centre` run from the unturned south port, and left and right are as seen travelling that way, after any flip; use `links` to reverse them, never assume the direction. For `start` and `finish` pieces (`startFinish` is a two-port straight), they run from the middle of the cell to the single port. The five old types answer them too.
 
 **`checkTrack`** returns, beside `path`, `links`: an array parallel to `path`, each entry `{ in, out }`, holding the port objects from `ports()`: the port entered by and the port left by (null before a start and after a finish).
 
 **Builder rules** (`builder.js`): `place`, `move`, `turn`, `flip(track, x, y)` and `tileAt`, where any cell of a footprint means the piece.
-- `place` and `move` keep the footprint inside the grid and remove every piece it overlaps.
-- `turn` shifts the piece to stay inside the grid. If it would overlap another piece, it returns the track unchanged.
+- `place(track, x, y, type)` and `move(..., x, y)` take the wanted top-left cell, shift the footprint inside the grid and remove every piece it overlaps. `move` takes any cell of the piece as its source and keeps `flip`.
+- `remove` works from any cell of a footprint.
+- `turn` keeps the top-left cell unless it has to shift to stay inside the grid. If it would overlap another piece, it returns the track unchanged.
 - `flip` returns the same track for a piece that cannot be flipped.
 - `sameTiles`, `sameEdit` and the prop seed include `flip`, so a flip counts as an unsaved change. Old tracks keep the same seed.
 
@@ -62,6 +63,8 @@ Letters name the driver's move, not the piece: from a wide road, D to I use the 
 
 `MAX_CODE` is 102.
 
+**Lobby message limit**: 512 bytes, up from 256, in `src/game/lobby.js` and `server/live.js`, so a room with the longest `T2` code can be created. `PROTOCOL` 2 is [[spec-22-03-server]]'s, released together.
+
 **Layers**: unchanged format (bit per place of the race order). Every new type may be skipped.
 
 ## Business rules
@@ -81,11 +84,16 @@ Letters name the driver's move, not the piece: from a wide road, D to I use the 
 - `readTrack` refuses `flip: true` on a type that cannot be flipped, and writes `flip` only when true.
 - `readTrack` and the builder store a wide straight at 180 or 270 as 0 or 90, so a round trip compares equal.
 - A later batch of pieces uses `T3`, not new letters in `T2`, so older games report "newer".
+- `api/openapi.json` `PublishBody.code` `maxLength` goes from 39 to 102.
+- `readLayers` keeps `flip` (`marked()` in `layers.js` rebuilds tiles), with a test.
+- `edges()` stays for the old types only; new types go through `ports()`. Other files change only as far as type-checking needs.
+- The track JSON stays `version: 1`; saved entries get version 3 in [[spec-22-04-drawing]].
 
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | From a wide road, which piece does each of D to I mean? | As recommended: letters name the driver's move. D = widen flipped, E = widen, F = outer flipped, G = outer, H = inner flipped, I = inner |
+| 2 | May the lobby's message limit rise from 256 to 512 bytes? | Yes, as recommended |
 
 ## Acceptance scenarios
 - **Old codes stay.** Given the built-in tracks, when their codes are written, then they are the fixed `T1` codes.
