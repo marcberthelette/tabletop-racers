@@ -31,7 +31,8 @@ Needs: `GET /players/{id}/tracks` of [[spec-20-05-my-tracks-server]] (mocked unt
 - A track already saved on the device with the same layout is linked, never saved twice.
 - A full device (50 tracks) or storage that fails says so and saves nothing.
 - Deleting a track of yours with Sync on deletes it from this device only: the question says it stays published, and that its times on this device and unpublished changes are lost. It shows again under Open. Any other track is asked about as today.
-- Two saved tracks never share a name: a downloaded or updated track takes its published name and `claimName` renames any other holder.
+- Two saved tracks never share a name: a downloaded or updated track takes its published name through `claimName`; if a published copy already has it, that copy keeps it and the new one gets a random name.
+- Publishing a copy known to be older than the newest asks "This replaces a newer version. Publish?", through the new-version question of [[spec-20-04-author-actions]].
 - A logout or another account's login changes no saved track; whose a track is, is kept per account.
 
 ## Decided by the agent
@@ -48,6 +49,14 @@ Needs: `GET /players/{id}/tracks` of [[spec-20-05-my-tracks-server]] (mocked unt
 - Storage is checked again at the moment of saving, so a double tap or two tabs save once.
 - One request at a time, and a recent answer is reused.
 - Only 401 or 404 `no player` logs out; any other 404 means not available.
+- A reused answer is kept per player and dropped on logout, publish and rename.
+- A full device is checked before `claimName`, so a refused save renames nothing.
+- A renamed holder is reported by the notice of [[spec-20-03-show-names]].
+- The newer-version pop-up shows at every load of that copy, after any "Discard changes?".
+- A to B rows are left out while the builder hides that mode.
+- A track whose owner is not yet known is treated as yours at Delete.
+- `public/privacy.html` says the builder asks the server for your published tracks.
+- Its pull request is `guarded`: a new call with the player ID.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -57,11 +66,13 @@ Needs: `GET /players/{id}/tracks` of [[spec-20-05-my-tracks-server]] (mocked unt
 | 25 | Which tracks get the new Delete question? | Yours, with Sync on |
 | 26 | A newer version while your copy has changes? | A pop-up says a newer version is available |
 | 27 | Downloaded tracks after logout or another login? | Nothing happens to them |
+| 32 | Publishing an older changed copy over a newer version? | Ask first |
 
 ## Acceptance scenarios
 - **New device.** Given a login on an empty device, when Open shows, then my published track is there; picked, its tiles are on the grid.
 - **Update.** Given an unchanged copy of an older version, when the builder loads it, then it has the newest tiles and name.
 - **Own changes.** Given a copy with saved changes, then they stay and the pop-up shows.
+- **Replace newer.** Given an older changed copy, when Publish is tapped, then it asks first.
 - **Offline.** Given no answer from the server, then the builder opens the device's copy.
 - **Late.** Given an edit made before the answer arrives, then the grid keeps it.
 - **Fits.** Given the message on 568x320, then every control is on screen.
