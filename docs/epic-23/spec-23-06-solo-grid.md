@@ -26,19 +26,32 @@ Provides: a setting `start`, `"front"`, `"back"` or `"random"` (default `"front"
 ## Business rules
 - With at least one computer car, every car takes a grid place, whether collision is on or off. With none, the race starts as today.
 - **The choice** is a "Start" row, Front, Back and Random, in Race against under Level. It applies and is saved on the tap, and is read when a race starts.
-- Front is place 0. Back is the place behind every computer car. Random draws one of the places in use, at every start, Restart and Race again included.
+- Front is place 0. Back is the place behind every computer car. Random draws evenly from the places 0 to the number of computer cars, at every start, Restart and Race again included.
+- **No free lap for the player.** When every waypoint lies on the tiles between the backmost place in use and the line ([[spec-23-05-grid-rules]]), the player takes place 0, whatever the choice, which stays saved.
+- `place` and `playerPlace` are passed only with at least one computer car.
 - Times are saved from any place, unless collision stops it ([[spec-23-02-solo-collision]]).
 
 ## Decided by the agent
-- A time set from the back or a random place counts: it can only be slower.
+- A time set from the back or a random place counts: with the free-lap tracks sent to the front, it can only be slower.
+- On a free-lap track the computer cars still take their places, so one may count that lap; it changes only the place shown, and nothing of theirs is saved.
+- A `?test` hook lets a browser test fix the random draw.
+- `start` is part of the `Settings` type and of the unchanged-value check in `createSettings().set`.
+- The Start row is built like the other choice rows, and the card scrolls on a short phone.
+- "Today's race" in [[spec-23-02-solo-collision]] includes this grid.
 - The row shows with no opponents too.
 - A to B keeps today's start, as in [[spec-23-05-grid-rules]].
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | On a track whose waypoints all sit just behind the line, a back place gets a free lap. Is that time saved? | No free lap: the player always starts at the front on such tracks |
 
 ## Acceptance scenarios
 - **Kept.** Given no setting, then Front; given Back tapped and the game reloaded, then Back.
 - **Front.** Given 3 computer cars and Front, then the player is level with the line, ahead of all three.
 - **Back.** Given 3 computer cars and Back, then the player is behind all three.
 - **Random.** Given Random and a fixed draw, then the player takes the drawn place, and a Restart draws again.
+- **Free-lap track.** Given a track whose only waypoint is the tile before the line, 3 computer cars and Back, then the player starts at place 0 and no lap counts on the first crossing.
 - **Alone.** Given no computer car and Back, then the start is today's.
 - **Fits.** Given a 568 by 320 phone, then every choice in Race against and its Done button can be reached.
 
