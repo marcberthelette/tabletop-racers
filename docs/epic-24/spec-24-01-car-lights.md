@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "24"
 updated: 2026-12-23
 ---
 # Spec 24-01: car lights
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-24]]
 **Pass:** later: changes the shipped toy car's looks
 **Deliverable:** frontend: four lamps in the toy car's drawing
@@ -47,6 +47,6 @@ None: it stands alone. The lamps are parts of the car's data (`makeCar` and the 
 - **Nothing else moves.** Given the car's data, then its length, width and handling numbers are unchanged.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/look.md` says the cars have lights
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/look.md` says the cars have lights
+- [x] `make check` passes

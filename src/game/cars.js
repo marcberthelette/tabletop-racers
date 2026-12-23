@@ -20,6 +20,19 @@
  * @property {import("./worlds.js").Part[]} parts its shape seen from above, nose up, in tiles
  */
 
+/**
+ * A lamp on its dark rim, which keeps it apart from any body colour.
+ * @param {number} x @param {number} y @param {number} colour
+ * @returns {import("./worlds.js").Part[]}
+ */
+function lamp(x, y, colour) {
+  const at = { shape: /** @type {const} */ ("roundRect"), x, y, lamp: true };
+  return [
+    { ...at, w: 0.062, h: 0.047, r: 0.016, colour: 0x111111 },
+    { ...at, w: 0.05, h: 0.035, r: 0.01, colour },
+  ];
+}
+
 /** @type {Car} */
 export const TOY_CAR = {
   topSpeed: 3,
@@ -45,6 +58,11 @@ export const TOY_CAR = {
     { shape: "rect", x: 0, y: 0, w: 0.04, h: 0.3, colour: 0xffffff },
     { shape: "roundRect", x: 0, y: -0.06, w: 0.14, h: 0.06, r: 0.015, colour: 0x1d3557 },
     { shape: "roundRect", x: 0, y: 0.09, w: 0.14, h: 0.04, r: 0.015, colour: 0x1d3557 },
+    // Lights (spec 24-01), last so they draw on top: white at the nose, red at the tail.
+    ...lamp(-0.05, -0.132, 0xffffff),
+    ...lamp(0.05, -0.132, 0xffffff),
+    ...lamp(-0.05, 0.132, 0xff1f1f),
+    ...lamp(0.05, 0.132, 0xff1f1f),
   ],
 };
 
