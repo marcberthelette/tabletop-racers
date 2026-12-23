@@ -1,1 +1,1 @@
-const t=new WeakMap;export function onTap(n,o){const e=()=>{o()};return n.addEventListener("pointerdown",e),t.set(n,e),()=>{n.removeEventListener("pointerdown",e),t.delete(n)}}export function press(n){t.get(n)?.()}
+const e=new WeakMap;export function onTap(n,o){const t=()=>{o()};return n.addEventListener("pointerdown",t),e.set(n,t),()=>{n.removeEventListener("pointerdown",t),e.delete(n)}}export function press(n){e.get(n)?.()}export function onClick(n,o){const t=()=>{o()};n.addEventListener("click",t),e.set(n,t)}

@@ -67,6 +67,14 @@
         the number of laps, the time and the ghost (the recorded path of that run).
       </li>
       <li>
+        With Sync on, when you choose a track: its fingerprint, the laps and the time of the ghost
+        on your phone, so your phone can download your own faster ghost.
+      </li>
+      <li>
+        With Sync on, when a track is shown on the Race screen: its fingerprint and the number of
+        laps, without your ID, to show the track record. This is sent even with Ghost off.
+      </li>
+      <li>
         Your tries: how many races you started on a track, built-in or your own, counted on your
         phone (a finish, a quit or a restart) and sent only when a race ends, with a random ID for
         that send so a resend is not counted twice.
@@ -103,9 +111,9 @@
       leaderboards: your times on a layout show on its board as soon as anyone publishes that
       layout, whoever built it, not only when you do. Anyone who opens the game can see your racer
       name, your times, how many tries each took and your ghosts there, and race against a ghost.
-      Pause stops sending but keeps your entries on the boards until you use Delete my times or Opt
-      out, or after 12 months with no activity. Someone who does not use Sync can look at a board
-      without sending anything about themselves.
+      Sync off stops sending but keeps your entries on the boards until you use Delete my times or
+      Opt out, or after 12 months with no activity. Someone who does not use Sync can look at a
+      board without sending anything about themselves.
     </p>
     <p>
       Every time on a board is checked automatically: the ghost of the run must go through every
@@ -129,14 +137,20 @@
 
     <h2>Publishing a track</h2>
     <p>
-      Publish is a button you press yourself, on a track you saved. It sends that track's code, and
-      nothing else about it: no name. Once published, the track's code and your racer name, as its
-      author, are public, and anyone who opens the track can race it. The times of every player who
-      uses Sync on that layout, yours included, then show on its board, whoever built it. The author
-      is the first player to publish a layout. Opt out empties the author, who is then shown as a
-      former racer; Delete my times keeps you as the author. Players who are logged in can also see
-      a list of published tracks: each track's code, its author's racer name and how many times it
-      has been tried. A published track is not removed when its author leaves.
+      Publish is a button you press yourself, on a track you saved. It sends that track's code,
+      which of its tiles a race may skip, and its name, made from the game's word lists, and Rename
+      sends the new name. Removing waypoints from a track you published sends the new choice. Once
+      published, the track's code, its name, its versions and your racer name, as its author, are
+      public, and anyone who opens the track can race it. When you publish a changed track under the
+      same name, older versions stay reachable by their links and leaderboards. With Sync on, your
+      phone asks the server whether a published track on it is yours, and the Track Builder asks for
+      the tracks you published, so they can be opened on another device. The times of every player
+      who uses Sync on that layout, yours included, then show on its board, whoever built it. The
+      author is the first player to publish a layout. Opt out empties the author, who is then shown
+      as a former racer, and the track's name stays taken; Delete my times keeps you as the author.
+      Players who are logged in can also see a list of published tracks: each track's code, its
+      author's racer name and how many times it has been tried. A published track is not removed
+      when its author leaves.
     </p>
 
     <h2>What the server keeps</h2>
@@ -185,7 +199,10 @@
         log keeps your ID and IP address until it rolls over.
       </li>
       <li>Email the address above and ask for the same, if you cannot use the game.</li>
-      <li>A name claimed with no time sent within 7 days is deleted.</li>
+      <li>
+        A name claimed with no time sent within 7 days is deleted, unless you have published a
+        track.
+      </li>
       <li>A player who has made no call for 12 months is deleted.</li>
       <li>A backup, if one is kept, is kept for 30 days at most.</li>
     </ul>
@@ -196,9 +213,10 @@
 
     <h2>Your choice and your rights</h2>
     <p>
-      Logging in or creating an account is your consent. Pause stops sending, and Opt out stops it
-      and deletes your data. Anyone can use these rights, wherever they live, including players in
-      the European Union (GDPR) and in Quebec (Law 25), whether or not those laws apply to the game.
+      Logging in or creating an account is your consent. Sync off stops sending, and Opt out stops
+      it and deletes your data. Anyone can use these rights, wherever they live, including players
+      in the European Union (GDPR) and in Quebec (Law 25), whether or not those laws apply to the
+      game.
     </p>
   </body>
 </html>

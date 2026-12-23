@@ -1,0 +1,1 @@
+const h=1e3,E=500;export function createGhostCheck({wanted:l,held:r,fetch:a,keep:u,busy:e}){let o,s,t=0;const c=()=>{clearTimeout(s),e(!1)};return{choose(i,T,f){clearTimeout(o),t++,c(),o=setTimeout(async()=>{if(!l())return;const m=t;s=setTimeout(()=>e(!0),500);const n=await a(T,f,r(i));n&&u(i,n),m===t&&c()},1e3)}}}
