@@ -179,6 +179,18 @@ function locate(state, key) {
 const BUILT_INS = new Set(TRACKS.map((t) => writeCode(t.track, t.mode)));
 
 /**
+ * The track of a room, a suggestion or a member's map as the game races it: with its waypoints, a
+ * built-in one with every waypoint (spec 21-07). Null when the code or the waypoints do not read.
+ * @param {string} code @param {unknown} [layers]
+ */
+export function roomTrack(code, layers = "") {
+  const read = readCode(code);
+  if (!read.ok || BUILT_INS.has(code)) return read.ok ? read : null;
+  const marked = readLayers(read.track, read.mode, /** @type {string} */ (layers));
+  return marked.ok ? { ...read, track: marked.track } : null;
+}
+
+/**
  * Read a track code, its waypoints and laps.
  * @param {unknown} track @param {unknown} laps @param {unknown} mode @param {unknown} [layers]
  */

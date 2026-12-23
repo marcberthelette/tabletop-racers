@@ -1,3 +1,5 @@
+import { generateLap } from "../../src/game/generate.js";
+import { emptyTrack } from "../../src/game/builder.js";
 import { MAX_CODE } from "../../src/game/code.js";
 import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES } from "../../src/game/cars.js";
 import assert from "node:assert/strict";
@@ -16,6 +18,7 @@ import {
   seen,
   tick,
   toLocal,
+  roomTrack,
 } from "../../src/game/lobby.js";
 import { ADJECTIVES, NOUNS, makeName } from "../../src/game/names.js";
 import { mulberry32 } from "../../src/game/rng.js";
@@ -1288,4 +1291,17 @@ test("waypoints: the longest create still fits in one frame", () => {
     layers: "x".repeat(MAX_LAYERS),
   };
   assert.ok(JSON.stringify(long).length <= 256, String(JSON.stringify(long).length));
+});
+
+test("the game reads a room's track with its waypoints; a built-in one ignores them (spec 21-07)", () => {
+  const own = generateLap(3, emptyTrack());
+  const code = String(writeCode(own, "laps"));
+  const read = roomTrack(code, "W1g");
+  assert.equal(read?.track.tiles.filter((t) => t.skip).length, 1);
+  assert.equal(roomTrack(code)?.track.tiles.filter((t) => t.skip).length, 0);
+  assert.equal(roomTrack(code, "W1A"), null);
+  assert.equal(roomTrack(code, "O1AB"), null);
+  assert.equal(roomTrack("T2nonsense"), null);
+  const builtIn = String(writeCode(SHORT_LOOP, "laps"));
+  assert.equal(roomTrack(builtIn, "O1AB")?.track.tiles.filter((t) => t.skip).length, 0);
 });

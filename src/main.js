@@ -1835,6 +1835,8 @@ const lobbyScreen = createLobbyScreen({
   // Create starts with the last raced track and laps; Short loop when the phone does not have it.
   current: () => lastOwn() ?? choices[0],
   tracks: () => stops().filter((c) => c.valid && c.code !== null && c.mode === "laps"),
+  // A built-in track has every waypoint.
+  layersOf: (code) => (BUILT_INS.some((t) => t.code === code) ? "" : currentLayers(code)),
   laps: () => lastRaced().laps,
   say: (text) => write(homeMessage, text),
   settled: () => void openLink(),

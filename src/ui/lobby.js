@@ -2,8 +2,7 @@
 // the room and the notice that ends a lobby. Full screens over the menu, one with four views. The socket
 // is `src/live.js`; this file opens it when Multiplayer is tapped and closes it when the player
 // leaves. Names come from other players and are only ever set as text.
-import { readCode } from "../game/code.js";
-import { CODE_LETTERS } from "../game/lobby.js";
+import { CODE_LETTERS, roomTrack } from "../game/lobby.js";
 import { onTap, press } from "../input/tap.js";
 import { connect, getClient, hooks } from "../live.js";
 import { ask } from "./dialog.js";
@@ -49,6 +48,7 @@ export const lostLine = (code) =>
  *   name: () => string,
  *   current: () => Pick,
  *   tracks: () => Pick[],
+ *   layersOf: (code: string) => string,
  *   laps: () => number,
  *   show: () => void,
  *   hide: () => void,
@@ -63,12 +63,12 @@ export const lostLine = (code) =>
  *   settled: () => void,
  * }} options `settled` is called when a connection is given up, `uncover` closes what the player opened over the room, `arm` starts the tap guard,
  *   `pick` opens the track picker over the room and `closePicker` shuts it,
- *   `current` is the menu's track, `tracks` the lap tracks that can be raced, `show` and
+ *   `current` is the menu's track, `layersOf` the removed waypoints the phone's track of a code has, `tracks` the lap tracks that can be raced, `show` and
  *   `hide` put the screen over the menu and take it away, `say` writes the menu's own line
  */
 export function createLobbyScreen(options) {
   const { url, name, look, current, tracks, laps, show, hide, say } = options;
-  const { uncover, arm, guarded, settled, world, pick, closePicker } = options;
+  const { uncover, arm, guarded, settled, world, pick, closePicker, layersOf } = options;
   const root = byId("lobby");
   const code = /** @type {HTMLInputElement} */ (byId("lobby-code"));
   const button = (/** @type {string} */ id) => /** @type {HTMLButtonElement} */ (byId(id));
@@ -95,8 +95,9 @@ export function createLobbyScreen(options) {
   const panel = createRoom({
     world,
     tracks,
-    set: (track, count) => !starting && client?.setTrack(track, count),
-    suggest: (track, count) => !starting && client?.suggest(track, count),
+    set: (track, count, layers) => !starting && client?.setTrack(track, count, layers),
+    suggest: (track, count, layers) => !starting && client?.suggest(track, count, layers),
+    layersOf,
     back: (id) => !starting && client?.back(id),
     answer: (id, yes) => !starting && client?.[yes ? "accept" : "decline"](id),
     pick,
@@ -166,10 +167,11 @@ export function createLobbyScreen(options) {
     const list = /** @type {any[]} */ (state.members);
     const me = list.find((m) => m.id === state.you);
     const host = me?.id === state.host;
-    const readable = readCode(/** @type {string} */ (state.track)).ok;
+    const readable = roomTrack(/** @type {string} */ (state.track), state.layers) !== null;
     byId("lobby-code-big").textContent = /** @type {string} */ (state.code);
     panel.update({
       track: /** @type {string} */ (state.track),
+      layers: typeof state.layers === "string" ? state.layers : "",
       laps: /** @type {number} */ (state.laps),
       host,
       by: list.find((m) => m.id === state.host)?.name ?? "",
@@ -318,7 +320,7 @@ export function createLobbyScreen(options) {
     const pick = current();
     if (!pick.valid || !pick.code || pick.mode !== "laps") return say_("Pick a lap track");
     busy(true);
-    client.create(name(), pick.code, laps(), look());
+    client.create(name(), pick.code, laps(), look(), layersOf(pick.code));
   });
   onTap(button("lobby-join"), () => {
     line("lobby-join-line", "");

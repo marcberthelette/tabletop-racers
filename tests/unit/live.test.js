@@ -229,3 +229,18 @@ test("retime measures the clock again and tells ready once more", () => {
   assert.equal(client.offset, 800);
   assert.equal(ready, 2);
 });
+
+test("create, the map and a suggestion carry the waypoints when a track has some removed", () => {
+  const { client, socket } = greeted();
+  client.create("Quick Fox", "CODE", 2, undefined, "W1g");
+  client.setTrack("CODE", 2, "W1g");
+  client.suggest("CODE", 2, "W1g");
+  assert.deepEqual(
+    socket.messages.slice(-3).map((m) => [m.type, m.layers]),
+    [
+      ["create", "W1g"],
+      ["track", "W1g"],
+      ["suggest", "W1g"],
+    ],
+  );
+});
