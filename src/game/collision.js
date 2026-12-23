@@ -3,6 +3,9 @@
 
 /** How much of the closing speed comes back after a hit. */
 const BOUNCE = 0.5;
+/** How many times that exchange of speed each choice of Hits gives: a toy car may fly off. */
+export const HIT_STRENGTHS = { light: 1, normal: 1.5, strong: 3 };
+/** @typedef {keyof typeof HIT_STRENGTHS} Hits */
 
 /**
  * @typedef {object} Body
@@ -55,8 +58,9 @@ export const touching = (a, b) => contact(a, b) !== null;
  * The contacts of one race: make a new one for each race and Restart. Two cars bump only after a
  * step in which both were solid and not touching, so a car put back onto another never flies
  * apart from it.
+ * @param {number} [strength] scales the speed a hit exchanges, not how far overlapping cars move
  */
-export function createContacts() {
+export function createContacts(strength = 1) {
   /** The pairs that have been apart. @type {Set<string>} */
   let apart = new Set();
 
@@ -93,7 +97,7 @@ export function createContacts() {
           // Equal weights: each moves half the overlap, and if they are closing they exchange
           // velocity along the line between the circles.
           const closing = Math.max(0, (a.vx - b.vx) * nx + (a.vy - b.vy) * ny);
-          const bounce = (closing * (1 + BOUNCE)) / 2;
+          const bounce = ((closing * (1 + BOUNCE)) / 2) * strength;
           const push = {
             dx: (nx * overlap) / 2,
             dy: (ny * overlap) / 2,

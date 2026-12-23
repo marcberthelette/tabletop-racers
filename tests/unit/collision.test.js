@@ -188,3 +188,17 @@ test("a computer car takes a push on its own race", () => {
   assert.equal(cars.states[0].car.x, first);
   assert.equal(cars.states[1].car.x, second + 0.05);
 });
+
+test("a stronger hit throws the cars apart faster, and moves them no further", () => {
+  const pair = /** @type {const} */ ([
+    body("a", { vx: 1 }),
+    body("b", { x: 1.3, heading: WEST, vx: -1 }),
+  ]);
+  const hit = (/** @type {number} */ strength) => {
+    const contacts = createContacts(strength);
+    contacts.step([{ ...pair[0], x: 0 }, pair[1]]);
+    return /** @type {any} */ (contacts.step([...pair]).get("b"));
+  };
+  assert.ok(Math.abs(hit(3).dvx - 3 * hit(1).dvx) < 1e-9);
+  assert.equal(hit(3).dx, hit(1).dx);
+});
