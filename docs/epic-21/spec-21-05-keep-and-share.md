@@ -21,7 +21,8 @@ The builder's waypoint editing and removal call ([[spec-21-06-builder-waypoints]
 Needs: [[spec-20-04-author-actions]] (`ask`), [[spec-20-05-my-tracks-server]], [[spec-20-06-my-tracks-builder]], [[spec-21-01-layer-format]], [[spec-21-02-race-waypoints]], [[spec-21-03-server-waypoints]] and [[spec-21-04-lobby-waypoints]] (21-03 and 21-04 mocked until built), and `adopt` of [[spec-20-03-show-names]].
 Provides to [[spec-21-06-builder-waypoints]]:
 - A saved entry may hold `layers` (format 2); `tracks.list()` returns its track with `skip` set, and `tracks.save` writes them from the track. Beside each code's times the phone keeps the waypoints they were set with (nothing kept means every tile), and whether they are the server's.
-- `tracks.timesLayers(code)`: those waypoints, as a layers string.
+- `tracks.timesLayers(code)`: those waypoints, as a layers string (`""` for every tile), or null when no time or ghost is kept.
+- `sync.ask(code)`: the `ask` call of [[spec-20-04-author-actions]], answering `yours`, `name` and `layers`.
 - `tracks.save` removes the times and ghosts of the code when the saved waypoints differ from them, and answers `cleared: true` when it did.
 - A share link is `#t=<code>`, or `#t=<code>.<layers>` when waypoints are removed.
 - `tracks.published(code, layers)`: takes the server's waypoints for every saved entry of that code, keeps times when that only removes from the waypoints they were set with, and answers whether best times were cleared (a boolean). It works for a code with times and no saved entry, and updates the waypoints kept beside the times.
@@ -69,6 +70,12 @@ Provides to [[spec-21-06-builder-waypoints]]:
 - `adopt`, `move`, `renameOld` and `claimName` keep `layers` and the mark, with a test.
 - The Lobby scenario mocks the lobby until 21-04 is built.
 - Someone holding a link may publish the layout first, and the phone then takes their waypoints (answers 2 and 7).
+- The share link stays `#t=<code>.<layers>`; layers are versioned, so it can grow.
+- Saved entries stay format 2 with optional `layers` and a server mark; the waypoints beside times have their own key per code.
+- A ghost with no best time still counts as times.
+- The Add card reads "Add <name>? Your best times for this track will be cleared".
+- "Its waypoints changed" uses the existing card, once no dialog or race is up.
+- An unsaved online track with no times keeps no waypoint set and is raced from its list row.
 
 ## Answered by the owner
 | # | Question | Answer |
