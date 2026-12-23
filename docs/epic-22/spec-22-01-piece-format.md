@@ -34,27 +34,33 @@ Provides to all the other specs, in `src/game/`.
 
 `flip` is allowed on `widen`, `outerTurn` and `innerTurn` only. `wideStraight` uses rotation 0 and 90 only, as written by the check and the code; 180 and 270 read as 0 and 90.
 
-**`pieces.js`**: `footprint(tile)` (its cells), `ports(tile)` (`{ dir: 0..3 north clockwise, cells, width: 1 | 2 }`), `borders(tile)` (two point lists in track coordinates, curves cut into at least 16 segments) and `centre(tile)` (the middle of the road, port to port). The five old types answer them too.
+**`pieces.js`**: `footprint(tile)` (its cells), `ports(tile)` (`{ dir: 0..3 north clockwise, cells, width: 1 | 2 }`), `borders(tile)` (two point lists in track coordinates, left then right, curves cut into at least 16 segments) and `centre(tile)` (the middle of the road: a point list from one port to the other). For start and finish pieces, `borders` and `centre` run from the middle of the cell to the single port. The five old types answer them too.
 
-**`checkTrack`** returns, beside `path`, `links`: for each tile of the path the port entered by and the port left by (null before a start and after a finish).
+**`checkTrack`** returns, beside `path`, `links`: an array parallel to `path`, each entry `{ in, out }`, holding the port objects from `ports()`: the port entered by and the port left by (null before a start and after a finish).
 
 **Builder rules** (`builder.js`): `place`, `move`, `turn`, `flip(track, x, y)` and `tileAt`, where any cell of a footprint means the piece.
+- `place` and `move` keep the footprint inside the grid and remove every piece it overlaps.
+- `turn` shifts the piece to stay inside the grid. If it would overlap another piece, it returns the track unchanged.
+- `flip` returns the same track for a piece that cannot be flipped.
+- `sameTiles`, `sameEdit` and the prop seed include `flip`, so a flip counts as an unsaved change. Old tracks keep the same seed.
 
 **Track code `T2`**: `T2`, one character `B[mode × 4 + first heading]` (`B` is the code alphabet, `mode` 0 laps and 1 A to B), the box's columns and rows (the box round all footprints), the start tile's column and row in it, then one character for every piece after the start in race order, the finish left out for A to B. The character names the move from the port just left:
 
 | Char | From a narrow road | From a wide road |
 | --- | --- | --- |
-| A | straight | wide straight |
-| B | curve left | wide curve left |
-| C | curve right | wide curve right |
-| D | widen, the road growing to the right (3) | narrow into the left lane |
-| E | widen, growing to the left (3 flipped) | narrow into the right lane |
-| F | outer turn right (5) | turn right out of the outside lane |
-| G | outer turn left (5 flipped) | turn left out of the outside lane |
-| H | inner turn right (6) | turn right out of the inside lane |
-| I | inner turn left (6 flipped) | turn left out of the inside lane |
+| A | straight | wide straight (1) |
+| B | curve left | wide curve left (2) |
+| C | curve right | wide curve right (2) |
+| D | widen, the road growing to the right (3) | narrow into the left lane (3 flipped) |
+| E | widen, growing to the left (3 flipped) | narrow into the right lane (3) |
+| F | outer turn right (5) | turn right out of the outside lane (5 flipped) |
+| G | outer turn left (5 flipped) | turn left out of the outside lane (5) |
+| H | inner turn right (6) | turn right out of the inside lane (6 flipped) |
+| I | inner turn left (6 flipped) | turn left out of the inside lane (6) |
 
-"From a wide road" D to I are the same pieces driven from their wide end. `MAX_CODE` is 102.
+Letters name the driver's move, not the piece: from a wide road, D to I use the piece shown in the last column, driven from its wide end.
+
+`MAX_CODE` is 102.
 
 **Layers**: unchanged format (bit per place of the race order). Every new type may be skipped.
 
@@ -68,6 +74,18 @@ Provides to all the other specs, in `src/game/`.
 ## Decided by the agent
 - A new code is `T2` only when a new type is used, so no existing code, best time or board changes.
 - Curve shapes are the ones on the approved picture.
+- `onRoad` ([[spec-22-02-race-rules]]) keeps today's exact formula for the five old types: polygon borders cannot reproduce the rounded end on start and finish pieces.
+- `boxOf` uses footprints, because the server, storage and track pictures call it.
+- `toggleWaypoint` and `isWaypoint` accept the new types.
+- `link.js` reads only `^T[03-9]` as a newer version, so a bad `T2` code is reported as bad.
+- `readTrack` refuses `flip: true` on a type that cannot be flipped, and writes `flip` only when true.
+- `readTrack` and the builder store a wide straight at 180 or 270 as 0 or 90, so a round trip compares equal.
+- A later batch of pieces uses `T3`, not new letters in `T2`, so older games report "newer".
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | From a wide road, which piece does each of D to I mean? | As recommended: letters name the driver's move. D = widen flipped, E = widen, F = outer flipped, G = outer, H = inner flipped, I = inner |
 
 ## Acceptance scenarios
 - **Old codes stay.** Given the built-in tracks, when their codes are written, then they are the fixed `T1` codes.
