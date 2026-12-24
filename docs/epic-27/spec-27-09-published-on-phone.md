@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "27"
 updated: 2026-12-24
 ---
 # Spec 27-09: publishing and racing surfaced tracks online
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — `make check` to pass in CI — 2026-12-24
 **Epic:** [[epic-27]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: publish, lists and boards
@@ -40,5 +40,5 @@ Provides: none.
 - **Online.** Given a published surfaced track, when picked on another phone, then it is raced with its items.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes

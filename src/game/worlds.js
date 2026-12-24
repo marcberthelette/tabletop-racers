@@ -8,7 +8,10 @@
  *       r?: number, colour: number, alpha?: number, lamp?: boolean }} Part
  * lamp: part of a car's lights, which the leaderboard ghost leaves out
  * @typedef {{ kind: string, radius: number, parts: Part[] }} PropKind radius: how far it reaches
- * @typedef {{ grip: number, speed: number }} Surface shares of the car's grip and top speed
+ * @typedef {{ grip: number, speed: number, slow?: number }} Surface shares of the car's grip and top
+ *   speed. slow: how fast a car too fast for it loses speed, in tiles per second per second; as hard
+ *   as its brake when left out
+ * @typedef {"honey" | "milk" | "juice" | "crumbs"} SurfaceItem an item that is a surface
  * @typedef {object} World
  * @property {string} id
  * @property {string} name
@@ -35,6 +38,8 @@
  *   none gets white pieces
  * @property {{ edge: number }} track the width of the road's raised edges, in tiles
  * @property {{ road: Surface, offRoad: Surface }} surface
+ * @property {Record<SurfaceItem, Surface>} spills what honey, milk, juice and crumbs do, as shares
+ *   of the road's (spec 27-02)
  * @property {{ onGrid: number, kinds: PropKind[] }} props how many props go on empty cells, and
  *   which: each fits inside a cell
  */
@@ -80,6 +85,12 @@ export const BREAKFAST = {
   track: { edge: 0.05 },
   // Off the road the top speed stays at 40% (A-002), so the driving of spec 02-02 is unchanged.
   surface: { road: { grip: 1, speed: 1 }, offRoad: { grip: 1, speed: 0.4 } },
+  spills: {
+    honey: { grip: 1, speed: 0.55, slow: 4 },
+    milk: { grip: 0.35, speed: 1 },
+    juice: { grip: 0.35, speed: 1 },
+    crumbs: { grip: 1, speed: 0.8 },
+  },
   props: {
     onGrid: 6,
     kinds: [

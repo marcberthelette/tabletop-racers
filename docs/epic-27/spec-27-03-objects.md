@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "27"
 updated: 2026-12-24
 ---
 # Spec 27-03: cups and cereal
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — `make check` to pass in CI — 2026-12-24
 **Epic:** [[epic-27]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** rules: solid cups and pushable cereal
@@ -52,5 +52,5 @@ Provides: `createObjects(track, mode)` with `step(cars)` and `reset()`, run afte
 - **Computer.** Given each built-in loop with cups, when a Hard car races, then it finishes.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes

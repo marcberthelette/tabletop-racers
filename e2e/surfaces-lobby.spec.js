@@ -1,0 +1,80 @@
+// Surfaced tracks in multiplayer (spec 27-10), against the real server.
+import { expect, test } from "@playwright/test";
+import { checkTrack } from "../src/game/track.js";
+import { loops, tapId } from "./helpers.js";
+import {
+  chooseTrack,
+  confirmLaps,
+  guest,
+  leaveAll,
+  phone,
+  ready,
+  settle,
+  tapMultiplayer,
+} from "./lobby-helpers.js";
+
+test.afterEach(({ browser }) => leaveAll(browser));
+
+const TRACK = loops(32)[31];
+const checked = checkTrack(TRACK, "laps");
+if (!checked.ok) throw new Error("not a track");
+/** TRACK with honey and, further on, cereal. */
+const SPILT = {
+  ...TRACK,
+  tiles: TRACK.tiles.map((t) => {
+    const at = checked.path.indexOf(t);
+    if (at === 3) return { ...t, item: "honey" };
+    return at === 7 ? { ...t, item: "cereal" } : t;
+  }),
+};
+
+/** A host with the surfaced track set for the room, and a guest. */
+async function lobby(browser, testInfo) {
+  const first = await phone(browser, testInfo);
+  await first.evaluate(
+    ([cols, rows, tiles]) =>
+      localStorage.setItem(
+        "tabletop-racers:track:mine",
+        JSON.stringify({ version: 1, name: "Sticky Toast", mode: "laps", cols, rows, tiles }),
+      ),
+    /** @type {const} */ ([SPILT.cols, SPILT.rows, SPILT.tiles]),
+  );
+  await first.reload();
+  await first.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await tapMultiplayer(first);
+  await tapId(first, "#lobby-create");
+  await expect(first.locator("#lobby-room")).toBeVisible();
+  const code = (await first.locator("#lobby-code-big").textContent()).trim();
+  const second = await guest(browser, testInfo, code);
+  await chooseTrack(first, "Sticky Toast");
+  await confirmLaps(first);
+  return { first, second };
+}
+
+const scene = (page) => page.evaluate(() => window.__game.scene());
+
+test("room: the others' rooms draw the honey, and their race has it", async ({
+  browser,
+}, testInfo) => {
+  const { first, second } = await lobby(browser, testInfo);
+  await expect(second.locator("#room-drawing .item-honey")).toHaveCount(1);
+  await settle(second);
+  await ready(second);
+  await expect(first.locator("#lobby-start")).toBeEnabled();
+  await tapId(first, "#lobby-start");
+  for (const page of [first, second]) {
+    await page.waitForFunction(() => window.__game.race()?.state.phase === "racing");
+    expect((await scene(page)).spills).toEqual(["honey"]);
+  }
+
+  // Own cereal: a hit on one phone moves only that phone's loops.
+  const before = (await scene(second)).things;
+  expect((await scene(first)).things).toEqual(before);
+  await first.evaluate(() => {
+    const [loop] = window.__game.scene().things;
+    const { car } = window.__game.race().state;
+    Object.assign(car, { x: loop.x, y: loop.y, speed: 2, vx: 2, vy: 0, heading: Math.PI / 2 });
+  });
+  await expect.poll(async () => (await scene(first)).things).not.toEqual(before);
+  expect((await scene(second)).things).toEqual(before);
+});

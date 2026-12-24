@@ -2,6 +2,7 @@
 // the room and the notice that ends a lobby. Full screens over the menu, one with four views. The socket
 // is `src/live.js`; this file opens it when Multiplayer is tapped and closes it when the player
 // leaves. Names come from other players and are only ever set as text.
+import { plainCode, surfacesOf } from "../game/layers.js";
 import { CODE_LETTERS, roomTrack } from "../game/lobby.js";
 import { onTap, press } from "../input/tap.js";
 import { connect, getClient, hooks } from "../live.js";
@@ -169,7 +170,8 @@ export function createLobbyScreen(options) {
     const list = /** @type {any[]} */ (state.members);
     const me = list.find((m) => m.id === state.you);
     const host = me?.id === state.host;
-    const readable = roomTrack(/** @type {string} */ (state.track), state.layers) !== null;
+    const id = /** @type {string} */ (state.track);
+    const readable = roomTrack(plainCode(id), state.layers, surfacesOf(id)) !== null;
     byId("lobby-code-big").textContent = /** @type {string} */ (state.code);
     panel.update({
       track: /** @type {string} */ (state.track),

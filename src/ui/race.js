@@ -19,10 +19,11 @@ export function createRaceScreen() {
   let drawn = "";
   return {
     /**
-     * @param {{ name: string, track: import("../game/track.js").Track, laps: number,
+     * @param {{ name: string, track: import("../game/track.js").Track,
+     *   mode: import("../game/track.js").Mode, laps: number,
      *   best: number | null, world: import("../game/worlds.js").World }} shown
      */
-    show({ name, track, laps, best, world }) {
+    show({ name, track, mode, laps, best, world }) {
       // Names are data, so they go in as text.
       write(byId("name-value"), name);
       write(byId("race-best"), best === null ? "–" : formatTime(best));
@@ -33,7 +34,7 @@ export function createRaceScreen() {
         "aria-label",
         `Race, ${name}, ${laps} ${laps === 1 ? "lap" : "laps"}`,
       );
-      const svg = trackSvg(track, world);
+      const svg = trackSvg(track, world, mode);
       if (svg !== drawn) drawing.innerHTML = drawn = svg;
     },
     /** @param {import("../game/race-screen.js").RecordLine} line */

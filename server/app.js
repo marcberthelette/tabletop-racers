@@ -12,7 +12,7 @@ import { LIMITS, createWindow, ipKeys } from "./abuse.js";
 import { BUILT_IN, createBoards, fingerprintOfCode } from "./boards.js";
 import { checkStored, createJudge, refuse } from "./check.js";
 import { MAX_CODE, readCode } from "../src/game/code.js";
-import { onlyRemoves, readLayers } from "../src/game/layers.js";
+import { onlyRemoves, readLayers, readTrackId, surfacesOf } from "../src/game/layers.js";
 import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
 import { createResults } from "./results.js";
 import { nameUnnamed } from "./db.js";
@@ -590,14 +590,30 @@ export function createApp({
     if (typeof id !== "string" || !ID.test(id)) throw new Refusal(401, "unauthorised");
     ctx.id = id;
     authorise(req, id);
+    const params = new URL(req.url ?? "/", "http://server").searchParams;
+    const surfaced = takeSurfaces(params);
     let body;
-    if (names) body = { authors: boards.authors() };
+    if (names) body = { authors: boards.authors(surfaced) };
     else {
-      const query = readFind(new URL(req.url ?? "/", "http://server").searchParams);
+      const query = readFind(params);
       if (!query) throw new Refusal(400, "bad_query");
-      body = boards.tracks(id, query);
+      body = boards.tracks(id, { ...query, surfaced });
     }
     return { status: 200, body, headers: { "Cache-Control": "private, no-store" } };
+  }
+
+  /**
+   * Whether the call asks for surfaced tracks too (spec 27-07), taking `surfaces` out of its query;
+   * an older game never says, so it never gets one.
+   * @param {URLSearchParams} params
+   */
+  function takeSurfaces(params) {
+    const asked = params.getAll("surfaces");
+    if (asked.length > 1 || (asked.length === 1 && asked[0] !== "1")) {
+      throw new Refusal(400, "bad_query");
+    }
+    params.delete("surfaces");
+    return asked.length === 1;
   }
 
   /**
@@ -638,10 +654,9 @@ export function createApp({
    * @param {unknown} body @param {{ id: string | null }} ctx
    */
   function publish(req, fingerprint, body, ctx) {
-    if (!isObject(body) || !only(body, ["id", "code", "name", "of", "ask", "layers"])) {
-      throw new Refusal(400, "bad body");
-    }
-    const { id, code, name, of, ask, layers = "" } = body;
+    const fields = ["id", "code", "name", "of", "ask", "layers", "surfaces"];
+    if (!isObject(body) || !only(body, fields)) throw new Refusal(400, "bad body");
+    const { id, code, name, of, ask, layers = "", surfaces = "" } = body;
     if (typeof id !== "string" || !ID.test(id)) throw new Refusal(400, "bad body");
     if (of !== undefined && typeof of !== "string") throw new Refusal(400, "bad body");
     if (ask !== undefined && typeof ask !== "boolean") throw new Refusal(400, "bad body");
@@ -653,8 +668,17 @@ export function createApp({
       typeof code === "string" && code.length <= MAX_CODE
         ? readCode(code)
         : /** @type {const} */ ({ ok: false });
-    const fits = read.ok && typeof code === "string" && fingerprintOfCode(code) === fingerprint;
+    // A surfaced track is named by its id, the code and its surfaces (spec 27-07).
+    const good =
+      typeof surfaces === "string" &&
+      (surfaces === "" ||
+        (read.ok &&
+          surfacesOf(surfaces) === surfaces &&
+          readLayers(read.track, read.mode, surfaces).ok));
+    const stored = surfaces === "" ? String(code) : `${code}.${surfaces}`;
+    const fits = read.ok && good && fingerprintOfCode(stored) === fingerprint;
     if (ask) {
+      if (read.ok && !good) throw new Refusal(400, "bad layers");
       if (!fits) throw new Refusal(400, "bad code");
       if (!isBuiltIn(fingerprint) && !names.published(fingerprint)) {
         throw new Refusal(404, "no track");
@@ -662,15 +686,21 @@ export function createApp({
       return { status: 200, body: { already: true, ...about(fingerprint, id) } };
     }
     // A refused code is counted, so the address cannot be used to try codes for free.
+    if (read.ok && !good) {
+      counted(id, true, [400, "bad layers"]);
+    }
     if (!fits || !read.ok) {
       counted(id, true, [400, "bad code"]);
       throw new Refusal(400, "bad code");
     }
     // The waypoints (spec 21-03), kept only when this layout is first published.
-    if (typeof layers !== "string" || !readLayers(read.track, read.mode, layers).ok) {
-      counted(id, true, [400, "bad layers"]);
-    }
-    const plan = names.publish(fingerprint, id, { name, of }, isBuiltIn);
+    if (!isWaypoints(read.track, read.mode, layers)) counted(id, true, [400, "bad layers"]);
+    const plan = names.publish(
+      fingerprint,
+      id,
+      { name, of, surfaces: /** @type {string} */ (surfaces) },
+      isBuiltIn,
+    );
     // A call that changes nothing is not counted (spec 09-06).
     if ("refused" in plan) counted(id, false, plan.refused);
     else if (plan.change) counted(id, true, undefined);
@@ -681,7 +711,9 @@ export function createApp({
       try {
         const track = results.track(fingerprint, read.mode, at);
         if (track === null) throw new Refusal(400, "bad code");
-        if (!already) sql.publish.run(code, at, id, /** @type {string} */ (layers), fingerprint);
+        if (!already) {
+          sql.publish.run(stored, at, id, /** @type {string} */ (layers), fingerprint);
+        }
         names.write(plan, track, id);
         // The runs stored before are checked now, in the same write: a board never shows one that
         // is not valid.
@@ -746,16 +778,15 @@ export function createApp({
     if (!row || row.named === null) return deny([404, "no track"]);
     if (row.author !== id) return deny([403, "not author"]);
     const stored = String(row.layers);
-    const read = readCode(String(row.code));
-    if (!read.ok || typeof layers !== "string" || !readLayers(read.track, read.mode, layers).ok) {
-      return deny([400, "bad layers"]);
-    }
-    if (!onlyRemoves(read.track, read.mode, stored, layers)) {
+    const read = readTrackId(String(row.code));
+    if (!read.ok || !isWaypoints(read.track, read.mode, layers)) return deny([400, "bad layers"]);
+    const next = /** @type {string} */ (layers);
+    if (!onlyRemoves(read.track, read.mode, stored, next)) {
       return deny([409, "adds waypoint", { layers: stored }]);
     }
     if (layers !== stored) {
       counted(id, true, undefined);
-      sql.layers.run(layers, fingerprint);
+      sql.layers.run(next, fingerprint);
       boards.clear();
     }
     return { status: 200, body: { layers } };
@@ -789,11 +820,12 @@ export function createApp({
 
   /**
    * GET /players/<id>/tracks (spec 20-05): the tracks this player published, each as its newest
-   * version.
+   * version. `/surfaced-tracks` (spec 27-07) holds the surfaced ones too; `/tracks` never does, as
+   * an older game cannot read one.
    * @param {import("node:http").IncomingMessage} req @param {string} id
-   * @param {{ id: string | null }} ctx
+   * @param {boolean} surfaced @param {{ id: string | null }} ctx
    */
-  function myTracks(req, id, ctx) {
+  function myTracks(req, id, surfaced, ctx) {
     if (!ID.test(id)) throw new Refusal(400, "bad id");
     ctx.id = id;
     if (req.method !== "GET") throw new Refusal(405, "method not allowed");
@@ -801,7 +833,7 @@ export function createApp({
     authorise(req, id);
     return {
       status: 200,
-      body: { tracks: names.mine(id, isBuiltIn) },
+      body: { tracks: names.mine(id, isBuiltIn, surfaced) },
       headers: { "Cache-Control": "private, no-store" },
     };
   }
@@ -846,8 +878,8 @@ export function createApp({
       }
       throw new Refusal(405, "method not allowed");
     }
-    const theirs = /^\/api\/v1\/players\/([^/]+)\/tracks$/.exec(path);
-    if (theirs) return myTracks(req, theirs[1], ctx);
+    const theirs = /^\/api\/v1\/players\/([^/]+)\/(surfaced-)?tracks$/.exec(path);
+    if (theirs) return myTracks(req, theirs[1], theirs[2] !== undefined, ctx);
     const own = /^\/api\/v1\/players\/([^/]+)\/ghosts\/([^/]+)\/([^/]+)$/.exec(path);
     if (own) return ownGhost(req, own[1], own[2], own[3], ctx);
     const boardCall = /^\/api\/v1\/boards\/([^/]+)\/([^/]+)$/.exec(path);
@@ -999,6 +1031,15 @@ function readJson(req) {
 const databaseBytes = (db) =>
   Number(db.prepare("PRAGMA page_count").get()?.page_count) *
   Number(db.prepare("PRAGMA page_size").get()?.page_size);
+
+/**
+ * Whether a value is waypoints and nothing else: a published track's surfaces are part of its code
+ * and never change (spec 27-07).
+ * @param {import("../src/game/track.js").Track} track @param {import("../src/game/track.js").Mode} mode
+ * @param {unknown} layers
+ */
+const isWaypoints = (track, mode, layers) =>
+  typeof layers === "string" && surfacesOf(layers) === "" && readLayers(track, mode, layers).ok;
 
 /**
  * The route a call took, for the log: the method and path with a player's ID as `:id`, cut short

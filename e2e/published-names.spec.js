@@ -334,17 +334,17 @@ test("an older copy is updated, or keeps its own changes and is warned before re
   // An answer that arrives after the grid was changed leaves it alone.
   await page.unroute(`${API}/**`);
   await restore(page, old);
-  await page.route(`${API}/api/v1/players/*/tracks`, async (route) => {
+  await page.route(`${API}/api/v1/players/*/surfaced-tracks`, async (route) => {
     await new Promise((done) => setTimeout(done, 3000));
     await route.continue();
   });
-  const answered = page.waitForResponse(/\/players\/[^/]+\/tracks$/);
+  const answered = page.waitForResponse(/\/players\/[^/]+\/surfaced-tracks$/);
   await openSaved(page, "Salty Toast");
   await change(page, 9006);
   await answered;
   await page.waitForTimeout(500);
   await expect(line(page)).not.toHaveText("Updated to the latest version");
-  await page.unroute(`${API}/api/v1/players/*/tracks`);
+  await page.unroute(`${API}/api/v1/players/*/surfaced-tracks`);
 
   // Online, it takes the newest.
   await page.unroute(`${API}/**`);

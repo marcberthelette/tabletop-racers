@@ -3,6 +3,7 @@
 // position goes out every 100 ms, the other cars are drawn from the positions that come in, and
 // the results fill the finish panel. The race itself is the solo race, started by `deps.start`;
 // nothing here touches a best time, a ghost, a try or Sync.
+import { plainCode, surfacesOf } from "./game/layers.js";
 import { roomTrack } from "./game/lobby.js";
 import { DEFAULT_LOOK } from "./game/cars.js";
 import { boxOf } from "./game/code.js";
@@ -221,8 +222,9 @@ export function createLiveRace(deps) {
     if (!live) return;
     const { client } = live;
     if (client.offset === null) return notice("Not available right now");
-    // The room's waypoints, whatever this phone has saved (spec 21-07).
-    const read = roomTrack(/** @type {string} */ (state.track), state.layers);
+    // The room's waypoints and surfaces, whatever this phone has saved (specs 21-07 and 27-10).
+    const id = /** @type {string} */ (state.track);
+    const read = roomTrack(plainCode(id), state.layers, surfacesOf(id));
     if (!read) return notice("Update the game");
     live.pending = false;
     live.holdUntil = lightsAt(/** @type {number} */ (message.at), client.offset);

@@ -41,7 +41,7 @@ const tweakedCode = () => writeCode(made, "laps");
 /** The menu, with Sync on unless `guest`; `list(query)` answers the list call. */
 async function menu(page, { guest = false, list = () => ({ tracks: three }), authors = [] } = {}) {
   const asked = [];
-  await page.route(/\/api\/v1\/tracks\/authors$/, (route) => {
+  await page.route(/\/api\/v1\/tracks\/authors(\?.*)?$/, (route) => {
     asked.push({ query: "authors" });
     return json(route, { authors });
   });
@@ -171,7 +171,7 @@ test("Online: one list call, no times, titles and authors", async ({ page }) => 
   await expect(cards(page).nth(2)).toContainText("1 lap · by Tabletop Racers");
   await expect(cards(page).nth(3)).toContainText("by former racer");
   await expect(page.locator("#picker-cards")).not.toContainText(/best|\d:\d\d/i);
-  expect(asked.map((a) => a.query)).toEqual(["mode=laps&page=1"]);
+  expect(asked.map((a) => a.query)).toEqual(["mode=laps&page=1&surfaces=1"]);
   expect(asked[0].headers["x-player-id"]).toBeTruthy();
   expect(asked[0].headers.authorization).toMatch(/^Bearer /);
 });
@@ -187,11 +187,11 @@ test("Filter: the author box offers matches, and laps and author start again", a
   await expect(offered).toHaveText(["Zany Taco"]);
   await tapId(page, "#picker-suggestions button");
   await expect(offered).toHaveCount(0);
-  await expect.poll(() => asked.at(-1).query).toBe("mode=laps&author=Zany+Taco&page=1");
+  await expect.poll(() => asked.at(-1).query).toBe("mode=laps&author=Zany+Taco&page=1&surfaces=1");
   await page.locator("#picker-author").fill("");
-  await expect.poll(() => asked.at(-1).query).toBe("mode=laps&page=1");
+  await expect.poll(() => asked.at(-1).query).toBe("mode=laps&page=1&surfaces=1");
   await page.locator("#picker-laps").fill("2");
-  await expect.poll(() => asked.at(-1).query).toBe("laps=2&mode=laps&page=1");
+  await expect.poll(() => asked.at(-1).query).toBe("laps=2&mode=laps&page=1&surfaces=1");
 });
 
 test("More adds the next page without repeats", async ({ page }) => {

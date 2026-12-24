@@ -184,7 +184,7 @@ export function createBoardScreen(deps) {
       current = track;
       // The name is data, so it goes in as text.
       byId("board-track").textContent = boardTrack(name, laps, aToB);
-      byId("board-drawing").innerHTML = trackSvg(track.track, deps.world());
+      byId("board-drawing").innerHTML = trackSvg(track.track, deps.world(), aToB ? "aToB" : "laps");
       by.hidden = true;
       publish.hidden = true;
       list.replaceChildren();

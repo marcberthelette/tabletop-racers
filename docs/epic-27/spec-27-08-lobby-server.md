@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "27"
 updated: 2026-12-24
 ---
 # Spec 27-08: surfaced tracks in a lobby
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — `make check` to pass in CI — 2026-12-24
 **Epic:** [[epic-27]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** backend: the lobby's socket
@@ -52,5 +52,5 @@ Additive to [[spec-14-02-lobby-server]]; needs [[spec-27-01-surface-format]].
 - **Waypoints.** Given `W1` on a built-in code, then `bad_track`.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes

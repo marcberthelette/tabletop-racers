@@ -1,5 +1,6 @@
 // The track picker (spec 19-01): drawings of the built-in, saved and online tracks, full screen.
 import { readCode } from "../game/code.js";
+import { plainCode, readTrackId } from "../game/layers.js";
 import { addRows, authorWords, cardTitle, mineOrder, suggestAuthors } from "../game/find.js";
 import { formatTime } from "../game/race.js";
 import { onClick, onTap } from "../input/tap.js";
@@ -8,6 +9,8 @@ import { trackSvg } from "../render/tiles.js";
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
+/** What an online card says when its surfaces are newer than this game. */
+const UPDATE = "Update the game to race this";
 const WHY = "Turn Sync on to find tracks";
 /** How long a tap's reason stays. */
 const WHY_FOR = 3000;
@@ -23,8 +26,8 @@ const WHY_FOR = 3000;
  *   published track of the player's that the device does not have (spec 20-06)
  * @typedef {{ source: Source, id: string | null, code: string | null, laps: number }} Chosen
  * @typedef {{ tabs: Source[], tab: Source, laps: number, chosen: Chosen | null,
- *   allowUnfinished?: boolean, resume?: boolean, server?: boolean, onPick: (picked: Picked) => void,
- *   onBack: () => void }} Options
+ *   allowUnfinished?: boolean, resume?: boolean, server?: boolean,
+ *   onPick: (picked: Picked) => void, onBack: () => void }} Options
  *
  * @param {{
  *   world: () => import("../game/worlds.js").World,
@@ -97,10 +100,11 @@ export function createPicker(deps) {
   };
 
   /**
-   * @param {{ track: Track | null, title: string, sub: string, chosen: boolean, off?: boolean }} card
+   * @param {{ track: Track | null, mode?: Mode, title: string, sub: string, chosen: boolean,
+   *   off?: boolean }} card
    * @param {() => Picked} picked
    */
-  const card = ({ track, title, sub, chosen, off = false }, picked) => {
+  const card = ({ track, mode, title, sub, chosen, off = false }, picked) => {
     const li = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
@@ -109,7 +113,7 @@ export function createPicker(deps) {
     const drawing = document.createElement("span");
     drawing.className = "drawing";
     // Built from tile types and numbers only; an unfinished track may have no tiles.
-    if (track?.tiles.length) drawing.innerHTML = trackSvg(track, deps.world());
+    if (track?.tiles.length) drawing.innerHTML = trackSvg(track, deps.world(), mode);
     const name = document.createElement("strong");
     name.textContent = title;
     const small = document.createElement("span");
@@ -134,6 +138,7 @@ export function createPicker(deps) {
     return card(
       {
         track: t.track,
+        mode: t.mode,
         title: t.name,
         sub: unfinished,
         chosen:
@@ -152,10 +157,21 @@ export function createPicker(deps) {
     );
   };
 
+  /**
+   * The drawing of a published track's id, and whether this game can race it: one whose surfaces
+   * it does not read is drawn clean (spec 27-09).
+   * @param {string} id
+   */
+  const published = (id) => {
+    const read = readTrackId(id);
+    if (read.ok) return { track: read.track, readable: true };
+    const plain = readCode(plainCode(id));
+    return { track: plain.ok ? plain.track : null, readable: false };
+  };
+
   /** @param {FoundTrack} row */
   const onlineCard = (row) => {
-    const read = readCode(row.code);
-    const track = read.ok ? read.track : null;
+    const { track, readable } = published(row.code);
     const mine = deps.saved().find((t) => t.code === row.code);
     const own = mine?.name ?? deps.builtIn().find((t) => t.code === row.code)?.name ?? "";
     const title = cardTitle(row, own);
@@ -164,7 +180,8 @@ export function createPicker(deps) {
       {
         track,
         title,
-        sub: `${lapsText(row.laps)} · by ${authorWords(row)}`,
+        sub: readable ? `${lapsText(row.laps)} · by ${authorWords(row)}` : UPDATE,
+        off: !readable,
         chosen: chosen?.source === "online" && chosen.code === row.code && chosen.laps === row.laps,
       },
       () => ({
@@ -180,10 +197,9 @@ export function createPicker(deps) {
 
   /** A published track of mine the device does not have. @param {{ name: string, code: string }} row */
   const serverCard = (row) => {
-    const read = readCode(row.code);
     return card(
       {
-        track: read.ok ? read.track : null,
+        track: published(row.code).track,
         title: row.name,
         sub: "Published",
         chosen: false,
@@ -256,10 +272,10 @@ export function createPicker(deps) {
       if (next === 1) listed = false;
     } else {
       page = next;
-      // A row this game cannot read is left out.
+      // A row whose code this game cannot read is left out.
       rows = addRows(
         rows,
-        answer.tracks.filter((r) => readCode(r.code).ok),
+        answer.tracks.filter((r) => readCode(plainCode(r.code)).ok),
       );
       hasMore = answer.more;
       listLine = rows.length ? "" : "No tracks found";

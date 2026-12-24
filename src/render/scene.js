@@ -11,6 +11,7 @@ import { POOL } from "../game/marks.js";
 import { strength } from "./flames.js";
 import { borders, isWide, ports, sizeOf } from "../game/pieces.js";
 import { edges } from "../game/track.js";
+import { spillShapes, thingShapes } from "./items.js";
 import { LANE } from "./tiles.js";
 
 /**
@@ -279,6 +280,33 @@ function drawWide(g, tile, world) {
   drawLine(g, tile.x + cols / 2, tile.y + rows / 2, across, 24, true, world);
 }
 
+/**
+ * Draw shapes of items, `FINE` times their size, about (ox, oy) in tiles.
+ * @param {Graphics} g @param {import("./items.js").Shape[]} shapes
+ */
+function drawShapes(g, shapes, ox = 0, oy = 0) {
+  const at = (/** @type {{ x: number, y: number }} */ p) =>
+    /** @type {[number, number]} */ ([(p.x - ox) * FINE, (p.y - oy) * FINE]);
+  for (const s of shapes) {
+    if (s.kind === "area") {
+      g.poly(s.points.flatMap(at)).fill({ color: s.colour, alpha: s.alpha });
+    } else if (s.kind === "line") {
+      const [first, ...rest] = s.points;
+      g.moveTo(...at(first));
+      for (const p of rest) g.lineTo(...at(p));
+      g.stroke({ width: s.width * FINE, color: s.colour, alpha: s.alpha, cap: "round" });
+    } else if (s.kind === "dot") {
+      g.circle(...at(s), s.r * FINE).fill({ color: s.colour, alpha: s.alpha });
+    } else {
+      g.circle(...at(s), s.r * FINE).stroke({
+        width: s.width * FINE,
+        color: s.colour,
+        alpha: s.alpha,
+      });
+    }
+  }
+}
+
 /** @param {Container} node @returns {number} */
 const count = (node) => node.children.reduce((sum, child) => sum + count(child), 1);
 
@@ -338,6 +366,11 @@ export async function createScene(host) {
   let rivalParts = [];
   /** @type {import("../game/worlds.js").Part[][]} */
   let remoteParts = [];
+  // The cups and cereal of the track (spec 27-04), and where each is drawn.
+  /** @type {Graphics[]} */
+  let things = [];
+  /** The items of the pieces that carry a spill, for the browser tests. @type {string[]} */
+  let spills = [];
   // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
   /** @type {number[] | null} */
   let drawn = null;
@@ -345,9 +378,11 @@ export async function createScene(host) {
   return {
     /**
      * Build the fixed parts for a track, in place of the ones before.
-     * @param {{ track: Track, world: World, car: Car, props: Prop[], opponents?: number }} scene
+     * @param {{ track: Track, world: World, car: Car, props: Prop[], opponents?: number,
+     *   objects?: readonly import("../game/objects.js").Thing[] }} scene `objects` are the cups and
+     *   loops where they start
      */
-    show({ track, world, car: model, props: placed, opponents = 0 }) {
+    show({ track, world, car: model, props: placed, opponents = 0, objects = [] }) {
       for (const child of stage.removeChildren()) child.destroy({ children: true });
       for (const r of remotes) {
         if (!r.body.destroyed) r.body.destroy({ children: true });
@@ -366,6 +401,16 @@ export async function createScene(host) {
       const pieces = new Graphics();
       pieces.label = "track";
       for (const tile of track.tiles) drawTile(pieces, tile, world);
+      // Spills lie on the road, under the tyre marks and the next-tile mark.
+      const wet = track.tiles.filter((t) => spillShapes(t).length > 0);
+      spills = wet.map((t) => t.item ?? "");
+      if (wet.length) {
+        const g = new Graphics();
+        g.label = "spills";
+        for (const tile of wet) drawShapes(g, spillShapes(tile));
+        g.scale.set(1 / FINE);
+        pieces.addChild(g);
+      }
       // The tyre marks: above the track, below everything else, all made now and none later.
       const dash = new GraphicsContext()
         .rect(-DASH.w / 2, -DASH.h / 2, DASH.w, DASH.h)
@@ -391,6 +436,17 @@ export async function createScene(host) {
         layer.addChild(g);
       }
       props = placed.length;
+      // Cups and cereal above the props, below the cars; each is drawn once and then only moved.
+      const solids = new Container();
+      solids.label = "objects";
+      things = objects.map((thing) => {
+        const g = new Graphics();
+        drawShapes(g, thingShapes(thing), thing.x, thing.y);
+        g.scale.set(1 / FINE);
+        g.position.set(thing.x, thing.y);
+        solids.addChild(g);
+        return g;
+      });
 
       // The car last, so it is above everything; its shadow falls the same way whatever it faces.
       car.root = new Container();
@@ -485,7 +541,9 @@ export async function createScene(host) {
         root.addChild(shadow, body);
         return { root, shadow, body };
       });
-      stage.addChild(floor, table, pieces, layer, rival.root, ghost.root, flames, car.root);
+      stage.addChild(floor, table, pieces, layer);
+      if (things.length) stage.addChild(solids);
+      stage.addChild(rival.root, ghost.root, flames, car.root);
       if (bots.length) {
         const under = new Container();
         under.label = "opponents";
@@ -513,7 +571,9 @@ export async function createScene(host) {
      * @param {{ x: number, y: number, heading: number, scale: number }[] | null} [computer] the
      *   computer's cars, in start-slot order
      * @param {{ x: number, y: number, cols: number, rows: number } | null} [watch] a spectator's
-     *   view: the whole of this box, and no car of one's own */
+     *   view: the whole of this box, and no car of one's own
+     * @param {{ list: readonly import("../game/objects.js").Thing[], moved: number } | null} [solid]
+     *   the race's cups and loops, and a count that changes when one has moved */
     render(
       pose,
       other = null,
@@ -524,6 +584,7 @@ export async function createScene(host) {
       others = null,
       computer = null,
       watch = null,
+      solid = null,
     ) {
       const lit = boost !== null && boost.boost > 0;
       const { width, height } = app.screen;
@@ -558,6 +619,7 @@ export async function createScene(host) {
         lit ? strength(boost.time, boost.still) : -1,
         others?.length ?? -1,
         watch ? 1 : 0,
+        solid?.moved ?? -1,
         ...(others ?? []).flatMap((o) => [o.slot, o.x, o.y, o.heading, o.scale, o.dim ? 1 : 0]),
       ];
       for (let i = 0; i < bots.length; i++) {
@@ -637,6 +699,10 @@ export async function createScene(host) {
         r.tag.scale.set((nameScale * zoom) / FINE);
         r.tag.visible = r.body.visible && nameScale > 0;
       }
+      for (let i = 0; i < things.length; i++) {
+        const thing = solid?.list[i];
+        if (thing) things[i].position.set(thing.x, thing.y);
+      }
       for (let i = 0; i < bots.length; i++) {
         const b = bots[i];
         const c = computer?.[i];
@@ -692,6 +758,8 @@ export async function createScene(host) {
         watch: watched,
         carVisible: car.root.visible,
         props,
+        spills,
+        things: things.map((g) => ({ x: g.x, y: g.y })),
         carParts,
         remoteParts: remoteParts.filter((_, i) => remotes[i]?.body.visible),
         ghostAlpha: GHOST_ALPHA,

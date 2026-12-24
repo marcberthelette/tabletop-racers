@@ -111,7 +111,7 @@ const key = (track) =>
   [
     `${track.cols}x${track.rows}`,
     ...track.tiles
-      .map((t) => `${t.x},${t.y},${t.type},${t.rotation}${t.flip ? ",flip" : ""}`)
+      .map((t) => `${t.x},${t.y},${t.type},${t.rotation}${t.flip ? ",flip" : ""},${t.item ?? ""}`)
       .sort(),
   ].join(";");
 
@@ -148,6 +148,33 @@ export function toggleWaypoint(track, mode, x, y) {
   if (mode === "laps" && passed.length === 0) return { ok: false, reason: "last" };
   return { ok: true, track: withTiles(track, tiles) };
 }
+
+/**
+ * Tap the piece on a cell with what is picked (spec 27-06): a different item replaces the one
+ * there, the same takes it off, and the cup goes left, right, then off.
+ * @param {Track} track @param {number} x @param {number} y
+ * @param {Exclude<import("./items.js").Item, "cupLeft" | "cupRight"> | "cup"} pick
+ * @returns {{ ok: true, track: Track } | { ok: false, reason: "empty" | "line" }}
+ */
+export function setItem(track, x, y, pick) {
+  const tile = tileAt(track, x, y);
+  if (!tile) return { ok: false, reason: "empty" };
+  if (isLine(tile)) return { ok: false, reason: "line" };
+  const { item: was, ...kept } = tile;
+  let item;
+  if (pick !== "cup") item = was === pick ? undefined : pick;
+  else if (was === "cupLeft") item = /** @type {const} */ ("cupRight");
+  else if (was !== "cupRight") item = /** @type {const} */ ("cupLeft");
+  return { ok: true, track: swapped(track, tile, item ? { ...kept, item } : kept) };
+}
+
+/** What lies where on a track, to tell whether that changed. @param {Track} track */
+export const itemsKey = (track) =>
+  track.tiles
+    .filter((t) => t.item)
+    .map((t) => `${t.x},${t.y},${t.item}`)
+    .sort()
+    .join();
 
 /** The same grid and the same tiles, turned the same way, in any order. @param {Track} a @param {Track} b */
 export const sameTiles = (a, b) => key(a) === key(b);

@@ -2,6 +2,7 @@
 // stepper and the players panel. It draws what the server last said and nothing else; names come
 // from other players and are only ever set as text.
 import { readCode } from "../game/code.js";
+import { plainCode, readTrackId, surfacesOf } from "../game/layers.js";
 import { roomTrack } from "../game/lobby.js";
 import { onTap, press } from "../input/tap.js";
 import { trackSvg } from "../render/tiles.js";
@@ -102,9 +103,11 @@ export function createRoom(options) {
   const nameOf = (/** @type {string} */ code) =>
     tracks().find((t) => t.code === code)?.name ?? "Shared track";
   const readable = (/** @type {string} */ code, /** @type {string | undefined} */ layers) =>
-    roomTrack(code, layers) !== null;
+    roomTrack(plainCode(code), layers, surfacesOf(code)) !== null;
   const drawing = (/** @type {string} */ code) => {
-    const read = readCode(code);
+    // Surfaces this game cannot read leave the road clean.
+    const surfaced = readTrackId(code);
+    const read = surfaced.ok ? surfaced : readCode(plainCode(code));
     // Built from tile types and numbers only.
     return read.ok ? trackSvg(read.track, world()) : "";
   };

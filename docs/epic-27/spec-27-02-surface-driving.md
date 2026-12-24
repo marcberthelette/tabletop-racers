@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "27"
 updated: 2026-12-24
 ---
 # Spec 27-02: driving on surfaces
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — `make check` to pass in CI — 2026-12-24
 **Epic:** [[epic-27]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** rules: honey, milk, juice and crumbs in the driving rules
@@ -52,5 +52,5 @@ Provides: `createDrive`, `createRace` and the computer's cars feel the item of t
 - **Computer.** Given each built-in loop with every item on every piece in turn, when a Hard car races, then it finishes.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes
