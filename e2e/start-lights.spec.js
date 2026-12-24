@@ -75,6 +75,9 @@ test("lights: a pause freezes them, and Restart starts over from none lit", asyn
   const left = await page.evaluate(() => window.__game.race().state.countdown);
   expect(left).toBeGreaterThan(120);
   await expect(page.locator("#lights")).toBeVisible();
+  // The lamps are redrawn on a frame: read them only once one has passed since the Restart.
+  const frames = await page.evaluate(() => window.__game.frames());
+  await page.waitForFunction((n) => window.__game.frames() > n + 1, frames);
   expect(await lit(page).count()).toBeLessThanOrEqual(1);
 });
 
