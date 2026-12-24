@@ -2,7 +2,7 @@
 type: spec
 status: Specified
 epic: "26"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Spec 26-01: undo and redo
 
@@ -19,7 +19,7 @@ In the builder, a player takes back an edit with one tap, and brings it back wit
 Keyboard shortcuts, keeping the history after a reload, and undoing a save, a rename, a delete or a publish.
 
 ## Contract
-Provides: [[spec-26-02-step-by-step]] builds on this. Every change the builder makes to the grid's tiles or mode is recorded as one step, so a piece added step by step is taken back by Undo with no code of its own. The history is a pure module in `src/game/` holding `{ mode, track }` states; it changes no saved or sent format.
+Provides: [[spec-26-02-step-by-step]] builds on this. Every change a player action makes to the grid's tiles or mode is recorded as one step, so a piece added step by step is taken back by Undo with no code of its own. The history is a pure module in `src/game/` holding `{ mode, track }` states; it changes no saved or sent format.
 
 ## Business rules
 - One step is one player action that changes the grid: placing, moving, turning, removing or flipping a piece, changing a waypoint, Generate, or changing the mode. An action that changes nothing records nothing.
@@ -36,6 +36,12 @@ Provides: [[spec-26-02-step-by-step]] builds on this. Every change the builder m
 - Undoing back to the saved tiles counts as no unsaved changes.
 - Undo and Redo work while Flip or Waypoints is on, and leave it on (Waypoints turns off if the track can no longer be raced, as today).
 - Generate still asks before replacing placed tiles, although Undo could bring them back.
+- Only player actions are steps. A correction the builder makes itself to a published track's waypoints records nothing and clears the history.
+- The history is cleared when the server accepts a published removal, including steps made while waiting; a refused removal keeps it.
+- "Changes nothing" means the same edit (`sameEdit`) and the same mode.
+- Undo and Redo count as edits, so a late server answer does not overwrite the grid. A newer version that reopens the track starts the history empty.
+- Undo or Redo cancels a drag still held; both are ignored while a dialog or panel is open.
+- The line under the grid is at least 44 pixels high; a long list of problems stays clear of the buttons.
 
 ## Acceptance scenarios
 - **Take back a piece.** Given an empty grid, when the player places a straight and taps Undo, then the grid is empty and Redo is offered.
