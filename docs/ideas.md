@@ -68,3 +68,35 @@ Scored by the owner's son, 2026-12-18 (out of 10). Highest first; ties keep the 
 | 8 | Menu | 3 |
 | 9 | Car editor | 3 |
 | 10 | Mirror/reverse | 3 |
+
+Scored by the agent for the ideas the son had not scored, accepted by the owner, 2026-12-24.
+
+| Idea | Score |
+|------|-------|
+| Tournament | 8 |
+| Weapons on cars | 7 |
+| Sharing ghosts and multiple ghosts | 7 |
+| Levels, ramps and bridges | 7 |
+| Level-up choices | 6 |
+| Daily race challenge | 6 |
+| Challenge someone | 6 |
+| Split courses | 5 |
+| A UX pass on racing other players' ghosts | 5 |
+| Friends | 5 |
+| Notifications | 5 |
+| Best times per player on a shared phone | 5 |
+| Random track on the menu | 4 |
+| A to B tracks back | 4 |
+| Multiplayer room options | 4 |
+| A new game name | 4 |
+| Other platforms | 4 |
+| More ways to search tracks | 3 |
+| Centralized logging | 3 |
+| Overwrite only your own tracks | 3 |
+| Track versions list | 2 |
+| Old-version popup | 2 |
+| Racer line on the main menu | 2 |
+| Version numbers | 2 |
+| Stats across versions | 1 |
+| Merged tracks keep the name of the one saved first | 1 |
+| Clean up old published tracks | 1 |
