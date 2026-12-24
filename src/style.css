@@ -747,6 +747,35 @@ body[data-screen="builder"] #builder {
   grid-column: 1;
 }
 
+/* Step by step (spec 26-03): the offered pieces and Done take the palette's place. */
+#builder #palette [hidden] {
+  display: none;
+}
+
+#builder #palette #build-done {
+  font-size: 13px;
+  padding: 0;
+}
+
+.cell[data-next] {
+  background: rgb(255 255 255 / 35%);
+}
+
+/* The car at the end of the road, pointing the way it goes. */
+#step-car {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--cell) * (var(--x) + 0.15));
+  top: calc(var(--cell) * (var(--y) + 0.05));
+  width: calc(var(--cell) * 0.7);
+  height: calc(var(--cell) * 0.9);
+  pointer-events: none;
+}
+
+#step-car[hidden] {
+  display: none;
+}
+
 #builder #palette button:disabled {
   opacity: 0.35;
 }
@@ -806,6 +835,7 @@ body[data-screen="builder"] #builder {
 }
 
 #grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(12, var(--cell));
   grid-template-rows: repeat(8, var(--cell));
@@ -859,6 +889,8 @@ body[data-screen="builder"] #builder {
   width: 44px;
   height: 44px;
   padding: 0;
+  border-color: var(--panel-border);
+  color: var(--panel-text);
   font-size: 24px;
 }
 

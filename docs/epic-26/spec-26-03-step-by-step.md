@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "26"
 updated: 2026-12-24
 ---
 # Spec 26-03: step by step building
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — 2026-12-24: the iPhone tests, part of `make check`, are owed to CI
 **Epic:** [[epic-26]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: a building mode on the builder screen
@@ -43,6 +43,10 @@ Needs: [[spec-26-02-offered-pieces]] gives this: `placeStart`, `turnStart` and `
 - A newer version of the track from the server turns the mode off, as Open does.
 - Clear on an A to B grid also sets the mode to laps, in the same history step.
 - The pause after a placement is 300 ms.
+- While on, no piece is outlined as a problem, since an open road always has two. The line says "Pick the next piece", or "Tap the start to turn it, or pick a piece" while the start is the only piece.
+- The pause also holds after placing or turning the start, so a double tap does not turn it straight away.
+- The car is the player's own, on the last piece of the road.
+- Back, New track and Delete track turn the mode off once confirmed, since the builder opens without it; Open turns it off once "Discard changes?" is answered, also when the picker is closed with Back.
 
 ## Acceptance scenarios
 - **Place the start.** Given an empty grid in this mode, when the player taps a middle cell, then a start/finish is there with the car facing east and the next cell highlighted.
@@ -55,6 +59,6 @@ Needs: [[spec-26-02-offered-pieces]] gives this: `placeStart`, `turnStart` and `
 - **Fits.** At 568 by 320, 9 choices and Done are on the screen.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/builder.md` says how the mode works
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/builder.md` says how the mode works
 - [ ] `make check` passes

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "26"
 updated: 2026-12-24
 ---
 # Spec 26-02: offered pieces
 
-**Status:** Built — 2026-12-24: the iPhone tests, part of `make check`, are owed to CI
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-26]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: the rules of step by step building, a pure module with no screen
@@ -65,4 +65,4 @@ It changes no saved or sent format.
 
 ## Definition of done
 - [x] Each scenario passes as a unit test, written first
-- [ ] `make check` passes
+- [x] `make check` passes

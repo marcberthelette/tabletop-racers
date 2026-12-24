@@ -18,12 +18,14 @@ import { writeCode } from "../game/code.js";
 import { canFlip, footprint, isBend, sizeOf } from "../game/pieces.js";
 import { isWaypoint, writeLayers } from "../game/layers.js";
 import { generateLap } from "../game/generate.js";
+import { guide, placeStart, turnStart } from "../game/guide.js";
 import { emptyHistory, record, redo, undo } from "../game/history.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
 import { checkTrack } from "../game/track.js";
 import { onTap as onButton } from "../input/tap.js";
 import { tileSvg } from "../render/tiles.js";
 import { ask, tell } from "./dialog.js";
+import { createSteps, isLoneStart } from "./steps.js";
 
 /**
  * @typedef {import("../game/track.js").Track} Track
@@ -53,6 +55,10 @@ const NOT_AUTHOR = "Only its author can change these waypoints";
 const NOT_ADDED = "A removed waypoint cannot be added back";
 const NOT_SAVED = "Not saved: try again later";
 const SYNC_OFF = "Turn Sync on to change waypoints";
+const CLOSED = "Loop closed: ready to race";
+const NO_START = "No room for a start line here";
+/** How long after a piece lands the next tap is ignored, so a double tap places one (spec 26-03). */
+const PLACE_PAUSE = 300;
 const CLEARS = "Your best times for this track will be cleared";
 /** Why a tile's waypoint cannot be changed. */
 const LOCKED = {
@@ -84,6 +90,7 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   hasTimes: (code: string, mode: Mode) => boolean,
  *   isPublished: (code: string) => boolean,
  *   random: () => number,
+ *   car: () => import("../game/worlds.js").Part[],
  *   choices: () => { length: import("../game/generate.js").Length, road: import("../game/generate.js").Road },
  *   onChoose: (picked: { length: import("../game/generate.js").Length, road: import("../game/generate.js").Road }) => void,
  *   guarded: () => boolean,
@@ -92,7 +99,7 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   took them and what went wrong, or null; `onOpen` picks another track, told the one on the grid; `publishing` publishes and
  *   renames a saved track; `onLoad` hears each saved track put on the grid; `guarded` and `arm` are the tap guard. `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none;
  *   `hasTimes` whether a code has a best time at any laps, `isPublished` whether it is on the
- *   server's boards; `random` draws a track name; `choices` is what Generate is asked for and `onChoose` keeps it
+ *   server's boards; `car` is the player's car, drawn while building step by step; `random` draws a track name; `choices` is what Generate is asked for and `onChoose` keeps it
  */
 export function createBuilder({
   tracks,
@@ -113,6 +120,7 @@ export function createBuilder({
   hasTimes,
   isPublished,
   random,
+  car,
   choices,
   onChoose,
   guarded,
@@ -181,6 +189,11 @@ export function createBuilder({
   /** The player's steps on the grid, gone when another track is opened (spec 26-01). */
   let history = emptyHistory();
 
+  /** Building step by step (spec 26-03): only offered pieces go on the grid. */
+  let stepping = false;
+  /** When the next tap may place or turn a piece. */
+  let placeAt = 0;
+
   /** Changes with every track opened and every edit, so a late answer can tell. */
   let edits = 0;
   /** The saved track on the grid as stored, or undefined. */
@@ -218,21 +231,53 @@ export function createBuilder({
     edits++;
   };
 
+  const steps = createSteps({
+    palette: byId("palette"),
+    grid,
+    cells,
+    world,
+    car,
+    onPick: (choice) => {
+      if (document.body.dataset.dialog || performance.now() < placeAt) return;
+      placeAt = performance.now() + PLACE_PAUSE;
+      step(choice.track);
+      if (guide(track).state === "closed") why(CLOSED);
+      else render();
+    },
+  });
+
+  /** The line under the grid while building step by step. @param {Extract<import("../game/guide.js").Guide, { state: "empty" | "open" }>} found */
+  const stepLine = (found) => {
+    if (found.state === "empty") return "Tap where the start goes";
+    if (found.choices.length === 0) {
+      return history.past.length > 0
+        ? "No way back from here: undo"
+        : "No way forward: tap Done and move a piece";
+    }
+    return isLoneStart(track) ? "Tap the start to turn it, or pick a piece" : "Pick the next piece";
+  };
+
   function render() {
     clearTimeout(noteTimer);
+    const found = stepping ? guide(track) : null;
+    // A loop, or a grid with no road to follow, such as after Undo, ends the mode.
+    const on = found?.state === "empty" || found?.state === "open" ? found : null;
+    stepping = on !== null;
+    steps.show(on && { track, found: on });
     undoButton.disabled = history.past.length === 0;
     redoButton.disabled = history.future.length === 0;
     const check = checkTrack(track, mode);
-    const found = check.ok ? [] : check.problems;
+    // An open road is no problem while it is being built.
+    const problemList = check.ok || stepping ? [] : check.problems;
     waypointing &&= check.ok;
     // Offered only for a track that can be raced.
-    waypointsButton.hidden = !check.ok;
+    waypointsButton.hidden = !check.ok || stepping;
     waypointsButton.setAttribute("aria-pressed", String(waypointing));
     flipButton.setAttribute("aria-pressed", String(flipping));
     for (const piece of pieces) piece.disabled = waypointing || flipping;
     /** A cell's problem, and which of its sides are the edge of its piece. @type {Map<string, { message: string, edges: string[] }>} */
     const marks = new Map();
-    for (const p of found) {
+    for (const p of problemList) {
       if (!p.cell) continue;
       const tile = tileAt(track, p.cell.x, p.cell.y);
       // The outline goes round the whole piece.
@@ -287,8 +332,10 @@ export function createBuilder({
         else delete cell.dataset.problem;
       }
     }
-    const messages = [...new Set(found.map((p) => p.message))];
-    problems.textContent = `${name || "New track"}: ${messages.join(" · ") || "ready to race"}`;
+    const messages = [...new Set(problemList.map((p) => p.message))];
+    problems.textContent = on
+      ? stepLine(on)
+      : `${name || "New track"}: ${messages.join(" · ") || "ready to race"}`;
     raceButton.disabled = !check.ok;
     // Share is for a track with a code: a valid one, saved or not (spec 09-05).
     shareButton.hidden = !check.ok;
@@ -379,6 +426,7 @@ export function createBuilder({
       /** @type {Element} */ (e.target).closest(".cell")
     );
     const tile = cell && tileAt(track, Number(cell.dataset.x), Number(cell.dataset.y));
+    if (cell && stepping) return tapStep(Number(cell.dataset.x), Number(cell.dataset.y));
     if (!cell || !tile) return;
     if (waypointing) return void tapWaypoint(tile.x, tile.y);
     if (flipping) return tapFlip(tile);
@@ -419,6 +467,23 @@ export function createBuilder({
     render();
   });
   addEventListener("pointercancel", end);
+
+  /**
+   * Step by step, a tap on the grid places the start, or turns it while it is the only piece.
+   * @param {number} x @param {number} y
+   */
+  function tapStep(x, y) {
+    if (performance.now() < placeAt) return;
+    let next = null;
+    if (track.tiles.length === 0) {
+      next = placeStart(track, x, y);
+      if (!next) return why(NO_START);
+    } else if (isLoneStart(track) && tileAt(track, x, y)) next = turnStart(track);
+    if (!next) return;
+    placeAt = performance.now() + PLACE_PAUSE;
+    step(next);
+    render();
+  }
 
   /** @param {Tile} tile */
   function tapFlip(tile) {
@@ -569,6 +634,7 @@ export function createBuilder({
     }
     waypointing = false;
     flipping = false;
+    stepping = false;
     const random32 = seed ?? crypto.getRandomValues(new Uint32Array(1))[0];
     generated = generateLap(random32, track, choices());
     step(generated, "laps");
@@ -706,6 +772,8 @@ export function createBuilder({
     if (document.body.dataset.dialog) return;
     if (dirty() && !(await ask("Discard changes?", "Discard", "Keep editing"))) return;
     flipping = false;
+    stepping = false;
+    render();
     onOpen({ id, code: writeCode(track, mode) });
   });
   onTap("build-race", () => {
@@ -713,6 +781,26 @@ export function createBuilder({
   });
   onTap("build-menu", async () => {
     if (!dirty() || (await ask("Discard changes?", "Discard", "Keep editing"))) onLeave();
+  });
+
+  onButton(byId("build-done"), () => {
+    if (document.body.dataset.dialog) return;
+    stepping = false;
+    render();
+  });
+  // Step by step (spec 26-03): the road is followed from the start; any other grid is cleared first.
+  onMore("build-steps", async () => {
+    if (stepping) return;
+    flipping = false;
+    waypointing = false;
+    const { state } = guide(track);
+    if (state === "closed") return why(CLOSED);
+    if (state === "other") {
+      if (!(await ask("Clear the grid and start again?", "Clear", "Keep editing"))) return render();
+      step(emptyTrack(), "laps");
+    }
+    stepping = true;
+    render();
   });
 
   // New track: an empty grid, after asking when there are changes not saved.
@@ -964,6 +1052,7 @@ export function createBuilder({
       history = emptyHistory();
       waypointing = false;
       flipping = false;
+      stepping = false;
       edits++;
       render();
       if (id !== undefined) onLoad(id);

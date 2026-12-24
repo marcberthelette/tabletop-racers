@@ -175,3 +175,13 @@ for (const [width, height, least] of [
     expect((await cell(page, 0, 0).boundingBox()).width).toBeGreaterThanOrEqual(least);
   });
 }
+
+test("both buttons are drawn in the panel's ink, readable on the screen", async ({ page }) => {
+  await open(page);
+  await newTrack(page);
+  const colour = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).color);
+  const ink = await colour("#palette");
+  for (const selector of ["#build-undo", "#build-redo"]) {
+    expect(await colour(selector), selector).toBe(ink);
+  }
+});
