@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Built
 epic: "28"
 updated: 2026-12-24
 ---
 # Epic 28: power ups
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — `make check` to pass in CI — 2026-12-24
 **Kind:** Feature
 
 ## Goal
@@ -29,6 +29,6 @@ Built after [[epic-27]], on its surface layer. The server is updated before the 
 Held or stored items and a use button, a very fast start, other power ups, boosts on built-in tracks or in Generate.
 
 ## Definition of done
-- [ ] All three specs are built and their scenarios pass as tests, written first
-- [ ] `docs/current/` describes the speed boost
+- [x] All three specs are built and their scenarios pass as tests, written first
+- [x] `docs/current/` describes the speed boost
 - [ ] `make check` passes

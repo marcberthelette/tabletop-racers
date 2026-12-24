@@ -5,6 +5,7 @@
 // the code. Nothing is sent while Sync is off. Each call waits at most 5 seconds, and a failure is
 // retried at the next finished race or when the screen opens, never in a loop.
 
+import { sentAs, withId } from "./game/layers.js";
 import { isSyncing } from "./storage.js";
 import { strictLook } from "./game/cars.js";
 import { MAX_STEPS, readSamples } from "./game/ghost.js";
@@ -627,6 +628,8 @@ export function createSync({
       query.set("mode", "laps");
       if (author) query.set("author", author);
       query.set("page", String(page));
+      // Surfaced tracks too (spec 27-09).
+      query.set("surfaces", "1");
       const answer = await call("GET", `/tracks?${query}`, undefined, token, { "X-Player-ID": id });
       if (answer?.status === 401 || answer?.body?.error === "no player") {
         loggedOut();
@@ -635,20 +638,22 @@ export function createSync({
       if (answer?.status !== 200 || !Array.isArray(answer.body?.tracks)) {
         return { ok: false, reason: "unavailable" };
       }
+      const found = answer.body.tracks.map(withId);
       onNames(
-        answer.body.tracks.filter(
+        found.filter(
           (/** @type {any} */ t) => typeof t?.name === "string" && typeof t.code === "string",
         ),
       );
-      heard(answer.body.tracks);
-      return { ok: true, tracks: answer.body.tracks, more: answer.body.more === true };
+      heard(found);
+      return { ok: true, tracks: found, more: answer.body.more === true };
     },
 
     /** The racer names that made a listed track; none when they cannot be had. @returns {Promise<string[]>} */
     async authors() {
       const { id, token, choice } = account.get();
       if (choice !== "sync" || !token) return [];
-      const answer = await call("GET", "/tracks/authors", undefined, token, { "X-Player-ID": id });
+      const path = "/tracks/authors?surfaces=1";
+      const answer = await call("GET", path, undefined, token, { "X-Player-ID": id });
       return answer?.status === 200 && Array.isArray(answer.body?.authors)
         ? answer.body.authors
         : [];
@@ -672,7 +677,7 @@ export function createSync({
         return { ok: false, reason: "unavailable" };
       }
       await sendUnsent();
-      const answer = await trackCall(code, "", { code, name, of: base, layers });
+      const answer = await trackCall(code, "", { ...sentAs(code), name, of: base, layers });
       if (!answer.ok) return answer;
       heard([{ code, layers: answer.body.layers }]);
       return { ok: true, ...about(answer.body) };
@@ -683,7 +688,7 @@ export function createSync({
      * @param {string} code @returns {Promise<({ ok: true } & About) | NotDone>}
      */
     async ask(code) {
-      const answer = await trackCall(code, "", { code, ask: true });
+      const answer = await trackCall(code, "", { ...sentAs(code), ask: true });
       if (!answer.ok) return answer;
       heard([{ code, layers: answer.body.layers }]);
       return { ok: true, ...about(answer.body) };
@@ -718,7 +723,8 @@ export function createSync({
     async myTracks() {
       const asked = account.get();
       if (!isSyncing(asked)) return null;
-      const answer = await call("GET", `/players/${asked.id}/tracks`, undefined, asked.token);
+      const path = `/players/${asked.id}/surfaced-tracks`;
+      const answer = await call("GET", path, undefined, asked.token);
       const now = account.get();
       if (!answer || !isSyncing(now) || now.id !== asked.id || now.token !== asked.token) {
         return null;
@@ -729,8 +735,9 @@ export function createSync({
       }
       const tracks = answer.body?.tracks;
       if (answer.status !== 200 || !Array.isArray(tracks)) return null;
-      heard(tracks);
-      return tracks;
+      const mine = tracks.map(withId);
+      heard(mine);
+      return mine;
     },
 
     /**

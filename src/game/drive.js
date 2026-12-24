@@ -106,6 +106,26 @@ export function onRoad(track, x, y) {
 }
 
 /**
+ * The surface on the road at (x, y): honey, milk, juice or crumbs, or null (spec 27-02).
+ * @param {Track} track @param {number} x @param {number} y
+ * @returns {import("./worlds.js").SurfaceItem | null}
+ */
+export function surfaceUnder(track, x, y) {
+  const item = cellsOf(track).get(`${Math.floor(x)},${Math.floor(y)}`)?.tile.item;
+  return item && item in BREAKFAST.spills && onRoad(track, x, y)
+    ? /** @type {import("./worlds.js").SurfaceItem} */ (item)
+    : null;
+}
+
+/** The steps a speed boost on the road lasts once the car has left it (spec 28-01). */
+const PICKUP_STEPS = 90;
+
+/** Whether (x, y) is on the road of a piece with a speed boost. @param {Track} track @param {number} x @param {number} y */
+const onBoost = (track, x, y) =>
+  cellsOf(track).get(`${Math.floor(x)},${Math.floor(y)}`)?.tile.item === "boost" &&
+  onRoad(track, x, y);
+
+/**
  * Whether (x, y), in tiles, is off the table: strictly outside the grid, whose edge is the table's.
  * @param {Track} track
  * @param {number} x
@@ -163,9 +183,23 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
   const towards = (value, target, by) =>
     value < target ? Math.min(target, value + by) : Math.max(target, value - by);
 
-  /** The top speed on the ground under the car now, boosted or not. */
-  const ground = () =>
-    onRoad(track, state.x, state.y) ? world.surface.road : world.surface.offRoad;
+  /**
+   * The ground under the car now: its shares of grip and top speed, and, on a spill that slows,
+   * how fast a car loses the speed it may not keep.
+   * @returns {import("./worlds.js").Surface}
+   */
+  const ground = () => {
+    if (!onRoad(track, state.x, state.y)) return world.surface.offRoad;
+    const { road } = world.surface;
+    const item = surfaceUnder(track, state.x, state.y);
+    if (!item) return road;
+    const spill = world.spills[item];
+    return {
+      grip: road.grip * spill.grip,
+      speed: road.speed * spill.speed,
+      ...(spill.speed < 1 && { slow: spill.slow ?? car.braking }),
+    };
+  };
   const top = (/** @type {number} */ share) =>
     share * car.topSpeed * (state.boost > 0 ? car.boostSpeed : 1);
 
@@ -193,17 +227,28 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
       const dt = STEP;
       state.tick += 1;
       const surface = ground();
+      // A speed boost on the road gives its whole time again, and never shortens a longer one.
+      const pickup = onBoost(track, state.x, state.y);
+      if (pickup) state.boost = Math.max(state.boost, PICKUP_STEPS);
       // A boost lifts the top speed on any ground; its steps count down as they are used.
       const limit = top(surface.speed);
-      if (state.boost > 0) state.boost -= 1;
+      if (state.boost > 0 && !pickup) state.boost -= 1;
 
-      if (gas && !brake) state.speed = Math.min(limit, state.speed + car.acceleration * dt);
+      // Off the road the gas holds a car to the limit at once; on a spill it is slowed down to it.
+      if (gas && !brake)
+        state.speed = Math.min(
+          surface.slow ? Math.max(limit, state.speed) : limit,
+          state.speed + car.acceleration * dt,
+        );
       else if (brake && !gas && state.speed > 0)
         state.speed = Math.max(0, state.speed - car.braking * dt);
       else if (brake && !gas) state.speed = Math.max(reverse, state.speed - car.acceleration * dt);
       else state.speed = towards(state.speed, 0, car.coasting * dt);
+      // Driving forward over a speed boost jumps to the boosted top speed; braking does not.
+      if (pickup && !brake && state.speed > 0) state.speed = Math.max(state.speed, limit);
       // Too fast for the ground under it (it just left the road): slow down as hard as a brake.
-      if (state.speed > limit) state.speed = Math.max(limit, state.speed - car.braking * dt);
+      if (state.speed > limit)
+        state.speed = Math.max(limit, state.speed - (surface.slow ?? car.braking) * dt);
 
       // Steering turns the car only while it moves, less at very low speed, and backwards in reverse.
       const steer = (right ? 1 : 0) - (left ? 1 : 0);
@@ -252,7 +297,7 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
           state.slideSteps >= car.boostAfter &&
           car.boostSteps > 0
         )
-          state.boost = car.boostSteps;
+          state.boost = Math.max(state.boost, car.boostSteps);
         state.slideSteps = 0;
       }
       if (state.speed > 0)

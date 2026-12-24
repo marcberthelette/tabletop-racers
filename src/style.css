@@ -734,15 +734,16 @@ body[data-screen="builder"] #builder {
 
 /* The Waypoints (spec 21-08) and Flip (spec 22-05) buttons, under the pieces; they rest while
    either is on. */
-#builder :is(#build-waypoints, #build-flip) {
+#builder :is(#build-surfaces, #build-waypoints, #build-flip) {
   font-size: 24px;
 }
 
-#builder :is(#build-waypoints, #build-flip)[aria-pressed="true"] {
+#builder :is(#build-surfaces, #build-waypoints, #build-flip)[aria-pressed="true"],
+#builder #palette [data-item][aria-pressed="true"] {
   background: var(--panel-accent);
 }
 
-/* Nine pieces leave one place empty, and the two modes start their own row. */
+/* The surfaces button takes the place the nine pieces leave; Flip and Waypoints have the next row. */
 #build-flip {
   grid-column: 1;
 }
@@ -826,6 +827,13 @@ body[data-screen="builder"] #builder {
 #grid .cell svg {
   position: absolute;
   pointer-events: none;
+}
+
+/* A piece's surface or object, over its cells and as the track runs, so never turned. */
+#grid .cell svg.items {
+  left: 0;
+  top: 0;
+  overflow: visible;
 }
 
 .board {

@@ -5,9 +5,9 @@
 // published one from its code; the rules are the game's. Nothing else is tested: not speed,
 // turning, falls, nor copies of another player's ghost.
 import { checkRun } from "../src/game/check.js";
-import { boxOf, readCode } from "../src/game/code.js";
+import { boxOf } from "../src/game/code.js";
 import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
-import { readLayers } from "../src/game/layers.js";
+import { joinLayers, readLayers, readTrackId } from "../src/game/layers.js";
 import { readSamples, shiftSamples } from "../src/game/ghost.js";
 import { BUILT_IN } from "./boards.js";
 import { createResults } from "./results.js";
@@ -64,10 +64,13 @@ export function createJudge(db) {
           y: run.at[1],
         }
       : undefined;
-    const read = readCode(text, at);
-    const middle = readCode(text);
+    // A surfaced track's code is its id: its surfaces come with it (spec 27-07).
+    const read = readTrackId(text, at);
+    const middle = readTrackId(text);
     if (!middle.ok) return null;
-    const marked = read.ok ? readLayers(read.track, middle.mode, String(row.layers)) : null;
+    const marked = read.ok
+      ? readLayers(read.track, middle.mode, joinLayers(String(row.layers), text))
+      : null;
     return {
       mode: middle.mode,
       track: marked?.ok ? marked.track : null,

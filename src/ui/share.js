@@ -1,5 +1,6 @@
 // Sharing a track's link (spec 09-05): the phone's share sheet when the browser has one, else the
 // clipboard, else the link is shown to copy by hand.
+import { plainCode } from "../game/layers.js";
 import { makeLink } from "../game/link.js";
 import { tell } from "./dialog.js";
 
@@ -8,7 +9,7 @@ const TEXT = "Race my track in Tabletop Racers";
 let sharing = false;
 
 /**
- * Share the link to a track's code. Answers what the player is told: "Link copied", or null when
+ * Share the link to a track's id: its plain code, and the layers, surfaces included. Answers what the player is told: "Link copied", or null when
  * the share sheet took it, was closed, or the link is shown in a dialog instead.
  * @param {string} code
  * @param {string} [layers] the track's removed waypoints (spec 21-05)
@@ -20,7 +21,7 @@ export async function shareTrack(code, layers = "", nav = navigator, origin = lo
   if (sharing) return null;
   sharing = true;
   try {
-    const link = makeLink(origin, code, layers);
+    const link = makeLink(origin, plainCode(code), layers);
     if (typeof nav.share === "function") {
       try {
         await nav.share({ text: TEXT, url: link });

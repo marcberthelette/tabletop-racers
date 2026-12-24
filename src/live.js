@@ -2,6 +2,7 @@
 // contract of docs/current/multiplayer.md: the `hello`, three `time` exchanges to learn the clock
 // offset, then the messages of the lobby rules. One client is open at a time; the screens and the
 // live race ask for it with `getClient`.
+import { sentAs, withTrackId } from "./game/layers.js";
 import { PROTOCOL, offsetFrom } from "./game/lobby.js";
 
 /** The time exchanges are three in a round, and asked again up to this many rounds. */
@@ -101,6 +102,15 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     else ask();
   };
 
+  /**
+   * A track's id as the lobby's messages carry it (spec 27-08): the code, and its surfaces apart.
+   * @param {string} id
+   */
+  const which = (id) => {
+    const { code: track, surfaces } = sentAs(id);
+    return { track, ...(surfaces ? { surfaces } : {}) };
+  };
+
   /** @type {Client} */
   const client = {
     /** The server's clock minus this phone's, in whole milliseconds; null until known. */
@@ -115,7 +125,7 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
       send({
         type: "create",
         name,
-        track,
+        ...which(track),
         laps: Math.min(5, Math.max(1, laps)),
         mode: "laps",
         look,
@@ -138,7 +148,7 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     setTrack: (track, laps, layers) =>
       send({
         type: "track",
-        track,
+        ...which(track),
         laps: Math.min(5, Math.max(1, laps)),
         ...(layers ? { layers } : {}),
       }),
@@ -146,7 +156,7 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     suggest: (track, laps, layers) =>
       send({
         type: "suggest",
-        track,
+        ...which(track),
         laps: Math.min(5, Math.max(1, laps)),
         ...(layers ? { layers } : {}),
       }),
@@ -181,8 +191,10 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     },
   };
 
-  // `tracks: 3`: this game reads wide start track codes (spec 25-03).
-  socket.addEventListener("open", () => send({ type: "hello", protocol: PROTOCOL, tracks: 3 }));
+  // `tracks: 3`: this game reads wide start track codes (spec 25-03); `surfaces: 2`: it reads a
+  // track's surfaces and speed boosts (specs 27-08 and 28-02).
+  const hello = { type: "hello", protocol: PROTOCOL, tracks: 3, surfaces: 2 };
+  socket.addEventListener("open", () => send(hello));
   socket.addEventListener("message", (/** @type {MessageEvent} */ event) => {
     /** @type {any} */
     let message;
@@ -194,7 +206,7 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     if (message === null || typeof message !== "object" || typeof message.type !== "string") return;
     if (message.type === "hello") return ask();
     if (message.type === "time") return answer(message);
-    tell(message.type, message);
+    tell(message.type, withTrackId(message));
   });
   socket.addEventListener("error", () => {});
   socket.addEventListener("close", (/** @type {CloseEvent} */ event) => {

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "27"
 updated: 2026-12-24
 ---
 # Spec 27-01: surfaces as part of a track
 
-**Status:** Specified — 2026-12-24
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-27]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** rules: the surface layer and the track's identity in `src/game/`
@@ -63,5 +63,5 @@ Needs: nothing.
 - **Only waypoints.** Given two layers strings with different surfaces, when compared, then `onlyRemoves` is false.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `make check` passes

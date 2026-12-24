@@ -1,7 +1,9 @@
 // The unique names of published tracks (spec 20-02): what a publish or a rename would do, asked
 // first so a refusal writes nothing, then the writes. Calls are synchronous, so nothing comes
 // between asking and writing; the caller holds the transaction.
+import { surfacesOf } from "../src/game/layers.js";
 import { freeName, readTrackName } from "../src/game/track-names.js";
+import { codeFields } from "./boards.js";
 
 /**
  * @typedef {[status: number, error: string, extra?: Record<string, unknown>]} Refused
@@ -64,17 +66,20 @@ export function createNames(db, random) {
      * The named tracks a player is the author of, by name, each at its newest version (spec 20-05).
      * One that a built-in now matches is left out.
      * @param {string} player @param {(fingerprint: string) => boolean} isBuiltIn
+     * @param {boolean} surfaced whether surfaced tracks are wanted too (spec 27-07)
      */
-    mine(player, isBuiltIn) {
-      /** @type {Map<unknown, { name: string, code: string, mode: string, layers: string, versions: string[] }>} */
+    mine(player, isBuiltIn, surfaced) {
+      /** @type {Map<unknown, { name: string, code: string, surfaces?: string, mode: string,
+       *   layers: string, versions: string[] }>} */
       const tracks = new Map();
       for (const r of sql.mine.all(player)) {
         if (isBuiltIn(String(r.newest))) continue;
+        if (!surfaced && surfacesOf(String(r.code)) !== "") continue;
         let track = tracks.get(r.id);
         if (!track) {
           track = {
             name: String(r.name),
-            code: String(r.code),
+            ...codeFields(r.code),
             mode: String(r.mode),
             layers: String(r.layers),
             versions: [],
@@ -90,11 +95,12 @@ export function createNames(db, random) {
      * What a publish would do: with `of`, a new version of that named track; without it, a first
      * publish, or nothing for a layout already published.
      * @param {string} fingerprint @param {string} player
-     * @param {{ name: unknown, of: string | undefined }} ask `of` is a version's fingerprint
+     * @param {{ name: unknown, of: string | undefined, surfaces: string }} ask `of` is a version's
+     *   fingerprint
      * @param {(fingerprint: string) => boolean} isBuiltIn
      * @returns {Plan}
      */
-    publish(fingerprint, player, { name, of }, isBuiltIn) {
+    publish(fingerprint, player, { name, of, surfaces }, isBuiltIn) {
       const target = published(fingerprint);
       if (of === undefined && (target || isBuiltIn(fingerprint))) return { change: false };
       if (name !== undefined && readTrackName(name) === null) {
@@ -109,6 +115,8 @@ export function createNames(db, random) {
       if (!base || base.named === null) return { refused: [404, "no track"] };
       const named = Number(base.named);
       if (base.author !== player) return { refused: [403, "not author"] };
+      // One name's versions all have the same surfaces, so an older game never meets one (spec 27-07).
+      if (surfacesOf(String(base.code)) !== surfaces) return { refused: [400, "bad surfaces"] };
       if (isBuiltIn(fingerprint)) {
         return { refused: [409, "exists", { name: null, author: null }] };
       }

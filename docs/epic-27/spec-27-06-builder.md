@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "27"
 updated: 2026-12-24
 ---
 # Spec 27-06: placing items in the builder
 
-**Status:** Specified — 2026-12-24
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-27]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: the builder's surfaces mode
@@ -46,5 +46,5 @@ Provides: none.
 - **Small phone.** Given 568 by 320, then every item button is at least 44 pixels and on screen.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `make check` passes

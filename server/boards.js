@@ -2,6 +2,7 @@
 // player's own rank, and one board entry's ghost. Only a valid run is an entry (spec 09-07). The top 10 is cached for 10 seconds; a player's own rank never is.
 import { createHash } from "node:crypto";
 import { writeCode } from "../src/game/code.js";
+import { plainCode, surfacesOf } from "../src/game/layers.js";
 import { TRACKS } from "../src/game/tracks.js";
 
 /** How long a board's top 10 is kept before it is read again. */
@@ -41,10 +42,21 @@ const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
  */
 
 /**
- * A row of the list of published tracks (spec 17-01).
+ * A row of the list of published tracks (spec 17-01). `surfaces` is only on a surfaced one.
  * @typedef {{ code: string, mode: string, laps: number, author: string | null, builtIn: boolean, name: string | null,
- *   layers: string, tries: number }} Listed
+ *   layers: string, tries: number, surfaces?: string }} Listed
  */
+
+/**
+ * The code of a stored row as the calls answer it: the plain code, and the surfaces of a surfaced
+ * track apart (spec 27-07), so the stored id never leaves the server.
+ * @param {unknown} stored
+ */
+export const codeFields = (stored) => {
+  const id = String(stored);
+  const surfaces = surfacesOf(id);
+  return { code: plainCode(id), ...(surfaces !== "" && { surfaces }) };
+};
 
 /** A built-in keeps its own name, which the game knows. @param {string} fingerprint @param {unknown} name */
 const nameOf = (fingerprint, name) =>
@@ -146,11 +158,13 @@ export function createBoards(db, now) {
         WHERE (:laps IS NULL OR laps = :laps)
           AND (:mode IS NULL OR mode = :mode)
           AND (:author IS NULL OR author = :author COLLATE NOCASE)
+          AND (:surfaced = 1 OR instr(code, '.') = 0)
         ORDER BY tries DESC, published, fingerprint, laps
         LIMIT ${PAGE + 1} OFFSET :skip`,
     ),
     authors: db.prepare(
-      `${LISTED} SELECT DISTINCT author FROM listed WHERE author IS NOT NULL ORDER BY author`,
+      `${LISTED} SELECT DISTINCT author FROM listed
+        WHERE author IS NOT NULL AND (:surfaced = 1 OR instr(code, '.') = 0) ORDER BY author`,
     ),
     timed: db.prepare(
       "SELECT track, laps FROM results WHERE player = ? AND layer = 0 AND time IS NOT NULL",
@@ -240,18 +254,19 @@ export function createBoards(db, now) {
     /**
      * A page of the published tracks, with whether this player has a time on each.
      * @param {string} player
-     * @param {{ laps: number | null, mode: string | null, author: string | null, page: number }} query
+     * @param {{ laps: number | null, mode: string | null, author: string | null, page: number,
+     *   surfaced?: boolean }} query `surfaced` lists surfaced tracks too
      */
-    tracks(player, { laps, mode, author, page }) {
+    tracks(player, { laps, mode, author, page, surfaced = false }) {
       const wanted = author?.toLowerCase() ?? null;
       const skip = (page - 1) * PAGE;
-      const rows = view(JSON.stringify([laps, mode, wanted, page]), () =>
-        sql.listed.all({ laps, mode, author: wanted, skip }),
+      const rows = view(JSON.stringify([laps, mode, wanted, page, surfaced]), () =>
+        sql.listed.all({ laps, mode, author: wanted, skip, surfaced: Number(surfaced) }),
       );
       const mine = new Set(sql.timed.all(player).map((r) => `${r.track}:${r.laps}`));
       return {
         tracks: rows.slice(0, PAGE).map((r) => ({
-          code: String(r.code),
+          ...codeFields(r.code),
           mode: String(r.mode),
           laps: Number(r.laps),
           author: r.author === null ? null : String(r.author),
@@ -267,7 +282,10 @@ export function createBoards(db, now) {
     },
 
     /** The names of the authors in the list, each once, in alphabetical order. */
-    authors: () => view("authors", () => sql.authors.all().map((r) => String(r.author))),
+    authors: (surfaced = false) =>
+      view(`authors ${surfaced}`, () =>
+        sql.authors.all({ surfaced: Number(surfaced) }).map((r) => String(r.author)),
+      ),
 
     /** Forget every cached board and the list: after a publish or a player's times are deleted. */
     clear: () => {

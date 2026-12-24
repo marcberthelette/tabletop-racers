@@ -58,7 +58,7 @@ function start(clock = { t: 1000 }) {
 function greeted(offset = 500) {
   const world = start();
   world.socket.open();
-  assert.deepEqual(world.socket.messages, [{ type: "hello", protocol: 2, tracks: 3 }]);
+  assert.deepEqual(world.socket.messages, [{ type: "hello", protocol: 2, tracks: 3, surfaces: 2 }]);
   world.socket.say({ type: "hello", protocol: 2 });
   for (let i = 0; i < 3; i++) {
     const asked = world.socket.messages.at(-1);
@@ -243,4 +243,22 @@ test("create, the map and a suggestion carry the waypoints when a track has some
       ["suggest", "W1g"],
     ],
   );
+});
+
+test("a surfaced track goes as its code and surfaces, and comes back as its id (spec 27-10)", () => {
+  const { client, socket } = greeted();
+  client.setTrack("T1AB.S1AB", 2);
+  assert.deepEqual(socket.messages.at(-1), {
+    type: "track",
+    track: "T1AB",
+    surfaces: "S1AB",
+    laps: 2,
+  });
+  /** @type {any[]} */
+  const heard = [];
+  client.on("state", (m) => heard.push(m.track));
+  client.on("suggestions", (m) => heard.push(...m.items.map((i) => i.track)));
+  socket.say({ type: "state", track: "T1AB", surfaces: "S1AB" });
+  socket.say({ type: "suggestions", items: [{ track: "T1AB", surfaces: "" }] });
+  assert.deepEqual(heard, ["T1AB.S1AB", "T1AB"]);
 });
