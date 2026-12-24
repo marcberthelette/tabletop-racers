@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "25"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Spec 25-01: wide start format
 
-**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-25]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the rules for the wide start/finish piece: its shape, the track check and the track code
@@ -59,4 +59,4 @@ Needs: [[spec-22-01-piece-format]] (in the code today). Provides to every other 
 
 ## Definition of done
 - [x] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] `make check` passes
