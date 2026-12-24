@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "29"
 updated: 2026-12-24
 ---
 # Spec 29-03: headlight beams
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — 2026-12-24: `make check` passing in CI is still owed
 **Epic:** [[epic-29]]
 **Pass:** later: changes how the shipped cars look
 **Deliverable:** frontend: a beam in front of each car
@@ -38,6 +38,7 @@ Provides: none.
 - A dimmed friend's car has a dimmed beam; a spectator sees the racers' beams.
 - The car shown behind the menu, pause and finish screens keeps its beam.
 - A beam may carry on past the table's edge.
+- Each cone is 18 overlapping faint bands, 1 tile long, 0.05 tiles wide at the lamp and 0.33 at its end.
 
 ## Acceptance scenarios
 - **Own.** Given a race, then the player's car has a beam ahead of it that turns with it.
@@ -46,6 +47,6 @@ Provides: none.
 - **Fall.** Given a car that fell off the table and is gone, then so is its beam.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/look.md` describes them
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/look.md` describes them
 - [ ] `make check` passes
