@@ -260,7 +260,8 @@ export function createLiveRace(deps) {
     });
     const race = /** @type {NonNullable<ReturnType<typeof deps.getRace>>} */ (deps.getRace());
     live.remotes = createRemotes(race.path, deps.topSpeed());
-    const others = [...live.ids];
+    // Drawn in the order they joined: the order of `start` is only the grid's.
+    const others = members.map((m) => m.id).filter((id) => live?.ids.has(id));
     others.forEach((id, slot) => live?.remotes?.join(id, slot));
     deps.scene.setNames(others.map((id) => live?.names.get(id) ?? ""));
     deps.scene.setLooks(others.map((id) => looks.get(id) ?? DEFAULT_LOOK));
