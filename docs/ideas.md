@@ -10,7 +10,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - More worlds and cars (car colours and patterns are epic 13): boats in a bath, a pool table, a sandpit; worlds are already data, but saved tracks would need to remember their world; each world brings its own menu panel (a bar of soap, a sandcastle mould: epic 07).
 - Sharing ghosts and multiple ghosts: a player sets a good time and shares it with a friend; opening the link imports the ghost beside the friend's own. Today a race draws one ghost at most (the leaderboard ghost picked on the pause menu, else your own best); this lets several ghosts run at once, so each needs its own colour and visibility, and no two ghosts share one. A ghost section in Settings sets each ghost's colour and visibility and deletes imported ghosts; your own ghost can be hidden but never deleted. Picking one leaderboard ghost already ships (spec 09-04). Through the server (epic 09, owner answer #1).
 - A UX pass on racing other players' ghosts: today it happens only through the leaderboard (a Race ghost button on each row, named in Race against since epic 19), and it may still not be easy to find or follow; it needs its own design.
-- New tile kinds (the first wide pieces shipped, [[epic-22]]): cross (two roads crossing), Y split, reverse Y split (two ways joining), jump, ramp up and ramp down (owner, 2026-12-23); also chicanes, a wide start/finish and more wide pieces. The track check must learn paths that cross and fork; see Levels, ramps and bridges, and Split courses.
+- New tile kinds (wide pieces shipped, [[epic-22]]; a wide start/finish too, [[epic-25]]): cross (two roads crossing), Y split, reverse Y split (two ways joining), jump, ramp up and ramp down (owner, 2026-12-23); also chicanes and more wide pieces. The track check must learn paths that cross and fork; see Levels, ramps and bridges, and Split courses.
 - Mirrored and reversed tracks as options of one track: race any track forward or backward, and mirrored or not, from the menu; one saved track gives four races (forward, backward, mirrored forward, mirrored backward), with best times and later leaderboard kept per option, so a single update to a track is four races for players and no extra work in the editor. Owner's preference (2026-12-17), which replaces answers #12 and #15 of spec 10-03 (one code and one track per variant) once that spec is changed; until then the spec stands. Good: one entry in search and the menu. Bad: the menu needs a choice of option, and the best-time list shows up to four bests per track.
 - Gap to the ghost at each lap: in a multi-lap race, when a lap is completed, show for a moment how many seconds (to a tenth or hundredth) the player is ahead of or behind the ghost, like an F1 timing checkpoint; needs a ghost, so it follows spec 04-01.
 - Level-up choices, like Vampire Survivors: you level up and are offered 3 choices that give an ability or level up one you have; maybe tournament style, picking after every race, or after a lap in single player; the what and where need more thought, to explore once the game has more stuff.
@@ -22,7 +22,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Centralized logging, light weight: Prometheus, Loki and Grafana, added beside the Dockerized server (spec 09-03) to see player count, peak players and server errors; unique IPs and client errors still to decide (the no-IP rule in epic 09; a new endpoint).
 - Racer line on the main menu: a "Racer - Guest" line beside the title, to see at a glance who is logged in; the login itself is behind the Account button in the header (epic 19). The owner was not sure about the layout and the flow.
 - Random track on the menu, back after the menu rework (spec 07-07 removed its stop): one stop that races one of the built-in loops with chance, never the one picked last; the rule `pickTrack` is kept.
-- A to B tracks back: switched off in spec 07-07 (not on the menu, hidden in the builder); the code, saved tracks and best times were kept, so it is showing the stop and the builder's choice again and switching their tests back on.
+- A to B tracks back: switched off in spec 07-07 (not on the menu, hidden in the builder); the code, saved tracks and best times were kept, so it is showing the stop and the builder's choice again and switching their tests back on; its start and finish pieces also left the palette ([[epic-25]]), so they would return.
 - Best times per player on a shared phone: today the phone keeps one best per track and laps, so a second player who does not beat it sets nothing (spec 07-07 answer #69); keep a best, and a ghost, per account, send each login's own, and decide what a guest's bests are; a spec of its own.
 - Clean up old published tracks: a maintenance script the owner runs by hand on the server, with a window to set (such as 12 months with no race), that deletes published tracks nobody races; once deleted, the next player to publish one becomes its author (spec 09-06, owner answer #13).
 - More ways to search tracks: the picker's Online tab (epic 19) lists published loops, newest version only (epic 20), most tried first, filtered by laps and author; left are search by track name, by best time, by number of unique players and by time published.
@@ -39,8 +39,8 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Notifications in the main menu's Race area: tell player A that player B beat their record on a track; a tap opens that track set up with the new leader's ghost; small arrows step through all the records lost. The daily race challenge could show there too.
 - Friends: add and remove friends, and see who has the best time on a track among them (needs the server and holds personal data).
 - Challenge someone: a button under More in the Track Builder that publishes the track, creates a multiplayer lobby on it and gives a link that joins that lobby; today publishing needs Sync on and a best time on the track.
-- Multiplayer room options: the room will need options of its own (dropped from the room mockup of epic 19 for now). The first, the collision choice, is designed ([[spec-23-03-lobby-collision-server]], [[spec-23-04-live-collision]]); others are not.
-- Levels, ramps and bridges (owner, 2026-12-22): a few basic new tiles with height on them while the game stays 2D, ramps up and down and racing under the raised track, as a level system built on the layers of [[epic-21]]; needs more design (see New tile kinds, Surfaces and objects, Split courses; the track code, track check, computer cars and ghosts all feel it).
+- Multiplayer room options: the room will need options of its own (dropped from the room mockup of epic 19 for now). The first, the collision choice, shipped ([[epic-23]]); others are not designed.
+- Levels, ramps and bridges (owner, 2026-12-22): a few basic new tiles with height on them while the game stays 2D, ramps up and down and racing under the raised track, as a level system built on the layers of [[epic-21]]; needs more design (see New tile kinds and Split courses, and the surface layer of [[epic-27]]; the track code, track check, computer cars and ghosts all feel it).
 - Split courses: tiles that fork the road into two ways that join again, with a waypoint passed by either (ground work in [[epic-21]]; needs new tiles and a track check that knows forks).
 - Overwrite only your own tracks: once saved tracks follow an account across devices, only the track's author may replace it, and another player's copy offers Save as new track only (spec 12-01, replaced by 10-04, did not build it).
 - Merged tracks keep the name of the one saved first (spec 10-03): let the player choose which name a merge keeps, or keep both.
@@ -61,15 +61,14 @@ Scored by the owner's son, 2026-12-18 (out of 10). Highest first; ties keep the 
 | # | Idea | Score |
 |---|------|-------|
 | 1 | New tile kinds | 8 |
-| 2 | Tile surface stuff | 7 |
-| 3 | Gap to the ghost at each lap | 6 |
-| 4 | Weather | 6 |
-| 5 | Rank track menu | 5 |
-| 6 | Sound stuff | 4 |
-| 7 | More worlds | 4 |
-| 8 | Menu | 3 |
-| 9 | Car editor | 3 |
-| 10 | Mirror/reverse | 3 |
+| 2 | Gap to the ghost at each lap | 6 |
+| 3 | Weather | 6 |
+| 4 | Rank track menu | 5 |
+| 5 | Sound stuff | 4 |
+| 6 | More worlds | 4 |
+| 7 | Menu | 3 |
+| 8 | Car editor | 3 |
+| 9 | Mirror/reverse | 3 |
 
 Scored by the agent for the ideas the son had not scored, accepted by the owner, 2026-12-24.
 
