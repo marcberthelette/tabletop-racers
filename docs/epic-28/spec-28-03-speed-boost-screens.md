@@ -21,7 +21,7 @@ A player puts a speed boost on a piece in the builder, sees it on the road and i
 Sound, a pickup animation, a held item.
 
 ## Contract
-Needs: [[spec-28-01-speed-boost-rules]] gives `item: "boost"`; [[spec-28-02-boost-lobby-server]] reads `hello.surfaces: 2`; [[spec-27-04-drawing]], [[spec-27-06-builder]] and [[spec-27-10-lobby-screens]] give the screens it adds to.
+Needs: [[spec-27-01-surface-format]], [[spec-27-05-keep-and-share]]; [[spec-28-01-speed-boost-rules]] gives `item: "boost"`; [[spec-28-02-boost-lobby-server]] reads `hello.surfaces: 2`; [[spec-27-04-drawing]], [[spec-27-06-builder]] and [[spec-27-10-lobby-screens]] give the screens it adds to.
 Provides: the game's `hello` carries `surfaces: 2` (was 1).
 
 ## Business rules
@@ -32,6 +32,9 @@ Provides: the game's `hello` carries `surfaces: 2` (was 1).
 - Drawn in code, with no image file: yellow arrows (chevrons) in the middle of the piece, pointing the way of the race and following its shape; upright with no race direction.
 - The builder's surfaces mode gets a seventh button, Boost, after Cup.
 - The arrows do not move or blink.
+- Only the player's own car shows flames, as with the drift boost.
+- The arrows are sized to read on the builder's smallest cells (568 by 320), and the button uses the same drawing.
+- The start/finish, start and finish refuse Boost as they refuse other items.
 
 ## Acceptance scenarios
 - **Place.** Given a saved track in surfaces mode, when Boost is picked and a straight tapped, then arrows show on it.

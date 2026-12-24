@@ -31,6 +31,9 @@ Provides: [[spec-28-03-speed-boost-screens]] sends `surfaces: 2`.
 
 ## Decided by the agent
 - The number in `hello.surfaces` is the version of the item set read, so a later power up uses 3.
+- A boost is found in the read tiles, not by matching the `S1` text.
+- A missing or unreadable `hello.surfaces` counts as none; the refusal message is today's.
+- Tests also cover `create` and `suggest` by an older member, an older spectator, and joining a room whose only boost is a pending suggestion.
 
 ## Acceptance scenarios
 - **Older game.** Given a member with `surfaces: 1`, when the host picks a boost track, then `bad_track`.

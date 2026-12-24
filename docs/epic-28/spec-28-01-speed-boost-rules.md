@@ -21,7 +21,7 @@ A car that drives over a speed boost goes faster for about a second and a half, 
 Drawing the boost and placing it ([[spec-28-03-speed-boost-screens]]), the lobby ([[spec-28-02-boost-lobby-server]]), sound.
 
 ## Contract
-Needs: the item layer of [[spec-27-01-surface-format]] and the driving of [[spec-27-02-surface-driving]].
+Needs: the item layer of [[spec-27-01-surface-format]] and the driving of [[spec-27-02-surface-driving]]; the publish scenario needs [[spec-27-07-server]].
 Provides, additive:
 - A tile's `item` may be `"boost"`, value 8 in the `S1` section (values 1 to 7 unchanged; 9 and above is `newer`). `writeTrack`, `readTrack`, `writeLayers`, `readLayers`, `trackId` and `readTrackId` handle it as the other items.
 - `createDrive` feels it with no new argument, setting the `boost` state that already exists (steps left), so flames draw with no change.
@@ -42,6 +42,10 @@ Provides, additive:
 - `surfaceUnder` stays null on a boost: it is not a surface.
 - Computer cars get it too and do not steer for or around it.
 - The run check ([[spec-09-07-light-check]]) does not read speed, so it needs no change.
+- No jump while the brake is held, so a car can stop on a boost.
+- Any forward speed above zero jumps.
+- A drift boost earned during a longer pickup boost keeps the longer time left.
+- If a Hard car cannot finish with boosts everywhere, it slows on those pieces, as on slippery ones.
 
 ## Acceptance scenarios
 - **Faster.** Given a car at top speed, when it drives over a boost, then its speed is 1.25 times its top speed.
