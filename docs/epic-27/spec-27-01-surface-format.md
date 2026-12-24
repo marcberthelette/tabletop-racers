@@ -63,5 +63,5 @@ Needs: nothing.
 - **Only waypoints.** Given two layers strings with different surfaces, when compared, then `onlyRemoves` is false.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes

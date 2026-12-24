@@ -117,7 +117,8 @@ test("only removes: every removed waypoint of before is still removed after", ()
 });
 
 test("the longest layers string fits, and a saved track keeps skip", () => {
-  assert.equal(MAX_LAYERS, 18);
+  // A full "W1" section, a dot and a full "S1" section (spec 27-01).
+  assert.equal(MAX_LAYERS, 116);
   const cut = without(SHORT_LOOP, [2]);
   const back = readTrack(writeTrack(cut));
   assert.ok(back.ok);
