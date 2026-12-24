@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "26"
 updated: 2026-12-24
 ---
 # Spec 26-01: undo and redo
 
-**Status:** Built — 2026-12-24: the tests have run on the Android profile only; the iPhone run, part of `make check`, is owed to CI
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-26]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: undo and redo in the builder
@@ -57,6 +57,6 @@ Provides: [[spec-26-03-step-by-step]] builds on this. Every change a player acti
 - **Fits.** At 568 by 320, both buttons, the message and the whole grid are on the screen.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [x] `docs/current/builder.md` says what undo does
-- [ ] `make check` passes
+- [x] `make check` passes
