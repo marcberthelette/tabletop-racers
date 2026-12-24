@@ -160,11 +160,23 @@ test("brake lights: a glow and a brighter lamp over each rear lamp", () => {
   assert.deepEqual(brakeParts([]), []);
 });
 
-test("reversing lights: the brake lights' shapes over each rear lamp, in white", () => {
+test("reversing lights: the brake lights' shapes over each rear lamp, white and half as strong", () => {
   const parts = reverseParts(TOY_CAR.parts);
-  const shape = (/** @type {import("../../src/game/worlds.js").Part} */ p) => ({ ...p, colour: 0 });
-  assert.deepEqual(parts.map(shape), brakeParts(TOY_CAR.parts).map(shape));
-  assert.ok(parts.every((p) => p.colour === 0xffffff));
+  const brake = brakeParts(TOY_CAR.parts);
+  const shape = (/** @type {import("../../src/game/worlds.js").Part} */ p) => ({
+    ...p,
+    colour: 0,
+    alpha: 0,
+  });
+  assert.deepEqual(parts.map(shape), brake.map(shape));
+  const glow = (/** @type {typeof parts} */ list) => list.filter((p) => p.shape === "circle");
+  assert.deepEqual(
+    glow(parts).map((p) => p.alpha),
+    glow(brake).map((p) => (p.alpha ?? 1) / 2),
+  );
+  assert.ok(glow(parts).every((p) => p.colour === 0xffffff));
+  // The lamps are a soft white, not the headlights' pure one.
+  assert.ok(parts.filter((p) => p.shape === "roundRect").every((p) => p.colour === 0xd8d8d8));
   assert.deepEqual(reverseParts([]), []);
 });
 

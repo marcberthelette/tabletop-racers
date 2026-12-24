@@ -41,8 +41,9 @@ const GLOW = [
 ];
 /** A lit brake lamp, brighter than the unlit red. */
 const BRAKE_LIT = 0xff6a4d;
-/** The rear lamps and their glow while a car backs up. */
-const REVERSE_LIT = 0xffffff;
+/** A lit reversing lamp, a soft white, and how strong its glow is next to a brake lamp's. */
+const REVERSE_LIT = 0xd8d8d8;
+const REVERSE_GLOW = 0.5;
 
 /**
  * Where a car's lamps are, at the nose or the tail: none for a car without lamps.
@@ -57,10 +58,10 @@ export const lampsAt = (parts, end) =>
 /**
  * A soft glow round each rear lamp, and the lamp again in its lit colour.
  * @param {import("./worlds.js").Part[]} parts the car's
- * @param {number} glow @param {number} lit
+ * @param {number} glow @param {number} lit @param {number} [strength] of the glow
  * @returns {import("./worlds.js").Part[]}
  */
-function litRear(parts, glow, lit) {
+function litRear(parts, glow, lit, strength = 1) {
   const rear = lampsAt(parts, "rear");
   return [
     ...rear.flatMap(({ x, y }) =>
@@ -70,7 +71,7 @@ function litRear(parts, glow, lit) {
         y,
         r,
         colour: glow,
-        alpha,
+        alpha: alpha * strength,
       })),
     ),
     ...rear.map((p) => ({ ...p, colour: lit })),
@@ -87,7 +88,7 @@ export const brakeParts = (parts) => litRear(parts, 0xff1f1f, BRAKE_LIT);
  * What is drawn over a car while it backs up: the rear lamps lit white.
  * @param {import("./worlds.js").Part[]} parts the car's
  */
-export const reverseParts = (parts) => litRear(parts, REVERSE_LIT, REVERSE_LIT);
+export const reverseParts = (parts) => litRear(parts, 0xffffff, REVERSE_LIT, REVERSE_GLOW);
 
 /** @type {Car} */
 export const TOY_CAR = {
