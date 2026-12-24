@@ -20,18 +20,26 @@ Any screen, and syncing cereal.
 
 ## Contract
 Additive to [[spec-14-02-lobby-server]]; needs [[spec-27-01-surface-format]].
-- `track` and `layers` are as today; `layers` may hold an `S1` section, also with a built-in code (`W1` on a built-in stays `bad_track`).
+- `create`, `track`, `suggest`, `state`, `suggestion` and each `suggestions` item carry an optional `surfaces` (an `S1` section) wherever `layers` travels; from the server it is always there, `""` for none. `layers` stays waypoints only. It is allowed with a built-in code (`W1` on a built-in stays `bad_track`).
 - Two suggestions are the same only when track, surfaces and laps match.
 - The `hello` may carry `surfaces: 1`, meaning the game reads surfaces. An older game ignores `layers` on a built-in code and would race it clean, so while such a game is in the room, a surfaced track is `refused` with `bad_track`; such a game joining a room that has one is closed with 4000 `update` (as for wide start tracks, [[spec-25-03-wide-start-server]]).
 - `PROTOCOL` is unchanged.
 
 ## Business rules
-- Layers that do not read for the track are `bad_track`.
+- Surfaces or layers that do not read for the track, an `S1` in `layers` included: `create` answers `bad_track`; `track` and `suggest` are dropped, as today.
 - A lobby race keeps no time, as today.
 
 ## Decided by the agent
 - No new message and no new refusal reason.
+- The old-game rule is that of [[spec-25-03-wide-start-server]]: `create`, `track`, `suggest`, `accept`, pending suggestions and spectators; checked before "full" and "started". `hello.surfaces` counts only as a number of 1 or more.
+- `roomTrack` (`src/game/lobby.js`) applies surfaces, on a built-in code too. Suggestions merge on track, surfaces and laps, and keep the first one's waypoints.
+- The longest `create` still fits in a message; `docs/current/multiplayer.md` describes it.
 - A game without `surfaces: 1` is kept out of every surfaced track, built-in code or not: one rule.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Does multiplayer send surfaces in their own field too? | Yes |
 
 ## Acceptance scenarios
 - **Older game.** Given a member without `surfaces: 1`, when the host picks a surfaced track, then `bad_track`.
