@@ -38,7 +38,7 @@ If either fails: stop. List every specific blocker — which spec, which uncheck
 
 1. **Decisions that outlive the epic** go to `docs/decisions/agent.md`, one line each: `A-N`, date, what, why, how to undo. Never edit `docs/decisions/owner.md`; list in the report any decision the owner may want to put there. Leave an older epic's `decisions.md` as it is.
 2. **How the system works now** goes to `docs/current/`, one file per capability, only for the areas this epic touched. Correct or delete what the epic made stale.
-3. **Delete the plans:** every `## Plan` section and separate plan file of this epic, after 1 and 2 have taken what lasts from them.
+3. **Delete the plans:** every `## Plan` section and separate plan file of this epic, and `docs/epic-<NN>/epic-<NN>-guarded-changes.md` if it exists, after 1 and 2 have taken what lasts from them.
 
 Follow `docs/shared/docs-convention.md` and run `python3 docs/shared/docs_check.py docs`.
 

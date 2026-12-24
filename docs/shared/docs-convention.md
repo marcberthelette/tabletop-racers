@@ -1,6 +1,6 @@
 ---
 type: standard
-updated: 2026-12-12
+updated: 2026-12-24
 ---
 # Documentation convention
 
@@ -9,6 +9,7 @@ docs/product_overview.md           what the product is
 docs/ideas.md                      future features, not yet designed
 docs/epic-XX/epic-XX.md            one folder per epic: goal and scope
 docs/epic-XX/spec-XX-YY-name.md    one buildable unit, from [[spec-template]]
+docs/epic-XX/epic-XX-guarded-changes.md  what the epic's pull request changes that is guarded, by issue; `/close-epic` deletes it
 docs/current/                      how the system works today, one file per capability
 docs/decisions/owner.md            the owner's decisions: binding, agents never edit
 docs/decisions/agent.md            the agent's: what, why, how to undo

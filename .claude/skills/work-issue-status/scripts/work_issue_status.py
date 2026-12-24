@@ -4,7 +4,7 @@
   work_issue_status.py [--repo-root PATH]
 
 Sorted the way `/work-issue` picks with no number: bugs first, then features, lowest number first.
-`next` marks the one it would take (it does not look at file overlap with open pull requests).
+`next` marks the one it would take (it does not look at file overlap with open pull requests, nor at a `blocked` earlier issue of the same epic).
 """
 
 import argparse
@@ -50,7 +50,7 @@ def main() -> None:
             prs[int(number)] = pr["number"]
     heads = subprocess.run(["git", "ls-remote", "--heads", "origin", "auto/issue-*"],
                            cwd=root, capture_output=True, text=True).stdout
-    branches = {int(n) for n in re.findall(r"refs/heads/auto/issue-(\d+)", heads)}
+    branches = {int(n) for n in re.findall(r"refs/heads/auto/issue-(\d+)", heads)}  # epic branches are `auto/epic-NN`: their issues show as built or started by label and pull request
 
     def key(issue: dict) -> tuple:
         names = {l["name"] for l in issue["labels"]}
@@ -61,7 +61,9 @@ def main() -> None:
         n, names = issue["number"], {l["name"] for l in issue["labels"]}
         suggested = SUGGESTED.search(issue.get("body") or "")
         model, effort, size = suggested.groups() if suggested else ("-", "-", "-")
-        if "in-progress" in names:
+        if "built" in names:
+            state = f"built (PR #{prs[n]})" if n in prs else "built"
+        elif "in-progress" in names:
             state = "started"
         elif n in prs:
             state = f"started (PR #{prs[n]})"
