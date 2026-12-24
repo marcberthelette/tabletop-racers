@@ -192,7 +192,7 @@ test("deleted with the track: a delete removes the ghosts under its code, only i
     () => store,
     () => `id${++n}`,
   );
-  const loop = generateLap(1, emptyTrack());
+  const loop = generateLap(1, emptyTrack(), { road: "skinny" });
   const saved = tracks.save({ name: "Big Jam", mode: "laps", track: loop });
   assert.ok(saved.ok && saved.code);
   const g = ghosts(store);
@@ -218,7 +218,7 @@ test("tracks still save: with ghosts at their limit, 50 tracks save", () => {
   );
   // Fifty different tracks: generated loops (an unfinished one where a seed repeats a track).
   for (let i = 0; i < MAX_TRACKS; i++) {
-    const loop = generateLap(i + 1000, emptyTrack());
+    const loop = generateLap(i + 1000, emptyTrack(), { road: "skinny" });
     let result = tracks.save({
       name: `${BREAKFAST_NAMES.prefixes[i]} Bowl`,
       mode: "laps",
@@ -303,7 +303,7 @@ test("a full browser: old ghosts go so a ghost, a best time or a track can be sa
       const saved = createTracks(() => store).save({
         name: "Big Jam",
         mode: "laps",
-        track: generateLap(1, emptyTrack()),
+        track: generateLap(1, emptyTrack(), { road: "skinny" }),
       });
       assert.ok(saved.ok, JSON.stringify(saved));
     }

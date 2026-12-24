@@ -23,7 +23,7 @@ export const MAX_OPPONENTS = 3;
  */
 const LEVELS = {
   easy: { speed: 0.7, bend: 1.1, ahead: 0.45, wobble: 6 },
-  medium: { speed: 0.85, bend: 1.3, ahead: 0.5, wobble: 3 },
+  medium: { speed: 0.85, bend: 1.25, ahead: 0.5, wobble: 3 },
   hard: { speed: 0.95, bend: 1.55, ahead: 0.55, wobble: 1 },
 };
 /** Each start slot drives at this share of its level's speed, so they spread out. */

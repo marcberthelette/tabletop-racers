@@ -32,7 +32,7 @@ const tab = (store) => {
     { isPublished: published.published, random: mulberry32(5) },
   );
 };
-const [A, B, C] = [1, 2, 3].map((seed) => generateLap(seed, emptyTrack()));
+const [A, B, C] = [1, 2, 3].map((seed) => generateLap(seed, emptyTrack(), { road: "skinny" }));
 const code = (/** @type {ReturnType<typeof generateLap>} */ t) => String(writeCode(t, "laps"));
 const half = remove(A, A.tiles[0].x, A.tiles[0].y);
 /** @param {ReturnType<typeof tab>} tracks @param {string} name @param {typeof A} track */

@@ -38,7 +38,7 @@ const tab = (/** @type {ReturnType<typeof memory>} */ store) =>
     () => `t${++counter}`,
   );
 /** A valid loop no built-in track has. */
-const KITCHEN = generateLap(1, emptyTrack());
+const KITCHEN = generateLap(1, emptyTrack(), { road: "skinny" });
 const kitchen = { name: "Sticky Toast", mode: /** @type {const} */ ("laps"), track: KITCHEN };
 /** Unfinished tracks: they have no code, so any number of them can be saved. */
 const half = remove(KITCHEN, KITCHEN.tiles[0].x, KITCHEN.tiles[0].y);
@@ -248,7 +248,7 @@ test("the mark stays while the track's code is the same, and goes with an edit t
   id(tracks.save({ ...kitchen, id: saved, name: "Sticky Toast" }));
   assert.equal(tracks.list().tracks[0].from, "link");
   // Edited to another layout: the friend's own track.
-  const other = generateLap(2, emptyTrack());
+  const other = generateLap(2, emptyTrack(), { road: "skinny" });
   id(tracks.save({ id: saved, name: "Sticky Toast", mode: "laps", track: other }));
   assert.equal(tracks.list().tracks[0].from, undefined);
 });
@@ -325,7 +325,11 @@ test("old names are renamed once: ids, codes, times and ghosts stay, and the not
   const tracks = tab(store);
   const a = id(tracks.save({ ...kitchen, name: "Crispy Bagel" }));
   const b = id(
-    tracks.save({ name: "Wobbly Jar", mode: "laps", track: generateLap(2, emptyTrack()) }),
+    tracks.save({
+      name: "Wobbly Jar",
+      mode: "laps",
+      track: generateLap(2, emptyTrack(), { road: "skinny" }),
+    }),
   );
   const c = id(tracks.save({ name: "Soggy Spoon", mode: "laps", track: half }));
   typed(store, a, "Mine");
@@ -379,7 +383,11 @@ test("a rename never takes a built-in name or another track's, and keeps the lin
   const linked = id(tracks.save({ ...kitchen, from: "link" }));
   typed(store, linked, "Mine");
   const other = id(
-    tracks.save({ name: "Big Jam", mode: "laps", track: generateLap(2, emptyTrack()) }),
+    tracks.save({
+      name: "Big Jam",
+      mode: "laps",
+      track: generateLap(2, emptyTrack(), { road: "skinny" }),
+    }),
   );
   const [change] = tracks.renameOld(() => 0.5);
   assert.equal(change.old, "Mine");

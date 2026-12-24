@@ -28,7 +28,7 @@ export function loops(n) {
   const codes = new Set(TRACKS.map((t) => writeCode(t.track, t.mode)));
   const out = [];
   for (let seed = 1000; out.length < n; seed++) {
-    const track = generateLap(seed, emptyTrack());
+    const track = generateLap(seed, emptyTrack(), { road: "skinny" });
     const code = writeCode(track, "laps");
     if (!codes.has(code)) {
       codes.add(code);

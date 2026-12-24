@@ -7,7 +7,7 @@ import { RUN, hold, pick, syncOn, tap, tapId, ready, toBuilder, toRace } from ".
 import { API } from "./lobby-helpers.js";
 
 const LONG = writeCode(LONG_LOOP, "laps");
-const OTHER = writeCode(generateLap(1, SHORT_LOOP), "laps");
+const OTHER = writeCode(generateLap(1, SHORT_LOOP, { road: "skinny" }), "laps");
 
 /** The Race screen, with every board call answered by `board` and noted. */
 async function open(page, { board = () => ({ status: 404 }), guest = true } = {}) {
@@ -45,7 +45,7 @@ const again = async (page) => {
   await ready(page);
 };
 const fizzy = () => {
-  const { cols, rows, tiles } = generateLap(1, SHORT_LOOP);
+  const { cols, rows, tiles } = generateLap(1, SHORT_LOOP, { road: "skinny" });
   return { version: 1, name: "Fizzy Waffle", mode: "laps", cols, rows, tiles };
 };
 

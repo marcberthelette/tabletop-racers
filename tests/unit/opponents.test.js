@@ -27,12 +27,12 @@ const EVERY = [
   ...TRACKS.map((t) => ({ name: t.name, track: t.track, mode: t.mode })),
   ...Array.from({ length: 25 }, (_, i) => ({
     name: `seed ${i + 1}`,
-    track: generateLap(i + 1, emptyTrack()),
+    track: generateLap(i + 1, emptyTrack(), { road: "skinny" }),
     mode: /** @type {Mode} */ ("laps"),
   })),
   ...[90, 120, 146].map((seed) => ({
     name: `seed ${seed}`,
-    track: generateLap(seed, emptyTrack()),
+    track: generateLap(seed, emptyTrack(), { road: "skinny" }),
     mode: /** @type {Mode} */ ("laps"),
   })),
   { name: "tight loop", track: tight("laps"), mode: /** @type {Mode} */ ("laps") },
