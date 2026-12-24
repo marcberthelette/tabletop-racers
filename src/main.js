@@ -1050,16 +1050,23 @@ let computer = null;
 /** @type {import("./game/drive.js").DriveState[]} */
 let computerCars = [];
 /**
- * Whose brake lights are lit (spec 29-02), filled in place: the player's car follows the input of
- * the last step, so a pause keeps it and a menu over a live race, which gives no input, puts it out.
+ * Who is braking (spec 29-02) and, of those, who is backing up, filled in place: the player's car
+ * follows the input of the last step, so a pause keeps it and a menu over a live race, which gives
+ * no input, puts it out.
  */
-const brakes = { car: false, computer: /** @type {boolean[]} */ ([]) };
+const brakes = {
+  car: false,
+  computer: /** @type {boolean[]} */ ([]),
+  back: { car: false, computer: /** @type {boolean[]} */ ([]) },
+};
 /** The computer's lights as its cars are braking now: none once the player has finished. */
 const computerBrakes = () => {
-  brakes.computer.length = computer?.controls.length ?? 0;
+  brakes.computer.length = brakes.back.computer.length = computer?.controls.length ?? 0;
   const over = race?.state.phase === "finished";
-  for (let i = 0; i < brakes.computer.length; i++)
+  for (let i = 0; i < brakes.computer.length; i++) {
     brakes.computer[i] = !over && Boolean(computer?.controls[i].brake);
+    brakes.back.computer[i] = brakes.computer[i] && computerCars[i].speed < 0;
+  }
 };
 /** The hits of this race, or null when collision does not act in it (spec 23-02). */
 /** @type {ReturnType<typeof createContacts> | null} */
@@ -1091,6 +1098,7 @@ const advance = (input) => {
   const over = race.state.phase === "finished";
   race.step(input);
   brakes.car = input.brake && race.state.phase !== "finished";
+  brakes.back.car = brakes.car && race.state.car.speed < 0;
   if (!over) computer?.step();
   // Every car has driven: now they hit each other. Never once the player has finished.
   if (contacts && computer && race.state.phase === "racing")
@@ -1207,7 +1215,7 @@ const start = (entry) => {
       })
     : null;
   computerCars = computer?.states.map((s) => s.car) ?? [];
-  brakes.car = false;
+  brakes.car = brakes.back.car = false;
   computerBrakes();
   objects = createObjects(next.track, next.mode, currentCar());
   const drivers = computer;

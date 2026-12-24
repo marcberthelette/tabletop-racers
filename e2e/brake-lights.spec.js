@@ -1,4 +1,5 @@
-// Brake lights (spec 29-02): the rear lamps of a car light up while it brakes; a ghost's never do.
+// Brake lights (spec 29-02): the rear lamps of a car light up red while it brakes, and white while
+// it backs up; a ghost's never do.
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { SHORT_LOOP } from "../src/game/tracks.js";
@@ -8,19 +9,20 @@ import { fake, leaveAll, phone, tapMultiplayer } from "./lobby-helpers.js";
 test.afterEach(({ browser }) => leaveAll(browser));
 
 const lights = (page) => page.evaluate(() => window.__game.scene().brakeLights);
+const white = (page) => page.evaluate(() => window.__game.scene().reverseLights);
 
-test("own car: lit while the brake is held, also in reverse and on the start line", async ({
-  page,
-}) => {
+test("own car: red while the brake is held, white once it backs up", async ({ page }) => {
   const problems = await open(page);
   await race(page, "Short loop", 1);
   await page.keyboard.down("ArrowDown");
   await expect.poll(async () => (await lights(page)).car).toBe(true);
   await skipCountdown(page);
-  await expect.poll(() => page.evaluate(() => window.__game.state().speed)).toBeLessThan(0);
-  expect((await lights(page)).car).toBe(true);
+  await expect.poll(async () => (await white(page)).car).toBe(true);
+  expect(await page.evaluate(() => window.__game.state().speed)).toBeLessThan(0);
+  expect((await lights(page)).car).toBe(false);
   await page.keyboard.up("ArrowDown");
-  await expect.poll(async () => (await lights(page)).car).toBe(false);
+  await expect.poll(async () => (await white(page)).car).toBe(false);
+  expect((await lights(page)).car).toBe(false);
   expect(problems).toEqual([]);
 });
 
@@ -49,18 +51,22 @@ test("computer: only the car that brakes is lit", async ({ page }) => {
   expect((await lights(page)).car).toBe(false);
 });
 
-test("ghost: the brake lights the player's car and nothing of the ghost", async ({ page }) => {
+test("ghost: the rear lights are the player's car's and nothing of the ghost's", async ({
+  page,
+}) => {
   await open(page);
   await race(page, "Short loop", 1);
   await skipCountdown(page);
   await page.keyboard.down("ArrowDown");
-  await expect.poll(async () => (await lights(page)).car).toBe(true);
+  await expect.poll(async () => (await white(page)).car).toBe(true);
   const scene = await page.evaluate(() => window.__game.scene());
-  expect(scene.brakeLights.opponents).toEqual([]);
-  expect(scene.brakeLights.remotes).toEqual([]);
+  for (const shown of [scene.brakeLights, scene.reverseLights]) {
+    expect(shown.opponents).toEqual([]);
+    expect(shown.remotes).toEqual([]);
+  }
 });
 
-test("friend: a position with b: 1 lights their car, and one without puts it out", async ({
+test("friend: b: 1 lights their car, white when it moves backwards", async ({
   browser,
 }, testInfo) => {
   const members = [
@@ -92,7 +98,12 @@ test("friend: a position with b: 1 lights their car, and one without puts it out
     server.send({ type: "pos", id: "boss", x: 250, y: 150, h: 0, f: 100, n: 60, ...b });
   send({ b: 1 });
   await expect.poll(async () => (await lights(page)).remotes).toEqual(["remote-0"]);
-  send({});
+  // Heading up the screen and moving down it, with the brake held.
+  send({ b: 1, y: 160, n: 66 });
+  await expect.poll(async () => (await white(page)).remotes).toEqual(["remote-0"]);
+  expect((await lights(page)).remotes).toEqual([]);
+  send({ y: 160, n: 72 });
+  await expect.poll(async () => (await white(page)).remotes).toEqual([]);
   await expect.poll(async () => (await lights(page)).remotes).toEqual([]);
   expect((await lights(page)).car).toBe(false);
 });
