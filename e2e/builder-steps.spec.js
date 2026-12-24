@@ -101,6 +101,25 @@ test("add a piece: it joins the road, and the car is at its far end; undo takes 
   await expect(done(page)).toBeVisible();
 });
 
+test("undo after three added pieces: the last is gone and the car is back one", async ({
+  page,
+}) => {
+  await open(page);
+  await steps(page);
+  await press(page, 5, 3);
+  const added = route(3).slice(0, 3);
+  for (const tile of added) await pick(page, tile);
+  await expect(tiles(page)).toHaveCount(4);
+  const two = placeStart(emptyTrack(), 5, 3);
+  two.tiles.push(added[0], added[1]);
+  const before = guide(two).end;
+  await tap(page, "Undo");
+  await expect(tiles(page)).toHaveCount(3);
+  await expect(car(page)).toHaveAttribute("data-at", `${before.cells[0].x},${before.cells[0].y}`);
+  await expect(car(page)).toHaveAttribute("data-dir", String(before.dir));
+  await expect(done(page)).toBeVisible();
+});
+
 test("placed pieces cannot be touched, and Done keeps them", async ({ page }) => {
   await open(page);
   await steps(page);

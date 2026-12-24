@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "26"
 updated: 2026-12-24
 ---
 # Spec 26-03: step by step building
 
-**Status:** Built — 2026-12-24: the iPhone tests, part of `make check`, are owed to CI
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-26]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: a building mode on the builder screen
@@ -61,4 +61,8 @@ Needs: [[spec-26-02-offered-pieces]] gives this: `placeStart`, `turnStart` and `
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/builder.md` says how the mode works
-- [ ] `make check` passes
+- [x] `make check` passes
+
+## Status notes
+- Closed with the epic: never tried by a person on a real phone (the car and lit cells easy to see, the offered pieces recognisable, a loop built by tapping), accepted by the owner.
+- The test of the Undo scenario with three added pieces was written at the close, after the code.
