@@ -1,6 +1,6 @@
 // The track picker (spec 19-01): drawings of the built-in, saved and online tracks, full screen.
 import { readCode } from "../game/code.js";
-import { isSurfaced, plainCode, readTrackId } from "../game/layers.js";
+import { plainCode, readTrackId } from "../game/layers.js";
 import { addRows, authorWords, cardTitle, mineOrder, suggestAuthors } from "../game/find.js";
 import { formatTime } from "../game/race.js";
 import { onClick, onTap } from "../input/tap.js";
@@ -26,8 +26,8 @@ const WHY_FOR = 3000;
  *   published track of the player's that the device does not have (spec 20-06)
  * @typedef {{ source: Source, id: string | null, code: string | null, laps: number }} Chosen
  * @typedef {{ tabs: Source[], tab: Source, laps: number, chosen: Chosen | null,
- *   allowUnfinished?: boolean, resume?: boolean, server?: boolean, plain?: boolean,
- *   onPick: (picked: Picked) => void, onBack: () => void }} Options `plain` leaves out surfaced tracks
+ *   allowUnfinished?: boolean, resume?: boolean, server?: boolean,
+ *   onPick: (picked: Picked) => void, onBack: () => void }} Options
  *
  * @param {{
  *   world: () => import("../game/worlds.js").World,
@@ -238,9 +238,7 @@ export function createPicker(deps) {
     const shown =
       tab === "builtIn"
         ? loops(deps.builtIn())
-        : mineOrder(loops(deps.saved()), !!options.allowUnfinished, deps.isPublished).filter(
-            (t) => !options?.plain || !isSurfaced(t.code ?? ""),
-          );
+        : mineOrder(loops(deps.saved()), !!options.allowUnfinished, deps.isPublished);
     const source = tab;
     const away = source === "mine" && options.server ? deps.onServer() : [];
     list.replaceChildren(...shown.map((t) => keptCard(source, t)), ...away.map(serverCard));

@@ -25,13 +25,13 @@ import { createRace, formatTime, hud, nextTile } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { readLink } from "./game/link.js";
 import {
-  isSurfaced,
   joinLayers,
   readLayers,
   readTrackId,
   trackId,
   waypointsOf,
   writeLayers,
+  plainCode,
 } from "./game/layers.js";
 import { checkRun } from "./game/check.js";
 import { menuStops } from "./game/stops.js";
@@ -948,14 +948,8 @@ const build = (entry) => {
   showTrack(entry?.track ?? { cols: 12, rows: 8, tiles: [] }, false);
   screen("builder");
 };
-/**
- * The last raced track, when the phone has it: what a lobby is created with. A surfaced one is not
- * offered to a lobby yet (spec 27-10).
- */
-const lastOwn = () => {
-  const { code } = lastRaced();
-  return isSurfaced(code) ? undefined : loopWhere((c) => c.code === code);
-};
+/** The last raced track, when the phone has it: what a lobby is created with. */
+const lastOwn = () => loopWhere((c) => c.code === lastRaced().code);
 /** The built-in tracks as the builder and the picker know them. */
 const BUILT_INS = TRACKS.map((t) => ({ ...t, code: CODES.get(t.id) ?? null, valid: true }));
 /**
@@ -1589,7 +1583,6 @@ const pickForRoom = ({ code, laps: n, onPick }) => {
     chosen: builtIn || saved ? { source, id: saved?.id ?? null, code, laps: n } : null,
     // The Race screen's online list stays as it was.
     resume: true,
-    plain: true,
     onPick: (picked) => {
       if (picked.code !== null) onPick(picked.code);
     },
@@ -1980,10 +1973,10 @@ const lobbyScreen = createLobbyScreen({
   look: () => settings.look,
   // Create starts with the last raced track and laps; Short loop when the phone does not have it.
   current: () => lastOwn() ?? choices[0],
-  tracks: () =>
-    stops().filter((c) => c.valid && c.code !== null && c.mode === "laps" && !isSurfaced(c.code)),
+  tracks: () => stops().filter((c) => c.valid && c.code !== null && c.mode === "laps"),
   // A built-in track has every waypoint.
-  layersOf: (code) => (BUILT_INS.some((t) => t.code === code) ? "" : currentLayers(code)),
+  layersOf: (code) =>
+    BUILT_INS.some((t) => t.code === plainCode(code)) ? "" : waypointsOf(currentLayers(code)),
   laps: () => lastRaced().laps,
   say: (text) => write(homeMessage, text),
   settled: () => void openLink(),

@@ -43,5 +43,5 @@ Provides: the game's `hello` carries `surfaces: 1`.
 - **Own cereal.** Given two phones, when one hits cereal, then only that phone's loops move.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes

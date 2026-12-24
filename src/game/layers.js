@@ -60,6 +60,19 @@ export const withId = (row) => {
   const { surfaces, ...rest } = row;
   return surfaces === "" ? rest : { ...rest, code: `${row.code}.${surfaces}` };
 };
+/**
+ * A lobby message with each `track` and its `surfaces` joined into the id (spec 27-10): `state`,
+ * `suggestion` and the items of `suggestions`. One without surfaces is unchanged.
+ * @param {any} message
+ */
+export const withTrackId = (message) => {
+  if (Array.isArray(message?.items)) {
+    return { ...message, items: message.items.map(withTrackId) };
+  }
+  if (typeof message?.track !== "string" || !message.surfaces) return message;
+  const { surfaces, ...rest } = message;
+  return { ...rest, track: `${message.track}.${surfaces}` };
+};
 /** Whether an id is a track with surfaces. @param {string} id */
 export const isSurfaced = (id) => surfacesOf(id) !== "";
 
