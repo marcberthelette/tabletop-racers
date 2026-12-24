@@ -1,13 +1,13 @@
 ---
 type: spec
 status: Specified
-epic: "25"
+epic: "26"
 updated: 2026-12-23
 ---
-# Spec 25-02: step by step building
+# Spec 26-02: step by step building
 
 **Status:** Specified — 2026-12-23
-**Epic:** [[epic-25]]
+**Epic:** [[epic-26]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: a building mode, with its rules (they cannot be tried apart)
 **Guarded:** no
@@ -19,7 +19,7 @@ A player places the start line and builds a loop from it one piece at a time. A 
 A driver's view (owner answer #2), A to B tracks, the game choosing pieces for the player, and dragging pieces while in this mode.
 
 ## Contract
-Needs: [[spec-25-01-undo-redo]] gives this: each change to the grid made here is one step of its history. The mode keeps no position of its own: it is worked out from the tiles each time, so Undo and Redo move the car. It changes no saved or sent format.
+Needs: [[spec-26-01-undo-redo]] gives this: each change to the grid made here is one step of its history. The mode keeps no position of its own: it is worked out from the tiles each time, so Undo and Redo move the car. It changes no saved or sent format.
 
 ## Business rules
 - The road end is found by following the road from the start/finish in its driving direction to its first open end.
