@@ -6,7 +6,7 @@ updated: 2026-12-24
 ---
 # Epic 27: surfaces and objects
 
-**Status:** Built — `make check` to pass in CI — 2026-12-24
+**Status:** Built — `/close-epic` owed — 2026-12-24
 **Kind:** Feature
 
 ## Goal
@@ -41,4 +41,4 @@ Surfaces on built-in tracks or in Generate, syncing cereal between phones, filte
 ## Definition of done
 - [x] All ten specs are built and their scenarios pass as tests, written first
 - [x] `docs/current/` describes surfaces and objects
-- [ ] `make check` passes
+- [x] `make check` passes

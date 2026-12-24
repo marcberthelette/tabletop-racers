@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "27"
 updated: 2026-12-24
 ---
 # Spec 27-01: surfaces as part of a track
 
-**Status:** Built — `make check` to pass in CI — 2026-12-24
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-27]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** rules: the surface layer and the track's identity in `src/game/`
@@ -64,4 +64,4 @@ Needs: nothing.
 
 ## Definition of done
 - [x] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] `make check` passes
