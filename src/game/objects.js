@@ -118,6 +118,8 @@ export function createObjects(track, mode, size) {
   const loops = things
     .filter((t) => t.kind === "cereal")
     .map((thing) => ({ thing, hit: false, vx: 0, vy: 0, slow: 0 }));
+  /** Counts the steps in which something moved, so a picture knows to be drawn again. */
+  let moved = 0;
   /** The cups each car has not yet been clear of, so they are not solid for it. */
   let under = new WeakMap();
 
@@ -177,6 +179,7 @@ export function createObjects(track, mode, size) {
       for (const loop of loops) {
         const speed = Math.hypot(loop.vx, loop.vy);
         if (speed === 0) continue;
+        moved += 1;
         const next = Math.max(0, speed - loop.slow * STEP);
         const share = next / speed;
         // Half the step at each speed: it stops within the distance it was given.
@@ -190,7 +193,9 @@ export function createObjects(track, mode, size) {
       things.forEach((thing, i) => Object.assign(thing, start[i]));
       for (const loop of loops) Object.assign(loop, { hit: false, vx: 0, vy: 0, slow: 0 });
       under = new WeakMap();
+      moved += 1;
     },
+    moved: () => moved,
     /** Every cup and loop where it is now, in a fixed order. */
     objects: () => /** @type {readonly Readonly<Thing>[]} */ (things),
   };

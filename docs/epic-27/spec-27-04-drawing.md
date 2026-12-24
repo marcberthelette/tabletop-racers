@@ -41,5 +41,5 @@ Provides: the race scene, the builder's grid and the track pictures (cards, boar
 - **Picture.** Given the track picker, then a surfaced track's card shows its items.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes

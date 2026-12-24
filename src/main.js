@@ -124,8 +124,20 @@ const currentCar = () => testCar ?? makeCar(settings.look);
 let shipped = true;
 useWorldColours(world);
 /** @param {Track} track @param {boolean} props @param {ReturnType<typeof currentCar>} [car] */
-const showTrack = (track, props, car = currentCar(), opponents = 0) =>
-  scene.show({ track, world, car, props: props ? placeProps(track, world) : [], opponents });
+const showTrack = (track, props, car = currentCar(), opponents = 0, mode = modeShown(track)) =>
+  scene.show({
+    track,
+    world,
+    car,
+    props: props ? placeProps(track, world) : [],
+    opponents,
+    objects: createObjects(track, mode, car).objects(),
+  });
+/**
+ * The way a track with no race about it is raced, by its pieces.
+ * @param {Track} track @returns {Mode}
+ */
+const modeShown = (track) => (track.tiles.some((t) => t.type === "start") ? "aToB" : "laps");
 const bests = createBests(() => localStorage);
 const ghosts = createGhosts(() => localStorage);
 const published = createPublished(() => localStorage);
@@ -429,6 +441,7 @@ const drawChoice = () => {
   raceScreen.show({
     name: c.name,
     track: c.track,
+    mode: c.mode,
     laps,
     best: c.code === null ? null : bests.get(bestKey(c.code, c.mode, laps)),
     world,
@@ -1049,6 +1062,17 @@ let contacts = null;
 let objects = null;
 /** @type {import("./game/objects.js").Car[]} */
 let riders = [];
+/** The cups and loops as the scene takes them each frame, filled in place. */
+const solidShown = {
+  list: /** @type {readonly import("./game/objects.js").Thing[]} */ ([]),
+  moved: 0,
+};
+/** @param {NonNullable<typeof objects>} now */
+const solidNow = (now) => {
+  solidShown.list = now.objects();
+  solidShown.moved = now.moved();
+  return solidShown;
+};
 /** @type {import("./game/objects.js").Car[]} */
 const racing = [];
 /** The finished race's place among its cars, or null when there is none to show. @type {number | null} */
@@ -1187,7 +1211,7 @@ const start = (entry) => {
   place = null;
   $("#finish-place").hidden = true;
   // A live race draws the player in the look the lobby gave (spec 15-03), never saved as their own.
-  showTrack(next.track, true, next.look ? makeCar(next.look) : undefined, count);
+  showTrack(next.track, true, next.look ? makeCar(next.look) : undefined, count, next.mode);
   for (const el of document.querySelectorAll("[data-to-menu]")) {
     el.textContent = next.fromBuilder ? "Builder" : "Menu";
   }
@@ -2305,6 +2329,7 @@ const frame = (now) => {
     liveNow?.others ?? null,
     race ? computerCars : null,
     liveNow?.watch ?? null,
+    race && objects ? solidNow(objects) : null,
   );
   frames += 1;
   requestAnimationFrame(frame);

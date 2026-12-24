@@ -98,10 +98,11 @@ export function createPicker(deps) {
   };
 
   /**
-   * @param {{ track: Track | null, title: string, sub: string, chosen: boolean, off?: boolean }} card
+   * @param {{ track: Track | null, mode?: Mode, title: string, sub: string, chosen: boolean,
+   *   off?: boolean }} card
    * @param {() => Picked} picked
    */
-  const card = ({ track, title, sub, chosen, off = false }, picked) => {
+  const card = ({ track, mode, title, sub, chosen, off = false }, picked) => {
     const li = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
@@ -110,7 +111,7 @@ export function createPicker(deps) {
     const drawing = document.createElement("span");
     drawing.className = "drawing";
     // Built from tile types and numbers only; an unfinished track may have no tiles.
-    if (track?.tiles.length) drawing.innerHTML = trackSvg(track, deps.world());
+    if (track?.tiles.length) drawing.innerHTML = trackSvg(track, deps.world(), mode);
     const name = document.createElement("strong");
     name.textContent = title;
     const small = document.createElement("span");
@@ -135,6 +136,7 @@ export function createPicker(deps) {
     return card(
       {
         track: t.track,
+        mode: t.mode,
         title: t.name,
         sub: unfinished,
         chosen:
