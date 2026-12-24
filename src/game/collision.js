@@ -2,7 +2,7 @@
 // rules: no clock or chance, so the same bodies in the same order give the same pushes.
 
 /** How much of the closing speed comes back after a hit. */
-const BOUNCE = 0.5;
+export const BOUNCE = 0.5;
 /** How many times that exchange of speed each choice of Hits gives: a toy car may fly off. */
 export const HIT_STRENGTHS = { light: 1, normal: 1.5, strong: 3 };
 /** @typedef {keyof typeof HIT_STRENGTHS} Hits */
@@ -27,8 +27,11 @@ const KNOCK = 0.2;
  *   of loose tyres
  */
 
-/** The middles of a car's two circles: nose, then tail. @param {Body} body */
-function circles({ x, y, heading, length, width }) {
+/**
+ * The middles of a car's two circles: nose, then tail.
+ * @param {{ x: number, y: number, heading: number, length: number, width: number }} body
+ */
+export function circles({ x, y, heading, length, width }) {
   const out = (length - width) / 2;
   const [fx, fy] = [Math.sin(heading) * out, -Math.cos(heading) * out];
   return [

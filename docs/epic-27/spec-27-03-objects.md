@@ -52,5 +52,5 @@ Provides: `createObjects(track, mode)` with `step(cars)` and `reset()`, run afte
 - **Computer.** Given each built-in loop with cups, when a Hard car races, then it finishes.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes

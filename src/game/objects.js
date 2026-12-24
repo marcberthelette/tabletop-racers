@@ -1,0 +1,197 @@
+// The juice cups and cereal on a track (spec 27-03): a cup never moves and a car bounces off it, a
+// loop of cereal flies off the first car that hits it and slows that car a little. Apart from the
+// cars' own collision (collision.js). Pure rules: no clock or chance, so the same cars make the
+// same moves, and where everything starts comes from the track alone.
+import { BOUNCE, circles } from "./collision.js";
+import { STEP } from "./drive.js";
+import { borders, centre, lane } from "./pieces.js";
+import { checkTrack, linksOf } from "./track.js";
+
+export const CUP_RADIUS = 0.12;
+export const LOOP_RADIUS = 0.04;
+/** The share of its speed a car loses to each loop it hits. */
+const DRAG = 0.08;
+/** The loops of one piece of cereal: how far along the piece, and how far right of its middle as a share of the road's width. */
+const LOOPS = [
+  [0.18, -0.22],
+  [0.34, 0.18],
+  [0.5, -0.04],
+  [0.66, 0.26],
+  [0.82, -0.16],
+];
+/** A car slower than this, in tiles per second, does not disturb a loop. */
+const STILL = 0.1;
+/** The seconds a hit loop slides for, and the farthest it goes, in tiles. */
+const SLIDE_TIME = 0.6;
+const FARTHEST = 0.9;
+
+/**
+ * @typedef {import("./track.js").Track} Track
+ * @typedef {import("./track.js").Tile} Tile
+ * @typedef {import("./track.js").Mode} Mode
+ * @typedef {{ kind: "cup" | "cereal", x: number, y: number }} Thing in tiles
+ * @typedef {{ state: import("./drive.js").DriveState,
+ *   push: (by: import("./collision.js").Push) => void }} Car
+ */
+
+/**
+ * A point of a piece's road: `far` of the way along it as it is driven, moved `across` the road's
+ * width to the right of its middle.
+ * @param {Tile} tile @param {import("./pieces.js").Port | null} from the end it is entered by
+ * @param {number} far 0 to 1 @param {number} across
+ */
+export function roadPoint(tile, from, far, across) {
+  const middle = lane(tile, from);
+  const [left, right] = borders(tile);
+  // The borders run as `centre` does; the lane may run the other way.
+  const first = centre(tile)[0];
+  const turned = Math.hypot(middle[0].x - first.x, middle[0].y - first.y) > 1e-9;
+  const widths = left.map((p, i) => Math.hypot(p.x - right[i].x, p.y - right[i].y));
+  if (turned) widths.reverse();
+  const lengths = [0];
+  for (let i = 1; i < middle.length; i++) {
+    const [a, b] = [middle[i - 1], middle[i]];
+    lengths.push(lengths[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
+  }
+  const at = lengths[lengths.length - 1] * far;
+  let i = 1;
+  while (i < middle.length - 1 && lengths[i] < at) i++;
+  const [a, b] = [middle[i - 1], middle[i]];
+  const size = lengths[i] - lengths[i - 1] || 1;
+  const t = (at - lengths[i - 1]) / size;
+  const [fx, fy] = [(b.x - a.x) / size, (b.y - a.y) / size];
+  const out = across * (widths[i - 1] + (widths[i] - widths[i - 1]) * t);
+  return { x: a.x + (b.x - a.x) * t - fy * out, y: a.y + (b.y - a.y) * t + fx * out };
+}
+
+/**
+ * Where everything of a track starts, in the order of its tiles. A track with no race direction
+ * has its cups in the middle of the road.
+ * @param {Track} track @param {Mode} mode @returns {Thing[]}
+ */
+function laid(track, mode) {
+  const check = checkTrack(track, mode);
+  const links = check.ok ? linksOf(check.path, mode) : [];
+  /** @type {Thing[]} */
+  const things = [];
+  for (const tile of track.tiles) {
+    const from = check.ok ? links[check.path.indexOf(tile)].in : null;
+    if (tile.item === "cupLeft" || tile.item === "cupRight") {
+      const side = !check.ok ? 0 : tile.item === "cupLeft" ? -0.25 : 0.25;
+      things.push({ kind: "cup", ...roadPoint(tile, from, 0.5, side) });
+    } else if (tile.item === "cereal") {
+      for (const [far, across] of LOOPS) {
+        things.push({ kind: "cereal", ...roadPoint(tile, from, far, across) });
+      }
+    }
+  }
+  return things;
+}
+
+/**
+ * Where a car touches a round thing: how deep, and the direction from the thing to the car.
+ * @param {ReturnType<typeof circles>} body the car's circles @param {number} reach
+ * @param {{ x: number, y: number }} thing
+ */
+function touch(body, reach, thing) {
+  let deepest = null;
+  for (const p of body) {
+    const distance = Math.hypot(p.x - thing.x, p.y - thing.y);
+    const overlap = reach - distance;
+    if (overlap <= (deepest?.overlap ?? 0)) continue;
+    const [nx, ny] = distance ? [(p.x - thing.x) / distance, (p.y - thing.y) / distance] : [1, 0];
+    deepest = { overlap, nx, ny };
+  }
+  return deepest;
+}
+
+/**
+ * The things of one race. `step` takes every car that is racing, once each driving step, and
+ * pushes those it must; `reset` puts everything back.
+ * @param {Track} track @param {Mode} mode
+ * @param {{ length: number, width: number }} size the cars' size
+ */
+export function createObjects(track, mode, size) {
+  const start = laid(track, mode);
+  const things = start.map((t) => ({ ...t }));
+  const cups = things.filter((t) => t.kind === "cup");
+  const loops = things
+    .filter((t) => t.kind === "cereal")
+    .map((thing) => ({ thing, hit: false, vx: 0, vy: 0, slow: 0 }));
+  /** The cups each car has not yet been clear of, so they are not solid for it. */
+  let under = new WeakMap();
+
+  /** @param {Car} car */
+  function drive({ state, push }) {
+    if (state.falling) {
+      under.delete(state);
+      return;
+    }
+    const body = circles({ ...state, ...size });
+    // A car seen for the first time, or back from a fall, may be on a cup already.
+    const fresh = !under.has(state);
+    const inside = /** @type {Set<Thing>} */ (under.get(state) ?? new Set());
+    under.set(state, inside);
+    for (const cup of cups) {
+      const hit = touch(body, CUP_RADIUS + size.width / 2, cup);
+      if (!hit) {
+        inside.delete(cup);
+        continue;
+      }
+      if (fresh) inside.add(cup);
+      if (inside.has(cup)) continue;
+      const { overlap, nx, ny } = hit;
+      const closing = Math.max(0, -(state.vx * nx + state.vy * ny));
+      const bounce = closing * (1 + BOUNCE);
+      push({ dx: nx * overlap, dy: ny * overlap, dvx: nx * bounce, dvy: ny * bounce });
+    }
+    for (const loop of loops) {
+      if (loop.hit) continue;
+      const moving = Math.hypot(state.vx, state.vy);
+      if (moving < STILL || !touch(body, LOOP_RADIUS + size.width / 2, loop.thing)) continue;
+      loop.hit = true;
+      // It goes the way the car goes, a little away from the car's middle.
+      const away = Math.hypot(loop.thing.x - state.x, loop.thing.y - state.y) || 1;
+      const x = state.vx / moving + (loop.thing.x - state.x) / away / 2;
+      const y = state.vy / moving + (loop.thing.y - state.y) / away / 2;
+      const length = Math.hypot(x, y) || 1;
+      const far = Math.min(FARTHEST, 0.2 + moving * 0.2);
+      const speed = (2 * far) / SLIDE_TIME;
+      loop.vx = (x / length) * speed;
+      loop.vy = (y / length) * speed;
+      loop.slow = speed / SLIDE_TIME;
+      const lost = DRAG * state.speed;
+      push({
+        dx: 0,
+        dy: 0,
+        dvx: -lost * Math.sin(state.heading),
+        dvy: lost * Math.cos(state.heading),
+      });
+    }
+  }
+
+  return {
+    /** @param {Car[]} cars */
+    step(cars) {
+      for (const car of cars) drive(car);
+      for (const loop of loops) {
+        const speed = Math.hypot(loop.vx, loop.vy);
+        if (speed === 0) continue;
+        const next = Math.max(0, speed - loop.slow * STEP);
+        const share = next / speed;
+        // Half the step at each speed: it stops within the distance it was given.
+        loop.thing.x += loop.vx * ((1 + share) / 2) * STEP;
+        loop.thing.y += loop.vy * ((1 + share) / 2) * STEP;
+        loop.vx *= share;
+        loop.vy *= share;
+      }
+    },
+    reset() {
+      things.forEach((thing, i) => Object.assign(thing, start[i]));
+      for (const loop of loops) Object.assign(loop, { hit: false, vx: 0, vy: 0, slow: 0 });
+      under = new WeakMap();
+    },
+    /** Every cup and loop where it is now, in a fixed order. */
+    objects: () => /** @type {readonly Readonly<Thing>[]} */ (things),
+  };
+}

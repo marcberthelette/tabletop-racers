@@ -18,6 +18,7 @@ import { createMarks } from "./game/marks.js";
 import { randomName, readName } from "./game/names.js";
 import { HIT_STRENGTHS, SKID_STEPS, bump, bumpLive, createContacts } from "./game/collision.js";
 import { startPlace } from "./game/grid.js";
+import { createObjects } from "./game/objects.js";
 import { createOpponents, finishPlace } from "./game/opponents.js";
 import { sizeOf } from "./game/pieces.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
@@ -1029,6 +1030,13 @@ let computerCars = [];
 /** The hits of this race, or null when collision does not act in it (spec 23-02). */
 /** @type {ReturnType<typeof createContacts> | null} */
 let contacts = null;
+/** The cups and cereal of this race (spec 27-03), and the cars among them this step. */
+/** @type {ReturnType<typeof createObjects> | null} */
+let objects = null;
+/** @type {import("./game/objects.js").Car[]} */
+let riders = [];
+/** @type {import("./game/objects.js").Car[]} */
+const racing = [];
 /** The finished race's place among its cars, or null when there is none to show. @type {number | null} */
 let place = null;
 /** One step of the race, recorded when this run may become the ghost. @param {import("./game/drive.js").Controls} input */
@@ -1044,6 +1052,13 @@ const advance = (input) => {
   // In a live race only the player's own car takes a push (spec 23-04).
   else if (contacts && setup?.live)
     bumpLive(contacts, race, liveRace.others(performance.now()), currentCar());
+  // Only cars that are racing touch the cups and cereal; in a live race only the player's own.
+  racing.length = 0;
+  for (const [i, car] of riders.entries()) {
+    const state = i === 0 ? race.state : computer?.states[i - 1];
+    if (state?.phase === "racing") racing.push(car);
+  }
+  objects?.step(racing);
   recorder?.record(race.state);
   if (race.state.car.sliding && race.state.phase === "racing")
     marks.add(race.state.car, race.state.time);
@@ -1146,6 +1161,15 @@ const start = (entry) => {
       })
     : null;
   computerCars = computer?.states.map((s) => s.car) ?? [];
+  objects = createObjects(next.track, next.mode, currentCar());
+  const drivers = computer;
+  riders = [
+    { state: race.state.car, push: race.push },
+    ...computerCars.map((state, slot) => ({
+      state,
+      push: (/** @type {import("./game/collision.js").Push} */ by) => drivers?.push(slot, by),
+    })),
+  ];
   place = null;
   $("#finish-place").hidden = true;
   // A live race draws the player in the look the lobby gave (spec 15-03), never saved as their own.

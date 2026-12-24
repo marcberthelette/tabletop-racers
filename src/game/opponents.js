@@ -2,7 +2,9 @@
 // each. The computer only chooses the four controls of a step. Pure rules: no clock or chance, so
 // the same race always gives the same opponents.
 import { STEP } from "./drive.js";
+import { CUP_RADIUS } from "./objects.js";
 import { createRace } from "./race.js";
+import { isWide } from "./pieces.js";
 import { CUTS, roadLine } from "./road.js";
 import { mulberry32 } from "./rng.js";
 import { BREAKFAST } from "./worlds.js";
@@ -40,6 +42,40 @@ const GRID = [
 const PAST = 2;
 /** The steering error left alone, in radians, so the car does not weave. */
 const DEAD = 0.05;
+/** How much room a computer car leaves beside a cup, in tiles. */
+const CUP_ROOM = 0.04;
+/** The points of the road each side of a cup that are moved over fully, and where the move ends. */
+const CUP_FULL = 3;
+const CUP_END = 9;
+
+/**
+ * Move the middle of the road the computer steers by to the free side of each cup (spec 27-03),
+ * easing over before it and back after it. A cup on the wide road leaves the middle free.
+ * @param {ReturnType<typeof roadLine>["line"]} line @param {number[]} starts
+ * @param {import("./track.js").Tile[]} path @param {number} width the car's
+ */
+function passCups(line, starts, path, width) {
+  const middle = line.map((p) => ({ x: p.x, y: p.y }));
+  const n = line.length;
+  path.forEach((tile, t) => {
+    if (tile.item !== "cupLeft" && tile.item !== "cupRight") return;
+    // A cup on a one-cell piece is an eighth of a tile off its middle.
+    const aside = isWide(tile.type) ? 0 : CUP_RADIUS + width / 2 + CUP_ROOM - 0.125;
+    if (aside <= 0) return;
+    const at = Math.floor((starts[t] + starts[t + 1]) / 2);
+    for (let by = -CUP_END; by <= CUP_END; by++) {
+      const i = (at + by + n) % n;
+      const [a, b] = [middle[(i + n - 1) % n], middle[(i + 1) % n]];
+      const size = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const share = Math.min(1, (CUP_END - Math.abs(by)) / (CUP_END - CUP_FULL));
+      // Right of the way driven is (-y, x); past a cup on the left is to the right.
+      const out = (tile.item === "cupLeft" ? 1 : -1) * aside * share;
+      line[i].x -= ((b.y - a.y) / size) * out;
+      line[i].y += ((b.x - a.x) / size) * out;
+    }
+  });
+}
+
 /**
  * Up to three computer cars on a track, stepped beside the player's race.
  * @param {{ track: Track, mode: import("./track.js").Mode, laps: number,
@@ -78,6 +114,7 @@ export function createOpponents({
   // Made even for no opponents, so a track that cannot be raced always throws.
   const { path } = createRace(setup);
   const { line, starts } = roadLine(path, mode);
+  passCups(line, starts, path, car.width);
   const { speed, bend: cornering, ahead, wobble } = LEVELS[level];
 
   /** A point `by` places on from `i`, round the loop or stopping at the end. @param {number} i @param {number} by */
