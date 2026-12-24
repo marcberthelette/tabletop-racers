@@ -36,4 +36,5 @@ As the server user (the one in the `docker` group, [[server]]), never `lab`. The
         PATH=/usr/local/bin:/usr/bin:/bin
         17 * * * * cd ~/tabletop-racers-release && bash scripts/release.sh
 
-7. **Check:** make a release, run `bash scripts/release.sh` in the clone without waiting, then read the log.
+7. **Check the setup:** `bash scripts/release-check.sh` from any clone, as the server user. It changes nothing and says what is missing; give it the release clone's folder if it is not `~/tabletop-racers-release`.
+8. **Try it:** make a release, run `bash scripts/release.sh` in the release clone without waiting, then read the log.
