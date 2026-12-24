@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Built
+status: Complete
 epic: "28"
 updated: 2026-12-24
 ---
 # Epic 28: power ups
 
-**Status:** Built — `make check` to pass in CI — 2026-12-24
+**Status:** Complete — 2026-12-24
 **Kind:** Feature
 
 ## Goal
@@ -31,4 +31,4 @@ Held or stored items and a use button, a very fast start, other power ups, boost
 ## Definition of done
 - [x] All three specs are built and their scenarios pass as tests, written first
 - [x] `docs/current/` describes the speed boost
-- [ ] `make check` passes
+- [x] `make check` passes
