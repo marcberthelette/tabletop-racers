@@ -143,6 +143,12 @@ test("every send is a message of the rules, laps clamped to 1 to 5", () => {
   ]);
 });
 
+test("a braking position carries b", () => {
+  const { client, socket } = greeted();
+  client.sendPosition({ x: 1, y: 2, h: 3, f: 4, n: 5, b: 1 });
+  assert.deepEqual(socket.messages.at(-1), { type: "pos", x: 1, y: 2, h: 3, f: 4, n: 5, b: 1 });
+});
+
 test("the largest create message stays under 512 bytes", () => {
   const { client, socket } = greeted();
   const look = /** @type {const} */ ({ primary: "violet", secondary: "yellow", pattern: "double" });

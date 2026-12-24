@@ -211,3 +211,28 @@ test("speed: drawing 7 other cars with full buffers takes well under a milliseco
   const each = (performance.now() - started) / runs;
   assert.ok(each < 1, `${each} ms a frame`);
 });
+
+test("a position says it is braking with b: 1, and otherwise says nothing", () => {
+  const car = { x: 1, y: 1, heading: 0 };
+  assert.equal(positionOf(car, 1, true).b, 1);
+  assert.equal("b" in positionOf(car, 1, false), false);
+  assert.equal("b" in positionOf(car, 1), false);
+});
+
+test("a friend's brake follows the draw delay", () => {
+  const remotes = createRemotes(path);
+  const at = { x: 100, y: 100, h: 0, f: 100 };
+  remotes.add("a", { ...at, n: 60 }, 1000);
+  remotes.add("a", { ...at, n: 66, b: 1 }, 1100);
+  assert.equal(remotes.cars(1100)[0].braking, false);
+  assert.equal(remotes.cars(1100 + DRAW_DELAY)[0].braking, true);
+});
+
+test("a friend's brake is off once the car is stale or has finished", () => {
+  const remotes = createRemotes(path);
+  remotes.add("a", { x: 100, y: 100, h: 0, f: 100, n: 60, b: 1 }, 1000);
+  assert.equal(remotes.cars(1000 + STALE)[0].braking, true);
+  assert.equal(remotes.cars(1001 + STALE)[0].braking, false);
+  remotes.finish("a");
+  assert.equal(remotes.cars(1200)[0].braking, false);
+});

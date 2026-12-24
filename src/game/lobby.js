@@ -651,6 +651,8 @@ function position(lobby, member, m, now, out) {
   if (lobby.phase === "room" || member.spectating || member.finished !== null) return;
   if (JSON.stringify(m).length > POSITION_BYTES) return;
   const { x, y, h, f, n } = m;
+  // The brake (spec 29-01) is passed on as 1 or not at all.
+  const brake = m.b === 1 ? { b: 1 } : {};
   const inside =
     whole(x, -MARGIN, lobby.cols * 100 + MARGIN) &&
     whole(y, -MARGIN, lobby.rows * 100 + MARGIN) &&
@@ -662,7 +664,8 @@ function position(lobby, member, m, now, out) {
   if (member.rate.length >= POSITIONS_A_SECOND) return;
   member.rate.push(now);
   for (const other of lobby.members) {
-    if (other !== member) say(out, other.key, { type: "pos", id: member.id, x, y, h, f, n });
+    if (other !== member)
+      say(out, other.key, { type: "pos", id: member.id, x, y, h, f, n, ...brake });
   }
 }
 

@@ -1049,6 +1049,18 @@ let computer = null;
 /** Their cars as the scene takes them, made once for the race. */
 /** @type {import("./game/drive.js").DriveState[]} */
 let computerCars = [];
+/**
+ * Whose brake lights are lit (spec 29-02), filled in place: the player's car follows the input of
+ * the last step, so a pause keeps it and a menu over a live race, which gives no input, puts it out.
+ */
+const brakes = { car: false, computer: /** @type {boolean[]} */ ([]) };
+/** The computer's lights as its cars are braking now: none once the player has finished. */
+const computerBrakes = () => {
+  brakes.computer.length = computer?.controls.length ?? 0;
+  const over = race?.state.phase === "finished";
+  for (let i = 0; i < brakes.computer.length; i++)
+    brakes.computer[i] = !over && Boolean(computer?.controls[i].brake);
+};
 /** The hits of this race, or null when collision does not act in it (spec 23-02). */
 /** @type {ReturnType<typeof createContacts> | null} */
 let contacts = null;
@@ -1078,6 +1090,7 @@ const advance = (input) => {
   // The computer's cars stop where they are when the player finishes.
   const over = race.state.phase === "finished";
   race.step(input);
+  brakes.car = input.brake && race.state.phase !== "finished";
   if (!over) computer?.step();
   // Every car has driven: now they hit each other. Never once the player has finished.
   if (contacts && computer && race.state.phase === "racing")
@@ -1194,6 +1207,8 @@ const start = (entry) => {
       })
     : null;
   computerCars = computer?.states.map((s) => s.car) ?? [];
+  brakes.car = false;
+  computerBrakes();
   objects = createObjects(next.track, next.mode, currentCar());
   const drivers = computer;
   riders = [
@@ -2031,6 +2046,7 @@ const liveRace = createLiveRace({
   start: (next) => start(next),
   toMenu: () => toHome(),
   topSpeed: () => currentCar().topSpeed * currentCar().boostSpeed,
+  braking: () => brakes.car,
   unpause: () => setPaused(false),
   showFinish: () => {
     screen("finish");
@@ -2307,6 +2323,7 @@ const frame = (now) => {
     alpha: Math.abs(settings.nextTile) / 100,
     look: settings.nextTile < 0 ? "dim" : "tint",
   };
+  computerBrakes();
   // The finish burst falls until its last piece is down, drawn apart from the scene.
   if (burst !== null) {
     const seconds = Math.max(0, (now - burstStart) / 1000);
@@ -2324,6 +2341,7 @@ const frame = (now) => {
     race ? computerCars : null,
     liveNow?.watch ?? null,
     race && objects ? solidNow(objects) : null,
+    race ? brakes : null,
   );
   frames += 1;
   requestAnimationFrame(frame);

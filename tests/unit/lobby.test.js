@@ -306,6 +306,22 @@ test("relay: a position goes to the others, tagged with the sender, never back",
   assert.deepEqual(to(out, "c"), to(out, "a"));
 });
 
+test("brake: b of exactly 1 is passed to every other member, never back to the sender", () => {
+  const { w } = racing(3);
+  const out = w.send("b", pos({ b: 1 }));
+  assert.deepEqual(to(out, "b"), []);
+  for (const who of ["a", "c"]) assert.equal(/** @type {any} */ (to(out, who)[0]).b, 1);
+});
+
+test("brake: any other b is dropped, and the position is still passed on", () => {
+  const { w } = racing(2);
+  for (const b of [undefined, 0, true, false, null, 2, "1"]) {
+    const [got] = to(w.send("b", pos({ b }), w.now + SECOND), "a");
+    assert.equal(/** @type {any} */ (got).x, 400, String(b));
+    assert.equal("b" in /** @type {object} */ (got), false, String(b));
+  }
+});
+
 test("relay: positions are accepted from the start of the countdown but not in the room", () => {
   const { w } = room(2);
   assert.equal(w.send("b", pos()).replies.length, 0);

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "29"
 updated: 2026-12-24
 ---
 # Spec 29-02: brake lights
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — 2026-12-24: `make check` passing in CI is still owed
 **Epic:** [[epic-29]]
 **Pass:** later: changes how the shipped cars look
 **Deliverable:** frontend: brake lights in the race
@@ -39,6 +39,7 @@ Provides: the game sends `b: 1` in `pos` while the brake is held.
 - A finish turns off every car that has stopped, computer cars and friends included.
 - A friend's lights follow the car's draw delay, and go off once the car is stale.
 - The builder's test drive shows them too.
+- The glow is three red circles round each rear lamp, up to 0.095 tiles in radius; the lit lamp is a lighter red.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -53,6 +54,6 @@ Provides: the game sends `b: 1` in `pos` while the brake is held.
 - **Ghost.** Given a race with a ghost, when the brake is held, then the ghost shows none.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/look.md` describes them
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/look.md` describes them
 - [ ] `make check` passes

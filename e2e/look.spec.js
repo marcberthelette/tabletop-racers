@@ -45,6 +45,7 @@ test("looks: a race draws the table, the track, props and the car", async ({ pag
     "table",
     "track",
     "props",
+    "beams",
     "rival",
     "ghost",
     "flames",

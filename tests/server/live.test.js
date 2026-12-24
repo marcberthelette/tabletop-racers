@@ -316,6 +316,9 @@ test("relay: three members racing, a position reaches the other two", async (t) 
   });
   assert.equal((await third.until("pos")).id, me);
   assert.equal(await host.quiet(), true);
+  host.send({ type: "pos", x: 400, y: 300, h: 250, f: 100, n: 66, b: 1 });
+  assert.equal((await guest.until("pos")).b, 1);
+  assert.equal((await third.until("pos")).b, 1);
 });
 
 test("rate: 40 positions in a second are cut by the rules and the socket stays open", async (t) => {
