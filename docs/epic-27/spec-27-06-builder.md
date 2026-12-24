@@ -25,6 +25,7 @@ Provides: none.
 ## Business rules
 - The start/finish refuses an item and says why.
 - Removing or replacing a piece removes its item.
+- An item change is an edit not yet saved (`sameEdit`).
 - Race (the test drive) includes the items.
 
 ## Decided by the agent

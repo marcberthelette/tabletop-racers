@@ -21,6 +21,7 @@ The lobby ([[spec-27-08-lobby-server]]) and any screen.
 ## Contract
 Additive to the API of [[spec-09-06-shared-boards]] and [[spec-20-02-names-server]]; needs [[spec-27-01-surface-format]].
 - `PUT /api/v1/tracks/<fingerprint>`: the body may carry `surfaces` (an `S1` section). The fingerprint is of the track id. 400 `bad layers` when it does not read for the code.
+- `layers` stays waypoints only: an `S1` in it, on a publish or on `PUT .../layers`, is 400 `bad layers`, so a published track's surfaces never change.
 - The stored `code` of a surfaced track is its id, so the database format does not change.
 - Every answer that carries a `code` sends the plain code and, for a surfaced track, a new `surfaces` field.
 - The track list and my tracks include surfaced tracks only when the request has `surfaces=1`, so an older game never gets one.
@@ -39,6 +40,7 @@ Additive to the API of [[spec-09-06-shared-boards]] and [[spec-20-02-names-serve
 - **Two boards.** Given a published layout, when its honey version is published and raced, then each board holds only its own times.
 - **Older game.** Given a list asked without `surfaces=1`, then no surfaced track is in it.
 - **Version.** Given `of` a plain track with a surfaced body, then 400.
+- **Fixed surfaces.** Given a published plain track, when `S1` is sent in `layers`, then 400 and nothing changes.
 - **Check.** Given a valid run on a surfaced track, then it is stored.
 
 ## Definition of done

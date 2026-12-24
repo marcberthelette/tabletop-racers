@@ -45,6 +45,9 @@ Needs: nothing.
 - `readTrack` drops an unknown `item`; writing ignores an `item` on a start/finish, start or finish piece.
 - `MAX_LAYERS` is both longest sections plus the dot.
 - The phone joins a server's waypoints with the track's `S1` before reading them, so saved items are kept ([[spec-27-05-keep-and-share]]).
+- `readLayers` takes items from the text alone, so text without `S1` clears them; `writeLayers` writes `S1` also with no waypoint removed.
+- `readTrackId` answers `newer` for an unknown code or section version, and `bad` for `W1` in an id or a trailing dot.
+- `surfacesOf` and `waypointsOf` only pick out their section; `readLayers` validates.
 
 ## Answered by the owner
 | # | Question | Answer |

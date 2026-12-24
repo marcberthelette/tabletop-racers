@@ -20,7 +20,7 @@ Seeing each other's cereal.
 
 ## Contract
 Needs: [[spec-27-08-lobby-server]], [[spec-27-03-objects]] and [[spec-27-04-drawing]].
-Provides: none.
+Provides: the game's `hello` carries `surfaces: 1`.
 
 ## Business rules
 - Everyone races the room's surfaces, whatever they have saved.

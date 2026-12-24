@@ -22,7 +22,8 @@ Any screen, and syncing cereal.
 Additive to [[spec-14-02-lobby-server]]; needs [[spec-27-01-surface-format]].
 - `track` and `layers` are as today; `layers` may hold an `S1` section, also with a built-in code (`W1` on a built-in stays `bad_track`).
 - Two suggestions are the same only when track, surfaces and laps match.
-- `PROTOCOL` is unchanged: an older game cannot read the layers and already says "Update the game to race this".
+- The `hello` may carry `surfaces: 1`, meaning the game reads surfaces. An older game ignores `layers` on a built-in code and would race it clean, so while such a game is in the room, a surfaced track is `refused` with `bad_track`; such a game joining a room that has one is closed with 4000 `update` (as for wide start tracks, [[spec-25-03-wide-start-server]]).
+- `PROTOCOL` is unchanged.
 
 ## Business rules
 - Layers that do not read for the track are `bad_track`.
@@ -30,8 +31,10 @@ Additive to [[spec-14-02-lobby-server]]; needs [[spec-27-01-surface-format]].
 
 ## Decided by the agent
 - No new message and no new refusal reason.
+- A game without `surfaces: 1` is kept out of every surfaced track, built-in code or not: one rule.
 
 ## Acceptance scenarios
+- **Older game.** Given a member without `surfaces: 1`, when the host picks a surfaced track, then `bad_track`.
 - **Accepted.** Given `create` with a built-in code and honey, then `state` carries it back.
 - **Apart.** Given a plain and a honey suggestion of one layout and laps, then there are two items.
 - **Waypoints.** Given `W1` on a built-in code, then `bad_track`.

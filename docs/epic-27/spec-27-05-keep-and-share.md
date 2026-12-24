@@ -20,6 +20,7 @@ Editing items ([[spec-27-06-builder]]) and anything through the server ([[spec-2
 
 ## Contract
 Needs: `trackId`, `readTrackId` and `layers` from [[spec-27-01-surface-format]].
+A server answer's `layers` (waypoints only) is joined with the saved track's `S1` before it is read, so items are kept.
 Provides: everything the phone keeps or sends by a track's code (best times, ghosts, one saved track per track, the fingerprint) uses the track id. A saved entry with items is entry version 5. The link stays `#t=<code>.<layers>`.
 
 ## Business rules
