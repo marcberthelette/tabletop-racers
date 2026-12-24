@@ -16,7 +16,7 @@ const HONEY = {
   ...PLAIN,
   tiles: PLAIN.tiles.map((t) => (t === spot ? { ...t, item: "honey" } : t)),
 };
-const NAME = "Gooey Waffle";
+const NAME = "Gooey Muffin";
 
 /** The game on the test server, with the honey track saved as the builder would. */
 async function open(page) {
