@@ -52,5 +52,5 @@ Provides: `createDrive`, `createRace` and the computer's cars feel the item of t
 - **Computer.** Given each built-in loop with every item on every piece in turn, when a Hard car races, then it finishes.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes
