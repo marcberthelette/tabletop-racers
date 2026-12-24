@@ -38,6 +38,10 @@ Provides: everything the phone keeps or sends by a track's code (best times, gho
 - A save that changes surfaces drops `pub`.
 - A version 5 entry with an unreadable `S1` is never loaded as the plain track; a bad `W1` alone keeps the items and every waypoint.
 - Surfaced tracks are not offered in the lobby until [[spec-27-10-lobby-screens]].
+- In memory a track's `code` is the id; the plain code is only in the saved entry and the link. Loading, merging and removing compare ids, so plain and honey copies both survive a reload (tested); stored keys are read with `readTrackId`.
+- A server's waypoints are joined with the id's `S1`, for unsaved tracks too.
+- Tests that use entry version 5 as "from the future" move to 6.
+- A surfaced last-raced track leaves the lobby on Short loop until [[spec-27-10-lobby-screens]].
 
 ## Acceptance scenarios
 - **Own times.** Given a best on a layout, when its honey version is raced, then it starts with no best and the plain best is unchanged.
