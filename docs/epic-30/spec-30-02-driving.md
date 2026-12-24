@@ -1,0 +1,57 @@
+---
+type: spec
+status: Specified
+epic: "30"
+updated: 2026-12-24
+---
+# Spec 30-02: driving on the open table and through placed items
+
+**Status:** Specified — 2026-12-24
+**Epic:** [[epic-30]]
+**Pass:** later: changes something shipped
+**Deliverable:** rules: driving, cereal, cups and computer cars
+**Guarded:** no
+
+## Outcome
+On an open table the whole top drives the same and two lines of cereal mark the course. Spills, crumbs, cereal heaps and cups act wherever they lie, on the road or off it.
+
+## Out of scope
+Random boosts ([[spec-30-03-random-boosts]]), drawing and screens.
+
+## Contract
+Needs: `open` and `spots` from [[spec-30-01-format]].
+Provides:
+- `createDrive`, `createRace` and the computer's cars read them with no new argument. `surfaceUnder(track, x, y)` answers the spill kinds at a point from the spots' circles.
+- `createObjects(track, mode, size)` also places the cups and heaps of the spots and, on an open table, the border loops; `objects()` keeps its shape `[{ kind: "cup" | "cereal", x, y }]` for [[spec-30-04-drawing]].
+- Removes the piece-bound spills, cereal and cups of [[spec-27-02-surface-driving]] and [[spec-27-03-objects]].
+
+## Business rules
+- On an open table, road and off-road have the road's grip and top speed. Falling off the table is unchanged.
+- Waypoints are unchanged: each must still be passed, in order.
+- A spill acts while the car's middle is inside its shape. Where several meet, or one meets off-road, the lowest top speed and the lowest grip hold.
+- No item raises a top speed.
+- A restart and a new race put every loop back; a knocked loop stays where it stops until then. In a live race each phone moves its own.
+- One step with 4 cars and every border loop of a 96-piece track takes under 1 ms on the test machine, so 60 steps a second holds on a phone.
+
+## Decided by the agent
+- Spill numbers are today's: honey 55% speed braking at 4 tiles/s², milk and juice 35% grip, crumbs 80% speed.
+- Border loops lie along both borders of every piece, one each 0.25 tiles, with cereal's present effect: 8% of speed, once a loop. Only loops near a car are checked.
+- Players cannot edit border loops.
+- Computer cars steer round a cup on their line, not round spills or heaps.
+
+## Answered by the owner
+- Waypoints remain the same.
+- The cereal edge is automatic, gets knocked away and slows a little; knocking away the whole path is fine.
+
+## Acceptance scenarios
+- **Open table.** Given an open track, when a car drives off the road, then its top speed is the road's.
+- **Classic track.** Given a track that is not open, then off-road is still 40%.
+- **Spill off the road.** Given a honey spot half over the road, when the car's middle is inside it on either side of the edge, then its top speed is at most 55%; beside it, unchanged.
+- **Border.** Given an open track, when a car crosses the course's edge, then a loop slides away and the car loses 8% of its speed.
+- **Shortcut.** Given an open track, when a car misses a waypoint, then "Missed a tile" shows as today.
+- **Cup off the road.** Given a cup spot off the road, when a car hits it, then it bounces.
+
+## Definition of done
+- [ ] Each scenario passes as a test, written first
+- [ ] `docs/current/` describes it
+- [ ] `make check` passes
