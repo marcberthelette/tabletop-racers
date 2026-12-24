@@ -111,16 +111,29 @@ const readsWideStart = (tracks) => tracks >= 3;
 /** A wide start code, once it has read. @param {string} code */
 const isWideStart = (code) => code.startsWith("T3");
 
-/** Whether a member's game reads a track's surfaces (spec 27-08). @param {number} surfaces */
-const readsSurfaces = (surfaces) => surfaces >= 1;
+/**
+ * The version of the item set a game must read to race these surfaces, as its `hello.surfaces`
+ * says: 0 none, 1 the surfaces and objects (spec 27-08), 2 with a speed boost (spec 28-02).
+ * @param {{ track: string, surfaces: string }} held
+ */
+function itemsLevel({ track, surfaces }) {
+  if (surfaces === "") return 0;
+  const code = readCode(track);
+  const read = code.ok ? readLayers(code.track, "laps", surfaces) : null;
+  return read?.ok && read.track.tiles.some((t) => t.item === "boost") ? 2 : 1;
+}
 
 /**
  * Whether every member's game reads this track: its code and its surfaces.
  * @param {Lobby} lobby @param {{ track: string, surfaces: string }} held
  */
-const allRead = (lobby, { track, surfaces }) =>
-  (!isWideStart(track) || lobby.members.every((m) => readsWideStart(m.tracks))) &&
-  (surfaces === "" || lobby.members.every((m) => readsSurfaces(m.surfaces)));
+const allRead = (lobby, held) => {
+  const level = itemsLevel(held);
+  return (
+    (!isWideStart(held.track) || lobby.members.every((m) => readsWideStart(m.tracks))) &&
+    lobby.members.every((m) => m.surfaces >= level)
+  );
+};
 
 /** The members who race: everyone but the spectators. @param {Lobby} lobby */
 const racing = (lobby) => lobby.members.filter((m) => !m.spectating);
@@ -379,10 +392,7 @@ function create(state, from, m, now, random, { tracks, surfaces }, out) {
   if (locate(state, from)) return say(out, from, { type: "refused", reason: "ignored" });
   const read = readTrack(m.track, m.laps, m.mode, m.layers, m.surfaces);
   if (typeof read === "string") return say(out, from, { type: "refused", reason: read });
-  if (
-    (isWideStart(read.track) && !readsWideStart(tracks)) ||
-    (read.surfaces !== "" && !readsSurfaces(surfaces))
-  ) {
+  if ((isWideStart(read.track) && !readsWideStart(tracks)) || surfaces < itemsLevel(read)) {
     return say(out, from, { type: "refused", reason: "bad_track" });
   }
   if (Object.keys(state.lobbies).length >= MAX_LOBBIES) {
@@ -446,7 +456,7 @@ function join(state, from, m, now, random, { tracks, surfaces }, out) {
   const held = [lobby, ...lobby.items];
   if (
     (!readsWideStart(tracks) && held.some((h) => isWideStart(h.track))) ||
-    (!readsSurfaces(surfaces) && held.some((h) => h.surfaces !== ""))
+    held.some((h) => surfaces < itemsLevel(h))
   ) {
     return void out.outdated.push(from);
   }

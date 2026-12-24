@@ -42,6 +42,6 @@ Provides: [[spec-28-03-speed-boost-screens]] sends `surfaces: 2`.
 - **Accepted.** Given members all with `surfaces: 2`, then `state` carries the boost.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/multiplayer.md` describes it
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/multiplayer.md` describes it
 - [ ] `make check` passes
