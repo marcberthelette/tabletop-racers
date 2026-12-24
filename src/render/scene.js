@@ -5,7 +5,7 @@
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
 import { Application, Container, Graphics, GraphicsContext, Text } from "pixi.js";
 import { TILES_HIGH, fit, view } from "../game/camera.js";
-import { OPPONENT_CARS, makeCar } from "../game/cars.js";
+import { OPPONENT_CARS, brakeParts, lampsAt, makeCar } from "../game/cars.js";
 import { OTHERS } from "../game/liverace.js";
 import { POOL } from "../game/marks.js";
 import { strength } from "./flames.js";
@@ -60,6 +60,11 @@ const REMOTE_ALPHA = 0.6;
 const REMOTE_DIM = 0.5;
 /** A racer's name over its car: a size in tiles, drawn large and scaled down, and how high above. */
 const TAG = { size: 0.24, lift: 0.5, longest: 24 };
+/**
+ * A headlight beam (spec 29-03): pale yellow cones from each front lamp, `length` tiles long and
+ * `spread` wider on each side at the far end. Its bands overlap, so it is brightest at the lamp.
+ */
+const BEAM = { colour: 0xfff1a8, alpha: 0.018, bands: 18, length: 1, from: 0.025, spread: 0.14 };
 /** The names setting's choices, as a part of `TAG.size`; 0 draws no name. */
 const TAG_SIZES = { small: 0.6, big: 1, off: 0 };
 
@@ -83,6 +88,28 @@ function drawParts(parts, fade = 1, colour = undefined) {
     g.fill({ color: colour ?? p.colour, alpha: (p.alpha ?? 1) * fade });
   }
   g.scale.set(1 / FINE);
+  return g;
+}
+
+/** The beams of a car, in tiles about its middle, nose up. @param {Part[]} parts */
+function beamShape(parts) {
+  const g = new GraphicsContext();
+  for (const { x, y } of lampsAt(parts, "front")) {
+    for (let i = 1; i <= BEAM.bands; i++) {
+      const share = i / BEAM.bands;
+      const [far, half] = [y - BEAM.length * share, BEAM.from + BEAM.spread * share];
+      g.poly(
+        [x - BEAM.from, y, x + BEAM.from, y, x + half, far, x - half, far].map((v) => v * FINE),
+      ).fill({ color: BEAM.colour, alpha: BEAM.alpha });
+    }
+  }
+  return g;
+}
+
+/** A car's lit brake lamps, out until it brakes. @param {Part[]} parts */
+function brakeLights(parts) {
+  const g = drawParts(brakeParts(parts));
+  g.visible = false;
   return g;
 }
 
@@ -329,16 +356,21 @@ export async function createScene(host) {
   let props = 0;
   let tableColour = 0;
   let floorColour = 0;
-  const car = { root: new Container(), shadow: new Graphics(), body: new Graphics() };
+  const car = {
+    root: new Container(),
+    shadow: new Graphics(),
+    body: new Graphics(),
+    brake: new Graphics(),
+  };
   // The ghost: the same car, see-through and with no shadow, below the player's car.
   const ghost = { root: new Container() };
   // The computer's cars (spec 16-02), made only for a race that has some.
-  /** @type {{ root: Container, shadow: Graphics, body: Graphics }[]} */
+  /** @type {{ root: Container, shadow: Graphics, body: Graphics, brake: Graphics }[]} */
   let bots = [];
   // A board ghost, in its own colour, under the player's own ghost.
   const rival = { root: new Container() };
   // The other cars of a live race: seven see-through cars, each in its own look, and a name over each.
-  /** @type {{ body: Container, tag: Text }[]} */
+  /** @type {{ body: Container, tag: Text, brake: Graphics }[]} */
   let remotes = [];
   /** The names over the other cars, by slot; a change draws again. @type {string[]} */
   let names = [];
@@ -349,6 +381,20 @@ export async function createScene(host) {
   /** The spectator's view as last drawn, for the browser tests; null for a racer. */
   /** @type {{ box: object, view: object, width: number, height: number } | null} */
   let watched = null;
+  // The headlight beams (spec 29-03), all in one layer under every car and ghost.
+  /** @type {{ car: Graphics, bots: Graphics[], remotes: Graphics[] }} */
+  let beams = { car: new Graphics(), bots: [], remotes: [] };
+  /** Put a beam where its car is. @param {Graphics} beam
+   * @param {{ x: number, y: number, heading: number, scale?: number } | null | undefined} at */
+  const aim = (beam, at, alpha = 1) => {
+    const scale = at ? (at.scale ?? 1) : 0;
+    beam.visible = scale > 0;
+    if (!at) return;
+    beam.position.set(at.x, at.y);
+    beam.rotation = at.heading;
+    beam.scale.set(scale / FINE);
+    beam.alpha = alpha;
+  };
   // The next-tile mark: one square, moved to the tile, given its strength and its colour.
   let tint = new Graphics();
   // The tyre marks: a fixed pool of dashes made when the scene is built, moved and faded as needed.
@@ -483,7 +529,8 @@ export async function createScene(host) {
       car.shadow.position.set(SHADOW.x, SHADOW.y);
       carParts = model.parts;
       car.body = drawParts(model.parts);
-      car.root.addChild(car.shadow, car.body);
+      car.brake = brakeLights(model.parts);
+      car.root.addChild(car.shadow, car.body, car.brake);
       ghost.root = new Container();
       ghost.root.label = "ghost";
       ghost.root.addChild(drawParts(model.parts, GHOST_ALPHA));
@@ -500,6 +547,8 @@ export async function createScene(host) {
         const body = new Container();
         body.label = `remote-${slot}`;
         body.addChild(drawParts(model.parts, REMOTE_ALPHA));
+        const brake = brakeLights(model.parts);
+        body.addChild(brake);
         body.visible = false;
         const tag = new Text({
           text: names[slot] ?? "",
@@ -516,7 +565,7 @@ export async function createScene(host) {
         tag.anchor.set(0.5, 1);
         tag.scale.set(1 / FINE);
         tag.visible = false;
-        return { body, tag };
+        return { body, tag, brake };
       });
       // The flames: one puff each side of the rear, nose up, under the car, over the marks.
       flames.destroy({ children: true });
@@ -539,11 +588,24 @@ export async function createScene(host) {
         const shadow = soft();
         shadow.position.set(SHADOW.x, SHADOW.y);
         const body = drawParts(bot.parts);
-        root.addChild(shadow, body);
-        return { root, shadow, body };
+        const brake = brakeLights(bot.parts);
+        root.addChild(shadow, body, brake);
+        return { root, shadow, body, brake };
       });
+      // Every car's beam, drawn once: the lamps are where they are on any look.
+      const shape = beamShape(model.parts);
+      const beam = () => {
+        const g = new Graphics(shape);
+        g.visible = false;
+        return g;
+      };
+      beams = { car: beam(), bots: bots.map(beam), remotes: remotes.map(beam) };
+      const lightLayer = new Container();
+      lightLayer.label = "beams";
+      lightLayer.addChild(beams.car, ...beams.bots, ...beams.remotes);
       stage.addChild(floor, table, pieces, layer);
       if (things.length) stage.addChild(solids);
+      stage.addChild(lightLayer);
       stage.addChild(rival.root, ghost.root, flames, car.root);
       if (bots.length) {
         const under = new Container();
@@ -567,14 +629,16 @@ export async function createScene(host) {
      *   board ghost is, if one is raced against
      * @param {{ boost: number, time: number, still: boolean } | null} [boost] the car's boost
      *   steps left, the race's step count that flickers it, and whether motion is reduced
-     * @param {{ slot: number, x: number, y: number, heading: number, scale: number, dim: boolean }[] | null} [others]
+     * @param {{ slot: number, x: number, y: number, heading: number, scale: number, dim: boolean, braking?: boolean }[] | null} [others]
      *   the other cars of a live race, by slot
      * @param {{ x: number, y: number, heading: number, scale: number }[] | null} [computer] the
      *   computer's cars, in start-slot order
      * @param {{ x: number, y: number, cols: number, rows: number } | null} [watch] a spectator's
      *   view: the whole of this box, and no car of one's own
      * @param {{ list: readonly import("../game/objects.js").Thing[], moved: number } | null} [solid]
-     *   the race's cups and loops, and a count that changes when one has moved */
+     *   the race's cups and loops, and a count that changes when one has moved
+     * @param {{ car: boolean, computer: boolean[] } | null} [brakes] whose brake lights are lit
+     *   among the player's and the computer's cars */
     render(
       pose,
       other = null,
@@ -586,6 +650,7 @@ export async function createScene(host) {
       computer = null,
       watch = null,
       solid = null,
+      brakes = null,
     ) {
       const lit = boost !== null && boost.boost > 0;
       const { width, height } = app.screen;
@@ -621,11 +686,15 @@ export async function createScene(host) {
         others?.length ?? -1,
         watch ? 1 : 0,
         solid?.moved ?? -1,
-        ...(others ?? []).flatMap((o) => [o.slot, o.x, o.y, o.heading, o.scale, o.dim ? 1 : 0]),
+        brakes?.car ? 1 : 0,
       ];
+      for (const o of others ?? []) {
+        now.push(o.slot, o.x, o.y, o.heading, o.scale, o.dim ? 1 : 0, o.braking ? 1 : 0);
+      }
       for (let i = 0; i < bots.length; i++) {
         const c = computer?.[i];
         now.push(c?.x ?? 0, c?.y ?? 0, c?.heading ?? 0, c?.scale ?? 0);
+        now.push(brakes?.computer[i] ? 1 : 0);
       }
       if (drawn && now.length === drawn.length && now.every((v, i) => v === drawn?.[i])) return;
       drawn = now;
@@ -639,6 +708,8 @@ export async function createScene(host) {
       car.root.position.set(pose.x, pose.y);
       car.root.scale.set(scale);
       car.root.visible = scale > 0 && !watch;
+      car.brake.visible = brakes?.car ?? false;
+      aim(beams.car, watch ? null : pose);
       tint.visible = mark !== null;
       if (mark) {
         tint.position.set(mark.x, mark.y);
@@ -687,6 +758,7 @@ export async function createScene(host) {
         remotesIn = true;
       }
       for (const r of remotes) r.body.visible = r.tag.visible = false;
+      for (const beam of beams.remotes) beam.visible = false;
       for (const o of others ?? []) {
         const r = remotes[o.slot];
         if (!r) continue;
@@ -695,6 +767,8 @@ export async function createScene(host) {
         r.body.rotation = o.heading;
         r.body.scale.set(o.scale);
         r.body.alpha = o.dim ? REMOTE_DIM : 1;
+        r.brake.visible = o.braking ?? false;
+        aim(beams.remotes[o.slot], o, r.body.alpha);
         r.tag.position.set(o.x, o.y - TAG.lift * zoom);
         r.tag.alpha = o.dim ? REMOTE_DIM : 1;
         r.tag.scale.set((nameScale * zoom) / FINE);
@@ -708,14 +782,18 @@ export async function createScene(host) {
         const b = bots[i];
         const c = computer?.[i];
         b.root.visible = !!c && c.scale > 0;
+        b.brake.visible = brakes?.computer[i] ?? false;
+        aim(beams.bots[i], c);
         if (!c) continue;
         b.root.position.set(c.x, c.y);
         b.root.scale.set(c.scale);
         b.shadow.rotation = c.heading;
         b.body.rotation = c.heading;
+        b.brake.rotation = c.heading;
       }
       car.shadow.rotation = pose.heading;
       car.body.rotation = pose.heading;
+      car.brake.rotation = pose.heading;
       app.render();
     },
 
@@ -741,7 +819,8 @@ export async function createScene(host) {
         const parts = remoteParts[i];
         if (!parts) return;
         for (const old of r.body.removeChildren()) old.destroy();
-        r.body.addChild(drawParts(parts, REMOTE_ALPHA));
+        r.brake = brakeLights(parts);
+        r.body.addChild(drawParts(parts, REMOTE_ALPHA), r.brake);
       });
       drawn = null;
     },
@@ -764,6 +843,28 @@ export async function createScene(host) {
         carParts,
         remoteParts: remoteParts.filter((_, i) => remotes[i]?.body.visible),
         ghostAlpha: GHOST_ALPHA,
+        brakeLights: {
+          car: car.root.visible && car.brake.visible,
+          opponents: bots.map((b) => b.root.visible && b.brake.visible),
+          remotes: remotes
+            .filter((r) => r.body.visible && r.brake.visible)
+            .map((r) => r.body.label),
+        },
+        beams: [
+          ["car", beams.car],
+          ...beams.bots.map((g, i) => [`opponent-${i}`, g]),
+          ...beams.remotes.map((g, i) => [`remote-${i}`, g]),
+        ]
+          .map(([of, g]) => ({ of, g: /** @type {Graphics} */ (g) }))
+          .filter(({ g }) => g.visible)
+          .map(({ of, g }) => ({
+            of,
+            x: g.x,
+            y: g.y,
+            heading: g.rotation,
+            scale: g.scale.x * FINE,
+            alpha: g.alpha,
+          })),
         opponents: bots
           .filter((b) => b.root.visible)
           .map(({ root, body }) => ({

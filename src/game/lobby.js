@@ -664,7 +664,8 @@ function position(lobby, member, m, now, out) {
   if (member.rate.length >= POSITIONS_A_SECOND) return;
   member.rate.push(now);
   for (const other of lobby.members) {
-    if (other !== member) say(out, other.key, { type: "pos", id: member.id, x, y, h, f, n, ...brake });
+    if (other !== member)
+      say(out, other.key, { type: "pos", id: member.id, x, y, h, f, n, ...brake });
   }
 }
 

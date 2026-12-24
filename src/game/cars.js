@@ -33,6 +33,48 @@ function lamp(x, y, colour) {
   ];
 }
 
+/** The glow round a lit brake lamp, widest first: radius and strength. */
+const GLOW = [
+  [0.095, 0.22],
+  [0.064, 0.32],
+  [0.04, 0.45],
+];
+/** A lit brake lamp, brighter than the unlit red. */
+const BRAKE_LIT = 0xff6a4d;
+
+/**
+ * Where a car's lamps are, at the nose or the tail: none for a car without lamps.
+ * @param {import("./worlds.js").Part[]} parts @param {"front" | "rear"} end
+ */
+export const lampsAt = (parts, end) =>
+  parts
+    // Each lamp lies on a wider rim, which is near black.
+    .filter((p) => "lamp" in p && p.colour !== 0x111111)
+    .filter((p) => (end === "front" ? p.y < 0 : p.y > 0));
+
+/**
+ * What is drawn over a car while it brakes (spec 29-02): a soft red glow round each rear lamp, and
+ * the lamp again, brighter.
+ * @param {import("./worlds.js").Part[]} parts the car's
+ * @returns {import("./worlds.js").Part[]}
+ */
+export function brakeParts(parts) {
+  const rear = lampsAt(parts, "rear");
+  return [
+    ...rear.flatMap(({ x, y }) =>
+      GLOW.map(([r, alpha]) => ({
+        shape: /** @type {const} */ ("circle"),
+        x,
+        y,
+        r,
+        colour: 0xff1f1f,
+        alpha,
+      })),
+    ),
+    ...rear.map((p) => ({ ...p, colour: BRAKE_LIT })),
+  ];
+}
+
 /** @type {Car} */
 export const TOY_CAR = {
   topSpeed: 3,

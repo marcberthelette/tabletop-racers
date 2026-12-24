@@ -33,6 +33,7 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   getRace: () => ReturnType<typeof import("./game/race.js").createRace> | null,
  *   start: (setup: any) => void,
  *   topSpeed: () => number,
+ *   braking: () => boolean,
  *   toMenu: () => void,
  *   unpause: () => void,
  *   showFinish: () => void,
@@ -42,7 +43,8 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   dismiss: () => void,
  *   lostLine: (code: number) => string,
  * }} deps `start` makes the race (as a solo race), `showFinish` shows the finish panel, `notice`
- *   shows a panel with a Menu button over everything, `dismiss` closes an open question
+ *   shows a panel with a Menu button over everything, `dismiss` closes an open question, `braking`
+ *   says whether the player's car is braking
  */
 export function createLiveRace(deps) {
   /**
@@ -111,7 +113,7 @@ export function createLiveRace(deps) {
   function send() {
     const race = deps.getRace();
     if (!live || live.finished || live.watching || !race) return;
-    live.client.sendPosition(positionOf(race.state.car, race.state.time));
+    live.client.sendPosition(positionOf(race.state.car, race.state.time, deps.braking()));
   }
 
   /** The finish panel as a live race has it: the player's time, and the wait or the results. */

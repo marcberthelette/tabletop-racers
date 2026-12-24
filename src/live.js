@@ -29,7 +29,7 @@ const ROUNDS = 4;
  *   setTrack: (track: string, laps: number, layers?: string) => void,
  *   start: () => void,
  *   leave: () => void,
- *   sendPosition: (pos: { x: number, y: number, h: number, f: number, n: number }) => void,
+ *   sendPosition: (pos: { x: number, y: number, h: number, f: number, n: number, b?: number }) => void,
  *   finish: (steps: number) => void,
  *   close: () => void,
  *   retime: () => void,
@@ -168,8 +168,9 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     decline: (id) => send({ type: "decline", id }),
     start: () => send({ type: "start" }),
     leave: () => send({ type: "leave" }),
-    /** @param {{ x: number, y: number, h: number, f: number, n: number }} pos */
-    sendPosition: (pos) => send({ type: "pos", x: pos.x, y: pos.y, h: pos.h, f: pos.f, n: pos.n }),
+    /** @param {{ x: number, y: number, h: number, f: number, n: number, b?: number }} pos */
+    sendPosition: ({ x, y, h, f, n, b }) =>
+      send({ type: "pos", x, y, h, f, n, ...(b === 1 && { b }) }),
     /** @param {number} steps */
     finish: (steps) => send({ type: "finish", steps }),
     /** Measure the clock again, for a `start` that comes while the offset is not known; tells `ready` when done. */

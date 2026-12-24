@@ -39,10 +39,12 @@ export const lightsAt = (startAt, offset) => toLocal(startAt, offset) - LIGHTS_M
 
 /**
  * A car's position as the server wants it: whole numbers in the ghost's units (hundredths of a
- * tile, heading in thousandths of a turn, scale in hundredths) and the race time in steps.
+ * tile, heading in thousandths of a turn, scale in hundredths) and the race time in steps, with
+ * `b: 1` while it brakes (spec 29-01).
  * @param {{ x: number, y: number, heading: number, scale?: number }} car @param {number} steps
+ * @param {boolean} [braking]
  */
-export function positionOf(car, steps) {
+export function positionOf(car, steps, braking = false) {
   const turns = ((car.heading / (2 * Math.PI)) % 1) + 1;
   return {
     x: Math.round(car.x * 100),
@@ -50,6 +52,7 @@ export function positionOf(car, steps) {
     h: Math.round((turns % 1) * TURN) % TURN,
     f: Math.round((car.scale ?? 1) * 100),
     n: steps,
+    ...(braking && { b: 1 }),
   };
 }
 
@@ -60,8 +63,8 @@ export function positionOf(car, steps) {
 export const progressOf = (state, tiles) => state.lap * tiles + state.next - 1;
 
 /**
- * @typedef {{ x: number, y: number, h: number, f: number, n?: number }} Pos
- * @typedef {{ at: number, x: number, y: number, h: number, f: number, n: number }} Point
+ * @typedef {{ x: number, y: number, h: number, f: number, n?: number, b?: number }} Pos
+ * @typedef {{ at: number, x: number, y: number, h: number, f: number, n: number, b: boolean }} Point
  * `n` is the sender's race time in steps, and `since` in a member the arrival of its last change.
  */
 
@@ -153,7 +156,7 @@ export function createRemotes(path, topSpeed = Infinity) {
       const last = m.points.at(-1) ?? pos;
       const n = pos.n ?? 0;
       if (n !== m.points.at(-1)?.n) m.since = arrived;
-      m.points.push({ at: arrived, x: pos.x, y: pos.y, h: pos.h, f: pos.f, n });
+      m.points.push({ at: arrived, x: pos.x, y: pos.y, h: pos.h, f: pos.f, n, b: pos.b === 1 });
       if (m.points.length > KEEP) m.points.shift();
       if (shortcuts) {
         follow(m, { x: last.x / 100, y: last.y / 100 }, { x: pos.x / 100, y: pos.y / 100 });
@@ -229,6 +232,8 @@ export function createRemotes(path, topSpeed = Infinity) {
             vy,
             solid,
             slot: m.slot,
+            // As delayed as the car; off once it has finished or gone quiet (spec 29-02).
+            braking: a.b && !m.done && now - last.at <= STALE,
             x: (a.x + (b.x - a.x) * k) / 100,
             y: (a.y + (b.y - a.y) * k) / 100,
             heading: ((a.h + turn * k) / TURN) * 2 * Math.PI,

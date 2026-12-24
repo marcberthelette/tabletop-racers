@@ -9,6 +9,8 @@ import {
   OPPONENT_CARS,
   SHADES,
   TOY_CAR,
+  brakeParts,
+  lampsAt,
   makeCar,
 } from "../../src/game/cars.js";
 
@@ -142,4 +144,26 @@ test("the lamps leave the car's size and handling as they were", () => {
     { length, width, topSpeed, acceleration, turnRate, grip },
     { length: 0.32, width: 0.18, topSpeed: 3, acceleration: 3, turnRate: 3, grip: 8 },
   );
+});
+
+test("brake lights: a glow and a brighter lamp over each rear lamp", () => {
+  const parts = brakeParts(TOY_CAR.parts);
+  const lit = parts.filter((p) => p.shape === "roundRect");
+  assert.deepEqual(
+    lit.map((p) => [p.x, p.y]),
+    lampsAt(TOY_CAR.parts, "rear").map((p) => [p.x, p.y]),
+  );
+  assert.equal(lit.length, 2);
+  const glow = parts.filter((p) => p.shape === "circle");
+  assert.ok(glow.length >= 2 && glow.every((p) => p.y > 0 && (p.alpha ?? 1) < 0.5));
+  assert.deepEqual(brakeParts([]), []);
+});
+
+test("lamps: two at the nose and two at the tail", () => {
+  assert.deepEqual(
+    lampsAt(TOY_CAR.parts, "front").map((p) => p.x),
+    [-0.05, 0.05],
+  );
+  assert.ok(lampsAt(TOY_CAR.parts, "front").every((p) => p.y < 0));
+  assert.ok(lampsAt(TOY_CAR.parts, "rear").every((p) => p.y > 0));
 });

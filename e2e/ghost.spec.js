@@ -73,6 +73,7 @@ test("seen on a phone: after a finish, the ghost is drawn and moves while the ca
     "table",
     "track",
     "props",
+    "beams",
     "rival",
     "ghost",
     "flames",
