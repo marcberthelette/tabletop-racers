@@ -1,6 +1,6 @@
 ---
 type: ideas
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Ideas
 
@@ -14,6 +14,8 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Mirrored and reversed tracks as options of one track: race any track forward or backward, and mirrored or not, from the menu; one saved track gives four races (forward, backward, mirrored forward, mirrored backward), with best times and later leaderboard kept per option, so a single update to a track is four races for players and no extra work in the editor. Owner's preference (2026-12-17), which replaces answers #12 and #15 of spec 10-03 (one code and one track per variant) once that spec is changed; until then the spec stands. Good: one entry in search and the menu. Bad: the menu needs a choice of option, and the best-time list shows up to four bests per track.
 - Gap to the ghost at each lap: in a multi-lap race, when a lap is completed, show for a moment how many seconds (to a tenth or hundredth) the player is ahead of or behind the ghost, like an F1 timing checkpoint; needs a ghost, so it follows spec 04-01.
 - Level-up choices, like Vampire Survivors: you level up and are offered 3 choices that give an ability or level up one you have; maybe tournament style, picking after every race, or after a lap in single player; the what and where need more thought, to explore once the game has more stuff.
+- Held items: pick up an item and use it when you choose, after the first power up that acts at once ([[epic-28]]).
+- Very fast start: a boost off the line as a power up (owner, 2026-12-24).
 - Daily race challenge: a race to beat each day, which could have a limit of tries.
 - Weapons on cars: the owner plans guns; when designed, revisit the privacy page's line that the game is not aimed at children under 13 (spec 09-01, owner answer #39).
 - Centralized logging, light weight: Prometheus, Loki and Grafana, added beside the Dockerized server (spec 09-03) to see player count, peak players and server errors; unique IPs and client errors still to decide (the no-IP rule in epic 09; a new endpoint).
