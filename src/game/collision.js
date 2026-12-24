@@ -124,6 +124,41 @@ export function createContacts(strength = 1, skid = 0) {
 }
 
 /**
+ * One racing step's hits in a live race (spec 23-04), from where this phone draws the others: only
+ * the player's own car takes its push.
+ * @param {ReturnType<typeof createContacts>} contacts
+ * @param {{ state: import("./race.js").RaceState, push: (by: Push) => void }} race
+ * @param {{ id: string, x: number, y: number, heading: number, vx: number, vy: number,
+ *   solid: boolean }[]} others
+ * @param {{ length: number, width: number }} car
+ */
+export function bumpLive(contacts, race, others, { length, width }) {
+  const { x, y, heading, vx, vy, falling } = race.state.car;
+  const solid = race.state.phase === "racing" && !falling;
+  // A member's ID is never empty, so the empty key is the player's.
+  const own = { key: "", x, y, heading, vx, vy, length, width, solid };
+  const bodies = [own, ...others.map((o) => ({ ...o, key: o.id, length, width }))];
+  const push = contacts.step(bodies).get("");
+  if (push) race.push(push);
+}
+
+/**
+ * The room's three choices as its `state` says them (spec 23-04): one that is missing, as from an
+ * older server, or unknown reads as off, normal and none.
+ * @param {Record<string, unknown>} state
+ * @returns {{ collision: boolean, hits: Hits, skid: Skid }}
+ */
+export function roomChoices({ collision, hits, skid }) {
+  const known = (/** @type {object} */ list, /** @type {unknown} */ value) =>
+    typeof value === "string" && Object.hasOwn(list, value);
+  return {
+    collision: collision === true,
+    hits: known(HIT_STRENGTHS, hits) ? /** @type {Hits} */ (hits) : "normal",
+    skid: known(SKID_STEPS, skid) ? /** @type {Skid} */ (skid) : "none",
+  };
+}
+
+/**
  * One racing step's hits in a race against the computer (spec 23-02), after every car has driven:
  * the player and the computer's cars are solid while racing and not falling, and each takes its
  * push.

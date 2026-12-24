@@ -1750,6 +1750,24 @@ body[data-dialog="confirm"] #paused-card {
   font-weight: 700;
 }
 
+#room-side .choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+#room-side .row {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.screen.full #room-side button[data-room-hits],
+.screen.full #room-side button[data-room-skid] {
+  padding: 0 8px;
+  font-size: 14px;
+}
+
 #room-result {
   font-weight: 700;
 }

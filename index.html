@@ -650,6 +650,23 @@
                 <span id="room-by"></span>
                 <button type="button" id="room-laps"></button>
               </div>
+              <button type="button" id="room-collision"></button>
+              <div class="choice" role="group" aria-label="Hits">
+                <span aria-hidden="true">Hits</span>
+                <div class="row">
+                  <button type="button" data-room-hits="light">Light</button>
+                  <button type="button" data-room-hits="normal">Normal</button>
+                  <button type="button" data-room-hits="strong">Strong</button>
+                </div>
+              </div>
+              <div class="choice" role="group" aria-label="Skid">
+                <span aria-hidden="true">Skid</span>
+                <div class="row">
+                  <button type="button" data-room-skid="none">None</button>
+                  <button type="button" data-room-skid="short">Short</button>
+                  <button type="button" data-room-skid="long">Long</button>
+                </div>
+              </div>
               <p id="lobby-line" role="status"></p>
               <p id="room-result" role="status"></p>
               <ul id="room-suggestions" aria-label="Suggestions"></ul>

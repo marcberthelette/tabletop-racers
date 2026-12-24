@@ -16,7 +16,7 @@ import {
 } from "./game/ghost.js";
 import { createMarks } from "./game/marks.js";
 import { randomName, readName } from "./game/names.js";
-import { HIT_STRENGTHS, SKID_STEPS, bump, createContacts } from "./game/collision.js";
+import { HIT_STRENGTHS, SKID_STEPS, bump, bumpLive, createContacts } from "./game/collision.js";
 import { startPlace } from "./game/grid.js";
 import { createOpponents, finishPlace } from "./game/opponents.js";
 import { sizeOf } from "./game/pieces.js";
@@ -76,7 +76,7 @@ import { stepLaps } from "./game/race-screen.js";
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
  * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null, from?: "link" }} Choice
- * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean, live?: boolean, look?: import("./game/cars.js").Look }} RaceSetup
+ * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean, live?: boolean, look?: import("./game/cars.js").Look, place?: number, contact?: { hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid } | null }} RaceSetup
  */
 
 const params = new URLSearchParams(location.search);
@@ -1036,6 +1036,9 @@ const advance = (input) => {
   // Every car has driven: now they hit each other. Never once the player has finished.
   if (contacts && computer && race.state.phase === "racing")
     bump(contacts, race, computer, currentCar());
+  // In a live race only the player's own car takes a push (spec 23-04).
+  else if (contacts && setup?.live)
+    bumpLive(contacts, race, liveRace.others(performance.now()), currentCar());
   recorder?.record(race.state);
   if (race.state.car.sliding && race.state.phase === "racing")
     marks.add(race.state.car, race.state.time);
@@ -1069,6 +1072,23 @@ const gridPath = (track) => {
   if (!found.ok) throw new Error("This track cannot be raced");
   return found.path;
 };
+/**
+ * The hits of a race about to start, or null when collision does not act in it: in a live race the
+ * room's choices (spec 23-04), against the computer the player's own.
+ * @param {RaceSetup} next
+ */
+const contactsFor = (next) => {
+  const chosen = next.live
+    ? next.contact
+    : !next.fromBuilder && settings.opponents && settings.collision
+      ? settings
+      : null;
+  return chosen ? createContacts(HIT_STRENGTHS[chosen.hits], SKID_STEPS[chosen.skid]) : null;
+};
+// Back from the background, a car now over this one must not shove it: the contacts start afresh.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && setup?.live && contacts) contacts = contactsFor(setup);
+});
 /** @param {RaceSetup} entry */
 const start = (entry) => {
   const next = { ...entry, track: waypointsNow(entry) };
@@ -1079,13 +1099,12 @@ const start = (entry) => {
   // The choices are read here, so a change made while paused waits for the next start.
   const count = next.fromBuilder || next.live ? 0 : settings.opponents;
   // Whether collision acts is fixed here, not read again at the finish (spec 23-02).
-  contacts =
-    count && settings.collision
-      ? createContacts(HIT_STRENGTHS[settings.hits], SKID_STEPS[settings.skid])
-      : null;
-  // Against the computer a lap race starts on the grid (spec 23-06).
-  const playerPlace =
-    count && next.mode === "laps"
+  contacts = contactsFor(next);
+  // Against the computer a lap race starts on the grid (spec 23-06), and a live race on the
+  // place the server drew (spec 23-04).
+  const playerPlace = next.live
+    ? next.place
+    : count && next.mode === "laps"
       ? startPlace({
           start: settings.start,
           count,
@@ -1948,6 +1967,7 @@ const liveRace = createLiveRace({
   getRace: () => race,
   start: (next) => start(next),
   toMenu: () => toHome(),
+  topSpeed: () => currentCar().topSpeed * currentCar().boostSpeed,
   unpause: () => setPaused(false),
   showFinish: () => {
     screen("finish");
@@ -2287,6 +2307,8 @@ if (params.has("test")) {
       scene: () => ({ ...scene.info(), confetti: confetti.shown() }),
       opponents: () => scene.info().opponents,
       place: () => place,
+      /** The room's Hits and Skid this live race bumps with, or null. */
+      contact: () => (setup?.live && contacts ? setup.contact : null),
       /** The computer's cars as they are now; `opponents` is what was last drawn. */
       computer: () => computer?.states.map((s) => ({ ...s.car })) ?? [],
       /**

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "23"
 updated: 2026-12-24
 ---
 # Spec 23-04: collision in a live race
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-23]]
 **Pass:** later: changes where shipped live races start; collision is off until the host turns it on
 **Deliverable:** frontend: the live grid, the room's choice and bumping in a live race
@@ -69,6 +69,6 @@ Provides: None.
 - **Stopped clock.** Given a car still sending while its `n` has not moved for 2 seconds, then it is driven through; a player in the pause menu stays solid.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[multiplayer]] in `docs/current/` describes it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[multiplayer]] in `docs/current/` describes it
+- [x] `make check` passes

@@ -7,6 +7,7 @@ import { onTap, press } from "../input/tap.js";
 import { connect, getClient, hooks } from "../live.js";
 import { ask } from "./dialog.js";
 import { createRoom } from "./room.js";
+import { roomChoices } from "../game/collision.js";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -96,6 +97,7 @@ export function createLobbyScreen(options) {
     world,
     tracks,
     set: (track, count, layers) => !starting && client?.setTrack(track, count, layers),
+    contact: (message) => !starting && client?.setContact(message),
     suggest: (track, count, layers) => !starting && client?.suggest(track, count, layers),
     layersOf,
     back: (id) => !starting && client?.back(id),
@@ -176,6 +178,7 @@ export function createLobbyScreen(options) {
       host,
       by: list.find((m) => m.id === state.host)?.name ?? "",
       starting,
+      ...roomChoices(state),
     });
     members.replaceChildren(
       ...list.map((m) => {
