@@ -104,7 +104,7 @@ test("Enter opens the Race screen, and does not also start a race", async ({ pag
 
 test("Shared link: once added, the Race screen shows that track", async ({ page }) => {
   await open(page);
-  const code = writeCode(generateLap(1, SHORT_LOOP), "laps");
+  const code = writeCode(generateLap(1, SHORT_LOOP, { road: "skinny" }), "laps");
   await page.evaluate((hash) => (location.hash = hash), `t=${code}`);
   await expect(page.locator("#confirm-text")).toHaveText(/^Add .+\?$/);
   await tapId(page, "#confirm-ok");

@@ -83,13 +83,15 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   hasTimes: (code: string, mode: Mode) => boolean,
  *   isPublished: (code: string) => boolean,
  *   random: () => number,
+ *   choices: () => { length: import("../game/generate.js").Length, road: import("../game/generate.js").Road },
+ *   onChoose: (picked: { length: import("../game/generate.js").Length, road: import("../game/generate.js").Road }) => void,
  *   guarded: () => boolean,
  *   arm: () => void,
  * }} options `removeWaypoints` sends a published track's removals and answers what went wrong, or
  *   null; `onOpen` picks another track, told the one on the grid; `publishing` publishes and
  *   renames a saved track; `onLoad` hears each saved track put on the grid; `guarded` and `arm` are the tap guard. `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none;
  *   `hasTimes` whether a code has a best time at any laps, `isPublished` whether it is on the
- *   server's boards; `random` draws a track name
+ *   server's boards; `random` draws a track name; `choices` is what Generate is asked for and `onChoose` keeps it
  */
 export function createBuilder({
   tracks,
@@ -110,6 +112,8 @@ export function createBuilder({
   hasTimes,
   isPublished,
   random,
+  choices,
+  onChoose,
   guarded,
   arm,
 }) {
@@ -544,12 +548,63 @@ export function createBuilder({
     mode = "laps";
     waypointing = false;
     flipping = false;
-    track = generateLap(seed ?? crypto.getRandomValues(new Uint32Array(1))[0], track);
+    track = generateLap(seed ?? crypto.getRandomValues(new Uint32Array(1))[0], track, choices());
     generated = track;
     edits++;
     render();
   }
-  onTap("build-generate", () => generate());
+  // Generate opens its choices (spec 25-07): what is picked on the panel is kept when the panel's
+  // Generate is tapped, and not when the panel is only closed.
+  const lengthButtons = /** @type {HTMLElement[]} */ ([
+    ...document.querySelectorAll("#generate [data-length]"),
+  ]);
+  const roadButtons = /** @type {HTMLElement[]} */ ([
+    ...document.querySelectorAll("#generate [data-road]"),
+  ]);
+  let picks = choices();
+  const showPicks = () => {
+    for (const b of lengthButtons) {
+      b.setAttribute("aria-pressed", String(b.dataset.length === picks.length));
+    }
+    for (const b of roadButtons) {
+      b.setAttribute("aria-pressed", String(b.dataset.road === picks.road));
+    }
+  };
+  onTap("build-generate", () => {
+    if (document.body.dataset.dialog) return;
+    picks = choices();
+    showPicks();
+    builderEl.inert = true;
+    document.body.dataset.dialog = "generate";
+    arm();
+  });
+  const closePanel = () => {
+    delete document.body.dataset.dialog;
+    builderEl.inert = false;
+    arm();
+  };
+  /** A button of the panel. @param {HTMLElement} button @param {() => void} fn */
+  const onPanel = (button, fn) =>
+    onButton(button, () => {
+      if (!guarded() && document.body.dataset.dialog === "generate") fn();
+    });
+  for (const b of [...lengthButtons, ...roadButtons]) {
+    onPanel(b, () => {
+      const { length = picks.length, road = picks.road } = b.dataset;
+      picks = /** @type {typeof picks} */ ({ length, road });
+      showPicks();
+    });
+  }
+  onPanel(byId("generate-close"), closePanel);
+  onPanel(byId("generate-go"), () => {
+    closePanel();
+    onChoose(picks);
+    void generate();
+  });
+  // A tap outside the card closes it.
+  byId("generate").addEventListener("pointerdown", (event) => {
+    if (event.target === event.currentTarget && !guarded()) closePanel();
+  });
 
   // More: the actions on the whole track. Any choice closes it.
   onTap("build-more", () => {

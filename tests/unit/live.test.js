@@ -58,7 +58,7 @@ function start(clock = { t: 1000 }) {
 function greeted(offset = 500) {
   const world = start();
   world.socket.open();
-  assert.deepEqual(world.socket.messages, [{ type: "hello", protocol: 2 }]);
+  assert.deepEqual(world.socket.messages, [{ type: "hello", protocol: 2, tracks: 3 }]);
   world.socket.say({ type: "hello", protocol: 2 });
   for (let i = 0; i < 3; i++) {
     const asked = world.socket.messages.at(-1);

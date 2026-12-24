@@ -173,7 +173,8 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     },
   };
 
-  socket.addEventListener("open", () => send({ type: "hello", protocol: PROTOCOL }));
+  // `tracks: 3`: this game reads wide start track codes (spec 25-03).
+  socket.addEventListener("open", () => send({ type: "hello", protocol: PROTOCOL, tracks: 3 }));
   socket.addEventListener("message", (/** @type {MessageEvent} */ event) => {
     /** @type {any} */
     let message;

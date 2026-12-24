@@ -57,7 +57,25 @@ function widePaths(tile, world) {
         `<path d="${path(side)}" fill="none" stroke="${css(edge)}" stroke-width="${2 * world.track.edge}"/>`,
     )
     .join("");
-  return `${sides}<path d="${path([...left, ...[...right].reverse()])}Z" fill="${css(road)}"/>`;
+  const line =
+    tile.type === "wideStartFinish"
+      ? `<path d="${path(startLine(tile))}" stroke="${css(world.colours.line)}" stroke-width=".06"/>`
+      : "";
+  return `${sides}<path d="${path([...left, ...[...right].reverse()])}Z" fill="${css(road)}"/>${line}`;
+}
+
+/**
+ * The two ends of the start line of a wide start: across the whole road, at the middle of the piece.
+ * @param {import("../game/track.js").Tile} tile
+ */
+function startLine(tile) {
+  const { cols, rows } = sizeOf(tile);
+  const [x, y] = [tile.x + cols / 2, tile.y + rows / 2];
+  const [dx, dy] = tile.rotation % 180 === 0 ? [0.75, 0] : [0, 0.75];
+  return [
+    { x: x - dx, y: y - dy },
+    { x: x + dx, y: y + dy },
+  ];
 }
 
 /**

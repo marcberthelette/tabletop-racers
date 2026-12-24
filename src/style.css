@@ -368,6 +368,7 @@ body[data-paused] #paused,
 body[data-dialog="save"] #save-dialog,
 body[data-dialog="confirm"] #confirm,
 body[data-dialog="more"] #more,
+body[data-dialog="generate"] #generate,
 body[data-dialog="against"] #against,
 body[data-dialog="settings"] #settings,
 body[data-dialog="version"] #whatsnew,
@@ -741,6 +742,11 @@ body[data-screen="builder"] #builder {
   background: var(--panel-accent);
 }
 
+/* Nine pieces leave one place empty, and the two modes start their own row. */
+#build-flip {
+  grid-column: 1;
+}
+
 #builder #palette button:disabled {
   opacity: 0.35;
 }
@@ -889,6 +895,33 @@ body:is(
   border-color: var(--panel-text);
   background: var(--panel-text);
   color: var(--panel-bg);
+}
+
+/* The choices behind Generate (spec 25-07): a small card like More. */
+#generate {
+  background: var(--dim);
+}
+
+#generate-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(280px, calc(100vw - 48px));
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: 12px;
+}
+
+#generate-card .row {
+  display: flex;
+  gap: 6px;
+}
+
+#generate-card button {
+  flex: 1;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 #ghost {

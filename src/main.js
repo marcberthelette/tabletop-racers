@@ -856,6 +856,11 @@ const builder = createBuilder({
     [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, mode, mode === "laps" ? n : 1)) !== null),
   isPublished: (code) => published.published(code),
   random: nameRandom,
+  choices: () => ({ length: settings.genLength ?? "medium", road: settings.genRoad ?? "both" }),
+  onChoose: ({ length, road }) => {
+    settings = { ...settings, genLength: length, genRoad: road };
+    saved.set({ genLength: length, genRoad: road });
+  },
   guarded: () => guarded(),
   arm: () => (guardUntil = performance.now() + TAP_GUARD),
 });
@@ -2076,10 +2081,11 @@ const keyDown = (event) => {
       return;
     }
   }
-  if (document.body.dataset.dialog === "more") {
+  const panel = document.body.dataset.dialog;
+  if (panel === "more" || panel === "generate") {
     if (escape) {
       event.preventDefault();
-      if (!event.repeat && !guarded()) press($("#more-close"));
+      if (!event.repeat && !guarded()) press($(`#${panel}-close`));
     }
     return;
   }

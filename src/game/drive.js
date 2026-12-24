@@ -1,6 +1,6 @@
 // Driving one car on a tile track: arcade handling on a fixed clock. Pure rules: no browser,
 // clock or chance, so the same inputs always give the same drive.
-import { borders, footprint, isWide } from "./pieces.js";
+import { borders, footprint, isWide, sizeOf } from "./pieces.js";
 import { STEP as STEP_OF, checkTrack, edges } from "./track.js";
 import { BREAKFAST } from "./worlds.js";
 
@@ -126,9 +126,11 @@ export function startPose(track, mode) {
   if (!result.ok) throw new Error("startPose needs a valid track");
   const [first] = result.path;
   const out = result.links[0].out?.dir ?? 0;
+  // The middle of the whole piece: the start/finish on the wide road is two cells across.
+  const { cols, rows } = sizeOf(first);
   return {
-    x: first.x + 0.5,
-    y: first.y + 0.5,
+    x: first.x + cols / 2,
+    y: first.y + rows / 2,
     heading: Math.atan2(STEP_OF[out][0], -STEP_OF[out][1]),
   };
 }

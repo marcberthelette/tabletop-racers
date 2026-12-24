@@ -34,7 +34,7 @@ const json = (route, body, status = 200) =>
   });
 
 /** A loop no built-in track has. */
-const made = generateLap(1, SHORT_LOOP);
+const made = generateLap(1, SHORT_LOOP, { road: "skinny" });
 const tweaked = () => ({ cols: made.cols, rows: made.rows, tiles: made.tiles });
 const tweakedCode = () => writeCode(made, "laps");
 

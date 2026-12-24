@@ -118,7 +118,7 @@ test("the built-in tracks' codes never change (owner answer #16)", () => {
 test("round trip: every built-in track and 1,000 generated tracks come back the same", () => {
   const random = mulberry32(111);
   const generated = Array.from({ length: 1000 }, () =>
-    generateLap(Math.floor(random() * 2 ** 32), emptyTrack()),
+    generateLap(Math.floor(random() * 2 ** 32), emptyTrack(), { road: "skinny" }),
   );
   for (const [track, mode] of [
     ...TRACKS.map((t) => /** @type {const} */ ([t.track, t.mode])),

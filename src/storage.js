@@ -186,8 +186,13 @@ export const FORMAT = 2;
  * another number, so that an older game keeps it as a newer one's instead of calling it broken.
  */
 export const WIDE_FORMAT = 3;
+/** A track with the wide start/finish (spec 25-04): a game without that piece reports it as newer. */
+export const WIDE_START_FORMAT = 4;
 /** @param {Track} track */
-const formatOf = (track) => (track.tiles.some((t) => isWide(t.type)) ? WIDE_FORMAT : FORMAT);
+const formatOf = (track) => {
+  if (track.tiles.some((t) => t.type === "wideStartFinish")) return WIDE_START_FORMAT;
+  return track.tiles.some((t) => isWide(t.type)) ? WIDE_FORMAT : FORMAT;
+};
 
 /**
  * @typedef {Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">} TrackStore
@@ -231,7 +236,8 @@ function readEntry(text) {
     return broken;
   }
   if (typeof data !== "object" || data === null) return broken;
-  if (typeof data.version === "number" && data.version > WIDE_FORMAT) return { kind: "newer" };
+  if (typeof data.version === "number" && data.version > WIDE_START_FORMAT)
+    return { kind: "newer" };
   // Any text of 1 to 31 characters reads, a typed name an older version saved included: it is
   // renamed at load (`renameOld`), never refused here.
   const name = typeof data.name === "string" ? data.name.trim() : "";
@@ -241,7 +247,9 @@ function readEntry(text) {
     typeof data.pub === "string" || data.pub === null
       ? { pub: /** @type {string | null} */ (data.pub) }
       : {};
-  const current = data.version === FORMAT || data.version === WIDE_FORMAT;
+  const current = [FORMAT, WIDE_FORMAT, WIDE_START_FORMAT].includes(
+    /** @type {number} */ (data.version),
+  );
   if (current && typeof data.code === "string") {
     const { cols, rows, x, y } = data;
     const read = [cols, rows, x, y].every(Number.isInteger)
@@ -1121,9 +1129,12 @@ const HIT_CHOICES = /** @type {import("./game/collision.js").Hits[]} */ (
   Object.keys(HIT_STRENGTHS)
 );
 const SKID_CHOICES = /** @type {import("./game/collision.js").Skid[]} */ (Object.keys(SKID_STEPS));
+/** What Generate was last asked for (spec 25-07). */
+const GEN_LENGTHS = /** @type {const} */ (["small", "medium", "long"]);
+const GEN_ROADS = /** @type {const} */ (["skinny", "wide", "both"]);
 /** Where the player starts against the computer (spec 23-06). */
 export const START_CHOICES = /** @type {const} */ (["front", "back", "random"]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef, genLength?: (typeof GEN_LENGTHS)[number], genRoad?: (typeof GEN_ROADS)[number] }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
 const DEFAULTS = {
@@ -1152,7 +1163,7 @@ const sameLook = (a, b) =>
   a.primary === b.primary && a.secondary === b.secondary && a.pattern === b.pattern;
 
 /**
- * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost, look, names, opponents, level, start, collision, hits, skid }`. A value that is not one of the
+ * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost, look, names, opponents, level, start, collision, hits, skid }`, and `genLength` and `genRoad` once Generate has been used. A value that is not one of the
  * known choices falls back to its default on its own (a look, part by part); storage that fails gives the defaults.
  * @param {() => Store} open gives the storage; it may throw
  * @returns {{ get: () => Settings, set: (patch: Partial<Settings>) => void }}
@@ -1173,6 +1184,8 @@ export function createSettings(open) {
     const nextTile = NEXT_TILE_STEPS.find((n) => Math.sign(n) === side);
     const last = readLast(data?.last);
     const built = readBuilt(data?.built);
+    const genLength = GEN_LENGTHS.find((l) => l === data?.genLength);
+    const genRoad = GEN_ROADS.find((r) => r === data?.genRoad);
     return {
       size: size ?? DEFAULTS.size,
       controls: controls ?? DEFAULTS.controls,
@@ -1189,6 +1202,8 @@ export function createSettings(open) {
       skid: SKID_CHOICES.find((k) => k === data?.skid) ?? DEFAULTS.skid,
       ...(last ? { last } : {}),
       ...(built ? { built } : {}),
+      ...(genLength ? { genLength } : {}),
+      ...(genRoad ? { genRoad } : {}),
     };
   };
   return {
@@ -1217,6 +1232,8 @@ export function createSettings(open) {
           next.collision === now.collision &&
           next.hits === now.hits &&
           next.skid === now.skid &&
+          next.genLength === now.genLength &&
+          next.genRoad === now.genRoad &&
           sameLook(next.look, now.look) &&
           JSON.stringify(next.last) === JSON.stringify(now.last) &&
           JSON.stringify(next.built) === JSON.stringify(now.built);

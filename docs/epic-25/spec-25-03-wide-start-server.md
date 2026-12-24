@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "25"
 updated: 2026-12-23
 ---
 # Spec 25-03: wide start server
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-25]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the backend: publishing, judging and lobbies for `T3` tracks
@@ -57,6 +57,6 @@ Provides to the game: every call that takes a track code takes a `T3` code, with
 - **Old joiner.** Given a `T3` room, when a game without `tracks` joins, then it is closed with 4000.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[server]] and [[multiplayer]] in `docs/current/` describe it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[server]] and [[multiplayer]] in `docs/current/` describe it
+- [x] `make check` passes

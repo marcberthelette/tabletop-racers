@@ -8,7 +8,7 @@ import { generateLap } from "../../src/game/generate.js";
 import { makeLink, readLink } from "../../src/game/link.js";
 import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
 
-const KITCHEN = generateLap(1, emptyTrack());
+const KITCHEN = generateLap(1, emptyTrack(), { road: "skinny" });
 const CODE = String(writeCode(KITCHEN, "laps"));
 
 test("a link is the page's address, #t= and the code, and reads back to the same track", () => {

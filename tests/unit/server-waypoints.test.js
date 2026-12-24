@@ -23,7 +23,7 @@ const memory = () => {
     removeItem: (/** @type {string} */ key) => void items.delete(key),
   };
 };
-const KITCHEN = generateLap(1, emptyTrack());
+const KITCHEN = generateLap(1, emptyTrack(), { road: "skinny" });
 const CODE = String(writeCode(KITCHEN, "laps"));
 const checked = checkTrack(KITCHEN, "laps");
 assert.ok(checked.ok);

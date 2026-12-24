@@ -70,3 +70,22 @@ export const mirrored = (track) => ({
     return { ...t, x, rotation: turns(t.type, (curve ? 90 : 0) - t.rotation) };
   }),
 });
+
+/** A 5 by 5 loop of wide road, the start/finish on the side that makes the race run that way. */
+export function wideStartLoop(/** @type {Tile["rotation"]} */ run) {
+  const sides = [
+    at("wideStraight", 0, 2, 0), // left
+    at("wideStraight", 2, 0, 90), // top
+    at("wideStraight", 3, 2, 0), // right
+    at("wideStraight", 2, 3, 90), // bottom
+  ];
+  const side = run / 90;
+  sides[side] = { ...sides[side], type: "wideStartFinish", rotation: run };
+  const corners = [
+    at("wideCurve", 0, 0, 0),
+    at("wideCurve", 3, 0, 90),
+    at("wideCurve", 3, 3, 180),
+    at("wideCurve", 0, 3, 270),
+  ];
+  return { cols: 5, rows: 5, tiles: [...corners, ...sides] };
+}

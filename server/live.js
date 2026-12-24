@@ -22,7 +22,7 @@ const HOUR = 3_600_000;
 /**
  * @typedef {{
  *   key: string, ws: import("ws").WebSocket, address: string, greeted: boolean,
- *   timer: NodeJS.Timeout | null,
+ *   timer: NodeJS.Timeout | null, tracks: number,
  * }} Peer
  * @typedef {{ id: string | null, address?: string, route: string, status: number }} Line
  */
@@ -143,7 +143,7 @@ export function createLive({
       }
     }
     leaving = type === "leave" ? { [peer.key]: true } : {};
-    const out = handle(before, peer.key, message, at, random);
+    const out = handle(before, peer.key, message, at, random, peer.tracks);
     const fresh = codes(out.state).filter((c) => !(c in before.lobbies));
     for (const code of fresh) {
       owners.set(code, peer.address);
@@ -159,6 +159,7 @@ export function createLive({
       );
     apply(before, out, at);
     leaving = {};
+    if (out.outdated.includes(peer.key)) shut(peer, CLOSE.update, "update");
     if (failed && guard.fail(peer.address, at)) shut(peer, CLOSE.rate, "rate");
   }
 
@@ -180,6 +181,8 @@ export function createLive({
       if (message.type !== "hello") return;
       if (message.protocol !== PROTOCOL) return shut(peer, CLOSE.update, "update");
       peer.greeted = true;
+      // Which track codes the game reads (spec 25-03); anything but a number of 3 or more is none.
+      if (typeof message.tracks === "number" && message.tracks >= 3) peer.tracks = message.tracks;
       if (peer.timer) clearTimeout(peer.timer);
       peer.timer = null;
       return send(peer, { type: "hello", protocol: PROTOCOL });
@@ -239,7 +242,14 @@ export function createLive({
       const addr = key ?? "unknown";
       if (refuse) return void ws.close(refuse[0], refuse[1]);
       /** @type {Peer} */
-      const peer = { key: `s${++serial}`, ws, address: addr, greeted: false, timer: null };
+      const peer = {
+        key: `s${++serial}`,
+        ws,
+        address: addr,
+        greeted: false,
+        tracks: 0,
+        timer: null,
+      };
       peers.set(peer.key, peer);
       count(addr, 1);
       peer.timer = setTimeout(() => shut(peer, CLOSE.handshake, "handshake"), handshakeMs);

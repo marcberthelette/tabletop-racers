@@ -1294,7 +1294,7 @@ test("waypoints: the longest create still fits in one frame", () => {
 });
 
 test("the game reads a room's track with its waypoints; a built-in one ignores them (spec 21-07)", () => {
-  const own = generateLap(3, emptyTrack());
+  const own = generateLap(3, emptyTrack(), { road: "skinny" });
   const code = String(writeCode(own, "laps"));
   const read = roomTrack(code, "W1g");
   assert.equal(read?.track.tiles.filter((t) => t.skip).length, 1);

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "25"
 updated: 2026-12-23
 ---
 # Spec 25-06: generator rules
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-23
 **Epic:** [[epic-25]]
 **Pass:** later: changes what Generate makes
 **Deliverable:** the pure generator: length and road choices
@@ -66,5 +66,5 @@ Provides to [[spec-25-07-generate-options]], in `src/game/generate.js`:
 - **Every piece.** Given 1,000 seeds of both, then each joining piece appears flipped and not.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `make check` passes
