@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "23"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Epic 23: collision
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Kind:** Feature
 
 ## Goal
@@ -40,6 +40,6 @@ Ghosts never collide (in the question of answer 2).
 Damage, spinning, sparks or sound on a hit; computer cars that avoid or aim at others; collision with ghosts or with things on the table; a server that simulates the race; weapons.
 
 ## Definition of done
-- [ ] All seven specs are built and their scenarios pass as tests, written first
-- [ ] `docs/current/` describes collision
-- [ ] `make check` passes
+- [x] All seven specs are built and their scenarios pass as tests, written first
+- [x] `docs/current/` describes collision
+- [x] `make check` passes
