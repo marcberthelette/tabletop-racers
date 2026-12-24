@@ -27,7 +27,7 @@ Provides: None.
 - **The grid,** collision on or off: each racer takes the place of its position in `start.members`. The solo setting `start` plays no part.
 - **The room** shows "Collision: Off" or "On" under the laps to everyone, and under it the Hits (Light, Normal, Strong) and Skid (None, Short, Long) choices, even with collision off. Only the host can change them. Only the tap sends.
 - **The race** reads all three choices from the `state` at its start. Off: cars pass through each other, as today.
-- **On:** each step, the contacts are worked out between the player's car and the others where this phone draws them, their velocity taken from their last two positions. Only the player's own push is applied.
+- **On:** each step, the contacts are worked out between the player's car and the others where this phone draws them, their velocity taken from the two received points around where each is drawn. Only the player's own push is applied.
 - **Who is solid:** the player's car while racing and not falling; another car while racing, not falling, heard from in the last 2 seconds and with its race time `n` still moving: once `n` has stopped for 2 seconds, as with a locked phone or a game in the background, it is driven through. A finished, left or dimmed car is driven through. Spectators have no car.
 - The pause menu does not make a car less solid: the race is live.
 - The solo settings `collision`, `hits` and `skid` play no part, and no time is kept, as for every lobby race.
@@ -36,10 +36,13 @@ Provides: None.
 ## Decided by the agent
 - A hit is against where the other car is seen, about 150 ms plus the network behind, with no guessing ahead; so a car chasing another feels a hit that the leader may not.
 - No mark on screen beyond the room's rows.
-- A car's velocity comes from the two received points around where it is drawn, timed by the sender's `n`, not arrival time, and capped at boosted top speed.
-- No server checks of positions: a modified game can shove others, limited by that cap. This settles what A-111 deferred until collision.
+- A car's velocity comes from the two received points around where it is drawn (the last two when it is drawn at the last one), timed by the sender's `n`, not arrival time, capped at boosted top speed, and zero if their `n` is the same.
+- No server checks of positions: a modified game can shove others. The cap limits only the speed exchanged, not how far the cars are moved apart. This settles what A-100 deferred until collision.
 - Positions carry no falling flag: a car is falling while either point around it has `f` below 100, which also covers the jump back after a fall.
 - If the two points around a car are more than 2 seconds apart, it is not solid.
+- The 2 seconds of a stopped `n` are counted on the receiving phone, from when messages arrive.
+- A spectator is not in `start.members` and gets no `place`.
+- A phone back from the background starts a new `createContacts`, so a car now overlapping its own does not shove it.
 - `createRemotes().cars()` says which cars have finished; dimming alone lags by 2 seconds.
 - `hits` and `skid` are checked with `Object.hasOwn`, else `normal` and `none`.
 - Each live race makes its own `createContacts`, a spectator's next race included. Only the player's push is applied.
