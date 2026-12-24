@@ -43,6 +43,23 @@ export const plainCode = (id) => id.split(".")[0];
  */
 export const joinLayers = (layers, id) =>
   [waypointsOf(layers), surfacesOf(id)].filter((s) => s !== "").join(".");
+/**
+ * An id as the server's calls carry it (spec 27-07): the code, and a surfaced track's `S1` apart.
+ * @param {string} id @returns {{ code: string, surfaces?: string }}
+ */
+export const sentAs = (id) => {
+  const surfaces = surfacesOf(id);
+  return surfaces === "" ? { code: id } : { code: plainCode(id), surfaces };
+};
+/**
+ * A server's answer with its `code` and `surfaces` joined into the id; anything else is unchanged.
+ * @param {any} row
+ */
+export const withId = (row) => {
+  if (typeof row?.code !== "string" || typeof row.surfaces !== "string") return row;
+  const { surfaces, ...rest } = row;
+  return surfaces === "" ? rest : { ...rest, code: `${row.code}.${surfaces}` };
+};
 /** Whether an id is a track with surfaces. @param {string} id */
 export const isSurfaced = (id) => surfacesOf(id) !== "";
 

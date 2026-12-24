@@ -40,5 +40,5 @@ Provides: none.
 - **Online.** Given a published surfaced track, when picked on another phone, then it is raced with its items.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes

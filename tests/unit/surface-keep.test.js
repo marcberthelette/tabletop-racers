@@ -165,7 +165,7 @@ test("link: the plain code and the layers; opened, it has its items", () => {
   assert.equal(trackId(read.track, read.mode), HONEY);
 });
 
-test("ids are track codes to the account, and Publish is not offered for one", () => {
+test("ids are track codes to the account, and are published as their own track", () => {
   assert.ok(isTrackCode(PLAIN) && isTrackCode(HONEY));
   assert.ok(!isTrackCode(`${PLAIN}.W1AB`) && !isTrackCode(`${PLAIN}.`));
   const shared = {
@@ -177,5 +177,8 @@ test("ids are track codes to the account, and Publish is not offered for one", (
     fromLink: false,
     published: false,
   };
-  assert.deepEqual(publishActions(shared), { publish: null, publishAs: false, rename: false });
+  const first = { publish: "first", publishAs: false, rename: false };
+  assert.deepEqual(publishActions(shared), first);
+  // Other surfaces than the published ones are another track, never a version of it (spec 27-09).
+  assert.deepEqual(publishActions({ ...shared, pub: PLAIN, yours: true }), first);
 });

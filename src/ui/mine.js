@@ -1,6 +1,6 @@
 // My published tracks in the builder (spec 20-06): the list from the server, matched with the copies
 // on this device, and what a loaded copy does when the server has a newer version.
-import { readCode } from "../game/code.js";
+import { readTrackId } from "../game/layers.js";
 import { matchMine } from "../game/publishing.js";
 import { fingerprint } from "../sync.js";
 
@@ -55,7 +55,7 @@ export function createMyTracks(deps) {
       })),
     );
     // A row this game cannot read is left out, and A to B while the builder hides that mode.
-    const readable = rows.filter((r) => r.mode === "laps" && readCode(r.code).ok);
+    const readable = rows.filter((r) => r.mode === "laps" && readTrackId(r.code).ok);
     const found = matchMine(readable, prints);
     missing = found.missing;
     copies = found.copies;
