@@ -1,6 +1,6 @@
 // Editing a tile track. Pure: every edit returns a new track.
 import { isLine, isWaypoint } from "./layers.js";
-import { canFlip, footprint, sizeOf } from "./pieces.js";
+import { canFlip, footprint, isStartFinish, sizeOf } from "./pieces.js";
 import { MAX_COLS, MAX_ROWS } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
@@ -144,7 +144,7 @@ export function toggleWaypoint(track, mode, x, y) {
   const { skip, ...kept } = tile;
   const next = skip ? kept : { ...kept, skip: true };
   const tiles = track.tiles.map((t) => (t === tile ? next : t));
-  const passed = tiles.filter((t) => t.type !== "startFinish" && isWaypoint(t));
+  const passed = tiles.filter((t) => !isStartFinish(t.type) && isWaypoint(t));
   if (mode === "laps" && passed.length === 0) return { ok: false, reason: "last" };
   return { ok: true, track: withTiles(track, tiles) };
 }

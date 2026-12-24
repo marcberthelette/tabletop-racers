@@ -74,7 +74,7 @@ test("anything that is not exactly one valid code does not work", () => {
 });
 
 test("a code of another version says the game must be newer", () => {
-  const read = readLink(`#t=T3${CODE.slice(2)}`);
+  const read = readLink(`#t=T4${CODE.slice(2)}`);
   assert.deepEqual(read, { ok: false, reason: "newer" });
   // Version 2 is this game's own (spec 22-01): a bad one is bad, not newer.
   assert.deepEqual(readLink(`#t=T2${CODE.slice(2)}`), { ok: false, reason: "bad" });

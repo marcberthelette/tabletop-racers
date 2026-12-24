@@ -14,6 +14,9 @@
 // still writes version 1. `T2`, one character for the mode and the first heading (mode × 4 +
 // heading), the same four of box and start, then one character for every piece after the start in
 // race order, the finish left out: the move the driver makes, from a narrow or a wide road.
+//
+// Format, version 3 (spec 25-01), for a lap whose start/finish is on the wide road: `T3`, then as
+// version 2, the first move made from a wide road.
 import { footprint, isWide, ports } from "./pieces.js";
 import { MAX_COLS, MAX_ROWS, checkTrack, edges } from "./track.js";
 
@@ -121,7 +124,7 @@ export function writeCode(track, mode) {
         ];
     }
     return (
-      "T2" +
+      (path[0].type === "wideStartFinish" ? "T3" : "T2") +
       B[MODES.indexOf(mode) * 4 + /** @type {Port} */ (links[0].out).dir] +
       B[box.cols] +
       B[box.rows] +
@@ -186,14 +189,14 @@ export function readCode(text, at) {
     return fail("This is not a track code");
   }
   if (!text.startsWith("T")) return fail("This is not a track code");
-  if (text[1] !== "1" && text[1] !== "2") {
+  if (text[1] !== "1" && text[1] !== "2" && text[1] !== "3") {
     return fail("This track code is from another version of the game");
   }
   if (text[1] === "1" && text.length > MAX_T1) return fail("This is not a track code");
   const n = [...text.slice(2)].map((c) => B.indexOf(c));
   if (n.includes(-1)) return fail("This is not a track code");
-  if (text[1] === "2") {
-    const built = walk(n);
+  if (text[1] !== "1") {
+    const built = walk(n, text[1] === "3");
     return "tiles" in built ? placed(text, built, at) : fail(built.message);
   }
   const [kind, cols, rows, sx, sy] = n;
@@ -269,23 +272,33 @@ export function readCode(text, at) {
 }
 
 /**
- * The pieces of a version 2 route, in the box's own coordinates.
+ * The pieces of a version 2 or 3 route, in the box's own coordinates.
  * @param {number[]} n the code's numbers, from the third character
+ * @param {boolean} wide version 3: the start/finish is on the wide road
  * @returns {{ mode: Mode, cols: number, rows: number, tiles: Tile[] } | { message: string }}
  */
-function walk(n) {
+function walk(n, wide) {
   const bad = { message: "This is not a track code" };
   const [kind, cols, rows, sx, sy] = n;
-  if (kind >= 8) return bad;
+  // Version 3 is laps only.
+  if (kind >= (wide ? 4 : 8)) return bad;
   const mode = MODES[Math.floor(kind / 4)];
   const first = /** @type {Rotation} */ ((kind % 4) * 90);
   if (cols < 1 || cols > MAX_COLS || rows < 1 || rows > MAX_ROWS || sx >= cols || sy >= rows) {
     return { message: "This track code does not fit the grid" };
   }
   /** @type {Tile} */
-  const start = { x: sx, y: sy, type: mode === "laps" ? "startFinish" : "start", rotation: first };
+  const start = {
+    x: sx,
+    y: sy,
+    type: wide ? "wideStartFinish" : mode === "laps" ? "startFinish" : "start",
+    rotation: first,
+  };
+  if (footprint(start).some((c) => c.x >= cols || c.y >= rows)) {
+    return { message: "This track leaves the grid" };
+  }
   const tiles = [start];
-  const taken = new Set([`${sx},${sy}`]);
+  const taken = new Set(footprint(start).map((c) => `${c.x},${c.y}`));
   /** The end of the road so far. */
   let end = ports(start)[0];
 
@@ -331,10 +344,12 @@ function walk(n) {
   } else {
     const back = ports(start)[1];
     const closes =
-      end.width === 1 &&
+      end.width === back.width &&
       end.dir === (back.dir + 2) % 4 &&
-      end.cells[0].x + STEP[end.dir][0] === sx &&
-      end.cells[0].y + STEP[end.dir][1] === sy;
+      end.cells.every(
+        (c, i) =>
+          c.x + STEP[end.dir][0] === back.cells[i].x && c.y + STEP[end.dir][1] === back.cells[i].y,
+      );
     if (!closes) return { message: "This lap track does not close" };
   }
   return { mode, cols, rows, tiles };

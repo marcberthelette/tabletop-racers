@@ -50,7 +50,7 @@ const port = (dir, ...cells) => ({
 
 /**
  * Unturned: the size in cells, the ports (the five old pieces in the order of their open edges, the
- * new ones the south port first) and the borders from the south port, or from the middle of a start
+ * wide start/finish the north one first, the other new ones the south one) and the borders from the south port, or from the middle of a start
  * or finish piece: left, then right.
  * @type {Record<TileType, { cols: number, rows: number, flips?: boolean, ports: Port[],
  *   borders: [Point[], Point[]] }>}
@@ -92,6 +92,13 @@ const SHAPES = {
     ports: [port(S, [0, 0], [1, 0]), port(N, [0, 0], [1, 0])],
     borders: [line(0.25, 1, 0.25, 0), line(1.75, 1, 1.75, 0)],
   },
+  // The start/finish on the wide road (spec 25-01): the north port first, as on the narrow one.
+  wideStartFinish: {
+    cols: 2,
+    rows: 1,
+    ports: [port(N, [0, 0], [1, 0]), port(S, [0, 0], [1, 0])],
+    borders: [line(0.25, 1, 0.25, 0), line(1.75, 1, 1.75, 0)],
+  },
   wideCurve: {
     cols: 2,
     rows: 2,
@@ -123,6 +130,8 @@ const SHAPES = {
 
 /** @param {string} type */
 export const isPiece = (type) => Object.hasOwn(SHAPES, type);
+/** Whether it is the start/finish line, on either road. @param {string} type */
+export const isStartFinish = (type) => type === "startFinish" || type === "wideStartFinish";
 /** Whether the piece has a mirror image of its own. @param {TileType} type */
 export const canFlip = (type) => SHAPES[type].flips === true;
 /** @param {TileType} type whether it is one of the pieces bigger than a cell */

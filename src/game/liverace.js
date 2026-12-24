@@ -4,7 +4,7 @@
 import { DEFAULT_LOOK, strictLook } from "./cars.js";
 import { isWaypoint, nextWaypoint } from "./layers.js";
 import { toLocal } from "./lobby.js";
-import { footprint } from "./pieces.js";
+import { footprint, isStartFinish } from "./pieces.js";
 import { STEP, linksOf } from "./track.js";
 
 /**
@@ -79,7 +79,7 @@ export function createRemotes(path) {
   const first = nextWaypoint(path, 0);
   let waypoints = 0;
   for (let i = first; i < path.length; i = nextWaypoint(path, i)) waypoints++;
-  const laps = path[0].type === "startFinish";
+  const laps = isStartFinish(pieces[0].type);
   const [dx, dy] = STEP[linksOf(pieces, laps ? "laps" : "aToB")[0].out?.dir ?? 0];
   /**
    * How far past the line a point is, in the direction of the race.
