@@ -34,18 +34,29 @@ const STEP = [
   [-1, 0],
 ];
 
+/** The road length of each piece, which no turn or mirror changes: measured once. */
+const LENGTHS = /** @type {Map<Tile["type"], number>} */ (new Map());
+
+/** @param {Tile["type"]} type */
+function pieceLength(type) {
+  let total = LENGTHS.get(type);
+  if (total !== undefined) return total;
+  total = 0;
+  const points = centre({ x: 0, y: 0, type, rotation: 0 });
+  for (let i = 1; i < points.length; i++) {
+    total += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+  }
+  LENGTHS.set(type, total);
+  return total;
+}
+
 /**
  * The length of the middle of the road round a lap, in cells.
  * @param {Track} track
  */
 export function roadLength(track) {
   let total = 0;
-  for (const tile of track.tiles) {
-    const points = centre(tile);
-    for (let i = 1; i < points.length; i++) {
-      total += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
-    }
-  }
+  for (const tile of track.tiles) total += pieceLength(tile.type);
   return total;
 }
 
@@ -60,40 +71,41 @@ export function roadLength(track) {
 function outline(faces, grid) {
   const across = grid.cols - 1;
   const down = grid.rows - 1;
-  const cellKey = (/** @type {number} */ x, /** @type {number} */ y) => y * grid.cols + x;
-  /** @type {Map<number, Place>} */
-  const cells = new Map();
+  // The places the outline passes, by their key, in the order first met.
+  /** @type {(Place | undefined)[]} */
+  const byKey = new Array(grid.cols * grid.rows);
+  /** @type {Place[]} */
+  const cells = [];
   /** @param {number} x @param {number} y @param {number} dir */
   const open = (x, y, dir) => {
-    const cell = cells.get(cellKey(x, y)) ?? { x, y, dirs: [] };
+    const key = y * grid.cols + x;
+    let cell = byKey[key];
+    if (!cell) cells.push((cell = byKey[key] = { x, y, dirs: [] }));
     cell.dirs.push(dir);
-    cells.set(cellKey(x, y), cell);
   };
-  /** @param {number} x @param {number} y */
-  const has = (x, y) => x >= 0 && y >= 0 && x < across && y < down && faces.has(y * across + x);
   for (const f of faces) {
     const x = f % across;
     const y = Math.floor(f / across);
-    if (!has(x, y - 1)) (open(x, y, 1), open(x + 1, y, 3));
-    if (!has(x, y + 1)) (open(x, y + 1, 1), open(x + 1, y + 1, 3));
-    if (!has(x - 1, y)) (open(x, y, 2), open(x, y + 1, 0));
-    if (!has(x + 1, y)) (open(x + 1, y, 2), open(x + 1, y + 1, 0));
+    if (y === 0 || !faces.has(f - across)) (open(x, y, 1), open(x + 1, y, 3));
+    if (y === down - 1 || !faces.has(f + across)) (open(x, y + 1, 1), open(x + 1, y + 1, 3));
+    if (x === 0 || !faces.has(f - 1)) (open(x, y, 2), open(x, y + 1, 0));
+    if (x === across - 1 || !faces.has(f + 1)) (open(x + 1, y, 2), open(x + 1, y + 1, 0));
   }
-  if ([...cells.values()].some((c) => c.dirs.length !== 2)) return null;
+  for (const cell of cells) if (cell.dirs.length !== 2) return null;
 
-  const [start] = cells.values();
+  const [start] = cells;
   const loop = [start];
   let at = start;
   let heading = start.dirs[0];
   for (;;) {
-    at = /** @type {typeof start} */ (
-      cells.get(cellKey(at.x + STEP[heading][0], at.y + STEP[heading][1]))
+    at = /** @type {Place} */ (
+      byKey[(at.y + STEP[heading][1]) * grid.cols + at.x + STEP[heading][0]]
     );
     if (at === start) break;
     loop.push(at);
     heading = /** @type {number} */ (at.dirs.find((d) => d !== (heading + 2) % 4));
   }
-  return loop.length === cells.size ? loop : null;
+  return loop.length === cells.length ? loop : null;
 }
 
 /**
