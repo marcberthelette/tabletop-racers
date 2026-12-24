@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "28"
 updated: 2026-12-24
 ---
 # Spec 28-01: the speed boost in the rules
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — `make check` to pass in CI — 2026-12-24
 **Epic:** [[epic-28]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** rules: the boost item and its driving effect in `src/game/`
