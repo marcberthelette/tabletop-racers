@@ -1,9 +1,10 @@
-// What the items on a track look like (spec 27-04), as plain shapes in tiles: the race draws them
+// What the items on a track look like (specs 27-04 and 28-03), as plain shapes in tiles: the race draws them
 // with PixiJS and the track pictures and builder as SVG, from the same list. Spills are told apart
 // by shape as well as colour: honey has long glossy streaks, milk round splashes, juice drops and
-// crumbs many dots.
+// crumbs many dots. A speed boost is yellow arrows pointing the way of the race.
 import { CUP_RADIUS, LOOP_RADIUS, roadPoint } from "../game/objects.js";
 import { borders } from "../game/pieces.js";
+import { checkTrack, linksOf } from "../game/track.js";
 
 /**
  * @typedef {{ x: number, y: number }} Point
@@ -113,6 +114,53 @@ export function spillShapes(tile) {
     );
   }
   return [];
+}
+
+/** How far along its piece each arrow of a speed boost sits. */
+const ARROWS = [0.38, 0.62];
+/** Half an arrow: how far it reaches along the piece, and across it as a share of the road. */
+const ARROW = { far: 0.09, across: 0.27 };
+
+/**
+ * The arrows of a speed boost on a piece entered from `from`, pointing on along its road; upright
+ * in the middle of the piece when there is no race direction.
+ * @param {import("../game/track.js").Tile} tile @param {import("../game/pieces.js").Port | null} from
+ * @returns {Shape[]}
+ */
+export function boostShapes(tile, from) {
+  const middle = roadPoint(tile, from, 0.5, 0);
+  return ARROWS.flatMap((far) => {
+    const points = [-1, 0, 1].map((side) =>
+      from === null
+        ? {
+            x: middle.x + side * ARROW.across * 0.6,
+            y: middle.y + (far - 0.5) + (side === 0 ? -ARROW.far : ARROW.far),
+          }
+        : roadPoint(tile, from, far + (side === 0 ? 1 : -1) * ARROW.far, side * ARROW.across),
+    );
+    // A dark edge under the yellow, so it reads on the road.
+    return /** @type {Shape[]} */ ([
+      { kind: "line", points, width: 0.12, colour: 0x3a2a00, alpha: 0.7 },
+      { kind: "line", points, width: 0.07, colour: 0xffd400, alpha: 1 },
+    ]);
+  });
+}
+
+/**
+ * What is painted on the road of a track raced in `mode`: its spills and speed boosts, piece by
+ * piece in the order of its tiles.
+ * @param {import("../game/track.js").Track} track @param {import("../game/track.js").Mode} mode
+ */
+export function roadShapes(track, mode) {
+  const check = track.tiles.some((t) => t.item === "boost") ? checkTrack(track, mode) : null;
+  const links = check?.ok ? linksOf(check.path, mode) : [];
+  return track.tiles.flatMap((tile) => {
+    const shapes =
+      tile.item === "boost"
+        ? boostShapes(tile, check?.ok ? links[check.path.indexOf(tile)].in : null)
+        : spillShapes(tile);
+    return shapes.length ? [{ item: /** @type {string} */ (tile.item), shapes }] : [];
+  });
 }
 
 /** A juice cup seen from above, centred on (x, y): an orange circle, a rim and a straw. */

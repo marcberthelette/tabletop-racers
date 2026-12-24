@@ -44,6 +44,6 @@ Provides: the game's `hello` carries `surfaces: 2` (was 1).
 - **Room.** Given a host who picks a boost track, then the others' rooms draw the arrows and their race has them.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/builder.md` and `docs/current/look.md` describe it
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/builder.md` and `docs/current/look.md` describe it
 - [ ] `make check` passes

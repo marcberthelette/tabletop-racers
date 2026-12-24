@@ -6,7 +6,14 @@ import { boxOf } from "../game/code.js";
 import { TOY_CAR } from "../game/cars.js";
 import { createObjects } from "../game/objects.js";
 import { borders, isWide, sizeOf } from "../game/pieces.js";
-import { cupShapes, loopShapes, spillShapes, thingShapes } from "./items.js";
+import {
+  boostShapes,
+  cupShapes,
+  loopShapes,
+  roadShapes,
+  spillShapes,
+  thingShapes,
+} from "./items.js";
 
 /** The road's width, in tiles. */
 export const LANE = 0.5;
@@ -113,19 +120,19 @@ function shapeSvg(s) {
 }
 
 /**
- * The items of a track as SVG in the track's coordinates: the spills, then the cups and cereal.
+ * The items of a track as SVG in the track's coordinates: the spills and speed boosts, then the
+ * cups and cereal.
  * Each group's class names its item.
  * @param {import("../game/track.js").Track} track @param {import("../game/track.js").Mode} mode
  */
 export function itemsSvg(track, mode) {
-  const spills = track.tiles.map((t) => {
-    const shapes = spillShapes(t);
-    return shapes.length ? `<g class="item-${t.item}">${shapes.map(shapeSvg).join("")}</g>` : "";
-  });
+  const painted = roadShapes(track, mode).map(
+    ({ item, shapes }) => `<g class="item-${item}">${shapes.map(shapeSvg).join("")}</g>`,
+  );
   const things = createObjects(track, mode, TOY_CAR)
     .objects()
     .map((t) => `<g class="item-${t.kind}">${thingShapes(t).map(shapeSvg).join("")}</g>`);
-  return [...spills, ...things].join("");
+  return [...painted, ...things].join("");
 }
 
 /**
@@ -156,7 +163,8 @@ const ICONS = {
 };
 
 /**
- * One item as a palette picture (spec 27-06): a spill on a straight, or the cup or cereal alone.
+ * One item as a palette picture (spec 27-06): a spill or speed boost on a straight, or the cup or
+ * cereal alone.
  * @param {Exclude<import("../game/items.js").Item, "cupLeft" | "cupRight"> | "cup"} pick
  * @param {import("../game/worlds.js").World} world
  */
@@ -165,8 +173,9 @@ export function itemIconSvg(pick, world) {
     const { view, shapes } = ICONS[pick];
     return `<svg viewBox="${view}" aria-hidden="true">${shapes().map(shapeSvg).join("")}</svg>`;
   }
-  const spill = spillShapes({ x: 0, y: 0, type: "straight", rotation: 0, item: pick });
-  return `<svg viewBox="0 0 1 1" aria-hidden="true">${tilePaths("straight", world)}${spill.map(shapeSvg).join("")}</svg>`;
+  const piece = /** @type {const} */ ({ x: 0, y: 0, type: "straight", rotation: 0, item: pick });
+  const painted = pick === "boost" ? boostShapes(piece, null) : spillShapes(piece);
+  return `<svg viewBox="0 0 1 1" aria-hidden="true">${tilePaths("straight", world)}${painted.map(shapeSvg).join("")}</svg>`;
 }
 
 /**

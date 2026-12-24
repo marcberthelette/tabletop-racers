@@ -11,7 +11,7 @@ import { POOL } from "../game/marks.js";
 import { strength } from "./flames.js";
 import { borders, isWide, ports, sizeOf } from "../game/pieces.js";
 import { edges } from "../game/track.js";
-import { spillShapes, thingShapes } from "./items.js";
+import { roadShapes, thingShapes } from "./items.js";
 import { LANE } from "./tiles.js";
 
 /**
@@ -369,7 +369,7 @@ export async function createScene(host) {
   // The cups and cereal of the track (spec 27-04), and where each is drawn.
   /** @type {Graphics[]} */
   let things = [];
-  /** The items of the pieces that carry a spill, for the browser tests. @type {string[]} */
+  /** The items of the pieces that carry a spill or a speed boost, for the browser tests. @type {string[]} */
   let spills = [];
   // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
   /** @type {number[] | null} */
@@ -378,11 +378,12 @@ export async function createScene(host) {
   return {
     /**
      * Build the fixed parts for a track, in place of the ones before.
-     * @param {{ track: Track, world: World, car: Car, props: Prop[], opponents?: number,
+     * @param {{ track: Track, mode?: import("../game/track.js").Mode, world: World, car: Car,
+     *   props: Prop[], opponents?: number,
      *   objects?: readonly import("../game/objects.js").Thing[] }} scene `objects` are the cups and
      *   loops where they start
      */
-    show({ track, world, car: model, props: placed, opponents = 0, objects = [] }) {
+    show({ track, mode = "laps", world, car: model, props: placed, opponents = 0, objects = [] }) {
       for (const child of stage.removeChildren()) child.destroy({ children: true });
       for (const r of remotes) {
         if (!r.body.destroyed) r.body.destroy({ children: true });
@@ -401,13 +402,13 @@ export async function createScene(host) {
       const pieces = new Graphics();
       pieces.label = "track";
       for (const tile of track.tiles) drawTile(pieces, tile, world);
-      // Spills lie on the road, under the tyre marks and the next-tile mark.
-      const wet = track.tiles.filter((t) => spillShapes(t).length > 0);
-      spills = wet.map((t) => t.item ?? "");
-      if (wet.length) {
+      // Spills and speed boosts lie on the road, under the tyre marks and the next-tile mark.
+      const painted = roadShapes(track, mode);
+      spills = painted.map((p) => p.item);
+      if (painted.length) {
         const g = new Graphics();
         g.label = "spills";
-        for (const tile of wet) drawShapes(g, spillShapes(tile));
+        for (const { shapes } of painted) drawShapes(g, shapes);
         g.scale.set(1 / FINE);
         pieces.addChild(g);
       }

@@ -5,12 +5,14 @@ import { TRACKS } from "../src/game/tracks.js";
 import { createTracks } from "../src/storage.js";
 import { autopilot } from "../tests/autopilot.js";
 import {
+  confirmSave,
   open,
   openBuilder,
   openInBuilder,
   openSave,
   race,
   toHome,
+  toRace,
   ready,
   skipCountdown,
   tap,
@@ -170,6 +172,7 @@ test("small phone: every item button is at least 44 pixels and on screen", async
     "Crumbs",
     "Cereal",
     "Cup",
+    "Boost",
     "Surfaces and objects",
     "Flip",
     "Waypoints",
@@ -191,4 +194,46 @@ test("test drive: the race has the items on the grid", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   const spills = await page.evaluate(() => window.__game.scene().spills);
   expect(spills.sort()).toEqual(["crumbs", "honey"]);
+});
+
+test("boost: placed, drawn in the race and on the card, and the car speeds up (spec 28-03)", async ({
+  page,
+}) => {
+  await surfaces(page);
+  await tap(page, "Boost");
+  await touch(page, cell(page, straight));
+  await expect(cell(page, straight)).toHaveAttribute("data-item", "boost");
+  await expect(cell(page, straight).locator(".item-boost")).toHaveCount(1);
+  await openSave(page);
+  await confirmSave(page);
+  await expect(page.locator("#save-dialog")).toBeHidden();
+  await page.waitForFunction(() => !window.__game.guarded());
+  await tap(page, "Back");
+  await toRace(page);
+  await page.waitForFunction(() => !window.__game.guarded());
+  await tapId(page, "#change-track");
+  await expect(page.locator("#picker")).toBeVisible();
+  const card = page.locator("#picker-cards button").filter({ hasText: NAME });
+  await expect(card.locator(".item-boost")).toHaveCount(1);
+  await page.waitForFunction(() => !window.__game.guarded());
+  await card.tap();
+  await tap(page, "Race");
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+  expect((await page.evaluate(() => window.__game.scene().spills)).sort()).toEqual([
+    "boost",
+    "crumbs",
+  ]);
+  await skipCountdown(page);
+  const state = await page.evaluate(
+    ([x, y]) => {
+      const race = window.__game.race();
+      const { car } = race.state;
+      Object.assign(car, { x: x + 0.5, y: y + 0.5, speed: 1, vx: 0, vy: 0 });
+      window.__game.step();
+      return { boost: car.boost, speed: car.speed };
+    },
+    [straight.x, straight.y],
+  );
+  expect(state.boost).toBe(90);
+  expect(state.speed).toBeGreaterThan(1);
 });
