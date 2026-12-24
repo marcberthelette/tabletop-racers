@@ -196,3 +196,19 @@ test("check: a valid run on a surfaced track is stored, an invalid one is not", 
   });
   assert.equal((await top(s, HONEY_FP)).length, 1);
 });
+
+test("a track with a speed boost is published with its own board (spec 28-01)", async (t) => {
+  const { s, me } = await two(t);
+  const track = {
+    ...PLAIN,
+    tiles: HONEY.tiles.map((x) => (x.item ? { ...x, item: /** @type {const} */ ("boost") } : x)),
+  };
+  const id = String(trackId(track, "laps"));
+  const fp = fingerprintOfCode(id);
+  assert.equal((await publish(s, me, FP)).status, 201);
+  const surfaces = surfacesOf(String(writeLayers(track, "laps")));
+  assert.equal((await publish(s, me, fp, { surfaces })).status, 201);
+  await send(s, me, track, fp);
+  assert.equal((await top(s, fp)).length, 1);
+  assert.equal((await top(s, FP)).length, 0);
+});

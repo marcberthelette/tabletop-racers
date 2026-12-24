@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "28"
 updated: 2026-12-24
 ---
 # Spec 28-03: drawing and placing the boost
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — `make check` to pass in CI — 2026-12-24
 **Epic:** [[epic-28]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: the boost in the race, track pictures and builder
@@ -44,6 +44,6 @@ Provides: the game's `hello` carries `surfaces: 2` (was 1).
 - **Room.** Given a host who picks a boost track, then the others' rooms draw the arrows and their race has them.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/builder.md` and `docs/current/look.md` describe it
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/builder.md` and `docs/current/look.md` describe it
 - [ ] `make check` passes

@@ -1,6 +1,7 @@
-// What a piece of road may carry (spec 27-01): a spill, cereal or a juice cup. Pure.
+// What a piece of road may carry (specs 27-01 and 28-01): a spill, cereal, a juice cup or a speed
+// boost. Pure.
 
-/** In the order of their values 1 to 7 in a layers string: append only. */
+/** In the order of their values 1 to 8 in a layers string: append only. */
 export const ITEMS = /** @type {const} */ ([
   "honey",
   "milk",
@@ -9,6 +10,7 @@ export const ITEMS = /** @type {const} */ ([
   "cereal",
   "cupLeft",
   "cupRight",
+  "boost",
 ]);
 
 /** @typedef {typeof ITEMS[number]} Item */

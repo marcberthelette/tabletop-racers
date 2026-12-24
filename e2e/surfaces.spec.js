@@ -63,7 +63,7 @@ test("a saved track with each item is raced with every item drawn on its piece",
   const problems = await open(page);
   await race(page, NAME);
   const now = await scene(page);
-  expect(now.spills.sort()).toEqual(["crumbs", "honey", "juice", "milk"]);
+  expect(now.spills.sort()).toEqual(["boost", "crumbs", "honey", "juice", "milk"]);
   // Two cups and five loops of cereal.
   expect(now.things).toHaveLength(7);
   expect(problems).toEqual([]);

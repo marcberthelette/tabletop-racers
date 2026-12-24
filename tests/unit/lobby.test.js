@@ -1483,3 +1483,72 @@ test("surfaces: the longest create still fits in one frame", () => {
   };
   assert.ok(JSON.stringify(long).length <= 512, String(JSON.stringify(long).length));
 });
+
+test("boost: a game below 2 is kept out of a boost track, and races other surfaces (spec 28-02)", () => {
+  const with_ = (/** @type {"boost" | "honey"} */ item) =>
+    surfacesOf(
+      String(
+        writeLayers(
+          {
+            ...SHORT_LOOP,
+            tiles: SHORT_LOOP.tiles.map((t, i) => (i === 2 ? { ...t, item } : t)),
+          },
+          "laps",
+        ),
+      ),
+    );
+  const boost = with_("boost");
+  const honey = with_("honey");
+  const w = world();
+  const code = codeOf(w.send("a", create(), undefined, 2), "a");
+  w.send("b", join(code), undefined, 1);
+  const track = (/** @type {string} */ surfaces) => ({
+    type: "track",
+    track: CODE,
+    layers: "",
+    surfaces,
+    laps: 3,
+  });
+  const refused = w.send("a", track(boost), undefined, 2);
+  assert.deepEqual(to(refused, "a"), [{ type: "refused", reason: "bad_track" }]);
+  assert.equal(lobbyOf(w, code).surfaces, "");
+  w.send("a", track(honey), undefined, 2);
+  assert.equal(lobbyOf(w, code).surfaces, honey);
+
+  // All read it: the room takes it, and an older game cannot join, as a player or to watch.
+  const other = world();
+  const own = codeOf(other.send("a", create({ surfaces: boost }), undefined, 2), "a");
+  assert.equal(lobbyOf(other, own).surfaces, boost);
+  for (const older of [join(own), { ...join(own), spectate: true }]) {
+    const out = other.send("b", older, undefined, 1);
+    assert.deepEqual(out.outdated, ["b"]);
+  }
+  const state = to(other.send("c", join(own, NAMES[2]), undefined, 2), "c")[0];
+  assert.equal(state.surfaces, boost);
+
+  // An older member can neither create nor suggest one.
+  const third = world();
+  const made = third.send("a", create({ surfaces: boost }), undefined, 1);
+  assert.deepEqual(to(made, "a"), [{ type: "refused", reason: "bad_track" }]);
+  const room2 = codeOf(third.send("a", create(), undefined, 2), "a");
+  third.send("b", join(room2), undefined, 1);
+  const suggestion = { ...suggest(), surfaces: boost };
+  const answered = third.send("b", suggestion, undefined, 1);
+  assert.deepEqual(to(answered, "b"), [{ type: "refused", reason: "bad_track" }]);
+});
+
+test("boost: a pending boost suggestion keeps an older game out (spec 28-02)", () => {
+  const track = {
+    ...SHORT_LOOP,
+    tiles: SHORT_LOOP.tiles.map((t, i) =>
+      i === 2 ? { ...t, item: /** @type {const} */ ("boost") } : t,
+    ),
+  };
+  const boost = surfacesOf(String(writeLayers(track, "laps")));
+  const w = world();
+  const code = codeOf(w.send("a", create(), undefined, 2), "a");
+  w.send("b", join(code), undefined, 2);
+  w.send("b", { ...suggest(), surfaces: boost }, undefined, 2);
+  const out = w.send("c", join(code, NAMES[2]), undefined, 1);
+  assert.deepEqual(out.outdated, ["c"]);
+});

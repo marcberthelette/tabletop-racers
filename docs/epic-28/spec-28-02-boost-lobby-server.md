@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "28"
 updated: 2026-12-24
 ---
 # Spec 28-02: boost tracks in a lobby
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — `make check` to pass in CI — 2026-12-24
 **Epic:** [[epic-28]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** backend: the lobby's socket
@@ -42,6 +42,6 @@ Provides: [[spec-28-03-speed-boost-screens]] sends `surfaces: 2`.
 - **Accepted.** Given members all with `surfaces: 2`, then `state` carries the boost.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/multiplayer.md` describes it
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/multiplayer.md` describes it
 - [ ] `make check` passes

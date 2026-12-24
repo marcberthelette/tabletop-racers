@@ -29,7 +29,7 @@ const SPILT = {
 };
 
 /** A host with the surfaced track set for the room, and a guest. */
-async function lobby(browser, testInfo) {
+async function lobby(browser, testInfo, track = SPILT) {
   const first = await phone(browser, testInfo);
   await first.evaluate(
     ([cols, rows, tiles]) =>
@@ -37,7 +37,7 @@ async function lobby(browser, testInfo) {
         "tabletop-racers:track:mine",
         JSON.stringify({ version: 1, name: "Sticky Toast", mode: "laps", cols, rows, tiles }),
       ),
-    /** @type {const} */ ([SPILT.cols, SPILT.rows, SPILT.tiles]),
+    /** @type {const} */ ([track.cols, track.rows, track.tiles]),
   );
   await first.reload();
   await first.waitForFunction(() => window.__game && window.__game.frames() > 2);
@@ -77,4 +77,23 @@ test("room: the others' rooms draw the honey, and their race has it", async ({
   });
   await expect.poll(async () => (await scene(first)).things).not.toEqual(before);
   expect((await scene(second)).things).toEqual(before);
+});
+
+test("room: the others draw a boost track's arrows and race it (spec 28-03)", async ({
+  browser,
+}, testInfo) => {
+  const boosted = {
+    ...TRACK,
+    tiles: TRACK.tiles.map((t) => (checked.path.indexOf(t) === 3 ? { ...t, item: "boost" } : t)),
+  };
+  const { first, second } = await lobby(browser, testInfo, boosted);
+  await expect(second.locator("#room-drawing .item-boost")).toHaveCount(1);
+  await settle(second);
+  await ready(second);
+  await expect(first.locator("#lobby-start")).toBeEnabled();
+  await tapId(first, "#lobby-start");
+  for (const page of [first, second]) {
+    await page.waitForFunction(() => window.__game.race()?.state.phase === "racing");
+    expect((await scene(page)).spills).toEqual(["boost"]);
+  }
 });

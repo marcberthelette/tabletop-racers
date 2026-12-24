@@ -191,9 +191,9 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     },
   };
 
-  // `tracks: 3`: this game reads wide start track codes (spec 25-03); `surfaces: 1`: it reads a
-  // track's surfaces (spec 27-08).
-  const hello = { type: "hello", protocol: PROTOCOL, tracks: 3, surfaces: 1 };
+  // `tracks: 3`: this game reads wide start track codes (spec 25-03); `surfaces: 2`: it reads a
+  // track's surfaces and speed boosts (specs 27-08 and 28-02).
+  const hello = { type: "hello", protocol: PROTOCOL, tracks: 3, surfaces: 2 };
   socket.addEventListener("open", () => send(hello));
   socket.addEventListener("message", (/** @type {MessageEvent} */ event) => {
     /** @type {any} */

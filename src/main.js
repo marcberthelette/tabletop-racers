@@ -127,6 +127,7 @@ useWorldColours(world);
 const showTrack = (track, props, car = currentCar(), opponents = 0, mode = modeShown(track)) =>
   scene.show({
     track,
+    mode,
     world,
     car,
     props: props ? placeProps(track, world) : [],

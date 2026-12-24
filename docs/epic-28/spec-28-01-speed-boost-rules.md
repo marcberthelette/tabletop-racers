@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "28"
 updated: 2026-12-24
 ---
 # Spec 28-01: the speed boost in the rules
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — `make check` to pass in CI — 2026-12-24
 **Epic:** [[epic-28]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** rules: the boost item and its driving effect in `src/game/`
@@ -55,6 +55,6 @@ Provides, additive:
 - **Computer.** Given each built-in loop with a boost on every piece that can hold one, when a Hard car races, then it finishes.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/driving.md` and `api/openapi.json` describe the boost
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/driving.md` and `api/openapi.json` describe the boost
 - [ ] `make check` passes
