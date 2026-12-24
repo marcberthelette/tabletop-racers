@@ -36,6 +36,13 @@ const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /** A spot well away from the grid for the other car to stand. */
 const SPOT = { x: path[4].x + 0.5, y: path[4].y + 0.5 };
 
+/** The room's Collision button, beside Change track, opens the three choices. */
+async function openContact(page) {
+  await settle(page);
+  await tapId(page, "#lobby-collision");
+  await expect(page.locator("#room-contact")).toBeVisible();
+}
+
 /** A fake server with a lobby of this phone and others, in a race with these room choices. */
 async function stage(browser, testInfo, choices = {}, ids = ["boss", "me"]) {
   const members = ids.map((id) => ({ id, name: id, ready: true }));
@@ -123,20 +130,34 @@ test("the room shows Collision, Hits and Skid to all; only the host changes them
   const { page: a, code } = await host(browser, testInfo);
   const b = await guest(browser, testInfo, code);
   for (const page of [a, b]) {
-    await expect(page.locator("#room-collision")).toHaveText("Collision: Off");
+    await expect(page.locator("#lobby-collision")).toHaveText("Collision: Off");
+    // Nothing of it on the left, which is the track's and the suggestions'.
+    await expect(page.locator("#room-side [data-room-hits]")).toHaveCount(0);
+    await expect(page.locator("#room-contact")).toBeHidden();
+    await openContact(page);
   }
   await settle(a);
-  await tapId(a, "#room-collision");
+  await tapId(a, '[data-room-collision="on"]');
   await tapId(a, '[data-room-hits="strong"]');
   await tapId(a, '[data-room-skid="long"]');
   for (const page of [a, b]) {
-    await expect(page.locator("#room-collision")).toHaveText("Collision: On");
-    await expect(page.locator('[data-room-hits][aria-pressed="true"]')).toHaveText("Strong");
-    await expect(page.locator('[data-room-skid][aria-pressed="true"]')).toHaveText("Long");
+    await expect(page.locator("#lobby-collision")).toHaveText("Collision: On");
+    for (const [name, text] of [
+      ["collision", "On"],
+      ["hits", "Strong"],
+      ["skid", "Long"],
+    ]) {
+      await expect(page.locator(`[data-room-${name}][aria-pressed="true"]`)).toHaveText(text);
+    }
   }
-  await expect(b.locator("#room-collision")).toBeDisabled();
-  await expect(b.locator('[data-room-hits="light"]')).toBeDisabled();
-  await expect(b.locator('[data-room-skid="none"]')).toBeDisabled();
+  for (const choice of ['collision="off"', 'hits="light"', 'skid="none"']) {
+    await expect(b.locator(`[data-room-${choice}]`)).toBeDisabled();
+  }
+  for (const page of [a, b]) {
+    await settle(page);
+    await tapId(page, "#contact-close");
+    await expect(page.locator("#room-contact")).toBeHidden();
+  }
 
   await settle(b);
   await ready(b);
@@ -217,13 +238,18 @@ test("a car still sending with its race clock stopped is driven through", async 
 test("the room's choices can all be reached on a small phone", async ({ browser }, testInfo) => {
   const { page } = await host(browser, testInfo);
   await page.setViewportSize({ width: 568, height: 320 });
+  await expect(page.locator("#lobby-collision")).toBeInViewport({ ratio: 1 });
+  await openContact(page);
   for (const selector of [
-    "#room-collision",
+    '[data-room-collision="on"]',
     '[data-room-hits="strong"]',
     '[data-room-skid="long"]',
+    "#contact-close",
   ]) {
-    const button = page.locator(selector);
-    await button.scrollIntoViewIfNeeded();
-    await expect(button).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(selector)).toBeInViewport({ ratio: 1 });
   }
+  await settle(page);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#room-contact")).toBeHidden();
+  await expect(page.locator("#lobby-room")).toBeVisible();
 });

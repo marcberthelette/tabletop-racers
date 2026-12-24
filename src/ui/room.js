@@ -49,7 +49,11 @@ const lapsText = (laps) => `${laps} ${laps === 1 ? "lap" : "laps"}`;
  */
 export function createRoom(options) {
   const { world, tracks, set, contact, suggest, layersOf, back, answer, pick, guarded } = options;
-  const collision = button("room-collision");
+  const contacts = byId("room-contact");
+  const open = button("lobby-collision");
+  const collisions = /** @type {HTMLButtonElement[]} */ ([
+    ...document.querySelectorAll("[data-room-collision]"),
+  ]);
   const hitters = /** @type {HTMLButtonElement[]} */ ([
     ...document.querySelectorAll("[data-room-hits]"),
   ]);
@@ -200,10 +204,9 @@ export function createRoom(options) {
   /** The room's collision, Hits and Skid as everyone sees them; only the host's are on. */
   const renderContact = () => {
     const off = !room.host || room.starting;
-    collision.textContent = `Collision: ${room.collision ? "On" : "Off"}`;
-    collision.setAttribute("aria-pressed", String(room.collision));
-    collision.disabled = off;
+    open.textContent = `Collision: ${room.collision ? "On" : "Off"}`;
     for (const [buttons, key, chosen] of /** @type {const} */ ([
+      [collisions, "roomCollision", room.collision ? "on" : "off"],
       [hitters, "roomHits", room.hits],
       [skids, "roomSkid", room.skid],
     ])) {
@@ -245,8 +248,8 @@ export function createRoom(options) {
   };
   /** @returns {boolean} whether a panel was open */
   const hidePanels = () => {
-    if (players.hidden && stepper.hidden) return false;
-    players.hidden = stepper.hidden = true;
+    if (players.hidden && stepper.hidden && contacts.hidden) return false;
+    players.hidden = stepper.hidden = contacts.hidden = true;
     byId("lobby-card").inert = false;
     hush();
     return true;
@@ -265,9 +268,18 @@ export function createRoom(options) {
     if (change.disabled || quiet()) return;
     pick({ code: room.track, laps: room.laps, onPick: (code) => openStepper(code, false) });
   });
-  onTap(collision, () => {
-    if (!collision.disabled && !quiet()) contact({ type: "collision", on: !room.collision });
+  onTap(open, () => {
+    if (!quiet()) show(contacts);
   });
+  onTap(button("contact-close"), () => {
+    if (!quiet()) hidePanels();
+  });
+  for (const el of collisions) {
+    onTap(el, () => {
+      const on = el.dataset.roomCollision === "on";
+      if (!el.disabled && !quiet() && on !== room.collision) contact({ type: "collision", on });
+    });
+  }
   for (const el of hitters) {
     onTap(el, () => {
       const hits = String(el.dataset.roomHits);
@@ -342,7 +354,7 @@ export function createRoom(options) {
       list.replaceChildren();
       byId("room-result").textContent = "";
     },
-    /** Close the players panel and the stepper. */
+    /** Close the players panel, the stepper and the collision choices. */
     hidePanels,
     /** Taps are ignored for a moment: something over the room has just gone. */
     hush,
@@ -354,6 +366,7 @@ export function createRoom(options) {
     back() {
       if (!stepper.hidden) press(button("stepper-cancel"));
       else if (!players.hidden) press(button("players-close"));
+      else if (!contacts.hidden) press(button("contact-close"));
       else return false;
       return true;
     },
