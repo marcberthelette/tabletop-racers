@@ -2,7 +2,7 @@
 type: spec
 status: Specified
 epic: "26"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Spec 26-02: step by step building
 
@@ -38,6 +38,14 @@ Needs: [[spec-26-01-undo-redo]] gives this: each change to the grid made here is
 - Done, Open, New track and Generate turn the mode off; Done keeps the pieces.
 - If nothing can be offered (after an Undo or a continued grid), the line says "No way back from here: undo".
 - The offered pieces for a position are worked out within 100 ms.
+- The tap on an empty grid places the narrow start/finish; wide road is reached through a widening. A continued grid may already have a wide start/finish. No start/finish of either width is ever offered.
+- Pieces behind the start/finish that the walk forward does not reach count as other pieces. A continued grid whose loop is already closed says "Loop closed: ready to race" and the mode stays off.
+- Clearing the grid is its own history step, so Undo brings the old grid back.
+- An Undo or Redo that leaves a grid the mode cannot continue, or closes the loop, turns the mode off and keeps the pieces.
+- Back, Race and Delete track also turn the mode off; Save leaves it on. Generate turns it off only when a track is actually generated.
+- While on, placed pieces cannot be tapped or dragged, except the lone start/finish.
+- A tap places a piece only if it is still offered for the grid as it is, and taps on the choices are ignored for a moment after each placement, so a double tap places one piece.
+- A piece whose loop the search cannot prove closable is not offered. The 100 ms covers all choices together and is held by a unit test on the worst grids.
 
 ## Acceptance scenarios
 - **Place the start.** Given an empty grid in this mode, when the player taps a middle cell, then a start/finish is there with the car facing east and the next cell highlighted.
