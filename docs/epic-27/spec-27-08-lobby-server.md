@@ -35,6 +35,10 @@ Additive to [[spec-14-02-lobby-server]]; needs [[spec-27-01-surface-format]].
 - `roomTrack` (`src/game/lobby.js`) applies surfaces, on a built-in code too. Suggestions merge on track, surfaces and laps, and keep the first one's waypoints.
 - The longest `create` still fits in a message; `docs/current/multiplayer.md` describes it.
 - A game without `surfaces: 1` is kept out of every surfaced track, built-in code or not: one rule.
+- `surfaces` is `""` or one `S1` section; anything else is unreadable. A `track` or `suggest` without it clears them.
+- `roomTrack(code, layers = "", surfaces = "")`; `handle` keeps the `hello` value on the member.
+- The old-joiner check covers the room's and every pending suggestion's surfaces, and its close is not a failed join.
+- The docs note that a server not yet updated drops surfaces, so `make server` runs before `make publish`.
 
 ## Answered by the owner
 | # | Question | Answer |
