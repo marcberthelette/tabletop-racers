@@ -1,13 +1,16 @@
 // Written by scripts/build.mjs; never committed.
 export const VERSION = {
-  "ref": "8ef26d9",
-  "built": "2026-12-24T02:53Z",
+  "ref": "3557b41",
+  "built": "2026-12-24T15:18Z",
   "changelog": [
+    "Power ups · 2026-12-24",
+    "Surfaces and objects · 2026-12-24",
+    "Improved builder · 2026-12-24",
     "Generation options · 2026-12-24",
+    "Collision · 2026-12-24",
     "Track layers and waypoints · 2026-12-24",
     "Track names and versions · 2026-12-24",
     "Car lights · 2026-12-23",
-    "Collision · 2026-12-23",
     "Wide road pieces · 2026-12-23",
     "UI Revamp - December 2026 · 2026-12-23",
     "Keep your ghosts · 2026-12-22",

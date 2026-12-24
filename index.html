@@ -21,9 +21,9 @@
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css?v=8ef26d9" />
+    <link rel="stylesheet" href="./src/style.css?v=3557b41" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=8ef26d9" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=3557b41" } }
     </script>
   </head>
   <body data-screen="home">
@@ -247,16 +247,76 @@
         <button type="button" data-piece="widen" aria-label="Widening"></button>
         <button type="button" data-piece="outerTurn" aria-label="Outer turn"></button>
         <button type="button" data-piece="innerTurn" aria-label="Inner turn"></button>
+        <button
+          type="button"
+          data-item="honey"
+          aria-label="Honey"
+          aria-pressed="false"
+          hidden
+        ></button>
+        <button
+          type="button"
+          data-item="milk"
+          aria-label="Milk"
+          aria-pressed="false"
+          hidden
+        ></button>
+        <button
+          type="button"
+          data-item="juice"
+          aria-label="Juice"
+          aria-pressed="false"
+          hidden
+        ></button>
+        <button
+          type="button"
+          data-item="crumbs"
+          aria-label="Crumbs"
+          aria-pressed="false"
+          hidden
+        ></button>
+        <button
+          type="button"
+          data-item="cereal"
+          aria-label="Cereal"
+          aria-pressed="false"
+          hidden
+        ></button>
+        <button type="button" data-item="cup" aria-label="Cup" aria-pressed="false" hidden></button>
+        <button
+          type="button"
+          data-item="boost"
+          aria-label="Boost"
+          aria-pressed="false"
+          hidden
+        ></button>
+        <button
+          type="button"
+          id="build-surfaces"
+          aria-label="Surfaces and objects"
+          aria-pressed="false"
+        >
+          <span aria-hidden="true">💧</span>
+        </button>
         <button type="button" id="build-flip" aria-label="Flip" aria-pressed="false">
           <span aria-hidden="true">⇋</span>
         </button>
         <button type="button" id="build-waypoints" aria-label="Waypoints" aria-pressed="false">
           <span aria-hidden="true">⚑</span>
         </button>
+        <button type="button" id="build-done" hidden>Done</button>
       </div>
       <div class="board">
         <div id="grid"></div>
-        <p id="problems" role="status"></p>
+        <div class="under-grid">
+          <button type="button" id="build-undo" aria-label="Undo" disabled>
+            <span aria-hidden="true">↶</span>
+          </button>
+          <p id="problems" role="status"></p>
+          <button type="button" id="build-redo" aria-label="Redo" disabled>
+            <span aria-hidden="true">↷</span>
+          </button>
+        </div>
       </div>
       <div class="build-side card">
         <button type="button" id="build-menu"><span aria-hidden="true">← </span>Back</button>
@@ -365,6 +425,7 @@
     <section id="more" class="screen">
       <div id="more-card" class="card" role="dialog" aria-label="More">
         <button type="button" id="build-new">New track</button>
+        <button type="button" id="build-steps">Step by step</button>
         <button type="button" id="build-share" hidden>Share</button>
         <button type="button" id="build-publish" hidden>Publish</button>
         <button type="button" id="build-publish-as" hidden>Publish as</button>
@@ -658,6 +719,7 @@
           </div>
           <div class="full-bar">
             <button type="button" id="lobby-change">Change track</button>
+            <button type="button" id="lobby-collision"></button>
             <button type="button" id="lobby-spectate" hidden>Spectate</button>
             <button type="button" id="lobby-leave">Leave</button>
             <button type="button" id="lobby-ready" class="main" aria-pressed="false">Ready</button>
@@ -673,6 +735,34 @@
         <div class="card" role="dialog" aria-label="Players">
           <ul id="lobby-members" class="full-body"></ul>
           <button type="button" id="players-close" class="main">Close</button>
+        </div>
+      </div>
+      <div id="room-contact" class="lobby-over" hidden>
+        <div class="card" role="dialog" aria-label="Collision">
+          <div class="choice" role="group" aria-label="Collision">
+            <span aria-hidden="true">Collision</span>
+            <div class="row">
+              <button type="button" data-room-collision="off">Off</button>
+              <button type="button" data-room-collision="on">On</button>
+            </div>
+          </div>
+          <div class="choice" role="group" aria-label="Hits">
+            <span aria-hidden="true">Hits</span>
+            <div class="row">
+              <button type="button" data-room-hits="light">Light</button>
+              <button type="button" data-room-hits="normal">Normal</button>
+              <button type="button" data-room-hits="strong">Strong</button>
+            </div>
+          </div>
+          <div class="choice" role="group" aria-label="Skid">
+            <span aria-hidden="true">Skid</span>
+            <div class="row">
+              <button type="button" data-room-skid="none">None</button>
+              <button type="button" data-room-skid="short">Short</button>
+              <button type="button" data-room-skid="long">Long</button>
+            </div>
+          </div>
+          <button type="button" id="contact-close" class="main">Close</button>
         </div>
       </div>
       <div id="room-stepper" class="lobby-over" hidden>
@@ -804,6 +894,6 @@
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js?v=8ef26d9"></script>
+    <script type="module" src="./src/main.js?v=3557b41"></script>
   </body>
 </html>
