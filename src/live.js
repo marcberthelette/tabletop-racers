@@ -23,6 +23,8 @@ const ROUNDS = 4;
  *   back: (id: number) => void,
  *   accept: (id: number) => void,
  *   decline: (id: number) => void,
+ *   setContact: (message: { type: "collision", on: boolean } | { type: "hits", hits: string } |
+ *     { type: "skid", skid: string }) => void,
  *   setTrack: (track: string, laps: number, layers?: string) => void,
  *   start: () => void,
  *   leave: () => void,
@@ -126,6 +128,12 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     spectate: (on) => send({ type: "spectate", on }),
     /** @param {boolean} on */
     ready: (on) => send({ type: "ready", ready: on }),
+    /**
+     * The host's collision, Hits or Skid choice (spec 23-03).
+     * @param {{ type: "collision", on: boolean } | { type: "hits", hits: string } |
+     *   { type: "skid", skid: string }} message
+     */
+    setContact: (message) => send(message),
     /** @param {string} track @param {number} laps @param {string} [layers] */
     setTrack: (track, laps, layers) =>
       send({

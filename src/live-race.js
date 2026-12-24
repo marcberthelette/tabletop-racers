@@ -6,6 +6,7 @@
 import { roomTrack } from "./game/lobby.js";
 import { DEFAULT_LOOK } from "./game/cars.js";
 import { boxOf } from "./game/code.js";
+import { roomChoices } from "./game/collision.js";
 import {
   SEND_EVERY,
   createRemotes,
@@ -30,6 +31,7 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   },
  *   getRace: () => ReturnType<typeof import("./game/race.js").createRace> | null,
  *   start: (setup: any) => void,
+ *   topSpeed: () => number,
  *   toMenu: () => void,
  *   unpause: () => void,
  *   showFinish: () => void,
@@ -117,7 +119,16 @@ export function createLiveRace(deps) {
     byId("finish-track").textContent = live.trackName;
     byId("finish-time-row").hidden = live.watching;
     byId("finish-time").textContent = live.steps === null ? "–" : formatTime(live.steps);
-    for (const id of ["finish-lap", "finish-best", "new-best", "finish-board", "finish-rules"]) {
+    for (const id of [
+      "finish-lap",
+      "finish-best",
+      "new-best",
+      "finish-board",
+      "finish-rules",
+      // Left over from a solo race against the computer.
+      "finish-collision",
+      "finish-place",
+    ]) {
       byId(id).hidden = true;
     }
     byId("finish-update").hidden = true;
@@ -227,6 +238,9 @@ export function createLiveRace(deps) {
     byId("paused-title").textContent = "Race is live";
     byId("restart").hidden = true;
     const looks = new Map(looksOf(members));
+    // The room's choices at the start (spec 23-04); a spectator has no car to bump.
+    const { collision, hits, skid } = roomChoices(state);
+    const place = /** @type {string[]} */ (message.members).indexOf(live.you);
     deps.start({
       track: read.track,
       mode: "laps",
@@ -240,10 +254,14 @@ export function createLiveRace(deps) {
       fromBuilder: false,
       live: true,
       look: looks.get(live.you),
+      // The grid is the order of `start`, whatever the solo Start setting says.
+      place: place < 0 ? undefined : place,
+      contact: collision && place >= 0 ? { hits, skid } : null,
     });
     const race = /** @type {NonNullable<ReturnType<typeof deps.getRace>>} */ (deps.getRace());
-    live.remotes = createRemotes(race.path);
-    const others = [...live.ids];
+    live.remotes = createRemotes(race.path, deps.topSpeed());
+    // Drawn in the order they joined: the order of `start` is only the grid's.
+    const others = members.map((m) => m.id).filter((id) => live?.ids.has(id));
     others.forEach((id, slot) => live?.remotes?.join(id, slot));
     deps.scene.setNames(others.map((id) => live?.names.get(id) ?? ""));
     deps.scene.setLooks(others.map((id) => looks.get(id) ?? DEFAULT_LOOK));
@@ -287,6 +305,8 @@ export function createLiveRace(deps) {
   return {
     begin,
     active: () => live !== null,
+    /** The other cars where they are drawn now, for collision. @param {number} now */
+    others: (now) => live?.remotes?.cars(now) ?? [],
     watching: () => live !== null && live.watching,
     /**
      * Once a frame: whether the lights may run, the other cars to draw and the player's place.

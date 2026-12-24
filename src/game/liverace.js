@@ -5,7 +5,8 @@ import { DEFAULT_LOOK, strictLook } from "./cars.js";
 import { isWaypoint, nextWaypoint } from "./layers.js";
 import { toLocal } from "./lobby.js";
 import { footprint, isStartFinish } from "./pieces.js";
-import { STEP, linksOf } from "./track.js";
+import { STEP as SIDES, linksOf } from "./track.js";
+import { STEP as STEP_SECONDS } from "./drive.js";
 
 /**
  * The look each member is drawn in (spec 15-03): the one the lobby gave, or the default for none
@@ -59,8 +60,9 @@ export function positionOf(car, steps) {
 export const progressOf = (state, tiles) => state.lap * tiles + state.next - 1;
 
 /**
- * @typedef {{ x: number, y: number, h: number, f: number }} Pos
- * @typedef {{ at: number, x: number, y: number, h: number, f: number }} Point
+ * @typedef {{ x: number, y: number, h: number, f: number, n?: number }} Pos
+ * @typedef {{ at: number, x: number, y: number, h: number, f: number, n: number }} Point
+ * `n` is the sender's race time in steps, and `since` in a member the arrival of its last change.
  */
 
 /**
@@ -69,8 +71,9 @@ export const progressOf = (state, tiles) => state.lap * tiles + state.next - 1;
  * is, for the player's place.
  * @param {{ x: number, y: number, type?: string, skip?: boolean }[]} path the tiles of the track in
  *   racing order, those removed as waypoints marked `skip`
+ * @param {number} [topSpeed] no car is taken to move faster than this, in tiles per second
  */
-export function createRemotes(path) {
+export function createRemotes(path, topSpeed = Infinity) {
   const pieces = /** @type {import("./track.js").Tile[]} */ (path);
   // Every cell of a piece is the piece's place in the race order.
   const tiles = new Map(pieces.flatMap((t, i) => footprint(t).map((c) => [`${c.x},${c.y}`, i])));
@@ -80,13 +83,13 @@ export function createRemotes(path) {
   let waypoints = 0;
   for (let i = first; i < path.length; i = nextWaypoint(path, i)) waypoints++;
   const laps = isStartFinish(pieces[0].type);
-  const [dx, dy] = STEP[linksOf(pieces, laps ? "laps" : "aToB")[0].out?.dir ?? 0];
+  const [dx, dy] = SIDES[linksOf(pieces, laps ? "laps" : "aToB")[0].out?.dir ?? 0];
   /**
    * How far past the line a point is, in the direction of the race.
    * @param {{ x: number, y: number }} p
    */
   const along = (p) => (p.x - path[0].x - 0.5) * dx + (p.y - path[0].y - 0.5) * dy;
-  /** @type {Map<string, { slot: number, points: Point[], done: boolean, lap: number, tile: number, next: number, passed: number }>} */
+  /** @type {Map<string, { slot: number, points: Point[], done: boolean, lap: number, tile: number, next: number, passed: number, since: number }>} */
   const members = new Map();
 
   /** @param {string} id @param {number} [slot] */
@@ -94,7 +97,16 @@ export function createRemotes(path) {
     let m = members.get(id);
     if (!m) {
       const slotted = slot ?? members.size;
-      m = { slot: slotted, points: [], done: false, lap: 0, tile: 0, next: first, passed: 0 };
+      m = {
+        slot: slotted,
+        points: [],
+        done: false,
+        lap: 0,
+        tile: 0,
+        next: first,
+        passed: 0,
+        since: 0,
+      };
       members.set(id, m);
     }
     return m;
@@ -139,7 +151,9 @@ export function createRemotes(path) {
     add(id, pos, arrived) {
       const m = join(id);
       const last = m.points.at(-1) ?? pos;
-      m.points.push({ at: arrived, x: pos.x, y: pos.y, h: pos.h, f: pos.f });
+      const n = pos.n ?? 0;
+      if (n !== m.points.at(-1)?.n) m.since = arrived;
+      m.points.push({ at: arrived, x: pos.x, y: pos.y, h: pos.h, f: pos.f, n });
       if (m.points.length > KEEP) m.points.shift();
       if (shortcuts) {
         follow(m, { x: last.x / 100, y: last.y / 100 }, { x: pos.x / 100, y: pos.y / 100 });
@@ -170,7 +184,8 @@ export function createRemotes(path) {
     racing: () => [...members.values()].filter((m) => !m.done).map(reached),
     /**
      * Where each car is drawn at this time, 150 ms behind, between the two points around it and
-     * never past the last one.
+     * never past the last one. With each, for collision (spec 23-04), its velocity and whether
+     * it is solid: racing, not falling, heard from and its race clock moving in the last 2 seconds.
      * @param {number} now
      */
     cars(now) {
@@ -193,8 +208,26 @@ export function createRemotes(path) {
           let turn = b.h - a.h;
           if (turn > TURN / 2) turn -= TURN;
           if (turn < -TURN / 2) turn += TURN;
+          // The two points around where it is drawn, or the last two when it is at the last one.
+          const [from, to] = a === b ? [p[p.length - 2] ?? a, b] : [a, b];
+          const seconds = (to.n - from.n) * STEP_SECONDS;
+          let vx = seconds > 0 ? (to.x - from.x) / 100 / seconds : 0;
+          let vy = seconds > 0 ? (to.y - from.y) / 100 / seconds : 0;
+          const speed = Math.hypot(vx, vy);
+          if (speed > topSpeed) [vx, vy] = [(vx * topSpeed) / speed, (vy * topSpeed) / speed];
+          const solid =
+            !m.done &&
+            p.length > 1 &&
+            from.f >= 100 &&
+            to.f >= 100 &&
+            to.at - from.at <= STALE &&
+            now - last.at <= STALE &&
+            now - m.since <= STALE;
           return {
             id,
+            vx,
+            vy,
+            solid,
             slot: m.slot,
             x: (a.x + (b.x - a.x) * k) / 100,
             y: (a.y + (b.y - a.y) * k) / 100,

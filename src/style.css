@@ -1868,6 +1868,29 @@ body[data-dialog="confirm"] #paused-card {
   display: none;
 }
 
+/* The room's collision choices (spec 23-04), opened from beside Change track. */
+#room-contact .choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#room-contact .row {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+#room-contact .choice button {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 16px;
+}
+
+#room-contact button:disabled:not([aria-pressed="true"]) {
+  opacity: 0.4;
+}
+
 .lobby-over .card {
   display: flex;
   flex-direction: column;

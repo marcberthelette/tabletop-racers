@@ -658,6 +658,7 @@
           </div>
           <div class="full-bar">
             <button type="button" id="lobby-change">Change track</button>
+            <button type="button" id="lobby-collision"></button>
             <button type="button" id="lobby-spectate" hidden>Spectate</button>
             <button type="button" id="lobby-leave">Leave</button>
             <button type="button" id="lobby-ready" class="main" aria-pressed="false">Ready</button>
@@ -673,6 +674,34 @@
         <div class="card" role="dialog" aria-label="Players">
           <ul id="lobby-members" class="full-body"></ul>
           <button type="button" id="players-close" class="main">Close</button>
+        </div>
+      </div>
+      <div id="room-contact" class="lobby-over" hidden>
+        <div class="card" role="dialog" aria-label="Collision">
+          <div class="choice" role="group" aria-label="Collision">
+            <span aria-hidden="true">Collision</span>
+            <div class="row">
+              <button type="button" data-room-collision="off">Off</button>
+              <button type="button" data-room-collision="on">On</button>
+            </div>
+          </div>
+          <div class="choice" role="group" aria-label="Hits">
+            <span aria-hidden="true">Hits</span>
+            <div class="row">
+              <button type="button" data-room-hits="light">Light</button>
+              <button type="button" data-room-hits="normal">Normal</button>
+              <button type="button" data-room-hits="strong">Strong</button>
+            </div>
+          </div>
+          <div class="choice" role="group" aria-label="Skid">
+            <span aria-hidden="true">Skid</span>
+            <div class="row">
+              <button type="button" data-room-skid="none">None</button>
+              <button type="button" data-room-skid="short">Short</button>
+              <button type="button" data-room-skid="long">Long</button>
+            </div>
+          </div>
+          <button type="button" id="contact-close" class="main">Close</button>
         </div>
       </div>
       <div id="room-stepper" class="lobby-over" hidden>

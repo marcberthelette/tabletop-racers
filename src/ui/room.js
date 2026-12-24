@@ -30,12 +30,15 @@ const lapsText = (laps) => `${laps} ${laps === 1 ? "lap" : "laps"}`;
 
 /**
  * @typedef {{ id: number, name: string, track: string, layers?: string, laps: number, count: number, yours: boolean }} Item
- * @typedef {{ track: string, layers: string, laps: number, host: boolean, by: string, starting: boolean }} Room
+ * @typedef {{ track: string, layers: string, laps: number, host: boolean, by: string, starting: boolean,
+ *   collision: boolean, hits: string, skid: string }} Room
  *   `host` is whether this player is the host, `by` is the host's name
  * @param {{
  *   world: () => import("../game/worlds.js").World,
  *   tracks: () => { name: string, code: string | null }[],
  *   set: (track: string, laps: number, layers: string) => void,
+ *   contact: (message: { type: "collision", on: boolean } | { type: "hits", hits: string } |
+ *     { type: "skid", skid: string }) => void,
  *   suggest: (track: string, laps: number, layers: string) => void,
  *   layersOf: (code: string) => string,
  *   back: (id: number) => void,
@@ -45,7 +48,18 @@ const lapsText = (laps) => `${laps} ${laps === 1 ? "lap" : "laps"}`;
  * }} options `tracks` are the lap tracks on this phone, `layersOf` their removed waypoints, `pick` opens the track picker
  */
 export function createRoom(options) {
-  const { world, tracks, set, suggest, layersOf, back, answer, pick, guarded } = options;
+  const { world, tracks, set, contact, suggest, layersOf, back, answer, pick, guarded } = options;
+  const contacts = byId("room-contact");
+  const open = button("lobby-collision");
+  const collisions = /** @type {HTMLButtonElement[]} */ ([
+    ...document.querySelectorAll("[data-room-collision]"),
+  ]);
+  const hitters = /** @type {HTMLButtonElement[]} */ ([
+    ...document.querySelectorAll("[data-room-hits]"),
+  ]);
+  const skids = /** @type {HTMLButtonElement[]} */ ([
+    ...document.querySelectorAll("[data-room-skid]"),
+  ]);
   const players = byId("room-players");
   const stepper = byId("room-stepper");
   const list = byId("room-suggestions");
@@ -53,7 +67,17 @@ export function createRoom(options) {
   const lapsButton = button("room-laps");
   const go = button("stepper-go");
   /** @type {Room} */
-  let room = { track: "", layers: "", laps: MIN_LAPS, host: false, by: "", starting: false };
+  let room = {
+    track: "",
+    layers: "",
+    laps: MIN_LAPS,
+    host: false,
+    by: "",
+    starting: false,
+    collision: false,
+    hits: "normal",
+    skid: "none",
+  };
   /** @type {Item[]} */
   let items = [];
   /** What the server last said of this player's own suggestion, a key of `RESULTS`. */
@@ -177,7 +201,24 @@ export function createRoom(options) {
     go.disabled = !can || room.starting || locked();
   };
 
+  /** The room's collision, Hits and Skid as everyone sees them; only the host's are on. */
+  const renderContact = () => {
+    const off = !room.host || room.starting;
+    open.textContent = `Collision: ${room.collision ? "On" : "Off"}`;
+    for (const [buttons, key, chosen] of /** @type {const} */ ([
+      [collisions, "roomCollision", room.collision ? "on" : "off"],
+      [hitters, "roomHits", room.hits],
+      [skids, "roomSkid", room.skid],
+    ])) {
+      for (const el of buttons) {
+        el.setAttribute("aria-pressed", String(el.dataset[key] === chosen));
+        el.disabled = off;
+      }
+    }
+  };
+
   const render = () => {
+    renderContact();
     byId("room-name").textContent = nameOf(room.track);
     byId("room-by").textContent = `Picked by ${room.by}`;
     lapsButton.textContent = lapsText(room.laps);
@@ -207,8 +248,8 @@ export function createRoom(options) {
   };
   /** @returns {boolean} whether a panel was open */
   const hidePanels = () => {
-    if (players.hidden && stepper.hidden) return false;
-    players.hidden = stepper.hidden = true;
+    if (players.hidden && stepper.hidden && contacts.hidden) return false;
+    players.hidden = stepper.hidden = contacts.hidden = true;
     byId("lobby-card").inert = false;
     hush();
     return true;
@@ -227,6 +268,30 @@ export function createRoom(options) {
     if (change.disabled || quiet()) return;
     pick({ code: room.track, laps: room.laps, onPick: (code) => openStepper(code, false) });
   });
+  onTap(open, () => {
+    if (!quiet()) show(contacts);
+  });
+  onTap(button("contact-close"), () => {
+    if (!quiet()) hidePanels();
+  });
+  for (const el of collisions) {
+    onTap(el, () => {
+      const on = el.dataset.roomCollision === "on";
+      if (!el.disabled && !quiet() && on !== room.collision) contact({ type: "collision", on });
+    });
+  }
+  for (const el of hitters) {
+    onTap(el, () => {
+      const hits = String(el.dataset.roomHits);
+      if (!el.disabled && !quiet() && hits !== room.hits) contact({ type: "hits", hits });
+    });
+  }
+  for (const el of skids) {
+    onTap(el, () => {
+      const skid = String(el.dataset.roomSkid);
+      if (!el.disabled && !quiet() && skid !== room.skid) contact({ type: "skid", skid });
+    });
+  }
   onTap(lapsButton, () => {
     if (!lapsButton.disabled && !quiet()) openStepper(room.track, true);
   });
@@ -289,7 +354,7 @@ export function createRoom(options) {
       list.replaceChildren();
       byId("room-result").textContent = "";
     },
-    /** Close the players panel and the stepper. */
+    /** Close the players panel, the stepper and the collision choices. */
     hidePanels,
     /** Taps are ignored for a moment: something over the room has just gone. */
     hush,
@@ -301,6 +366,7 @@ export function createRoom(options) {
     back() {
       if (!stepper.hidden) press(button("stepper-cancel"));
       else if (!players.hidden) press(button("players-close"));
+      else if (!contacts.hidden) press(button("contact-close"));
       else return false;
       return true;
     },
