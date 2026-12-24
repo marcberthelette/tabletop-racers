@@ -117,6 +117,14 @@ export function surfaceUnder(track, x, y) {
     : null;
 }
 
+/** The steps a speed boost on the road lasts once the car has left it (spec 28-01). */
+const PICKUP_STEPS = 90;
+
+/** Whether (x, y) is on the road of a piece with a speed boost. @param {Track} track @param {number} x @param {number} y */
+const onBoost = (track, x, y) =>
+  cellsOf(track).get(`${Math.floor(x)},${Math.floor(y)}`)?.tile.item === "boost" &&
+  onRoad(track, x, y);
+
 /**
  * Whether (x, y), in tiles, is off the table: strictly outside the grid, whose edge is the table's.
  * @param {Track} track
@@ -219,9 +227,12 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
       const dt = STEP;
       state.tick += 1;
       const surface = ground();
+      // A speed boost on the road gives its whole time again, and never shortens a longer one.
+      const pickup = onBoost(track, state.x, state.y);
+      if (pickup) state.boost = Math.max(state.boost, PICKUP_STEPS);
       // A boost lifts the top speed on any ground; its steps count down as they are used.
       const limit = top(surface.speed);
-      if (state.boost > 0) state.boost -= 1;
+      if (state.boost > 0 && !pickup) state.boost -= 1;
 
       // Off the road the gas holds a car to the limit at once; on a spill it is slowed down to it.
       if (gas && !brake)
@@ -233,6 +244,8 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
         state.speed = Math.max(0, state.speed - car.braking * dt);
       else if (brake && !gas) state.speed = Math.max(reverse, state.speed - car.acceleration * dt);
       else state.speed = towards(state.speed, 0, car.coasting * dt);
+      // Driving forward over a speed boost jumps to the boosted top speed; braking does not.
+      if (pickup && !brake && state.speed > 0) state.speed = Math.max(state.speed, limit);
       // Too fast for the ground under it (it just left the road): slow down as hard as a brake.
       if (state.speed > limit)
         state.speed = Math.max(limit, state.speed - (surface.slow ?? car.braking) * dt);
@@ -284,7 +297,7 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
           state.slideSteps >= car.boostAfter &&
           car.boostSteps > 0
         )
-          state.boost = car.boostSteps;
+          state.boost = Math.max(state.boost, car.boostSteps);
         state.slideSteps = 0;
       }
       if (state.speed > 0)

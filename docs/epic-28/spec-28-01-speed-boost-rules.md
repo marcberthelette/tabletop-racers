@@ -55,6 +55,6 @@ Provides, additive:
 - **Computer.** Given each built-in loop with a boost on every piece that can hold one, when a Hard car races, then it finishes.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/driving.md` and `api/openapi.json` describe the boost
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/driving.md` and `api/openapi.json` describe the boost
 - [ ] `make check` passes

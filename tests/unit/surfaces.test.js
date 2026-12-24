@@ -117,7 +117,7 @@ test("refused: the line, a trailing clean piece, past the end, one spelling only
   assert.deepEqual(read("S1"), bad);
   assert.deepEqual(read("S1B.W1g"), bad);
   assert.deepEqual(read("S1B.S1B"), bad);
-  assert.deepEqual(read("S1I"), newer);
+  assert.deepEqual(read("S1J"), newer);
   assert.deepEqual(read("S2B"), newer);
   const code = writeCode(SHORT_LOOP, "laps");
   for (const id of [
@@ -130,7 +130,7 @@ test("refused: the line, a trailing clean piece, past the end, one spelling only
   ]) {
     assert.deepEqual(readTrackId(id), bad, id);
   }
-  assert.deepEqual(readTrackId(`${code}.S1I`), newer);
+  assert.deepEqual(readTrackId(`${code}.S1J`), newer);
   assert.deepEqual(readTrackId(`${code}.S2B`), newer);
   assert.deepEqual(readTrackId("T9abcdefg"), newer);
   // An item on the start/finish: place 0 has no character, so only a tile past the end can say it.

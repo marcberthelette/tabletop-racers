@@ -1638,7 +1638,7 @@
           "surfaces": {
             "type": "string",
             "maxLength": 97,
-            "description": "Absent or \"\" for a plain track; else its surfaces and objects, an `S1` section (spec 27-07). The path's fingerprint is then of `<code>.<surfaces>`."
+            "description": "Absent or \"\" for a plain track; else its surfaces, objects and speed boosts, an `S1` section (specs 27-07 and 28-01). The path's fingerprint is then of `<code>.<surfaces>`."
           }
         }
       },
@@ -1709,7 +1709,7 @@
           "surfaces": {
             "type": "string",
             "maxLength": 97,
-            "description": "The surfaces and objects on the track, an `S1` section (spec 27-01); only on a surfaced track, whose fingerprint is of `<code>.<surfaces>`."
+            "description": "The surfaces, objects and speed boosts on the track, an `S1` section (specs 27-01 and 28-01); only on a surfaced track, whose fingerprint is of `<code>.<surfaces>`."
           }
         }
       },
@@ -1907,7 +1907,7 @@
                 "surfaces": {
                   "type": "string",
                   "maxLength": 97,
-                  "description": "The surfaces and objects on the track, an `S1` section (spec 27-01); only on a surfaced track, whose fingerprint is of `<code>.<surfaces>`."
+                  "description": "The surfaces, objects and speed boosts on the track, an `S1` section (specs 27-01 and 28-01); only on a surfaced track, whose fingerprint is of `<code>.<surfaces>`."
                 }
               }
             }
