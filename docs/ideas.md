@@ -11,7 +11,6 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Sharing ghosts and multiple ghosts: a player sets a good time and shares it with a friend; opening the link imports the ghost beside the friend's own. Today a race draws one ghost at most (the leaderboard ghost picked on the pause menu, else your own best); this lets several ghosts run at once, so each needs its own colour and visibility, and no two ghosts share one. A ghost section in Settings sets each ghost's colour and visibility and deletes imported ghosts; your own ghost can be hidden but never deleted. Picking one leaderboard ghost already ships (spec 09-04). Through the server (epic 09, owner answer #1).
 - A UX pass on racing other players' ghosts: today it happens only through the leaderboard (a Race ghost button on each row, named in Race against since epic 19), and it may still not be easy to find or follow; it needs its own design.
 - New tile kinds (the first wide pieces shipped, [[epic-22]]): cross (two roads crossing), Y split, reverse Y split (two ways joining), jump, ramp up and ramp down (owner, 2026-12-23); also chicanes, a wide start/finish and more wide pieces. The track check must learn paths that cross and fork; see Levels, ramps and bridges, and Split courses.
-- Surfaces and objects on the track: a layer of "crap" placed on top of the base tiles, as a new layer of [[epic-21]]. Surfaces: honey slows you down, milk or juice makes the car stickier or more slippery, crumbs slow it. Objects: an orange juice cup that cannot be moved, cereal pieces that are pushed away when touched and slow you down a bit. For tracks that need more than steering. The layer gets its own code; whether it makes a different race (own times and boards), unlike waypoints, is to decide.
 - Mirrored and reversed tracks as options of one track: race any track forward or backward, and mirrored or not, from the menu; one saved track gives four races (forward, backward, mirrored forward, mirrored backward), with best times and later leaderboard kept per option, so a single update to a track is four races for players and no extra work in the editor. Owner's preference (2026-12-17), which replaces answers #12 and #15 of spec 10-03 (one code and one track per variant) once that spec is changed; until then the spec stands. Good: one entry in search and the menu. Bad: the menu needs a choice of option, and the best-time list shows up to four bests per track.
 - Gap to the ghost at each lap: in a multi-lap race, when a lap is completed, show for a moment how many seconds (to a tenth or hundredth) the player is ahead of or behind the ghost, like an F1 timing checkpoint; needs a ghost, so it follows spec 04-01.
 - Level-up choices, like Vampire Survivors: you level up and are offered 3 choices that give an ability or level up one you have; maybe tournament style, picking after every race, or after a lap in single player; the what and where need more thought, to explore once the game has more stuff.
@@ -68,3 +67,35 @@ Scored by the owner's son, 2026-12-18 (out of 10). Highest first; ties keep the 
 | 8 | Menu | 3 |
 | 9 | Car editor | 3 |
 | 10 | Mirror/reverse | 3 |
+
+Scored by the agent for the ideas the son had not scored, accepted by the owner, 2026-12-24.
+
+| Idea | Score |
+|------|-------|
+| Tournament | 8 |
+| Weapons on cars | 7 |
+| Sharing ghosts and multiple ghosts | 7 |
+| Levels, ramps and bridges | 7 |
+| Level-up choices | 6 |
+| Daily race challenge | 6 |
+| Challenge someone | 6 |
+| Split courses | 5 |
+| A UX pass on racing other players' ghosts | 5 |
+| Friends | 5 |
+| Notifications | 5 |
+| Best times per player on a shared phone | 5 |
+| Random track on the menu | 4 |
+| A to B tracks back | 4 |
+| Multiplayer room options | 4 |
+| A new game name | 4 |
+| Other platforms | 4 |
+| More ways to search tracks | 3 |
+| Centralized logging | 3 |
+| Overwrite only your own tracks | 3 |
+| Track versions list | 2 |
+| Old-version popup | 2 |
+| Racer line on the main menu | 2 |
+| Version numbers | 2 |
+| Stats across versions | 1 |
+| Merged tracks keep the name of the one saved first | 1 |
+| Clean up old published tracks | 1 |
