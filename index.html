@@ -21,9 +21,9 @@
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css?v=11dc697" />
+    <link rel="stylesheet" href="./src/style.css?v=8ef26d9" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=11dc697" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=8ef26d9" } }
     </script>
   </head>
   <body data-screen="home">
@@ -243,10 +243,9 @@
         <button type="button" data-piece="curve" aria-label="Curve"></button>
         <button type="button" data-piece="wideCurve" aria-label="Wide bend"></button>
         <button type="button" data-piece="startFinish" aria-label="Start/finish"></button>
+        <button type="button" data-piece="wideStartFinish" aria-label="Wide start/finish"></button>
         <button type="button" data-piece="widen" aria-label="Widening"></button>
-        <button type="button" data-piece="start" aria-label="Start"></button>
         <button type="button" data-piece="outerTurn" aria-label="Outer turn"></button>
-        <button type="button" data-piece="finish" aria-label="Finish"></button>
         <button type="button" data-piece="innerTurn" aria-label="Inner turn"></button>
         <button type="button" id="build-flip" aria-label="Flip" aria-pressed="false">
           <span aria-hidden="true">⇋</span>
@@ -337,6 +336,30 @@
         <button type="button" data-to-menu>Menu</button>
         <button type="button" id="again" class="main">Race again</button>
         <button type="button" id="back-to-lobby" class="main" hidden>Back to lobby</button>
+      </div>
+    </section>
+    <section id="generate" class="screen">
+      <div id="generate-card" class="card" role="dialog" aria-label="Generate a track">
+        <div class="choice" role="group" aria-label="Length">
+          <span aria-hidden="true">Length</span>
+          <div class="row">
+            <button type="button" data-length="small">Small</button>
+            <button type="button" data-length="medium">Medium</button>
+            <button type="button" data-length="long">Long</button>
+          </div>
+        </div>
+        <div class="choice" role="group" aria-label="Road">
+          <span aria-hidden="true">Road</span>
+          <div class="row">
+            <button type="button" data-road="skinny">Skinny</button>
+            <button type="button" data-road="wide">Wide</button>
+            <button type="button" data-road="both">Both</button>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" id="generate-close">Close</button>
+          <button type="button" id="generate-go" class="main">Generate</button>
+        </div>
       </div>
     </section>
     <section id="more" class="screen">
@@ -781,6 +804,6 @@
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js?v=11dc697"></script>
+    <script type="module" src="./src/main.js?v=8ef26d9"></script>
   </body>
 </html>
