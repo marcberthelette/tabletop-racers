@@ -60,3 +60,7 @@ Provides: [[spec-26-03-step-by-step]] builds on this. Every change a player acti
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/builder.md` says what undo does
 - [x] `make check` passes
+
+## Status notes
+- Closed with the epic: never tried by a person on a real phone (the two buttons readable and easy to hit), accepted by the owner.
+- No test holds that Undo and Redo do nothing while a panel is open, or that the builder's own correction of a published track's waypoints clears the history.
