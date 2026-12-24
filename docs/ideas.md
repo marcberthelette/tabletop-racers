@@ -16,6 +16,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Level-up choices, like Vampire Survivors: you level up and are offered 3 choices that give an ability or level up one you have; maybe tournament style, picking after every race, or after a lap in single player; the what and where need more thought, to explore once the game has more stuff.
 - Held items: pick up an item and use it when you choose, after the first power up that acts at once ([[epic-28]]).
 - Very fast start: a boost off the line as a power up (owner, 2026-12-24).
+- White reversing lights: the back lights turn white while the car reverses; too much for now (owner, 2026-12-24, [[epic-29]]).
 - Daily race challenge: a race to beat each day, which could have a limit of tries.
 - Weapons on cars: the owner plans guns; when designed, revisit the privacy page's line that the game is not aimed at children under 13 (spec 09-01, owner answer #39).
 - Centralized logging, light weight: Prometheus, Loki and Grafana, added beside the Dockerized server (spec 09-03) to see player count, peak players and server errors; unique IPs and client errors still to decide (the no-IP rule in epic 09; a new endpoint).
