@@ -19,7 +19,7 @@ In the builder, a player takes back an edit with one tap, and brings it back wit
 Keyboard shortcuts, keeping the history after a reload, and undoing a save, a rename, a delete or a publish.
 
 ## Contract
-Provides: [[spec-26-02-step-by-step]] builds on this. Every change a player action makes to the grid's tiles or mode is recorded as one step, so a piece added step by step is taken back by Undo with no code of its own. The history is a pure module in `src/game/` holding `{ mode, track }` states; it changes no saved or sent format.
+Provides: [[spec-26-03-step-by-step]] builds on this. Every change a player action makes to the grid's tiles or mode is recorded as one step, so a piece added step by step is taken back by Undo with no code of its own. The history is a pure module in `src/game/` holding `{ mode, track }` states; it changes no saved or sent format.
 
 ## Business rules
 - One step is one player action that changes the grid: placing, moving, turning, removing or flipping a piece, changing a waypoint, Generate, or changing the mode. An action that changes nothing records nothing.
