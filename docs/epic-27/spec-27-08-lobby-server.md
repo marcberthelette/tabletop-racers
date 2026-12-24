@@ -52,5 +52,5 @@ Additive to [[spec-14-02-lobby-server]]; needs [[spec-27-01-surface-format]].
 - **Waypoints.** Given `W1` on a built-in code, then `bad_track`.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes

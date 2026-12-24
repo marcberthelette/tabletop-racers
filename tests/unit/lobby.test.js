@@ -22,7 +22,7 @@ import {
 } from "../../src/game/lobby.js";
 import { ADJECTIVES, NOUNS, makeName } from "../../src/game/names.js";
 import { mulberry32 } from "../../src/game/rng.js";
-import { MAX_LAYERS, writeLayers } from "../../src/game/layers.js";
+import { MAX_LAYERS, surfacesOf, writeLayers } from "../../src/game/layers.js";
 import { checkTrack } from "../../src/game/track.js";
 import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
 
@@ -60,10 +60,10 @@ function world() {
   const random = mulberry32(7);
   const keys = new Set();
   /** @param {string} from @param {unknown} message @param {number} [at] */
-  const send = (from, message, at = now) => {
+  const send = (from, message, at = now, surfaces = 0) => {
     now = at;
     keys.add(from);
-    const out = handle(state, from, message, now, random);
+    const out = handle(state, from, message, now, random, 0, surfaces);
     state = out.state;
     return out;
   };
@@ -770,6 +770,7 @@ const CLEAR = {
   name: null,
   track: null,
   layers: "",
+  surfaces: "",
   laps: null,
 };
 
@@ -798,12 +799,12 @@ test("suggest: the host hears who and what, the guest hears pending, nobody else
   const { w } = room(3);
   const out = w.send("b", suggest());
   assert.deepEqual(old(out, "a"), [
-    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, layers: "", laps: 2 },
+    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, layers: "", surfaces: "", laps: 2 },
   ]);
   assert.deepEqual(results(out, "b"), ["pending"]);
   assert.deepEqual(old(out, "b"), []);
   assert.deepEqual(results(out, "c"), []);
-  const item = { id: 1, name: NAMES[1], track: CODE, layers: "", laps: 2, count: 1 };
+  const item = { id: 1, name: NAMES[1], track: CODE, layers: "", surfaces: "", laps: 2, count: 1 };
   assert.deepEqual(lists(out, "a"), [[{ ...item, yours: false }]]);
   assert.deepEqual(lists(out, "b"), [[{ ...item, yours: true }]]);
   assert.deepEqual(lists(out, "c"), [[{ ...item, yours: false }]]);
@@ -844,7 +845,7 @@ test("several: two guests with different maps make two items, each with one behi
   }
   // Today's host sees the newest.
   assert.deepEqual(old(out, "a"), [
-    { type: "suggestion", id: 2, name: NAMES[2], track: CODE, layers: "", laps: 4 },
+    { type: "suggestion", id: 2, name: NAMES[2], track: CODE, layers: "", surfaces: "", laps: 4 },
   ]);
 });
 
@@ -857,7 +858,7 @@ test("back: the item gains one, the backer's own item goes, and today's host see
   assert.deepEqual(counts(out, "a"), [[1, 2]]);
   assert.deepEqual(lists(out, "c")[0][0].yours, true);
   assert.deepEqual(old(out, "a"), [
-    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, layers: "", laps: 2 },
+    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, layers: "", surfaces: "", laps: 2 },
   ]);
 });
 
@@ -937,7 +938,7 @@ test("answer: declining the newest leaves today's host the one before", () => {
   const out = w.send("a", answer("decline", 2));
   assert.deepEqual(results(out, "c"), ["declined"]);
   assert.deepEqual(old(out, "a"), [
-    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, layers: "", laps: 2 },
+    { type: "suggestion", id: 1, name: NAMES[1], track: CODE, layers: "", surfaces: "", laps: 2 },
   ]);
 });
 
@@ -1020,7 +1021,7 @@ test("the host leaves: the pending suggestion goes to the new host", () => {
   w.send("c", suggest());
   const out = w.send("a", { type: "leave" });
   assert.deepEqual(old(out, "b"), [
-    { type: "suggestion", id: 1, name: NAMES[2], track: CODE, layers: "", laps: 2 },
+    { type: "suggestion", id: 1, name: NAMES[2], track: CODE, layers: "", surfaces: "", laps: 2 },
   ]);
   assert.deepEqual(old(out, "c"), []);
 });
@@ -1390,4 +1391,95 @@ test("start: the racers are sent in a drawn order, the lobby keeps its own", () 
   };
   assert.deepEqual(drawn(0), [b, c, a]);
   assert.deepEqual(drawn(0.999), [a, b, c]);
+});
+
+// Surfaced tracks in a lobby (spec 27-08): the surfaces travel in their own field.
+const HONEY_TRACK = {
+  ...SHORT_LOOP,
+  tiles: SHORT_LOOP.tiles.map((t) => (t === checked.path[3] ? { ...t, item: "honey" } : t)),
+};
+const HONEY = surfacesOf(String(writeLayers(HONEY_TRACK, "laps")));
+/** Send as a game whose `hello` said it reads surfaces, or one that does not. */
+const reading = (/** @type {ReturnType<typeof world>} */ w) => ({
+  new: (/** @type {string} */ key, /** @type {unknown} */ message) =>
+    w.send(key, message, w.now, 1),
+  old: (/** @type {string} */ key, /** @type {unknown} */ message) =>
+    w.send(key, message, w.now, 0),
+});
+const refused = [{ type: "refused", reason: "bad_track" }];
+
+test("surfaces: create with a built-in code and honey, and state carries it back", () => {
+  const w = world();
+  const out = reading(w).new("a", create({ surfaces: HONEY }));
+  assert.equal(stateOf(out, "a").surfaces, HONEY);
+  assert.equal(stateOf(out, "a").layers, "");
+  assert.equal(stateOf(w.send("a", { type: "track", track: CODE, laps: 2 }), "a").surfaces, "");
+});
+
+test("surfaces: a game that does not read them cannot make, join or be given a surfaced room", () => {
+  const w = world();
+  const { old, new: now } = reading(w);
+  assert.deepEqual(to(old("x", create({ surfaces: HONEY })), "x"), refused);
+  const code = codeOf(now("a", create()));
+  now("b", join(code));
+  old("c", join(code));
+  const surfaced = { type: "track", track: CODE, laps: 3, surfaces: HONEY };
+  assert.deepEqual(to(now("a", surfaced), "a"), refused);
+  assert.deepEqual(to(now("b", suggest({ surfaces: HONEY })), "b"), refused);
+  old("c", { type: "leave" });
+  now("a", surfaced);
+  assert.deepEqual(old("c", join(code)).outdated, ["c"]);
+});
+
+test("surfaces: a pending surfaced suggestion keeps an older game out too", () => {
+  const w = world();
+  const { old, new: now } = reading(w);
+  const code = codeOf(now("a", create()));
+  now("b", join(code));
+  now("b", suggest({ surfaces: HONEY }));
+  assert.deepEqual(old("c", join(code)).outdated, ["c"]);
+});
+
+test("surfaces: plain and honey suggestions of one layout and laps are two items", () => {
+  const w = world();
+  const { new: now } = reading(w);
+  const code = codeOf(now("a", create()));
+  now("b", join(code));
+  now("c", join(code, NAMES[2]));
+  now("b", suggest({ surfaces: HONEY }));
+  const items = lists(now("c", suggest()), "a").at(-1) ?? [];
+  assert.deepEqual(items.map((i) => i.surfaces).sort(), ["", HONEY]);
+  const accepted = now("a", answer("accept", items.find((i) => i.surfaces)?.id));
+  assert.equal(stateOf(accepted, "b").surfaces, HONEY);
+});
+
+test("surfaces: waypoints on a built-in code, or what does not read, is bad_track", () => {
+  const w = world();
+  const { new: now } = reading(w);
+  for (const over of [
+    { layers: CUT, surfaces: HONEY },
+    { surfaces: "S1zz" },
+    { surfaces: CUT },
+    { surfaces: 1 },
+    { track: OWN_CODE, layers: HONEY },
+  ]) {
+    assert.deepEqual(to(now("a", create(over)), "a"), refused, JSON.stringify(over));
+  }
+});
+
+test("surfaces: the game reads a room's track with them, a built-in one too", () => {
+  const read = roomTrack(CODE, "", HONEY);
+  assert.equal(read?.track.tiles.filter((t) => t.item === "honey").length, 1);
+  assert.equal(roomTrack(CODE, "", "S1zz"), null);
+});
+
+test("surfaces: the longest create still fits in one frame", () => {
+  const long = {
+    ...create({ look: look("yellow", "double", "violet") }),
+    name: "x".repeat(24),
+    track: "x".repeat(MAX_CODE),
+    layers: "x".repeat(18),
+    surfaces: "x".repeat(MAX_LAYERS - 19),
+  };
+  assert.ok(JSON.stringify(long).length <= 512, String(JSON.stringify(long).length));
 });

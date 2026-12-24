@@ -5,7 +5,7 @@
 import { DEFAULT_LOOK, PATTERNS, SECONDARIES, strictLook } from "./cars.js";
 import { readCode, writeCode } from "./code.js";
 import { HIT_STRENGTHS, SKID_STEPS } from "./collision.js";
-import { readLayers } from "./layers.js";
+import { readLayers, surfacesOf } from "./layers.js";
 import { readName } from "./names.js";
 import { TRACKS } from "./tracks.js";
 
@@ -16,13 +16,15 @@ import { TRACKS } from "./tracks.js";
  *   id: string, key: string, name: string, ready: boolean, seen: number,
  *   finished: number | null, rate: number[], look: import("./cars.js").Look,
  *   suggestedAt: number | null, spectating: boolean, nameless: boolean, tracks: number,
+ *   surfaces: number,
  * }} Member
  * A suggested map: who first suggested it, and the IDs of the members behind it.
- * `layers` says which tiles are not waypoints (spec 21-04).
- * @typedef {{ id: number, name: string, track: string, layers: string, laps: number,
+ * `layers` says which tiles are not waypoints (spec 21-04), `surfaces` what lies on them (spec 27-08).
+ * @typedef {{ id: number, name: string, track: string, layers: string, surfaces: string, laps: number,
  *   backers: string[] }} Suggestion
  * @typedef {{
- *   code: string, track: string, layers: string, laps: number, cols: number, rows: number,
+ *   code: string, track: string, layers: string, surfaces: string, laps: number, cols: number,
+ *   rows: number,
  *   collision: boolean, hits: import("./collision.js").Hits, skid: import("./collision.js").Skid,
  *   phase: "room" | "countdown" | "race", host: string, members: Member[],
  *   created: number, active: number, at: number | null, firstFinish: number | null,
@@ -85,6 +87,7 @@ const stateFor = (lobby, member) => ({
   host: lobby.host,
   track: lobby.track,
   layers: lobby.layers,
+  surfaces: lobby.surfaces,
   laps: lobby.laps,
   collision: lobby.collision,
   hits: lobby.hits,
@@ -108,9 +111,16 @@ const readsWideStart = (tracks) => tracks >= 3;
 /** A wide start code, once it has read. @param {string} code */
 const isWideStart = (code) => code.startsWith("T3");
 
-/** Whether every member's game reads this code. @param {Lobby} lobby @param {string} code */
-const allRead = (lobby, code) =>
-  !isWideStart(code) || lobby.members.every((m) => readsWideStart(m.tracks));
+/** Whether a member's game reads a track's surfaces (spec 27-08). @param {number} surfaces */
+const readsSurfaces = (surfaces) => surfaces >= 1;
+
+/**
+ * Whether every member's game reads this track: its code and its surfaces.
+ * @param {Lobby} lobby @param {{ track: string, surfaces: string }} held
+ */
+const allRead = (lobby, { track, surfaces }) =>
+  (!isWideStart(track) || lobby.members.every((m) => readsWideStart(m.tracks))) &&
+  (surfaces === "" || lobby.members.every((m) => readsSurfaces(m.surfaces)));
 
 /** The members who race: everyone but the spectators. @param {Lobby} lobby */
 const racing = (lobby) => lobby.members.filter((m) => !m.spectating);
@@ -193,31 +203,49 @@ function locate(state, key) {
 /** The codes of the built-in tracks: they have every waypoint. */
 const BUILT_INS = new Set(TRACKS.map((t) => writeCode(t.track, t.mode)));
 
+/** Whether a value is surfaces and nothing else: "" or one section. @param {unknown} value */
+const isSurfaces = (value) => typeof value === "string" && surfacesOf(value) === value;
+
+/** The two fields as one layers string. @param {string} waypoints @param {string} surfaces */
+const joined = (waypoints, surfaces) => [waypoints, surfaces].filter((s) => s !== "").join(".");
+
 /**
- * The track of a room, a suggestion or a member's map as the game races it: with its waypoints, a
- * built-in one with every waypoint (spec 21-07). Null when the code or the waypoints do not read.
- * @param {string} code @param {unknown} [layers]
+ * The track of a room, a suggestion or a member's map as the game races it: with its waypoints (a
+ * built-in one has every waypoint, spec 21-07) and its surfaces (spec 27-08). Null when the code,
+ * the waypoints or the surfaces do not read.
+ * @param {string} code @param {unknown} [layers] @param {unknown} [surfaces]
  */
-export function roomTrack(code, layers = "") {
+export function roomTrack(code, layers = "", surfaces = "") {
   const read = readCode(code);
-  if (!read.ok || BUILT_INS.has(code)) return read.ok ? read : null;
-  const marked = readLayers(read.track, read.mode, /** @type {string} */ (layers));
+  if (!read.ok || !isSurfaces(surfaces)) return null;
+  const waypoints = BUILT_INS.has(code) ? "" : layers;
+  if (typeof waypoints !== "string" || surfacesOf(waypoints) !== "") return null;
+  const marked = readLayers(
+    read.track,
+    read.mode,
+    joined(waypoints, /** @type {string} */ (surfaces)),
+  );
   return marked.ok ? { ...read, track: marked.track } : null;
 }
 
 /**
- * Read a track code, its waypoints and laps.
+ * Read a track code, its waypoints, its surfaces and laps.
  * @param {unknown} track @param {unknown} laps @param {unknown} mode @param {unknown} [layers]
+ * @param {unknown} [surfaces]
  */
-function readTrack(track, laps, mode, layers = "") {
+function readTrack(track, laps, mode, layers = "", surfaces = "") {
   const read = typeof track === "string" ? readCode(track) : null;
   if (!read || !read.ok || read.mode !== "laps" || mode !== "laps") return "bad_track";
-  if (typeof layers !== "string" || !readLayers(read.track, "laps", layers).ok) return "bad_track";
+  if (typeof layers !== "string" || !isSurfaces(surfaces)) return "bad_track";
+  if (surfacesOf(layers) !== "") return "bad_track";
   if (layers !== "" && BUILT_INS.has(/** @type {string} */ (track))) return "bad_track";
+  const both = joined(layers, /** @type {string} */ (surfaces));
+  if (!readLayers(read.track, "laps", both).ok) return "bad_track";
   if (!whole(laps, 1, MAX_LAPS)) return "bad_laps";
   return {
     track: /** @type {string} */ (track),
     layers,
+    surfaces: /** @type {string} */ (surfaces),
     laps: /** @type {number} */ (laps),
     cols: read.track.cols,
     rows: read.track.rows,
@@ -227,11 +255,12 @@ function readTrack(track, laps, mode, layers = "") {
 /** The pending items as one member sees them: the most backed first, then the oldest. @param {Lobby} lobby @param {Member} member */
 const itemsFor = (lobby, member) =>
   lobby.items
-    .map(({ id, name, track, layers, laps, backers }) => ({
+    .map(({ id, name, track, layers, surfaces, laps, backers }) => ({
       id,
       name,
       track,
       layers,
+      surfaces,
       laps,
       count: backers.length,
       yours: backers.includes(member.id),
@@ -260,8 +289,9 @@ function tellSuggestions(out, lobby, before) {
   const newest = lobby.items.at(-1);
   if (newest?.id === before.newest && (!newest || lobby.host === before.host)) return;
   const host = /** @type {Member} */ (lobby.members.find((m) => m.id === lobby.host));
-  const { id = null, name = null, track = null, layers = "", laps = null } = newest ?? {};
-  say(out, host.key, { type: "suggestion", id, name, track, layers, laps });
+  const { id = null, name = null, track = null, laps = null } = newest ?? {};
+  const { layers = "", surfaces = "" } = newest ?? {};
+  say(out, host.key, { type: "suggestion", id, name, track, layers, surfaces, laps });
 }
 
 /** Take a member from behind every item: one with nobody behind it goes. @param {Lobby} lobby @param {string} id */
@@ -340,12 +370,19 @@ function remove(state, lobby, member, now, out) {
   }
 }
 
-/** @param {State} state @param {string} from @param {any} m @param {number} now @param {() => number} random @param {number} tracks @param {Out} out */
-function create(state, from, m, now, random, tracks, out) {
+/**
+ * @typedef {{ tracks: number, surfaces: number }} Reads what a game's `hello` said it reads
+ * @param {State} state @param {string} from @param {any} m @param {number} now
+ * @param {() => number} random @param {Reads} reads @param {Out} out
+ */
+function create(state, from, m, now, random, { tracks, surfaces }, out) {
   if (locate(state, from)) return say(out, from, { type: "refused", reason: "ignored" });
-  const read = readTrack(m.track, m.laps, m.mode, m.layers);
+  const read = readTrack(m.track, m.laps, m.mode, m.layers, m.surfaces);
   if (typeof read === "string") return say(out, from, { type: "refused", reason: read });
-  if (isWideStart(read.track) && !readsWideStart(tracks)) {
+  if (
+    (isWideStart(read.track) && !readsWideStart(tracks)) ||
+    (read.surfaces !== "" && !readsSurfaces(surfaces))
+  ) {
     return say(out, from, { type: "refused", reason: "bad_track" });
   }
   if (Object.keys(state.lobbies).length >= MAX_LOBBIES) {
@@ -381,6 +418,7 @@ function create(state, from, m, now, random, tracks, out) {
         suggestedAt: null,
         spectating: false,
         tracks,
+        surfaces,
       },
     ],
     created: now,
@@ -396,14 +434,22 @@ function create(state, from, m, now, random, tracks, out) {
   tellAll(out, lobby);
 }
 
-/** @param {State} state @param {string} from @param {any} m @param {number} now @param {() => number} random @param {number} tracks @param {Out} out */
-function join(state, from, m, now, random, tracks, out) {
+/**
+ * @param {State} state @param {string} from @param {any} m @param {number} now
+ * @param {() => number} random @param {Reads} reads @param {Out} out
+ */
+function join(state, from, m, now, random, { tracks, surfaces }, out) {
   if (locate(state, from)) return say(out, from, { type: "refused", reason: "ignored" });
   const lobby = typeof m.code === "string" ? state.lobbies[m.code] : undefined;
   if (!lobby) return say(out, from, { type: "refused", reason: "none" });
   // An old game would be sent a code it cannot read: it is told to update, whatever else.
-  const held = [lobby.track, ...lobby.items.map((i) => i.track)];
-  if (!readsWideStart(tracks) && held.some(isWideStart)) return void out.outdated.push(from);
+  const held = [lobby, ...lobby.items];
+  if (
+    (!readsWideStart(tracks) && held.some((h) => isWideStart(h.track))) ||
+    (!readsSurfaces(surfaces) && held.some((h) => h.surfaces !== ""))
+  ) {
+    return void out.outdated.push(from);
+  }
   if (lobby.phase !== "room") return say(out, from, { type: "refused", reason: "started" });
   if (lobby.members.length >= MAX_MEMBERS)
     return say(out, from, { type: "refused", reason: "full" });
@@ -425,6 +471,7 @@ function join(state, from, m, now, random, tracks, out) {
     suggestedAt: null,
     spectating: m.spectate === true,
     tracks,
+    surfaces,
   });
   tellAll(out, lobby);
   tellSuggestions(out, lobby, before);
@@ -456,9 +503,9 @@ function setSpectating(lobby, member, m, out) {
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
 function setTrack(lobby, member, m, now, out) {
   if (lobby.phase !== "room" || lobby.host !== member.id) return;
-  const read = readTrack(m.track, m.laps, "laps", m.layers);
+  const read = readTrack(m.track, m.laps, "laps", m.layers, m.surfaces);
   if (typeof read === "string") return;
-  if (!allRead(lobby, read.track)) {
+  if (!allRead(lobby, read)) {
     return say(out, member.key, { type: "refused", reason: "bad_track" });
   }
   Object.assign(lobby, read);
@@ -522,15 +569,18 @@ function moveTo(lobby, member, item, now, out) {
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
 function suggest(lobby, member, m, now, out) {
   if (!maySuggest(lobby, member, now)) return;
-  const read = readTrack(m.track, m.laps, "laps", m.layers);
+  const read = readTrack(m.track, m.laps, "laps", m.layers, m.surfaces);
   if (typeof read === "string") return;
-  const { track, layers, laps } = read;
-  if (!allRead(lobby, track)) return say(out, member.key, { type: "refused", reason: "bad_track" });
-  const item = lobby.items.find((i) => i.track === track && i.laps === laps) ?? {
+  const { track, layers, surfaces, laps } = read;
+  if (!allRead(lobby, read)) return say(out, member.key, { type: "refused", reason: "bad_track" });
+  const item = lobby.items.find(
+    (i) => i.track === track && i.surfaces === surfaces && i.laps === laps,
+  ) ?? {
     id: ++lobby.suggestions,
     name: member.name,
     track,
     layers,
+    surfaces,
     laps,
     backers: [],
   };
@@ -633,9 +683,10 @@ function finish(lobby, member, m, now, out) {
  * @param {() => number} random a number in [0, 1) each call
  * @param {number} [tracks] the track codes the sender's game reads, from its `hello` (spec 25-03);
  *   kept on the member at `create` and `join`
+ * @param {number} [surfaces] whether it reads surfaces (spec 27-08), kept the same way
  * @returns {Out} `outdated` holds the senders to be told to update and closed
  */
-export function handle(state, from, message, now, random, tracks = 0) {
+export function handle(state, from, message, now, random, tracks = 0, surfaces = 0) {
   /** @type {any} */
   const m = message;
   const readable = (() => {
@@ -656,8 +707,9 @@ export function handle(state, from, message, now, random, tracks = 0) {
   const out = { state: next, replies: [], closed: [], outdated: [] };
   const found = locate(next, from);
   if (found) found.member.seen = now;
-  if (m.type === "create") create(next, from, m, now, random, tracks, out);
-  else if (m.type === "join") join(next, from, m, now, random, tracks, out);
+  const reads = { tracks, surfaces };
+  if (m.type === "create") create(next, from, m, now, random, reads, out);
+  else if (m.type === "join") join(next, from, m, now, random, reads, out);
   else if (!found) {
     if (m.type === "start") say(out, from, { type: "refused", reason: "ignored" });
   } else {
