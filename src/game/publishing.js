@@ -1,6 +1,8 @@
 // What a saved track may do with the server's published tracks (specs 20-04 and 20-06). Pure:
 // whose it is and what is published come in as arguments.
 
+import { isSurfaced } from "./layers.js";
+
 /**
  * `pub` is the code of the published layout the track is, or was before its tiles changed. `yours`
  * is null while the phone does not know.
@@ -12,6 +14,8 @@
 
 /** What More offers a saved track with no unsaved changes. @param {Shared} t @returns {Actions} */
 export function publishActions({ pub, code, yours, raceable, best, fromLink, published }) {
+  // A surfaced track is not published yet (spec 27-09).
+  if (code !== null && isSurfaced(code)) return { publish: null, publishAs: false, rename: false };
   const changed = code !== pub;
   if (pub === null || (yours === false && changed)) {
     const first = !fromLink && raceable && best && code !== null && !published;

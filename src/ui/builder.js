@@ -14,9 +14,8 @@ import {
   toggleWaypoint,
   turn,
 } from "../game/builder.js";
-import { writeCode } from "../game/code.js";
 import { canFlip, footprint, isBend, sizeOf } from "../game/pieces.js";
-import { isWaypoint, writeLayers } from "../game/layers.js";
+import { isWaypoint, trackId, waypointsOf, writeLayers } from "../game/layers.js";
 import { generateLap } from "../game/generate.js";
 import { guide, placeStart, turnStart } from "../game/guide.js";
 import { emptyHistory, record, redo, undo } from "../game/history.js";
@@ -209,7 +208,7 @@ export function createBuilder({
   /** The saved track is its published layout, and so is the grid: only removals go. */
   const publishedSame = () => {
     const mine = stored();
-    return mine?.pub && mine.code === mine.pub && writeCode(track, mode) === mine.pub ? mine : null;
+    return mine?.pub && mine.code === mine.pub && trackId(track, mode) === mine.pub ? mine : null;
   };
 
   /** What was just saved shows in the line under the grid until the next edit, or 4 seconds. */
@@ -582,7 +581,7 @@ export function createBuilder({
       const question = "Remove these waypoints for everyone? This cannot be undone";
       if (!(await ask(question, "Remove", "Cancel"))) return;
       const sent = edits;
-      const layers = writeLayers(track, mode) ?? "";
+      const layers = waypointsOf(writeLayers(track, mode) ?? "");
       const { accepted, problem } = await removeWaypoints(/** @type {string} */ (mine.pub), layers);
       // A late answer for another track leaves the grid alone.
       if (id !== at) return;
@@ -609,9 +608,9 @@ export function createBuilder({
    * else whether the player was warned.
    */
   const warned = async () => {
-    const code = writeCode(track, mode);
+    const code = trackId(track, mode);
     const timed = code === null ? null : tracks.timesLayers(code);
-    if (timed === null || timed === writeLayers(track, mode)) return false;
+    if (timed === null || timed === waypointsOf(writeLayers(track, mode) ?? "")) return false;
     return (await ask(CLEARS, "Save", "Cancel")) ? true : null;
   };
 
@@ -740,7 +739,7 @@ export function createBuilder({
     });
   onMore("more-close", () => {});
   onMore("build-share", async () => {
-    const code = writeCode(track, mode);
+    const code = trackId(track, mode);
     if (code === null) return;
     const text = await onShare(code, writeLayers(track, mode) ?? "");
     if (text) note(text);
@@ -752,9 +751,9 @@ export function createBuilder({
   const sharing = (action) => async () => {
     const at = id;
     if (at === undefined) return;
-    const code = writeCode(track, mode);
+    const code = trackId(track, mode);
     const text = await action(at);
-    if (text && id === at && writeCode(track, mode) === code) note(text);
+    if (text && id === at && trackId(track, mode) === code) note(text);
   };
   onMore(
     "build-publish",
@@ -774,7 +773,7 @@ export function createBuilder({
     flipping = false;
     stepping = false;
     render();
-    onOpen({ id, code: writeCode(track, mode) });
+    onOpen({ id, code: trackId(track, mode) });
   });
   onTap("build-race", () => {
     if (!raceButton.disabled) onRace(track, mode);
@@ -858,7 +857,7 @@ export function createBuilder({
   const exists = (name, code) =>
     tell(
       `This track already exists: ${name} · ${bestText(code, mode) ?? "no best time yet"}` +
-        (writeLayers(track, mode) ? " · your waypoints are not kept" : ""),
+        (waypointsOf(writeLayers(track, mode) ?? "") ? " · your waypoints are not kept" : ""),
     );
   /** What the card does when open for a publish or rename, instead of saving. @type {{ done: (name: string) => Promise<import("./publishing.js").Named>, resolve: (text: string | null) => void, sending: boolean } | null} */
   let naming = null;
@@ -895,7 +894,7 @@ export function createBuilder({
     const pub = mine?.pub;
     const yours = pub !== undefined && publishing.yours(/** @type {string} */ (id)) !== false;
     const theirs = pub !== undefined && !yours;
-    const off = theirs && writeCode(track, mode) !== pub;
+    const off = theirs && trackId(track, mode) !== pub;
     const fixed = yours || (theirs && !off);
     dropPub = off;
     if (fixed && kind === "rename") {
@@ -1068,6 +1067,6 @@ export function createBuilder({
       render();
     },
     /** The saved track on the grid, and whether it was touched since it was opened or saved. */
-    shown: () => ({ id, edits, changed: dirty(), code: writeCode(track, mode) }),
+    shown: () => ({ id, edits, changed: dirty(), code: trackId(track, mode) }),
   };
 }

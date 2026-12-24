@@ -45,10 +45,10 @@ test("a wide start track is saved as version 4 and reads back, finished or not",
   }
 });
 
-test("a version 5 entry is kept, reported as newer and never deleted", () => {
+test("a version 6 entry is kept, reported as newer and never deleted", () => {
   const store = memory();
   const key = "tabletop-racers:track:n1";
-  store.setItem(key, JSON.stringify({ version: 5, name: "Sticky Toast", mode: "laps" }));
+  store.setItem(key, JSON.stringify({ version: 6, name: "Sticky Toast", mode: "laps" }));
   const tracks = tab(store);
   assert.equal(tracks.list().newer, 1);
   assert.equal(tracks.remove("n1"), false);

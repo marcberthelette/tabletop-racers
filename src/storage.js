@@ -15,7 +15,17 @@ import { boxOf, readCode, writeCode } from "./game/code.js";
 import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js";
 import { isWide } from "./game/pieces.js";
 import { VERSION, readTrack, writeTrack } from "./game/track.js";
-import { onlyRemoves, readLayers, writeLayers } from "./game/layers.js";
+import {
+  joinLayers,
+  onlyRemoves,
+  plainCode,
+  readLayers,
+  readTrackId,
+  surfacesOf,
+  trackId,
+  waypointsOf,
+  writeLayers,
+} from "./game/layers.js";
 import { TRACKS } from "./game/tracks.js";
 import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES } from "./game/cars.js";
 
@@ -188,8 +198,11 @@ export const FORMAT = 2;
 export const WIDE_FORMAT = 3;
 /** A track with the wide start/finish (spec 25-04): a game without that piece reports it as newer. */
 export const WIDE_START_FORMAT = 4;
+/** A track with surfaces or objects (spec 27-05): an older game would drop them. */
+export const SURFACE_FORMAT = 5;
 /** @param {Track} track */
 const formatOf = (track) => {
+  if (track.tiles.some((t) => t.item)) return SURFACE_FORMAT;
   if (track.tiles.some((t) => t.type === "wideStartFinish")) return WIDE_START_FORMAT;
   return track.tiles.some((t) => isWide(t.type)) ? WIDE_FORMAT : FORMAT;
 };
@@ -236,8 +249,7 @@ function readEntry(text) {
     return broken;
   }
   if (typeof data !== "object" || data === null) return broken;
-  if (typeof data.version === "number" && data.version > WIDE_START_FORMAT)
-    return { kind: "newer" };
+  if (typeof data.version === "number" && data.version > SURFACE_FORMAT) return { kind: "newer" };
   // Any text of 1 to 31 characters reads, a typed name an older version saved included: it is
   // renamed at load (`renameOld`), never refused here.
   const name = typeof data.name === "string" ? data.name.trim() : "";
@@ -247,7 +259,7 @@ function readEntry(text) {
     typeof data.pub === "string" || data.pub === null
       ? { pub: /** @type {string | null} */ (data.pub) }
       : {};
-  const current = [FORMAT, WIDE_FORMAT, WIDE_START_FORMAT].includes(
+  const current = [FORMAT, WIDE_FORMAT, WIDE_START_FORMAT, SURFACE_FORMAT].includes(
     /** @type {number} */ (data.version),
   );
   if (current && typeof data.code === "string") {
@@ -256,16 +268,23 @@ function readEntry(text) {
       ? readCode(data.code, { cols, rows, x, y })
       : null;
     if (!read?.ok || read.mode !== data.mode || cols > 12 || rows > 8) return broken;
-    // Waypoints that do not read are all there; newer ones are a newer version's entry.
-    const layers = readLayers(read.track, read.mode, data.layers ?? "");
+    // Waypoints that do not read are all there; newer ones are a newer version's entry. Surfaces
+    // are never dropped: they are the track, so one whose surfaces do not read is not one.
+    const text = typeof data.layers === "string" ? data.layers : "";
+    let layers = readLayers(read.track, read.mode, data.layers ?? "");
     if (!layers.ok && layers.reason === "newer") return { kind: "newer" };
+    if (data.version === SURFACE_FORMAT || surfacesOf(text) !== "") {
+      if (!layers.ok) layers = readLayers(read.track, read.mode, surfacesOf(text));
+      if (!layers.ok) return { kind: layers.reason === "newer" ? "newer" : "broken" };
+      if (!layers.track.tiles.some((t) => t.item)) return broken;
+    }
     return {
       kind: "track",
       version: data.version,
       name,
       mode: read.mode,
       track: layers.ok ? layers.track : read.track,
-      code: data.code,
+      code: layers.ok ? trackId(layers.track, read.mode) : data.code,
       ...(data.from === "link" ? { from: /** @type {const} */ ("link") } : {}),
       ...pub,
     };
@@ -281,10 +300,18 @@ function readEntry(text) {
     name,
     mode,
     track: read.track,
-    code: writeCode(read.track, mode),
+    code: trackId(read.track, mode),
     ...pub,
   };
 }
+
+/** What lies where on a track, to tell whether that changed. @param {Track} track */
+const itemsOf = (track) =>
+  track.tiles
+    .filter((t) => t.item)
+    .map((t) => `${t.x},${t.y},${t.item}`)
+    .sort()
+    .join();
 
 /** @param {TrackStore} store @param {string} prefix */
 const keysStarting = (store, prefix) => {
@@ -339,7 +366,7 @@ function entryText(name, mode, track, code, from, pub) {
     version: formatOf(track),
     name,
     mode,
-    code,
+    code: plainCode(code),
     cols: track.cols,
     rows: track.rows,
     x,
@@ -364,7 +391,7 @@ const timesOf = (store, code) => [
  * @returns {boolean} whether times were removed
  */
 function settle(store, code, track, mode, published) {
-  const layers = writeLayers(track, mode) ?? "";
+  const layers = waypointsOf(writeLayers(track, mode) ?? "");
   const kept = readMark(store, code);
   if (layers === kept.layers) return false;
   const had = timesOf(store, code).length > 0;
@@ -470,7 +497,7 @@ export function createTracks(
       const store = open();
       const { tracks, newer } = read(store);
       if (id !== undefined && newer.includes(TRACK + id)) return refuse("newer");
-      const code = writeCode(track, mode);
+      const code = trackId(track, mode);
       const same = sameAs(tracks, id, code);
       if (same) return { ok: false, reason: "exists", name: same.name };
       const before = tracks.find((t) => t.id === id);
@@ -487,7 +514,9 @@ export function createTracks(
       const gone = id !== undefined && !before;
       const saved = id === undefined || gone ? newId() : id;
       const linked = before ? before.from === "link" && before.code === code : from === "link";
-      const pub = dropPub ? null : before?.pub;
+      // A published layout's surfaces never change, so changed ones are another track.
+      const resurfaced = before?.pub !== undefined && itemsOf(before.track) !== itemsOf(track);
+      const pub = dropPub || resurfaced ? null : before?.pub;
       const text = entryText(clean, mode, track, code, linked ? "link" : undefined, pub);
       withRoom(store, () => store.setItem(TRACK + saved, text));
       // After the entry: an interrupted clear is done by the next save.
@@ -585,7 +614,7 @@ export function createTracks(
    */
   function download(code, name, layers) {
     try {
-      const got = readCode(code);
+      const got = readTrackId(code);
       if (!got.ok) return { ok: false, reason: "failed" };
       const store = open();
       const { tracks } = read(store);
@@ -626,7 +655,7 @@ export function createTracks(
    */
   function update(id, code, layers) {
     try {
-      const got = readCode(code);
+      const got = readTrackId(code);
       const store = open();
       const entry = readEntry(store.getItem(TRACK + id) ?? "");
       if (!got.ok || entry.kind !== "track") return { ok: false };
@@ -669,7 +698,7 @@ export function createTracks(
       const saved = read(open()).tracks.find((t) => t.code === code);
       if (saved) return writeLayers(saved.track, saved.mode) ?? "";
       const kept = waypoints(code);
-      return kept.server ? kept.layers : null;
+      return kept.server ? joinLayers(kept.layers, code) : null;
     } catch {
       return null;
     }
@@ -685,8 +714,8 @@ export function createTracks(
    */
   function takeServer(code, answer) {
     try {
-      const got = readCode(code);
-      if (!got.ok || typeof answer !== "string") return false;
+      const got = readTrackId(code);
+      if (!got.ok || typeof answer !== "string" || surfacesOf(answer) !== "") return false;
       if (!readLayers(got.track, got.mode, answer).ok) return false;
       const store = open();
       const kept = readMark(store, code);
@@ -699,10 +728,11 @@ export function createTracks(
       // The entry first, then the times: an interrupted change is finished by the next answer.
       for (const { id } of saved) {
         const entry = readEntry(store.getItem(TRACK + id) ?? "");
-        if (entry.kind !== "track" || (writeLayers(entry.track, entry.mode) ?? "") === layers) {
+        const joined = joinLayers(layers, code);
+        if (entry.kind !== "track" || (writeLayers(entry.track, entry.mode) ?? "") === joined) {
           continue;
         }
-        const marked = readLayers(entry.track, entry.mode, layers);
+        const marked = readLayers(entry.track, entry.mode, joined);
         if (!marked.ok) continue;
         const { name, mode, from, pub } = entry;
         const text = entryText(name, mode, marked.track, code, from, pub);
@@ -739,7 +769,7 @@ export function createTracks(
   function setTimesLayers(code, track, mode, server = false) {
     try {
       const store = open();
-      const layers = writeLayers(track, mode) ?? "";
+      const layers = waypointsOf(writeLayers(track, mode) ?? "");
       const kept = readMark(store, code);
       const marks = server && !kept.server;
       if (layers === kept.layers && !marks) return false;
@@ -808,7 +838,7 @@ export function createTracks(
      */
     existing(id, mode, track) {
       try {
-        const same = sameAs(scan(open()).tracks, id, writeCode(track, mode));
+        const same = sameAs(scan(open()).tracks, id, trackId(track, mode));
         return same && same.code ? { name: same.name, code: same.code } : null;
       } catch {
         return null;
@@ -1270,8 +1300,11 @@ export const isGuest = (account) => account.token === null;
 /** Best times are sent only for a player who is logged in and has Sync on. @param {Pick<Account, "token" | "choice">} account */
 export const isSyncing = (account) => account.token !== null && account.choice === "sync";
 
-/** A track code (spec 10-03): `T`, a format digit, then URL-safe base64. @param {string} id */
-export const isTrackCode = (id) => /^T\d[A-Za-z0-9_-]+$/.test(id);
+/**
+ * A track's id (specs 10-03 and 27-01): `T`, a format digit, URL-safe base64, and for a surfaced
+ * track "." and its "S1" section. @param {string} id
+ */
+export const isTrackCode = (id) => /^T\d[A-Za-z0-9_-]+(\.S1[A-Za-z0-9_-]+)?$/.test(id);
 
 /** The tries not sent yet, by `code:mode:laps`: whole numbers above 0. @param {unknown} data */
 const readOwed = (data) => {

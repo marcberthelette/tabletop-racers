@@ -49,5 +49,5 @@ Provides: everything the phone keeps or sends by a track's code (best times, gho
 - **Old game.** Given a version 5 entry read by today's reader, then it is kept and not shown as broken.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes

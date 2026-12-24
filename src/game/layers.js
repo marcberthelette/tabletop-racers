@@ -35,6 +35,16 @@ const section = (text, kind) => text.split(".").find((s) => s.startsWith(`${kind
 export const surfacesOf = (layers) => section(layers, "S");
 /** The "W1" section of a layers string alone, or "". @param {string} layers */
 export const waypointsOf = (layers) => section(layers, "W");
+/** The code alone of a track's id. @param {string} id */
+export const plainCode = (id) => id.split(".")[0];
+/**
+ * Waypoints, from anywhere, with the surfaces of a track's id: the layers that track is raced with.
+ * @param {string} layers @param {string} id
+ */
+export const joinLayers = (layers, id) =>
+  [waypointsOf(layers), surfacesOf(id)].filter((s) => s !== "").join(".");
+/** Whether an id is a track with surfaces. @param {string} id */
+export const isSurfaced = (id) => surfacesOf(id) !== "";
 
 /**
  * Whether a tile must be passed. The start/finish, start and finish pieces always are.

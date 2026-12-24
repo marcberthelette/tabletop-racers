@@ -2,7 +2,7 @@
 // pausing and saving.
 import { findBuilt } from "./game/builder.js";
 import { RACE_BUTTON, makeCar } from "./game/cars.js";
-import { boxOf, writeCode, readCode } from "./game/code.js";
+import { boxOf, writeCode } from "./game/code.js";
 import { makeBurst } from "./game/confetti.js";
 import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
@@ -24,7 +24,15 @@ import { sizeOf } from "./game/pieces.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { readLink } from "./game/link.js";
-import { readLayers, writeLayers } from "./game/layers.js";
+import {
+  isSurfaced,
+  joinLayers,
+  readLayers,
+  readTrackId,
+  trackId,
+  waypointsOf,
+  writeLayers,
+} from "./game/layers.js";
 import { checkRun } from "./game/check.js";
 import { menuStops } from "./game/stops.js";
 import { TRACKS } from "./game/tracks.js";
@@ -343,7 +351,7 @@ const lastRaced = () => {
   const { code, mode, laps: n, name } = last;
   const own = loopWhere((c) => c.code === code);
   if (own) return { code, mode, laps: n, name: own.name };
-  const read = readCode(code);
+  const read = readTrackId(code);
   if (last.kept || !read.ok || read.mode !== "laps") return shortLoop();
   return { code, mode, laps: n, name };
 };
@@ -361,7 +369,7 @@ const setShown = ({ code, laps: n, name }) => {
   const own = loopWhere((c) => c.code === code);
   if (own) chosen = own.key;
   else {
-    const read = readCode(code);
+    const read = readTrackId(code);
     if (!read.ok || read.mode !== "laps") return;
     foreign = {
       key: `code:${code}`,
@@ -466,17 +474,20 @@ const namesSeen = (seen) => {
 const heard = new Map();
 /**
  * The waypoints a code is raced with now: the phone's own or the server's kept set, else what the
- * server last said, else what it was last raced with.
+ * server last said, else what it was last raced with. Its surfaces are those of its id.
  * @param {string} code
  */
 const currentLayers = (code) =>
-  tracks.layersOf(code) ??
-  heard.get(code) ??
-  (settings.last?.code === code ? settings.last.layers : undefined) ??
-  "";
+  joinLayers(
+    tracks.layersOf(code) ??
+      heard.get(code) ??
+      (settings.last?.code === code ? settings.last.layers : undefined) ??
+      "",
+    code,
+  );
 /** The track of a code as the phone would race it. @param {string} code */
 const localTrack = (code) => {
-  const read = readCode(code);
+  const read = readTrackId(code);
   if (!read.ok) return null;
   const held = BUILT_INS.find((t) => t.code === code) ?? savedFor(code);
   const track = held?.track ?? read.track;
@@ -507,7 +518,7 @@ const waypointsSeen = (seen) => {
   let cleared = false;
   let changed = false;
   for (const { code, layers } of seen) {
-    const read = readCode(code);
+    const read = readTrackId(code);
     if (!read.ok || !readLayers(read.track, read.mode, layers).ok) continue;
     const before = currentLayers(code);
     cleared = tracks.published(code, layers) || cleared;
@@ -580,7 +591,7 @@ const ghostCheck = createGhostCheck({
 const misfits = new Set();
 /** A downloaded ghost was run with its track's waypoints. @param {string} code */
 const keepWaypoints = (code) => {
-  const read = readCode(code);
+  const read = readTrackId(code);
   if (!read.ok) return;
   const marked = readLayers(read.track, read.mode, currentLayers(code));
   if (marked.ok && tracks.setTimesLayers(code, marked.track, read.mode)) timesCleared();
@@ -753,14 +764,14 @@ const openLink = async () => {
       return;
     }
     // The server's set of waypoints beats the link's (spec 21-05).
-    const code = /** @type {string} */ (writeCode(read.track, read.mode));
+    const code = /** @type {string} */ (trackId(read.track, read.mode));
     const kept = tracks.waypoints(code);
-    const layers = kept.server ? kept.layers : read.layers;
+    const layers = kept.server ? joinLayers(kept.layers, code) : read.layers;
     const marked = readLayers(read.track, read.mode, layers);
     const track = marked.ok ? marked.track : read.track;
     const clears = () => {
       const timed = tracks.timesLayers(code);
-      return timed !== null && timed !== layers;
+      return timed !== null && timed !== waypointsOf(layers);
     };
     // The card shows the name the track will have, a random one from the lists.
     const sharedName = tracks.freeName(nameRandom);
@@ -844,7 +855,7 @@ const builder = createBuilder({
       if (!answer.ok) return told("Its waypoints changed");
       const mine = savedFor(code);
       return told(
-        mine && writeLayers(mine.track, mine.mode) === answer.layers
+        mine && waypointsOf(writeLayers(mine.track, mine.mode) ?? "") === answer.layers
           ? null
           : "Removed for everyone, but this phone could not save it",
       );
@@ -924,10 +935,13 @@ const build = (entry) => {
   showTrack(entry?.track ?? { cols: 12, rows: 8, tiles: [] }, false);
   screen("builder");
 };
-/** The last raced track, when the phone has it: what a lobby is created with. */
+/**
+ * The last raced track, when the phone has it: what a lobby is created with. A surfaced one is not
+ * offered to a lobby yet (spec 27-10).
+ */
 const lastOwn = () => {
   const { code } = lastRaced();
-  return loopWhere((c) => c.code === code);
+  return isSurfaced(code) ? undefined : loopWhere((c) => c.code === code);
 };
 /** The built-in tracks as the builder and the picker know them. */
 const BUILT_INS = TRACKS.map((t) => ({ ...t, code: CODES.get(t.id) ?? null, valid: true }));
@@ -1081,7 +1095,7 @@ const rivalFor = (next) => {
  */
 const waypointsNow = (next) => {
   if (next.fromBuilder || next.live) return next.track;
-  const code = writeCode(next.track, next.mode);
+  const code = trackId(next.track, next.mode);
   if (code === null) return next.track;
   const read = readLayers(next.track, next.mode, currentLayers(code));
   return read.ok ? read.track : next.track;
@@ -1212,7 +1226,7 @@ const finish = (done) => {
   // code's times are this run's.
   let keep = true;
   // With collision no time is saved, nor the track's waypoints touched (spec 23-02).
-  const code = setup?.best && !contacts ? writeCode(setup.track, setup.mode) : null;
+  const code = setup?.best && !contacts ? trackId(setup.track, setup.mode) : null;
   if (setup && code !== null) {
     keep = currentLayers(code) === writeLayers(setup.track, setup.mode);
     // An online track's waypoints are the server's: a time on them keeps them so.
@@ -1551,6 +1565,7 @@ const pickForRoom = ({ code, laps: n, onPick }) => {
     chosen: builtIn || saved ? { source, id: saved?.id ?? null, code, laps: n } : null,
     // The Race screen's online list stays as it was.
     resume: true,
+    plain: true,
     onPick: (picked) => {
       if (picked.code !== null) onPick(picked.code);
     },
@@ -1880,7 +1895,7 @@ const openLeaderboard = (of) => {
   if (document.body.dataset.dialog || guarded()) return;
   const { code, mode, laps: n, name, resume = false } = of;
   if (resume ? !paused || !setup?.board : document.body.dataset.screen !== "menu") return;
-  const read = readCode(code);
+  const read = readTrackId(code);
   if (!read.ok) return;
   boardOf = of;
   keys.releaseAll();
@@ -1941,7 +1956,8 @@ const lobbyScreen = createLobbyScreen({
   look: () => settings.look,
   // Create starts with the last raced track and laps; Short loop when the phone does not have it.
   current: () => lastOwn() ?? choices[0],
-  tracks: () => stops().filter((c) => c.valid && c.code !== null && c.mode === "laps"),
+  tracks: () =>
+    stops().filter((c) => c.valid && c.code !== null && c.mode === "laps" && !isSurfaced(c.code)),
   // A built-in track has every waypoint.
   layersOf: (code) => (BUILT_INS.some((t) => t.code === code) ? "" : currentLayers(code)),
   laps: () => lastRaced().laps,
