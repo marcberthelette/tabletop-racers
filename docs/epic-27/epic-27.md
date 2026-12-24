@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Built
+status: Complete
 epic: "27"
 updated: 2026-12-24
 ---
 # Epic 27: surfaces and objects
 
-**Status:** Built — `/close-epic` owed — 2026-12-24
+**Status:** Complete — 2026-12-24
 **Kind:** Feature
 
 ## Goal

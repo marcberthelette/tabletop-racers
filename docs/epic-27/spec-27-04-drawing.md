@@ -33,7 +33,7 @@ Provides: the race scene, the builder's grid and the track pictures (cards, boar
 - The race keeps the frame rate of today with an item on every piece of the largest built-in track.
 - Order: road, surface, tyre marks, next-piece tint, props, cups and cereal, cars.
 - Surfaces follow the piece's shape; moved loops and changed builder cells redraw; with no race direction the cup is drawn centred.
-- The frame rate is held by the existing checks and a real phone, with no frame test in CI.
+- The frame rate is held by the existing checks and a real phone, with no frame test in CI. Verified by the owner on a real phone (2026-12-24): smooth.
 
 ## Acceptance scenarios
 - **Race.** Given a saved track with each item, when raced, then each is drawn on its piece.
