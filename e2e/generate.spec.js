@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { roadLength } from "../src/game/generate.js";
 import { checkTrack } from "../src/game/track.js";
 import { autopilot } from "../tests/autopilot.js";
 import {
@@ -7,6 +8,7 @@ import {
   pick,
   skipCountdown,
   tap,
+  tapId,
   touch,
   newTrack,
   saveAs,
@@ -15,6 +17,11 @@ import {
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
 const generate = (page, seed) => page.evaluate((s) => window.__game.generate(s), seed);
+/** Tap Generate, then the panel's own Generate (spec 25-07). */
+async function tapGenerate(page) {
+  await tap(page, "Generate");
+  await tapId(page, "#generate-go");
+}
 const replace = (page) => expect(page.getByText("Replace the tiles on the grid?")).toBeVisible();
 
 /** The tiles on the grid as the player sees them. */
@@ -25,6 +32,7 @@ const tiles = (page) =>
       y: Number(c.dataset.y),
       type: c.dataset.type,
       rotation: Number(c.dataset.rotation),
+      ...(c.hasAttribute("data-flip") ? { flip: true } : {}),
     })),
   );
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -43,7 +51,7 @@ test("empty grid: Generate fills it with a loop, Race is enabled and nothing is 
   await expect(page.getByRole("button", { name: "Race" })).toBeDisabled();
   const box = await page.getByRole("button", { name: "Generate", exact: true }).boundingBox();
   expect(box.height).toBeGreaterThanOrEqual(44);
-  await tap(page, "Generate");
+  await tapGenerate(page);
   await expect(page.getByRole("button", { name: "Race" })).toBeEnabled();
   await expect(page.locator("#grid [data-problem]")).toHaveCount(0);
   await expect(page.locator("#problems")).toContainText("ready to race");
@@ -56,10 +64,11 @@ test("again: a different track replaces a generated one without a question", asy
   await emptyBuilder(page);
   await generate(page, 1);
   const first = await tiles(page);
-  await tap(page, "Generate");
+  await tapGenerate(page);
   await expect(page.getByText("Replace the tiles on the grid?")).toBeHidden();
   await expect.poll(async () => same(first, await tiles(page))).toBe(false);
-  expect((await tiles(page)).length).toBeGreaterThanOrEqual(16);
+  // Medium road (spec 25-06): a lap of 22 to 29 cells.
+  expect(roadLength({ cols: 12, rows: 8, tiles: await tiles(page) })).toBeGreaterThanOrEqual(22);
 });
 
 test("edited: a turned tile asks first; Keep editing leaves the grid, Replace puts a new track", async ({
@@ -68,19 +77,20 @@ test("edited: a turned tile asks first; Keep editing leaves the grid, Replace pu
   await emptyBuilder(page);
   await generate(page, 5);
   const generated = await tiles(page);
-  const straight = generated.find((t) => t.type === "straight");
+  // A straight piece of either road: a tap turns it.
+  const straight = generated.find((t) => /straight/i.test(t.type));
   await touch(page, cell(page, straight.x, straight.y));
   const edited = await tiles(page);
   expect(same(generated, edited)).toBe(false);
 
-  await tap(page, "Generate");
+  await tapGenerate(page);
   await replace(page);
   await tap(page, "Keep editing");
   await expect(page.getByText("Replace the tiles on the grid?")).toBeHidden();
   expect(await tiles(page)).toEqual(edited);
 
   await page.waitForTimeout(350);
-  await tap(page, "Generate");
+  await tapGenerate(page);
   await replace(page);
   await tap(page, "Replace");
   await expect(page.getByText("Replace the tiles on the grid?")).toBeHidden();
@@ -91,7 +101,7 @@ test("edited: a turned tile asks first; Keep editing leaves the grid, Replace pu
 test("tiles the player placed on an empty grid are asked about too", async ({ page }) => {
   await emptyBuilder(page);
   await drag(page, page.getByRole("button", { name: "Curve" }), cell(page, 3, 3));
-  await tap(page, "Generate");
+  await tapGenerate(page);
   await replace(page);
 });
 
@@ -105,7 +115,7 @@ test.skip("from A to B: Generate switches the builder to Laps and fills the grid
     "aria-pressed",
     "true",
   );
-  await tap(page, "Generate");
+  await tapGenerate(page);
   await expect(page.getByRole("button", { name: "Laps", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -162,6 +172,6 @@ test("a saved track opened in the builder is asked about before Generate replace
   await pick(page, "Silly Toast");
   await toBuilder(page);
   await expect(page.locator("#grid")).toBeVisible();
-  await tap(page, "Generate");
+  await tapGenerate(page);
   await replace(page);
 });

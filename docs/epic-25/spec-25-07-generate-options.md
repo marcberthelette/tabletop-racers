@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "25"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Spec 25-07: generate options
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-25]]
 **Pass:** later: changes the shipped Generate button
 **Deliverable:** the frontend: the panel behind Generate and remembering the choices
@@ -51,6 +51,6 @@ The settings entry `tabletop-racers:settings` gains `genLength` (`small`, `mediu
 - **Edited grid.** Given placed tiles, when the panel's Generate is tapped, then it asks before replacing them.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[builder]] and [[settings]] in `docs/current/` describe it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[builder]] and [[settings]] in `docs/current/` describe it
+- [x] `make check` passes

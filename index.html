@@ -338,6 +338,30 @@
         <button type="button" id="back-to-lobby" class="main" hidden>Back to lobby</button>
       </div>
     </section>
+    <section id="generate" class="screen">
+      <div id="generate-card" class="card" role="dialog" aria-label="Generate a track">
+        <div class="choice" role="group" aria-label="Length">
+          <span aria-hidden="true">Length</span>
+          <div class="row">
+            <button type="button" data-length="small">Small</button>
+            <button type="button" data-length="medium">Medium</button>
+            <button type="button" data-length="long">Long</button>
+          </div>
+        </div>
+        <div class="choice" role="group" aria-label="Road">
+          <span aria-hidden="true">Road</span>
+          <div class="row">
+            <button type="button" data-road="skinny">Skinny</button>
+            <button type="button" data-road="wide">Wide</button>
+            <button type="button" data-road="both">Both</button>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" id="generate-close">Close</button>
+          <button type="button" id="generate-go" class="main">Generate</button>
+        </div>
+      </div>
+    </section>
     <section id="more" class="screen">
       <div id="more-card" class="card" role="dialog" aria-label="More">
         <button type="button" id="build-new">New track</button>
