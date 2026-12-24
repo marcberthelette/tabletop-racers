@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "21"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Spec 21-08: edit waypoints in the builder
 
-**Status:** Built — iPhone tests still to pass in CI; the browser tests were written after the code — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-21]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: the builder
@@ -78,6 +78,6 @@ Provides: nothing.
 - **Not mine.** Given another's published track, when a tile is tapped in waypoint mode, then nothing changes and the reason shows.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- ~~Each scenario passes as a test, written first~~ → accepted: the owner accepted on 2026-12-24 that the browser tests were written after the code; every scenario passes
 - [x] `docs/current/builder.md` describes waypoint editing
-- [ ] `make check` passes
+- [x] `make check` passes

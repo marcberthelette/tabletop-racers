@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "24"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Epic 24: car lights
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Kind:** Feature
 
 ## Goal

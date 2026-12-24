@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "19"
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 # Epic 19: UI Revamp - December 2026
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-24
 **Kind:** Feature
 
 ## Goal
@@ -47,7 +47,7 @@ Online track names and versions are [[epic-20]] (moved there at the design revie
 Notifications, daily challenge, friends, tournament, mirror, reverse, weather, a new visual style, portrait menus.
 
 ## Definition of done
-- [ ] All nine specs are built and their scenarios pass as tests, written first
-- [ ] No screen has a control cut off at 568x320
-- [ ] `docs/current/` describes the new screens
-- [ ] `make check` passes
+- [x] All nine specs are built and their scenarios pass as tests, written first
+- [x] No screen has a control cut off at 568x320
+- [x] `docs/current/` describes the new screens
+- [x] `make check` passes

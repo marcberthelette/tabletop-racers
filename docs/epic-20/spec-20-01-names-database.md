@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "20"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Spec 20-01: the database holds names and versions
 
-**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-20]]
 **Pass:** later: changes something shipped (publishing, [[spec-09-06-shared-boards]])
 **Deliverable:** database schema: format 9 and its move, with the cleanup rule and the privacy page's sentence about it
@@ -79,4 +79,4 @@ Needs: `freeName` and `BREAKFAST_NAMES`, already in the server's image (`src/gam
 - [x] Each scenario passes as a test, written first
 - [x] `public/privacy.html` says who is kept after 7 days
 - [x] `docs/current/server.md` describes format 9
-- [ ] `make check` passes
+- [x] `make check` passes
