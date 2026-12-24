@@ -67,17 +67,21 @@ function project() {
   git(work, "add", "-A");
   git(work, "commit", "-q", "-m", "start");
   git(work, "push", "-q", "-u", "origin", "main");
-  const publish = () =>
-    spawnSync("bash", [join(work, "scripts/publish.sh")], { cwd: work, env, encoding: "utf8" });
+  const publish = (/** @type {string[]} */ ...args) =>
+    spawnSync("bash", [join(work, "scripts/publish.sh"), ...args], {
+      cwd: work,
+      env,
+      encoding: "utf8",
+    });
   return { dir, work, git, publish };
 }
 
-/** @param {(p: ReturnType<typeof project>) => void} arrange @param {RegExp} message */
-function stopsBeforeBuilding(arrange, message) {
+/** @param {(p: ReturnType<typeof project>) => void} arrange @param {RegExp} message @param {string[]} args */
+function stopsBeforeBuilding(arrange, message, ...args) {
   const p = project();
   try {
     arrange(p);
-    const run = p.publish();
+    const run = p.publish(...args);
     assert.notEqual(run.status, 0, run.stdout);
     assert.match(run.stderr, message);
     assert.ok(!existsSync(join(p.work, "dist")), "it built anyway");
@@ -155,4 +159,53 @@ test("make publish fails, and does not say nothing new, when the site commit fai
   } finally {
     rmSync(p.dir, { recursive: true, force: true });
   }
+});
+
+/** Tag the clone's commit `v1` with a stand-in build, then let `main` move past it. */
+function released(/** @type {ReturnType<typeof project>} */ { dir, work, git }) {
+  fakeBuild(work, "v1");
+  git(work, "add", "-A");
+  git(work, "commit", "-q", "-m", "build");
+  git(work, "tag", "v1");
+  git(work, "push", "-q", "origin", "main", "v1");
+  git(dir, "clone", "-q", "origin.git", "other");
+  writeFileSync(join(dir, "other/src/main.js"), "// newer");
+  git(join(dir, "other"), "commit", "-q", "-am", "newer");
+  git(join(dir, "other"), "push", "-q", "origin", "main");
+  git(work, "checkout", "-q", "--detach", "v1");
+}
+
+test("publishing a tag works when main has moved past it", () => {
+  const p = project();
+  try {
+    released(p);
+    const run = p.publish("v1");
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /published/);
+  } finally {
+    rmSync(p.dir, { recursive: true, force: true });
+  }
+});
+
+test("publishing a tag stops when the clone is not at that tag", () => {
+  stopsBeforeBuilding(
+    (p) => {
+      released(p);
+      p.git(p.work, "checkout", "-q", "--detach", "v1~1");
+    },
+    /not at v1/,
+    "v1",
+  );
+});
+
+test("publishing a tag stops when its commit is not on main", () => {
+  stopsBeforeBuilding(
+    ({ work, git }) => {
+      git(work, "checkout", "-q", "-b", "side");
+      git(work, "commit", "-q", "--allow-empty", "-m", "side");
+      git(work, "tag", "v2");
+    },
+    /not on main/,
+    "v2",
+  );
 });
