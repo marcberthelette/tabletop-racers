@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Built
 epic: "27"
 updated: 2026-12-24
 ---
 # Epic 27: surfaces and objects
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — `make check` to pass in CI — 2026-12-24
 **Kind:** Feature
 
 ## Goal
@@ -39,6 +39,6 @@ Built after [[epic-26]]. The server is updated before the game is published.
 Surfaces on built-in tracks or in Generate, syncing cereal between phones, filtering tracks by surface, levels, ramps and forks.
 
 ## Definition of done
-- [ ] All ten specs are built and their scenarios pass as tests, written first
-- [ ] `docs/current/` describes surfaces and objects
+- [x] All ten specs are built and their scenarios pass as tests, written first
+- [x] `docs/current/` describes surfaces and objects
 - [ ] `make check` passes

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "27"
 updated: 2026-12-24
 ---
 # Spec 27-06: placing items in the builder
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — `make check` to pass in CI — 2026-12-24
 **Epic:** [[epic-27]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: the builder's surfaces mode
