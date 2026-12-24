@@ -76,7 +76,8 @@ test("a surfaced track is published with its own board, and raced with its items
   // Other tests publish too, so it may be some pages down the list.
   await expect(async () => {
     const more = page.locator("#picker-more");
-    if ((await card.count()) === 0 && (await more.isVisible())) await more.dispatchEvent("pointerdown");
+    if ((await card.count()) === 0 && (await more.isVisible()))
+      await more.dispatchEvent("pointerdown");
     await expect(card).toHaveCount(1, { timeout: 500 });
   }).toPass({ timeout: 30_000 });
   await expect(card.locator(".item-honey")).toHaveCount(1);
