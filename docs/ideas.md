@@ -58,6 +58,7 @@ Scored by the owner's son, 2026-12-18 (out of 10). Highest first; ties keep the 
 | # | Idea | Score |
 |---|------|-------|
 | 1 | New tile kinds | 8 |
+| 2 | Tile surface stuff | 7 |
 | 3 | Gap to the ghost at each lap | 6 |
 | 4 | Weather | 6 |
 | 5 | Rank track menu | 5 |
