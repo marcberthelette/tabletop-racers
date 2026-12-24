@@ -26,6 +26,9 @@ Additive to the API of [[spec-09-06-shared-boards]] and [[spec-20-02-names-serve
 - Every answer that carries a `code` sends the plain code and, for a surfaced track, a new `surfaces` field.
 - The track list and my tracks include surfaced tracks only when the request has `surfaces=1`, so an older game never gets one.
 - `of` is refused (400 `bad surfaces`) when the two layouts' surfaces differ.
+- Only the track list and my tracks carry `code`, so only they get `surfaces`; `ask` sends `surfaces` too.
+- The judge and `PUT .../layers` read the stored id with `readTrackId`.
+- `surfaces=1` is also taken by `/tracks/authors`. `api/openapi.json` and `docs/current/server.md` are updated.
 
 ## Business rules
 - A surfaced track never shares a board, name version or result with its plain layout.
@@ -35,6 +38,10 @@ Additive to the API of [[spec-09-06-shared-boards]] and [[spec-20-02-names-serve
 ## Decided by the agent
 - Anyone may publish their surfaced version of another player's layout, and is its author.
 - A surfaced version of a built-in layout is an ordinary published track.
+- Empty `surfaces` counts as absent; a bad or newer one is 400 `bad layers`.
+- Any other value of the `surfaces` query is refused; the list filters before paging and caches per flag.
+- All versions of a named track have the same surfaces; an edit that shifts items needs a new name.
+- The check scenario also refuses an invalid run on a surfaced track.
 
 ## Acceptance scenarios
 - **Two boards.** Given a published layout, when its honey version is published and raced, then each board holds only its own times.

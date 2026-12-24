@@ -21,6 +21,7 @@ Painting single cells, items in Generate, and items on built-in tracks themselve
 ## Contract
 Needs: [[spec-27-01-surface-format]], [[spec-27-04-drawing]] and [[spec-27-05-keep-and-share]].
 Provides: none.
+- Needs also: [[spec-26-01-undo-redo]]. [[spec-27-04-drawing]] gives the item drawing for grid cells and palette buttons.
 
 ## Business rules
 - The start/finish refuses an item and says why.
@@ -33,6 +34,10 @@ Provides: none.
 - Pick one and tap a piece to put it there; tap the same again to take it off. The cup goes left, right, then off.
 - Saving changed items on a saved track offers the usual Replace or Save as new track.
 - Undo and redo ([[spec-26-01-undo-redo]]) include item changes.
+- `sameTiles` and `sameEdit` count items; a published track with changed items offers only Save as new track, and an item change never reaches the published waypoints.
+- Only waypoints (`waypointsOf`) are sent for a published track.
+- Start and finish pieces refuse items too; a different item replaces the one there.
+- Surfaces mode excludes Flip and Waypoints, ends on Generate, New track, Open or an unraceable track, hides the road pieces and allows no dragging or turning; step by step hides it.
 
 ## Acceptance scenarios
 - **Place.** Given a valid saved track in surfaces mode, when Honey is picked and a straight tapped, then honey shows on it.

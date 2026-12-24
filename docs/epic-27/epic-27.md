@@ -16,8 +16,8 @@ Players lay honey, milk, juice, crumbs, cereal and juice cups on top of a track 
 1. [[spec-27-01-surface-format]]: surfaces in the track's identity.
 2. [[spec-27-02-surface-driving]]: honey, milk, juice and crumbs.
 3. [[spec-27-03-objects]]: cups and cereal.
-4. [[spec-27-04-drawing]]: drawing them.
-5. [[spec-27-05-keep-and-share]]: saving, times and links.
+4. [[spec-27-05-keep-and-share]]: saving, times and links.
+5. [[spec-27-04-drawing]]: drawing them.
 6. [[spec-27-06-builder]]: placing them: you can try the feel from here.
 7. [[spec-27-07-server]]: publishing and boards.
 8. [[spec-27-08-lobby-server]]: the lobby server.

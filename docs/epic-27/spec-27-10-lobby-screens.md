@@ -21,6 +21,8 @@ Seeing each other's cereal.
 ## Contract
 Needs: [[spec-27-08-lobby-server]], [[spec-27-03-objects]] and [[spec-27-04-drawing]].
 Provides: the game's `hello` carries `surfaces: 1`.
+- Needs also [[spec-27-01-surface-format]] and [[spec-27-05-keep-and-share]].
+- A picked track is looked up by its id; its plain code goes as `track` with its surfaces, built-in layouts included.
 
 ## Business rules
 - Everyone races the room's surfaces, whatever they have saved.
@@ -28,6 +30,8 @@ Provides: the game's `hello` carries `surfaces: 1`.
 
 ## Decided by the agent
 - The room's picture shows the items; no extra text.
+- Room and suggestion pictures and names use code and surfaces, and redraw when only surfaces change.
+- In a live race only the player's own car moves cereal; a spectator's stays still.
 
 ## Answered by the owner
 | # | Question | Answer |

@@ -34,6 +34,11 @@ Provides: `createDrive`, `createRace` and the computer's cars feel the item of t
 - A boost still runs on a surface, at the same share of its speed.
 - The numbers are data beside the world's surfaces, to retune after driving.
 - Computer cars are affected and do not avoid spills.
+- `surfaceUnder` answers only the four surface names, else null.
+- Honey slows a car at about 4 tiles/s²; crumbs use the normal braking rate.
+- A drift boost is earned on milk and juice as on a clean road.
+- A Hard car that cannot finish on all milk slows on slippery pieces.
+- The Computer scenario takes each surface in turn on every piece that can hold one; `docs/current/driving.md` gets the rules.
 
 ## Answered by the owner
 | # | Question | Answer |

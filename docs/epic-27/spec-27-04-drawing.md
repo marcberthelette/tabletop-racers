@@ -21,6 +21,8 @@ Sound, splashes and tyre tracks through a spill.
 ## Contract
 Needs: `item` from [[spec-27-01-surface-format]] and `objects()` from [[spec-27-03-objects]].
 Provides: the race scene, the builder's grid and the track pictures (cards, board, lobby) draw a track's items.
+- Needs: [[spec-27-05-keep-and-share]] for a saved surfaced track (built before this spec).
+- The track picture takes the mode, and cup and cereal positions come from `createObjects(track, mode).objects()`.
 
 ## Business rules
 - A surface is drawn over the road and under the cars, inside the road's borders.
@@ -29,6 +31,9 @@ Provides: the race scene, the builder's grid and the track pictures (cards, boar
 ## Decided by the agent
 - Drawn in code, with no image files. Honey amber and glossy, milk white, juice orange with drops, crumbs brown dots, cereal small rings, the cup an orange circle with a rim and a straw seen from above.
 - The race keeps the frame rate of today with an item on every piece of the largest built-in track.
+- Order: road, surface, tyre marks, next-piece tint, props, cups and cereal, cars.
+- Surfaces follow the piece's shape; moved loops and changed builder cells redraw; with no race direction the cup is drawn centred.
+- The frame rate is held by the existing checks and a real phone, with no frame test in CI.
 
 ## Acceptance scenarios
 - **Race.** Given a saved track with each item, when raced, then each is drawn on its piece.

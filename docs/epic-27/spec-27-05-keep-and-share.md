@@ -22,6 +22,8 @@ Editing items ([[spec-27-06-builder]]) and anything through the server ([[spec-2
 Needs: `trackId`, `readTrackId` and `layers` from [[spec-27-01-surface-format]].
 A server answer's `layers` (waypoints only) is joined with the saved track's `S1` before it is read, so items are kept.
 Provides: everything the phone keeps or sends by a track's code (best times, ghosts, one saved track per track, the fingerprint) uses the track id. A saved entry with items is entry version 5. The link stays `#t=<code>.<layers>`.
+- The saved entry keeps the plain `code`, with `W1.S1` in `layers`; times, ghosts, `pub` and storage calls use the id (`isTrackCode` must accept it).
+- Links are the plain code plus `layers`.
 
 ## Business rules
 - A plain track's saved data is untouched.
@@ -31,6 +33,11 @@ Provides: everything the phone keeps or sends by a track's code (best times, gho
 ## Decided by the agent
 - "This track already exists" compares ids, so a layout with honey saves beside the same layout without.
 - A surfaced copy of a built-in track is a saved track of the player's.
+- Sharing a surfaced copy of a built-in keeps its items.
+- The waypoint record and anything sent to the server hold `waypointsOf(layers)` only.
+- A save that changes surfaces drops `pub`.
+- A version 5 entry with an unreadable `S1` is never loaded as the plain track; a bad `W1` alone keeps the items and every waypoint.
+- Surfaced tracks are not offered in the lobby until [[spec-27-10-lobby-screens]].
 
 ## Acceptance scenarios
 - **Own times.** Given a best on a layout, when its honey version is raced, then it starts with no best and the plain best is unchanged.
