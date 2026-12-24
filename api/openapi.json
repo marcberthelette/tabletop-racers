@@ -648,14 +648,14 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{43}$"
           },
-          "description": "The fingerprint of the code in the body."
+          "description": "The fingerprint of the code in the body, or of `<code>.<surfaces>` for a surfaced track."
         }
       ],
       "put": {
         "operationId": "publishTrack",
         "tags": ["tracks"],
         "summary": "Publish a track under a unique name, or a new version of one; the first publisher becomes its author",
-        "description": "The server reads the code with the game's own reader and refuses (400) one that does not read or whose fingerprint is not the address's. The first publish stores the code and makes the caller the author, then checks the runs stored on that fingerprint; publishing again changes nothing and answers the author. Times of every synced player on that layout then show on its board. A refused code counts toward the hourly limit. Publishing under a name (spec 20-02): the name is unique across all players. With `of`, only the author adds a version. With `ask`, the call only answers. Refusals are checked in this order: `bad name`, `no track`, `not author`, `exists`, `taken`; a refused one counts toward the hourly limit, a call that changes nothing does not.",
+        "description": "The server reads the code with the game's own reader and refuses (400) one that does not read or whose fingerprint is not the address's. The first publish stores the code and makes the caller the author, then checks the runs stored on that fingerprint; publishing again changes nothing and answers the author. Times of every synced player on that layout then show on its board. A refused code counts toward the hourly limit. Publishing under a name (spec 20-02): the name is unique across all players. With `of`, only the author adds a version. With `ask`, the call only answers. Refusals are checked in this order: `bad name`, `no track`, `not author`, `exists`, `taken`; a refused one counts toward the hourly limit, a call that changes nothing does not. Surfaces and objects (spec 27-07): a surfaced track is published with `surfaces` and is a track of its own, with its own name and boards. `bad layers` when they do not read for the code; `bad surfaces` when `of` names a layout with other surfaces (after `not author`).",
         "security": [
           {
             "token": []
@@ -805,6 +805,16 @@
               "type": "integer",
               "minimum": 1
             }
+          },
+          {
+            "name": "surfaces",
+            "in": "query",
+            "required": false,
+            "description": "`1` to include surfaced tracks (spec 27-07); without it none is listed. Any other value is `bad_query`.",
+            "schema": {
+              "type": "string",
+              "enum": ["1"]
+            }
           }
         ],
         "responses": {
@@ -859,6 +869,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "surfaces",
+            "in": "query",
+            "required": false,
+            "description": "`1` to include surfaced tracks (spec 27-07); without it none is listed. Any other value is `bad_query`.",
+            "schema": {
+              "type": "string",
+              "enum": ["1"]
+            }
           }
         ],
         "responses": {
@@ -880,6 +900,16 @@
           },
           "429": {
             "$ref": "#/components/responses/TooMany"
+          },
+          "400": {
+            "description": "A bad `surfaces` query: `bad_query`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1003,6 +1033,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OwnTracks"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoPlayer"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/players/{id}/surfaced-tracks": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlayerId"
+        }
+      ],
+      "get": {
+        "operationId": "listOwnSurfacedTracks",
+        "tags": ["players"],
+        "summary": "The tracks this player published, the surfaced ones included (spec 27-07)",
+        "description": "As `/players/{id}/tracks`, which never holds a surfaced track, and counted under the same limit.",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tracks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnSurfacedTracks"
                 }
               }
             }
@@ -1561,7 +1633,12 @@
           "layers": {
             "type": "string",
             "maxLength": 18,
-            "description": "Absent is \"\". Stored when this layout is first published; later calls never change it. Ignored with `ask`."
+            "description": "Absent is \"\". Stored when this layout is first published; later calls never change it. Ignored with `ask`. Waypoints only: an `S1` section here is `bad layers`."
+          },
+          "surfaces": {
+            "type": "string",
+            "maxLength": 97,
+            "description": "Absent or \"\" for a plain track; else its surfaces and objects, an `S1` section (spec 27-07). The path's fingerprint is then of `<code>.<surfaces>`."
           }
         }
       },
@@ -1628,6 +1705,11 @@
             "type": "string",
             "maxLength": 18,
             "description": "The tiles that are not waypoints (spec 21-01); \"\" when every tile is one."
+          },
+          "surfaces": {
+            "type": "string",
+            "maxLength": 97,
+            "description": "The surfaces and objects on the track, an `S1` section (spec 27-01); only on a surfaced track, whose fingerprint is of `<code>.<surfaces>`."
           }
         }
       },
@@ -1785,6 +1867,50 @@
             "type": "string",
             "maxLength": 18,
             "description": "The tiles that are not waypoints (spec 21-01); \"\" when every tile is one."
+          }
+        }
+      },
+      "OwnSurfacedTracks": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tracks"],
+        "properties": {
+          "tracks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "code", "mode", "versions", "layers"],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": ["laps", "aToB"]
+                },
+                "versions": {
+                  "type": "array",
+                  "description": "The fingerprints of every version, the newest included, in no promised order.",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "layers": {
+                  "type": "string",
+                  "maxLength": 18,
+                  "description": "The tiles that are not waypoints (spec 21-01); \"\" when every tile is one."
+                },
+                "surfaces": {
+                  "type": "string",
+                  "maxLength": 97,
+                  "description": "The surfaces and objects on the track, an `S1` section (spec 27-01); only on a surfaced track, whose fingerprint is of `<code>.<surfaces>`."
+                }
+              }
+            }
           }
         }
       }

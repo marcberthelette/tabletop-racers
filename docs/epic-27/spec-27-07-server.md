@@ -51,5 +51,5 @@ Additive to the API of [[spec-09-06-shared-boards]] and [[spec-20-02-names-serve
 - **Check.** Given a valid run on a surfaced track, then it is stored.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes
