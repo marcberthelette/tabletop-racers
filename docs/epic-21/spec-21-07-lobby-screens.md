@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "21"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Spec 21-07: the game's side of lobby waypoints
 
-**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-21]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: the lobby client
@@ -46,4 +46,4 @@ Provides: nothing.
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/multiplayer.md` says the phones race the room's waypoints
-- [ ] `make check` passes
+- [x] `make check` passes

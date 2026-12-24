@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "20"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Spec 20-02: publish, new version and rename on the server
 
-**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-20]]
 **Pass:** later: changes something shipped (publishing, [[spec-09-06-shared-boards]])
 **Deliverable:** backend: the calls in `server/` and `api/openapi.json`
@@ -104,4 +104,4 @@ Unchanged: 401, 404 `no player`, 429, 507 and `GET /tracks/authors` (authors of 
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] `api/openapi.json` and `docs/current/server.md` describe the calls
-- [ ] `make check` passes
+- [x] `make check` passes
