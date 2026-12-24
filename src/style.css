@@ -643,7 +643,7 @@ body[data-fade="finish"] #finish {
 #builder {
   --cell: min(
     calc((100vw - 232px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 12),
-    calc((100dvh - 44px) / 8)
+    calc((100dvh - 58px) / 8)
   );
 
   position: fixed;
@@ -846,11 +846,32 @@ body[data-screen="builder"] #builder {
   --bottom: 2px;
 }
 
-/* Messages wrap. The line's height comes from the room under the grid, never from the words, so
-   the grid does not move under a finger. */
-#problems {
+/* Undo and Redo at the ends of the line under the grid (spec 26-01). */
+.under-grid {
+  display: flex;
+  gap: 4px;
   width: calc(var(--cell) * 12);
-  height: max(28px, min(42px, calc(100dvh - 28px - var(--cell) * 8)));
+  height: 44px;
+}
+
+#builder .under-grid button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 24px;
+}
+
+#builder .under-grid button:disabled {
+  opacity: 0.35;
+}
+
+/* Messages wrap. The line's height is fixed, never taken from the words, so the grid does not move
+   under a finger. */
+#problems {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
   margin: 0;
   font-size: 12px;
   line-height: 14px;

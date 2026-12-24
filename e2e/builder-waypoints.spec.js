@@ -92,6 +92,11 @@ test("a removed waypoint is saved and skipped; the start stays; best times ask f
   await expect(cell(page, tiles[0])).toHaveAttribute("data-way", "on");
   await press(page, cell(page, tiles[2]));
   await expect(cell(page, tiles[2])).toHaveAttribute("data-way", "off");
+  // Undo and redo leave the mode on (spec 26-01).
+  await tap(page, "Undo");
+  await expect(cell(page, tiles[2])).toHaveAttribute("data-way", "on");
+  await tap(page, "Redo");
+  await expect(cell(page, tiles[2])).toHaveAttribute("data-way", "off");
 
   // Cancelled: nothing changes.
   await save(page);
@@ -150,10 +155,14 @@ test("the author removes a published waypoint for everyone, keeps the times and 
   await expect(question(page)).toHaveText(
     "Remove these waypoints for everyone? This cannot be undone",
   );
+  await expect(page.locator("#build-undo")).toBeEnabled();
   const sent = page.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith("/layers"));
   await tapId(page, "#confirm-ok");
   expect((await sent).postDataJSON().layers).toBe(writeLayers(without(MINE, 2), "laps"));
   await expect(line(page)).toHaveText("Waypoints removed");
+  // For everyone and for good: nothing to undo (spec 26-01).
+  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Redo" })).toBeDisabled();
   expect(await layersOf(page)).toBe(writeLayers(without(MINE, 2), "laps"));
   expect(await page.evaluate((k) => localStorage.getItem(k), best)).toBe("900");
 

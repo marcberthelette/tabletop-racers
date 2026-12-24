@@ -256,7 +256,15 @@
       </div>
       <div class="board">
         <div id="grid"></div>
-        <p id="problems" role="status"></p>
+        <div class="under-grid">
+          <button type="button" id="build-undo" aria-label="Undo" disabled>
+            <span aria-hidden="true">↶</span>
+          </button>
+          <p id="problems" role="status"></p>
+          <button type="button" id="build-redo" aria-label="Redo" disabled>
+            <span aria-hidden="true">↷</span>
+          </button>
+        </div>
       </div>
       <div class="build-side card">
         <button type="button" id="build-menu"><span aria-hidden="true">← </span>Back</button>

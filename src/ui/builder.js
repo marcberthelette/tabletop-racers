@@ -18,6 +18,7 @@ import { writeCode } from "../game/code.js";
 import { canFlip, footprint, isBend, sizeOf } from "../game/pieces.js";
 import { isWaypoint, writeLayers } from "../game/layers.js";
 import { generateLap } from "../game/generate.js";
+import { emptyHistory, record, redo, undo } from "../game/history.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
 import { checkTrack } from "../game/track.js";
 import { onTap as onButton } from "../input/tap.js";
@@ -76,7 +77,7 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   onDelete: (id: string) => void,
  *   onShare: (code: string, layers: string) => Promise<string | null>,
  *   publishing: ReturnType<typeof import("./publishing.js").createPublishing>,
- *   removeWaypoints: (code: string, layers: string) => Promise<string | null>,
+ *   removeWaypoints: (code: string, layers: string) => Promise<{ accepted: boolean, problem: string | null }>,
  *   syncing: () => boolean,
  *   onLoad: (id: string) => void,
  *   bestText: (code: string, mode: Mode) => string | null,
@@ -87,8 +88,8 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   onChoose: (picked: { length: import("../game/generate.js").Length, road: import("../game/generate.js").Road }) => void,
  *   guarded: () => boolean,
  *   arm: () => void,
- * }} options `removeWaypoints` sends a published track's removals and answers what went wrong, or
- *   null; `onOpen` picks another track, told the one on the grid; `publishing` publishes and
+ * }} options `removeWaypoints` sends a published track's removals and answers whether the server
+ *   took them and what went wrong, or null; `onOpen` picks another track, told the one on the grid; `publishing` publishes and
  *   renames a saved track; `onLoad` hears each saved track put on the grid; `guarded` and `arm` are the tap guard. `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none;
  *   `hasTimes` whether a code has a best time at any laps, `isPublished` whether it is on the
  *   server's boards; `random` draws a track name; `choices` is what Generate is asked for and `onChoose` keeps it
@@ -130,6 +131,8 @@ export function createBuilder({
   /** A tap mirrors a piece (spec 22-05); never together with waypoints. */
   let flipping = false;
   const flipButton = /** @type {HTMLButtonElement} */ (byId("build-flip"));
+  const undoButton = /** @type {HTMLButtonElement} */ (byId("build-undo"));
+  const redoButton = /** @type {HTMLButtonElement} */ (byId("build-redo"));
   const ghost = byId("ghost");
   const picker = /** @type {HTMLSelectElement[]} */ (
     ["name-prefix1", "name-prefix2", "name-noun", "name-postfix"].map(byId)
@@ -175,6 +178,9 @@ export function createBuilder({
   /** What was last saved, to tell unsaved changes. @type {{ mode: Mode, track: Track } | null} */
   let saved = null;
 
+  /** The player's steps on the grid, gone when another track is opened (spec 26-01). */
+  let history = emptyHistory();
+
   /** Changes with every track opened and every edit, so a late answer can tell. */
   let edits = 0;
   /** The saved track on the grid as stored, or undefined. */
@@ -201,8 +207,21 @@ export function createBuilder({
     noteTimer = window.setTimeout(render, 4000);
   };
 
+  /**
+   * A player's action: the grid takes what it made, and Undo can take it back.
+   * @param {Track} next @param {Mode} [nextMode]
+   */
+  const step = (next, nextMode = mode) => {
+    history = record(history, { mode, track }, { mode: nextMode, track: next });
+    track = next;
+    mode = nextMode;
+    edits++;
+  };
+
   function render() {
     clearTimeout(noteTimer);
+    undoButton.disabled = history.past.length === 0;
+    redoButton.disabled = history.future.length === 0;
     const check = checkTrack(track, mode);
     const found = check.ok ? [] : check.problems;
     waypointing &&= check.ok;
@@ -386,17 +405,17 @@ export function createBuilder({
     const { piece, from, moved } = gesture;
     const to = landing(e, piece);
     let refused = false;
+    let next = track;
     if (!from) {
-      if (to) track = place(track, to[0], to[1], piece.type);
+      if (to) next = place(track, to[0], to[1], piece.type);
     } else if (!moved) {
-      const turned = turn(track, from.x, from.y);
-      refused = turned === track;
-      track = turned;
-    } else if (to) track = move(track, from.x, from.y, to[0], to[1]);
-    else track = remove(track, from.x, from.y);
+      next = turn(track, from.x, from.y);
+      refused = next === track;
+    } else if (to) next = move(track, from.x, from.y, to[0], to[1]);
+    else next = remove(track, from.x, from.y);
     end();
     if (refused) return why(NO_ROOM);
-    edits++;
+    step(next);
     render();
   });
   addEventListener("pointercancel", end);
@@ -404,8 +423,7 @@ export function createBuilder({
   /** @param {Tile} tile */
   function tapFlip(tile) {
     if (!canFlip(tile.type)) return why(isBend(tile.type) ? TURN_INSTEAD : SAME_FLIPPED);
-    track = flip(track, tile.x, tile.y);
-    edits++;
+    step(flip(track, tile.x, tile.y));
     render();
   }
   flipButton.addEventListener("pointerdown", () => {
@@ -447,8 +465,7 @@ export function createBuilder({
     if (tile && gone && !isWaypoint(gone) && !isWaypoint(tile)) return why(NOT_ADDED);
     const result = toggleWaypoint(track, mode === "laps" ? "laps" : "aToB", x, y);
     if (!result.ok) return why(LOCKED[result.reason]);
-    track = result.track;
-    edits++;
+    step(result.track);
     render();
   }
   waypointsButton.addEventListener("pointerdown", () => {
@@ -480,6 +497,8 @@ export function createBuilder({
           gone.has(`${t.x},${t.y}`) ? { ...t, skip: true } : t,
         );
         track = { ...track, tiles };
+        // The builder's own correction is no step, and nothing before it can come back.
+        history = emptyHistory();
         edits++;
         why(NOT_ADDED);
       }
@@ -489,6 +508,7 @@ export function createBuilder({
       if (yours === undefined) return;
       if (yours === false) {
         track = mine.track;
+        history = emptyHistory();
         edits++;
         return why(NOT_AUTHOR);
       }
@@ -498,15 +518,18 @@ export function createBuilder({
       if (!(await ask(question, "Remove", "Cancel"))) return;
       const sent = edits;
       const layers = writeLayers(track, mode) ?? "";
-      const problem = await removeWaypoints(/** @type {string} */ (mine.pub), layers);
+      const { accepted, problem } = await removeWaypoints(/** @type {string} */ (mine.pub), layers);
       // A late answer for another track leaves the grid alone.
       if (id !== at) return;
       const now = stored();
       const changedSince = edits !== sent;
       if (now) saved = { mode: now.mode, track: now.track };
+      // Removed for everyone is for good: no step before it may bring a waypoint back.
+      if (accepted) history = emptyHistory();
       // The grid takes what the phone now holds, unless it was edited meanwhile.
       if (now && !changedSince && (problem === null || !sameEdit(now.track, mine.track))) {
         track = now.track;
+        history = emptyHistory();
         edits++;
       }
       render();
@@ -531,8 +554,7 @@ export function createBuilder({
   const onTap = (selector, fn) => byId(selector).addEventListener("pointerdown", fn);
   for (const b of modeButtons) {
     b.addEventListener("pointerdown", () => {
-      mode = /** @type {Mode} */ (/** @type {HTMLElement} */ (b).dataset.mode);
-      edits++;
+      step(track, /** @type {Mode} */ (/** @type {HTMLElement} */ (b).dataset.mode));
       render();
     });
   }
@@ -545,14 +567,27 @@ export function createBuilder({
     if (!untouched && !(await ask("Replace the tiles on the grid?", "Replace", "Keep editing"))) {
       return;
     }
-    mode = "laps";
     waypointing = false;
     flipping = false;
-    track = generateLap(seed ?? crypto.getRandomValues(new Uint32Array(1))[0], track, choices());
-    generated = track;
-    edits++;
+    const random32 = seed ?? crypto.getRandomValues(new Uint32Array(1))[0];
+    generated = generateLap(random32, track, choices());
+    step(generated, "laps");
     render();
   }
+  /** Undo or Redo: a drag still held is let go. @param {typeof undo} go */
+  const travel = (go) => () => {
+    if (document.body.dataset.dialog) return;
+    const taken = go(history, { mode, track });
+    if (!taken) return;
+    end();
+    history = taken.history;
+    ({ mode, track } = taken.state);
+    edits++;
+    render();
+  };
+  undoButton.addEventListener("pointerdown", travel(undo));
+  redoButton.addEventListener("pointerdown", travel(redo));
+
   // Generate opens its choices (spec 25-07): what is picked on the panel is kept when the panel's
   // Generate is tapped, and not when the panel is only closed.
   const lengthButtons = /** @type {HTMLElement[]} */ ([
@@ -926,6 +961,7 @@ export function createBuilder({
       track = entry?.track ?? emptyTrack();
       saved = entry ? { mode, track } : null;
       generated = null;
+      history = emptyHistory();
       waypointing = false;
       flipping = false;
       edits++;

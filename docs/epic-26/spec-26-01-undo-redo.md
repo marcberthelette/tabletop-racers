@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "26"
 updated: 2026-12-24
 ---
 # Spec 26-01: undo and redo
 
-**Status:** Specified — 2026-12-23
+**Status:** Built — 2026-12-24: the tests have run on the Android profile only; the iPhone run, part of `make check`, is owed to CI
 **Epic:** [[epic-26]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: undo and redo in the builder
@@ -42,6 +42,8 @@ Provides: [[spec-26-03-step-by-step]] builds on this. Every change a player acti
 - Undo and Redo count as edits, so a late server answer does not overwrite the grid. A newer version that reopens the track starts the history empty.
 - Undo or Redo cancels a drag still held; both are ignored while a dialog or panel is open.
 - The line under the grid is at least 44 pixels high; a long list of problems stays clear of the buttons.
+- A list of problems too long for the line is cut off, never drawn over the buttons or the screen edge.
+- Where screen height sets the cell size, the test of spec 07-03 now allows the 2 pixels above; before, it allowed none.
 
 ## Acceptance scenarios
 - **Take back a piece.** Given an empty grid, when the player places a straight and taps Undo, then the grid is empty and Redo is offered.
@@ -56,5 +58,5 @@ Provides: [[spec-26-03-step-by-step]] builds on this. Every change a player acti
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/builder.md` says what undo does
+- [x] `docs/current/builder.md` says what undo does
 - [ ] `make check` passes
