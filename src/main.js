@@ -835,19 +835,23 @@ const builder = createBuilder({
   publishing,
   removeWaypoints: async (code, layers) => {
     const answer = await sync.removeWaypoints(code, layers);
+    /** @param {string | null} problem */
+    const told = (problem) => ({ accepted: answer.ok, problem });
     if (answer.ok || answer.reason === "addsWaypoint") {
       // The server's set, taken without clearing the times it only removes from (spec 21-08).
       waypointsSeen([{ code, layers: answer.layers }]);
-      if (!answer.ok) return "Its waypoints changed";
+      if (!answer.ok) return told("Its waypoints changed");
       const mine = savedFor(code);
-      return mine && writeLayers(mine.track, mine.mode) === answer.layers
-        ? null
-        : "Removed for everyone, but this phone could not save it";
+      return told(
+        mine && writeLayers(mine.track, mine.mode) === answer.layers
+          ? null
+          : "Removed for everyone, but this phone could not save it",
+      );
     }
-    if (answer.reason === "sync") return "Turn Sync on to change waypoints";
-    if (answer.reason !== "notAuthor") return "Not saved: try again later";
+    if (answer.reason === "sync") return told("Turn Sync on to change waypoints");
+    if (answer.reason !== "notAuthor") return told("Not saved: try again later");
     owners.set(code, account.get().id, { yours: false });
-    return "Only its author can change these waypoints";
+    return told("Only its author can change these waypoints");
   },
   syncing: () => isSyncing(account.get()),
   onLoad: (id) => void loaded(id),
@@ -856,6 +860,7 @@ const builder = createBuilder({
     [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, mode, mode === "laps" ? n : 1)) !== null),
   isPublished: (code) => published.published(code),
   random: nameRandom,
+  car: () => currentCar().parts,
   choices: () => ({ length: settings.genLength ?? "medium", road: settings.genRoad ?? "both" }),
   onChoose: ({ length, road }) => {
     settings = { ...settings, genLength: length, genRoad: road };

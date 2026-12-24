@@ -56,7 +56,7 @@ export function edges(tile) {
 const cellOf = (tile) => ({ x: tile.x, y: tile.y });
 
 /** Whether two ends join: the same width, on exactly the facing cells. @param {Port} a @param {Port} b */
-const faces = (a, b) =>
+export const faces = (a, b) =>
   b.dir === (a.dir + 2) % 4 &&
   b.width === a.width &&
   b.cells.every(

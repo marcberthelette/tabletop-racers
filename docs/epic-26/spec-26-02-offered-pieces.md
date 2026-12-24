@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "26"
 updated: 2026-12-24
 ---
 # Spec 26-02: offered pieces
 
-**Status:** Specified — 2026-12-24
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-26]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: the rules of step by step building, a pure module with no screen
@@ -49,6 +49,7 @@ It changes no saved or sent format.
 - Offered tiles take the stored form: a wide straight is turned 0 or 90, `flip` only when true, no `skip`.
 - The search depends only on the grid, never a clock, so a choice once proven closable still has a next choice.
 - A way has room when both road ends face cells inside the grid; a wide start/finish that turns moves only as far as needed to stay on the grid.
+- The search gives up after 1500 steps for one piece, and tries the pieces that come nearest the start first.
 - On a grid too small for any loop `choices` is empty. A grid with A to B pieces is `other`.
 
 ## Acceptance scenarios
@@ -63,5 +64,5 @@ It changes no saved or sent format.
 - **Wide end.** Given a wide road end in open space, then wide pieces and narrowing pieces are offered.
 
 ## Definition of done
-- [ ] Each scenario passes as a unit test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a unit test, written first
+- [x] `make check` passes

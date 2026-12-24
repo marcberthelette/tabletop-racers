@@ -643,7 +643,7 @@ body[data-fade="finish"] #finish {
 #builder {
   --cell: min(
     calc((100vw - 232px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 12),
-    calc((100dvh - 44px) / 8)
+    calc((100dvh - 58px) / 8)
   );
 
   position: fixed;
@@ -747,6 +747,35 @@ body[data-screen="builder"] #builder {
   grid-column: 1;
 }
 
+/* Step by step (spec 26-03): the offered pieces and Done take the palette's place. */
+#builder #palette [hidden] {
+  display: none;
+}
+
+#builder #palette #build-done {
+  font-size: 13px;
+  padding: 0;
+}
+
+.cell[data-next] {
+  background: rgb(255 255 255 / 35%);
+}
+
+/* The car at the end of the road, pointing the way it goes. */
+#step-car {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--cell) * (var(--x) + 0.15));
+  top: calc(var(--cell) * (var(--y) + 0.05));
+  width: calc(var(--cell) * 0.7);
+  height: calc(var(--cell) * 0.9);
+  pointer-events: none;
+}
+
+#step-car[hidden] {
+  display: none;
+}
+
 #builder #palette button:disabled {
   opacity: 0.35;
 }
@@ -806,6 +835,7 @@ body[data-screen="builder"] #builder {
 }
 
 #grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(12, var(--cell));
   grid-template-rows: repeat(8, var(--cell));
@@ -846,11 +876,34 @@ body[data-screen="builder"] #builder {
   --bottom: 2px;
 }
 
-/* Messages wrap. The line's height comes from the room under the grid, never from the words, so
-   the grid does not move under a finger. */
-#problems {
+/* Undo and Redo at the ends of the line under the grid (spec 26-01). */
+.under-grid {
+  display: flex;
+  gap: 4px;
   width: calc(var(--cell) * 12);
-  height: max(28px, min(42px, calc(100dvh - 28px - var(--cell) * 8)));
+  height: 44px;
+}
+
+#builder .under-grid button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-color: var(--panel-border);
+  color: var(--panel-text);
+  font-size: 24px;
+}
+
+#builder .under-grid button:disabled {
+  opacity: 0.35;
+}
+
+/* Messages wrap. The line's height is fixed, never taken from the words, so the grid does not move
+   under a finger. */
+#problems {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
   margin: 0;
   font-size: 12px;
   line-height: 14px;

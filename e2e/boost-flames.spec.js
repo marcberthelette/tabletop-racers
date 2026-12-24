@@ -66,7 +66,8 @@ test("reduced motion: the flames are a steady glow, the same in two frames in a 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
   await race(page);
-  await boosted(page, 60);
+  // The game runs on in real time: a boost long enough to outlast a slow machine's frames.
+  await boosted(page, 3600);
   await wait(page);
   const a = await flames(page);
   await page.evaluate(() => window.__game.step(null));

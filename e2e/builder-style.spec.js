@@ -37,9 +37,10 @@ test("builder panels: palette and actions are on the world's panel, the grid kee
   const first = await cell(page, 0, 0).boundingBox();
   const heightBound = (height - 44) / 8;
   const widthBound = (width - 232) / 12;
-  // The cells shrink by no more than the panels' padding, and not at all where height sets them.
+  // The cells shrink by no more than the panels' padding, and where height sets them by no more
+  // than the 2 pixels the line with Undo and Redo takes (spec 26-01).
   expect(first.width).toBeGreaterThanOrEqual(Math.min(heightBound, widthBound) - 3);
-  if (heightBound < widthBound - 3) expect(first.width).toBeGreaterThanOrEqual(heightBound - 0.5);
+  if (heightBound < widthBound - 3) expect(first.width).toBeGreaterThanOrEqual(heightBound - 2);
   // The corner cells all still show.
   for (const [x, y] of [
     [0, 0],
