@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "21"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Spec 21-01: track layers and their code
 
-**Status:** Built — iPhone tests still to pass in CI; its tests were not seen failing before the code — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-21]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** rules: the layer format in `src/game/`
@@ -60,5 +60,5 @@ Needs: nothing.
 - **Only removes.** Given one removed waypoint, when compared with two that include it, then true; the other way round, false.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- ~~Each scenario passes as a test, written first~~ → accepted: the owner accepted on 2026-12-24 that its tests were not seen failing before the code; every scenario passes
+- [x] `make check` passes

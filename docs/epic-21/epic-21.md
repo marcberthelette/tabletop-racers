@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Built
+status: Complete
 epic: "21"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Epic 21: track layers and waypoints
 
-**Status:** Built — iPhone tests still to pass in CI; not every test was written before its code — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Kind:** Feature
 
 ## Goal
@@ -38,6 +38,6 @@ Built after [[epic-20]]. The server is updated before the game is published.
 Forks, obstacles, surfaces, levels, computer cars taking shortcuts, waypoints on built-in tracks.
 
 ## Definition of done
-- [ ] All eight specs are built and their scenarios pass as tests, written first
+- ~~All eight specs are built and their scenarios pass as tests, written first~~ → accepted: all are built and pass; the owner accepted on 2026-12-24 that some tests were written after the code or not seen failing first
 - [x] `docs/current/` describes waypoints
-- [ ] `make check` passes
+- [x] `make check` passes

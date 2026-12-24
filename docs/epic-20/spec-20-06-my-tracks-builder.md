@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "20"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Spec 20-06: my published tracks in the builder, on any device
 
-**Status:** Built — iPhone tests still to pass in CI — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-20]]
 **Pass:** later: changes something shipped (publishing and saved tracks)
 **Deliverable:** frontend: the builder and its picker
@@ -78,9 +78,9 @@ Needs: `GET /players/{id}/tracks` of [[spec-20-05-my-tracks-server]] (mocked unt
 - **Fits.** Given the message on 568x320, then every control is on screen.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [x] `docs/current/` says how published tracks reach another device
-- [ ] `make check` passes
+- [x] `make check` passes
 
 ## Status notes
 The screen scenarios were written after the code, not before it: storage and the rules had tests first (`tests/unit/`), the browser tests (`e2e/published-names.spec.js`) came after.

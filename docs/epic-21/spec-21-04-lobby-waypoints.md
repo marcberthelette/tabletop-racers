@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "21"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Spec 21-04: waypoints in a lobby
 
-**Status:** Built — iPhone tests still to pass in CI; its tests were not seen failing before the code — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-21]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** backend: the lobby messages (`src/game/lobby.js`, served by `server/live.js`) (`guarded`: the API contract)
@@ -41,6 +41,6 @@ Provides to [[spec-21-07-lobby-screens]]: every lobby message that carries `trac
 - **Suggest.** Given a guest's suggestion with `layers`, then the host's copy has them.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- ~~Each scenario passes as a test, written first~~ → accepted: the owner accepted on 2026-12-24 that its tests were not seen failing before the code; every scenario passes
 - [x] `docs/current/multiplayer.md` describes the field
-- [ ] `make check` passes
+- [x] `make check` passes

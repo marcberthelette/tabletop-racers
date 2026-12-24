@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "18"
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 # Epic 18: keep your ghosts
 
-**Status:** Specified — 2026-12-22
+**Status:** Complete — 2026-12-24
 **Kind:** Feature
 
 ## Goal
@@ -36,6 +36,6 @@ Answers from the design review are in each spec.
 Copying every ghost to a new phone in one go, keeping other players' ghosts on the phone, more than one ghost in a race, moving the phone's storage to another database, a screen to manage ghosts.
 
 ## Definition of done
-- [ ] Both specs are built and their scenarios pass as tests, written first
-- [ ] [[server]] and [[racing]] in `docs/current/` describe the call, the limit and the download
-- [ ] `make check` passes
+- [x] Both specs are built and their scenarios pass as tests, written first
+- [x] [[server]] and [[racing]] in `docs/current/` describe the call, the limit and the download
+- [x] `make check` passes
