@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "23"
 updated: 2026-12-24
 ---
 # Spec 23-03: the room's collision choice, server
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-23]]
 **Pass:** later: changes the order of a shipped lobby start
 **Deliverable:** backend: the lobby rules and server
@@ -64,6 +64,6 @@ Provides to [[spec-23-04-live-collision]], additive to the socket contract in [[
 - **Over the socket.** Given two real sockets, when the host sends it, then both receive the new state.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[multiplayer]] in `docs/current/` describes the messages and fields
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[multiplayer]] in `docs/current/` describes the messages and fields
+- [x] `make check` passes

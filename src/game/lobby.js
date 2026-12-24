@@ -4,6 +4,7 @@
 // random values come in as arguments, and every call takes the state and returns a new one.
 import { DEFAULT_LOOK, PATTERNS, SECONDARIES, strictLook } from "./cars.js";
 import { readCode, writeCode } from "./code.js";
+import { HIT_STRENGTHS, SKID_STEPS } from "./collision.js";
 import { readLayers } from "./layers.js";
 import { readName } from "./names.js";
 import { TRACKS } from "./tracks.js";
@@ -22,6 +23,7 @@ import { TRACKS } from "./tracks.js";
  *   backers: string[] }} Suggestion
  * @typedef {{
  *   code: string, track: string, layers: string, laps: number, cols: number, rows: number,
+ *   collision: boolean, hits: import("./collision.js").Hits, skid: import("./collision.js").Skid,
  *   phase: "room" | "countdown" | "race", host: string, members: Member[],
  *   created: number, active: number, at: number | null, firstFinish: number | null,
  *   racers: Racer[], finishes: number, items: Suggestion[], suggestions: number,
@@ -84,6 +86,9 @@ const stateFor = (lobby, member) => ({
   track: lobby.track,
   layers: lobby.layers,
   laps: lobby.laps,
+  collision: lobby.collision,
+  hits: lobby.hits,
+  skid: lobby.skid,
   phase: lobby.phase,
   members: lobby.members.map((m) => ({
     id: m.id,
@@ -357,6 +362,9 @@ function create(state, from, m, now, random, tracks, out) {
   const lobby = {
     code,
     ...read,
+    collision: false,
+    hits: "normal",
+    skid: "none",
     phase: "room",
     host: id,
     members: [
@@ -459,6 +467,39 @@ function setTrack(lobby, member, m, now, out) {
   tellAll(out, lobby);
 }
 
+/** Is `value` one of the names in `choices`? @param {object} choices @param {unknown} value */
+const listed = (choices, value) => typeof value === "string" && Object.hasOwn(choices, value);
+
+/**
+ * The host's collision, Hits or Skid choice for the room (spec 23-03). A change clears ready,
+ * as a new map does.
+ * @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out
+ */
+function setContact(lobby, member, m, now, out) {
+  if (lobby.phase !== "room" || lobby.host !== member.id) return;
+  if (m.type === "collision" && typeof m.on === "boolean" && m.on !== lobby.collision) {
+    lobby.collision = m.on;
+  } else if (m.type === "hits" && listed(HIT_STRENGTHS, m.hits) && m.hits !== lobby.hits) {
+    lobby.hits = m.hits;
+  } else if (m.type === "skid" && listed(SKID_STEPS, m.skid) && m.skid !== lobby.skid) {
+    lobby.skid = m.skid;
+  } else return;
+  for (const other of lobby.members) other.ready = false;
+  lobby.active = now;
+  tellAll(out, lobby);
+}
+
+/** The list in a drawn order (Fisher-Yates), the list itself untouched.
+ * @template T @param {readonly T[]} list @param {() => number} random */
+function shuffled(list, random) {
+  const next = [...list];
+  for (let i = next.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [next[i], next[j]] = [next[j], next[i]];
+  }
+  return next;
+}
+
 /** May this member suggest or back now? @param {Lobby} lobby @param {Member} member @param {number} now */
 const maySuggest = (lobby, member, now) =>
   lobby.phase === "room" &&
@@ -520,8 +561,8 @@ function answerSuggestion(lobby, member, m, now, out) {
   if (accepted) setTrack(lobby, member, item, now, out);
 }
 
-/** @param {Lobby} lobby @param {Member} member @param {number} now @param {Out} out */
-function start(lobby, member, now, out) {
+/** @param {Lobby} lobby @param {Member} member @param {number} now @param {() => number} random @param {Out} out */
+function start(lobby, member, now, random, out) {
   const refuse = (/** @type {string} */ reason) =>
     say(out, member.key, { type: "refused", reason });
   if (lobby.phase !== "room") return refuse("ignored");
@@ -537,7 +578,11 @@ function start(lobby, member, now, out) {
   lobby.items = [];
   tellSuggestions(out, lobby, before);
   tellAll(out, lobby);
-  const members = drivers.map((m) => m.id);
+  // The start grid, the first at the front, drawn afresh each race.
+  const members = shuffled(
+    drivers.map((m) => m.id),
+    random,
+  );
   for (const to of lobby.members) say(out, to.key, { type: "start", at: lobby.at, members });
 }
 
@@ -620,7 +665,9 @@ export function handle(state, from, message, now, random, tracks = 0) {
     if (m.type === "ready") setReady(lobby, member, m, now, out);
     else if (m.type === "spectate") setSpectating(lobby, member, m, out);
     else if (m.type === "track") setTrack(lobby, member, m, now, out);
-    else if (m.type === "start") start(lobby, member, now, out);
+    else if (m.type === "collision" || m.type === "hits" || m.type === "skid")
+      setContact(lobby, member, m, now, out);
+    else if (m.type === "start") start(lobby, member, now, random, out);
     else if (m.type === "suggest") suggest(lobby, member, m, now, out);
     else if (m.type === "back") back(lobby, member, m, now, out);
     else if (m.type === "accept" || m.type === "decline")

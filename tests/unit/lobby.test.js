@@ -1080,7 +1080,7 @@ test("a spectator needs no ready: the race starts and lists the racers only", ()
   const { w, code } = watched();
   const out = w.send("a", { type: "start" });
   const start = to(out, "c").find((/** @type {any} */ m) => m.type === "start");
-  assert.deepEqual(start.members, [idOf(w, code, "a"), idOf(w, code, "b")]);
+  assert.deepEqual([...start.members].sort(), [idOf(w, code, "a"), idOf(w, code, "b")].sort());
 });
 
 test("the host cannot spectate", () => {
@@ -1304,4 +1304,90 @@ test("the game reads a room's track with its waypoints; a built-in one ignores t
   assert.equal(roomTrack("T2nonsense"), null);
   const builtIn = String(writeCode(SHORT_LOOP, "laps"));
   assert.equal(roomTrack(builtIn, "O1AB")?.track.tiles.filter((t) => t.skip).length, 0);
+});
+
+// The room's collision choice and the grid order (spec 23-03).
+const lastState = (/** @type {any} */ out, key = "a") =>
+  to(out, key).findLast((/** @type {any} */ m) => m.type === "state");
+const choices = (/** @type {any} */ state) => [state.collision, state.hits, state.skid];
+const ON = { type: "collision", on: true };
+const STRONG = { type: "hits", hits: "strong" };
+const LONG = { type: "skid", skid: "long" };
+
+test("collision: a new lobby has it off, hits normal and no skid", () => {
+  const w = world();
+  assert.deepEqual(choices(lastState(w.send("a", create()))), [false, "normal", "none"]);
+});
+
+test("collision: each of the host's choices reaches everyone and clears ready", () => {
+  for (const [message, expected] of /** @type {const} */ ([
+    [ON, [true, "normal", "none"]],
+    [STRONG, [false, "strong", "none"]],
+    [LONG, [false, "normal", "long"]],
+  ])) {
+    const { w, code } = room(3);
+    const out = w.send("a", message);
+    for (const key of ["a", "b", "c"]) {
+      assert.deepEqual(choices(lastState(out, key)), expected);
+      assert.ok(lastState(out, key).members.every((/** @type {any} */ m) => !m.ready));
+    }
+    assert.equal(lobbyOf(w, code).active, w.now);
+    // The same value again changes nothing.
+    nothing(w.send("a", message));
+  }
+});
+
+test("collision: a guest, a race under way or a value not listed changes nothing", () => {
+  const { w } = room(2);
+  for (const message of [ON, STRONG, LONG]) nothing(w.send("b", message));
+  for (const message of [
+    { type: "collision", on: "yes" },
+    { type: "collision" },
+    { type: "hits", hits: "toString" },
+    { type: "hits", hits: ["strong"] },
+    { type: "hits" },
+    { type: "skid", skid: "forever" },
+    { type: "skid", skid: "constructor" },
+  ]) {
+    nothing(w.send("a", message));
+  }
+  w.send("a", { type: "start" });
+  for (const message of [ON, STRONG, LONG]) nothing(w.send("a", message));
+});
+
+test("collision: the choices stay through a race, a new map and a new host", () => {
+  const { w, code } = room(3);
+  for (const message of [ON, STRONG, LONG]) w.send("a", message);
+  w.send("b", ready(true));
+  w.send("c", ready(true));
+  const out = w.send("a", { type: "start" });
+  w.advance(to(out, "a").find((/** @type {any} */ m) => m.type === "start").at);
+  for (const key of ["a", "b", "c"]) w.send(key, finish(100));
+  assert.equal(lobbyOf(w, code).phase, "room");
+  w.send("a", { type: "track", track: CODE, layers: "", laps: 1 });
+  const left = w.send("a", { type: "leave" });
+  assert.deepEqual(choices(lastState(left, "b")), [true, "strong", "long"]);
+});
+
+test("start: the racers are sent in a drawn order, the lobby keeps its own", () => {
+  const { w, code } = room(4);
+  w.send("d", { type: "spectate", on: true });
+  w.send("b", ready(true));
+  w.send("c", ready(true));
+  const [a, b, c] = ["a", "b", "c"].map((key) => idOf(w, code, key));
+  const drawn = (/** @type {number} */ value) => {
+    const out = handle(w.state, "a", { type: "start" }, w.now, () => value);
+    const sent = ["a", "b", "c", "d"].map(
+      (key) => to(out, key).find((/** @type {any} */ m) => m.type === "start").members,
+    );
+    for (const members of sent) assert.deepEqual(members, sent[0]);
+    const lobby = out.state.lobbies[code];
+    assert.deepEqual(
+      lobby.racers.map((/** @type {any} */ r) => r.id),
+      [a, b, c],
+    );
+    return sent[0];
+  };
+  assert.deepEqual(drawn(0), [b, c, a]);
+  assert.deepEqual(drawn(0.999), [a, b, c]);
 });

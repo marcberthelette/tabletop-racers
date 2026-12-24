@@ -534,3 +534,18 @@ test("wide: a host picks a T2 track, every member gets the code and the race sta
   host.send({ type: "start" });
   assert.equal((await guest.until("start")).type, "start");
 });
+
+test("collision: the host's choices reach both sockets in the state (spec 23-03)", async (t) => {
+  const s = await setup(t);
+  const { host: a, guest: b } = await pair(s);
+  for (const [message, field, value] of /** @type {const} */ ([
+    [{ type: "collision", on: true }, "collision", true],
+    [{ type: "hits", hits: "strong" }, "hits", "strong"],
+    [{ type: "skid", skid: "long" }, "skid", "long"],
+  ])) {
+    a.send(message);
+    for (const client of [a, b]) {
+      assert.equal((await client.until("state"))[field], value);
+    }
+  }
+});
