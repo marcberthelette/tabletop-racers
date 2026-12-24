@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "25"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Epic 25: generation options
 
-**Status:** Specified — 2026-12-23
+**Status:** Complete — 2026-12-24
 **Kind:** Feature
 
 ## Goal
@@ -37,6 +37,6 @@ The server is updated before the game is published. The game is published only w
 A to B changes beyond the two pieces; new shapes other than the wide start/finish; changes to the built-in tracks.
 
 ## Definition of done
-- [ ] All seven specs are built and their scenarios pass as tests
-- [ ] `docs/current/` describes them
-- [ ] `make check` passes
+- [x] All seven specs are built and their scenarios pass as tests
+- [x] `docs/current/` describes them
+- [x] `make check` passes
