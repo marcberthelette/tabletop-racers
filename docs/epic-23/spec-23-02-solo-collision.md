@@ -2,7 +2,7 @@
 type: spec
 status: Complete
 epic: "23"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 # Spec 23-02: collision against the computer
 
@@ -61,3 +61,6 @@ Provides: a setting `collision` (boolean, default false) in `createSettings` (`s
 - [x] Each scenario passes as a test, written first, on both phones for the screen ones
 - [x] `docs/current/` ([[racing]], [[settings]], [[driving]]) describes it
 - [x] `make check` passes
+
+## Status notes
+Accepted by the owner (2026-12-24), not measured: 60 frames a second with 3 computer cars and collision on, on a mid-range phone.

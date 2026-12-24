@@ -74,3 +74,8 @@ Provides: None.
 - [x] Each scenario passes as a test, written first
 - [x] [[multiplayer]] in `docs/current/` describes it
 - [x] `make check` passes
+
+## Status notes
+Accepted by the owner (2026-12-24), not tried on real devices, to be adjusted through later features: how hits feel between real phones over a real network, and what happens to the car of a locked or backgrounded phone.
+
+The browser tests were written before the screens but not seen failing. The test from the grid runs on Short loop only, not on a very short track. The eight racers' places are checked on one phone's own car, and that no two places touch by [[spec-23-05-grid-rules]].
