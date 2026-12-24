@@ -34,6 +34,11 @@ Provides: the game sends `b: 1` in `pos` while the brake is held.
 - In a live race a press shorter than the 100 ms between positions may not show for others.
 - Pause keeps them as they are; a finish or a restart turns them off.
 - Built once with the scene and switched on and off: nothing new is drawn while racing.
+- The lights and `b` follow the input the car actually gets, so none show while the menu is open over a live race.
+- Brake and gas held together still lights them.
+- A finish turns off every car that has stopped, computer cars and friends included.
+- A friend's lights follow the car's draw delay, and go off once the car is stale.
+- The builder's test drive shows them too.
 
 ## Answered by the owner
 | # | Question | Answer |

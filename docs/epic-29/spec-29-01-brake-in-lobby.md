@@ -33,6 +33,8 @@ Needs: nothing.
 
 ## Decided by the agent
 - A flag on the position, not a new message.
+- "Every other member" includes spectators; the sender never gets it back.
+- `false`, `null`, `2` and `"1"` are dropped too, and tested.
 
 ## Acceptance scenarios
 - **Braking.** Given a live race, when a racer sends `b: 1`, then every other member receives it.

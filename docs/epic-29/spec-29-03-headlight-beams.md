@@ -33,7 +33,11 @@ Provides: none.
 - One faint pale yellow cone from each front lamp, about one tile long, widening and fading out; strength chosen so the road stays readable on the light table, to retune after the owner sees it.
 - Also on in the builder's test drive, on the start line and for a spectator.
 - Drawn in code, with no image file, built once with the scene.
-- The frame rate is held by the existing checks and a real phone, with no frame test in CI.
+- The frame rate is held by a real phone and the check that drawn objects do not grow, with no frame test in CI.
+- All beams sit in one layer above the props and under every car and ghost.
+- A dimmed friend's car has a dimmed beam; a spectator sees the racers' beams.
+- The car shown behind the menu, pause and finish screens keeps its beam.
+- A beam may carry on past the table's edge.
 
 ## Acceptance scenarios
 - **Own.** Given a race, then the player's car has a beam ahead of it that turns with it.
