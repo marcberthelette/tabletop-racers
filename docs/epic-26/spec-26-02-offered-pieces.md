@@ -45,6 +45,11 @@ It changes no saved or sent format.
 - Pieces the walk forward from the start does not reach, or two start/finishes, make the grid `other`.
 - A piece whose loop the search cannot prove closable is not offered.
 - `guide` answers within 100 ms, held by a unit test on the worst grids.
+- `end` is the road's last port, pointing out of the road; `next` is given even when those cells are taken or off the grid.
+- Offered tiles take the stored form: a wide straight is turned 0 or 90, `flip` only when true, no `skip`.
+- The search depends only on the grid, never a clock, so a choice once proven closable still has a next choice.
+- A way has room when both road ends face cells inside the grid; a wide start/finish that turns moves only as far as needed to stay on the grid.
+- On a grid too small for any loop `choices` is empty. A grid with A to B pieces is `other`.
 
 ## Acceptance scenarios
 - **Place the start.** Given an empty grid, when `placeStart` on a middle cell, then a start/finish faces east there.
@@ -55,6 +60,7 @@ It changes no saved or sent format.
 - **No trap.** Given a piece that would cut the road end off from the start, then it is not offered.
 - **Any route closes.** For many seeded runs that pick offered pieces at random, there is always a next piece until the loop closes, and the closed track passes the lap check.
 - **Reading a grid.** Given no pieces, a whole loop, or a road with a stray piece, then the state is `empty`, `closed` or `other`.
+- **Wide end.** Given a wide road end in open space, then wide pieces and narrowing pieces are offered.
 
 ## Definition of done
 - [ ] Each scenario passes as a unit test, written first

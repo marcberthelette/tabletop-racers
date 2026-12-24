@@ -38,6 +38,11 @@ Needs: [[spec-26-02-offered-pieces]] gives this: `placeStart`, `turnStart` and `
 - While on, placed pieces cannot be tapped or dragged, except the lone start/finish.
 - Taps on the choices are ignored for a moment after each placement, so a double tap places one piece.
 - With no choices, the line says "No way back from here: undo".
+- With no choices and nothing to undo, the line says "No way forward: tap Done and move a piece".
+- Entering the mode turns Flip and Waypoints off; picking it while on does nothing; so does a tap on an empty cell once the start is placed.
+- A newer version of the track from the server turns the mode off, as Open does.
+- Clear on an A to B grid also sets the mode to laps, in the same history step.
+- The pause after a placement is 300 ms.
 
 ## Acceptance scenarios
 - **Place the start.** Given an empty grid in this mode, when the player taps a middle cell, then a start/finish is there with the car facing east and the next cell highlighted.
