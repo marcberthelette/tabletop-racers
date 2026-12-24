@@ -43,6 +43,9 @@ Provides to [[spec-23-04-live-collision]], additive to the socket contract in [[
 - A new host keeps the three choices; accepting a suggested map leaves them.
 - `docs/current/` says to run `make server` before `make publish`: a new game on an old server would show a switch that does nothing.
 - It ships in one pull request with [[spec-23-04-live-collision]].
+- `on` must be a real boolean; `hits` and `skid` a string that is an own key of `HIT_STRENGTHS` or `SKID_STEPS` (`Object.hasOwn`), imported from `src/game/collision.js`, not copied.
+- Only the ids sent in `start.members` are shuffled; `lobby.racers` is left as it is.
+- For [[spec-23-04-live-collision]], to settle in its review: the race applies the room's `hits` and `skid`, not the phone's own; a missing or unknown value reads as `normal` or `none`; a scenario has the host's choices reach both phones.
 - An old game in the room ignores the field and is driven through by its own screen, while others bump it; no version gate.
 
 ## Answered by the owner
@@ -50,6 +53,7 @@ Provides to [[spec-23-04-live-collision]], additive to the socket contract in [[
 | --- | --- | --- |
 | 1 | In lobby races, who sets Hits and Skid? | The host |
 | 2 | Is solo collision tried, so multiplayer can start? | Yes, played with it |
+| 3 | How do Hits and Skid appear in the room? | Both shown to everyone, under Collision, even when it is off; only the host changes them. Built in [[spec-23-04-live-collision]] |
 
 ## Acceptance scenarios
 - **Default.** Given a new lobby, then `state.collision` is false, `state.hits` is `normal` and `state.skid` is `none`.
