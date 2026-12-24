@@ -4,12 +4,14 @@
 import {
   emptyTrack,
   flip,
+  itemsKey,
   move,
   nameKey,
   place,
   remove,
   sameEdit,
   saveCase,
+  setItem,
   tileAt,
   toggleWaypoint,
   turn,
@@ -22,7 +24,7 @@ import { emptyHistory, record, redo, undo } from "../game/history.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
 import { checkTrack } from "../game/track.js";
 import { onTap as onButton } from "../input/tap.js";
-import { tileSvg } from "../render/tiles.js";
+import { itemIconSvg, pieceItemsSvg, tileSvg } from "../render/tiles.js";
 import { ask, tell } from "./dialog.js";
 import { createSteps, isLoneStart } from "./steps.js";
 
@@ -56,6 +58,7 @@ const NOT_SAVED = "Not saved: try again later";
 const SYNC_OFF = "Turn Sync on to change waypoints";
 const CLOSED = "Loop closed: ready to race";
 const NO_START = "No room for a start line here";
+const CLEAN_LINE = "The start and finish stay clean";
 /** How long after a piece lands the next tap is ignored, so a double tap places one (spec 26-03). */
 const PLACE_PAUSE = 300;
 const CLEARS = "Your best times for this track will be cleared";
@@ -138,6 +141,15 @@ export function createBuilder({
   /** A tap mirrors a piece (spec 22-05); never together with waypoints. */
   let flipping = false;
   const flipButton = /** @type {HTMLButtonElement} */ (byId("build-flip"));
+  /** A tap places what is picked on a piece (spec 27-06); never with Flip or waypoints. */
+  let surfacing = false;
+  /** @typedef {Parameters<typeof setItem>[3]} Pick */
+  /** @type {Pick} */
+  let pick = "honey";
+  const surfaceButton = /** @type {HTMLButtonElement} */ (byId("build-surfaces"));
+  const itemButtons = /** @type {HTMLButtonElement[]} */ ([
+    ...document.querySelectorAll("#palette [data-item]"),
+  ]);
   const undoButton = /** @type {HTMLButtonElement} */ (byId("build-undo"));
   const redoButton = /** @type {HTMLButtonElement} */ (byId("build-redo"));
   const ghost = byId("ghost");
@@ -272,6 +284,15 @@ export function createBuilder({
     // Offered only for a track that can be raced.
     waypointsButton.hidden = !check.ok || stepping;
     waypointsButton.setAttribute("aria-pressed", String(waypointing));
+    surfacing &&= check.ok && !stepping;
+    surfaceButton.hidden = !check.ok || stepping;
+    surfaceButton.setAttribute("aria-pressed", String(surfacing));
+    for (const b of itemButtons) {
+      b.hidden = !surfacing;
+      b.setAttribute("aria-pressed", String(b.dataset.item === pick));
+    }
+    // The road pieces make way for the items; step by step has hidden its own.
+    if (surfacing) for (const piece of pieces) piece.hidden = true;
     flipButton.setAttribute("aria-pressed", String(flipping));
     for (const piece of pieces) piece.disabled = waypointing || flipping;
     /** A cell's problem, and which of its sides are the edge of its piece. @type {Map<string, { message: string, edges: string[] }>} */
@@ -301,9 +322,13 @@ export function createBuilder({
         const covering = tileAt(track, x, y);
         const tile = covering?.x === x && covering.y === y ? covering : undefined;
         const shown = tile ? `${tile.type} ${tile.rotation} ${tile.flip === true}` : "";
-        if ((cell.dataset.shown ?? "") !== shown) {
-          cell.dataset.shown = shown;
-          cell.innerHTML = tile ? tileSvg(tile.type, world, tile.flip) : "";
+        // In the track's coordinates: a cup's side follows the way the race runs.
+        const items = tile ? pieceItemsSvg(track, mode, tile) : "";
+        if ((cell.dataset.shown ?? "") !== shown + items) {
+          cell.dataset.shown = shown + items;
+          cell.innerHTML = tile ? tileSvg(tile.type, world, tile.flip) + items : "";
+          if (tile?.item) cell.dataset.item = tile.item;
+          else delete cell.dataset.item;
           if (tile) {
             cell.dataset.type = tile.type;
             cell.dataset.rotation = String(tile.rotation);
@@ -311,10 +336,17 @@ export function createBuilder({
             else delete cell.dataset.flip;
             const svg = /** @type {HTMLElement} */ (cell.firstElementChild);
             lay(svg, tile);
+            const over = /** @type {HTMLElement | null} */ (cell.querySelector("svg.items"));
+            if (over) {
+              const size = sizeOf(tile);
+              over.style.width = `calc(var(--cell) * ${size.cols})`;
+              over.style.height = `calc(var(--cell) * ${size.rows})`;
+            }
           } else {
             delete cell.dataset.type;
             delete cell.dataset.rotation;
             delete cell.dataset.flip;
+            delete cell.dataset.item;
           }
         }
         if (waypointing && tile) {
@@ -407,7 +439,7 @@ export function createBuilder({
     piece.addEventListener("pointerdown", (event) => {
       const e = /** @type {PointerEvent} */ (event);
       const type = /** @type {TileType} */ (/** @type {HTMLElement} */ (piece).dataset.piece);
-      if (waypointing || flipping) return;
+      if (waypointing || flipping || surfacing) return;
       gesture = {
         pointer: e.pointerId,
         piece: { x: 0, y: 0, type, rotation: 0 },
@@ -429,6 +461,7 @@ export function createBuilder({
     if (!cell || !tile) return;
     if (waypointing) return void tapWaypoint(tile.x, tile.y);
     if (flipping) return tapFlip(tile);
+    if (surfacing) return tapItem(tile);
     cell.classList.add("lit");
     gesture = {
       pointer: e.pointerId,
@@ -490,10 +523,34 @@ export function createBuilder({
     step(flip(track, tile.x, tile.y));
     render();
   }
+  /** @param {Tile} tile */
+  function tapItem(tile) {
+    const result = setItem(track, tile.x, tile.y, pick);
+    if (!result.ok) return why(CLEAN_LINE);
+    step(result.track);
+    render();
+  }
+  for (const b of itemButtons) {
+    const item = /** @type {Pick} */ (b.dataset.item);
+    b.innerHTML = itemIconSvg(item, world);
+    b.addEventListener("pointerdown", () => {
+      if (document.body.dataset.dialog) return;
+      pick = item;
+      render();
+    });
+  }
+  surfaceButton.addEventListener("pointerdown", () => {
+    if (document.body.dataset.dialog) return;
+    surfacing = !surfacing;
+    flipping = false;
+    waypointing = false;
+    render();
+  });
   flipButton.addEventListener("pointerdown", () => {
     if (document.body.dataset.dialog) return;
     flipping = !flipping;
     waypointing = false;
+    surfacing = false;
     render();
   });
 
@@ -536,6 +593,7 @@ export function createBuilder({
     if (document.body.dataset.dialog) return;
     waypointing = !waypointing;
     flipping = false;
+    surfacing = false;
     render();
     // A published track whose author is not known is asked about, as Rename does.
     if (!waypointing || !publishedSame()) return;
@@ -633,6 +691,7 @@ export function createBuilder({
     }
     waypointing = false;
     flipping = false;
+    surfacing = false;
     stepping = false;
     const random32 = seed ?? crypto.getRandomValues(new Uint32Array(1))[0];
     generated = generateLap(random32, track, choices());
@@ -771,6 +830,7 @@ export function createBuilder({
     if (document.body.dataset.dialog) return;
     if (dirty() && !(await ask("Discard changes?", "Discard", "Keep editing"))) return;
     flipping = false;
+    surfacing = false;
     stepping = false;
     render();
     onOpen({ id, code: trackId(track, mode) });
@@ -792,6 +852,7 @@ export function createBuilder({
     if (stepping) return;
     flipping = false;
     waypointing = false;
+    surfacing = false;
     const { state } = guide(track);
     if (state === "closed") return why(CLOSED);
     if (state === "other") {
@@ -895,7 +956,9 @@ export function createBuilder({
     const yours = pub !== undefined && publishing.yours(/** @type {string} */ (id)) !== false;
     const theirs = pub !== undefined && !yours;
     const off = theirs && trackId(track, mode) !== pub;
-    const fixed = yours || (theirs && !off);
+    // A published layout keeps its surfaces: changed ones make a new track only (spec 27-06).
+    const resurfaced = pub !== undefined && itemsKey(mine?.track ?? track) !== itemsKey(track);
+    const fixed = !resurfaced && (yours || (theirs && !off));
     dropPub = off;
     if (fixed && kind === "rename") {
       if (yours) void save(name, true);
@@ -905,7 +968,7 @@ export function createBuilder({
     boxes(!fixed);
     // A new track offers its own name if it has a good one (a built-in track's copy), else a random
     // one; another author's changed track always a random one.
-    const drawn = off || (kind === "new" && readTrackName(name) === null);
+    const drawn = off || resurfaced || (kind === "new" && readTrackName(name) === null);
     setPicker(drawn ? tracks.freeName(random) : name);
     saveTitle.textContent =
       kind === "new"
@@ -915,6 +978,7 @@ export function createBuilder({
           : "Save changes";
     confirmButton.textContent = kind === "changed" ? `Replace ${name}` : "Save";
     newButton.hidden = kind !== "changed";
+    confirmButton.hidden = resurfaced;
     // What stays behind with the old layout when it is replaced.
     const old = kind === "changed" ? mine?.code : null;
     const lead = [
@@ -942,6 +1006,7 @@ export function createBuilder({
       setPicker(offered);
       saveTitle.textContent = title;
       confirmButton.textContent = button;
+      confirmButton.hidden = false;
       newButton.hidden = true;
       saveLead.hidden = true;
       saveMessage.textContent = line;
@@ -1051,6 +1116,7 @@ export function createBuilder({
       history = emptyHistory();
       waypointing = false;
       flipping = false;
+      surfacing = false;
       stepping = false;
       edits++;
       render();

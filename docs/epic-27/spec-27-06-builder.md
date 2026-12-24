@@ -46,5 +46,5 @@ Provides: none.
 - **Small phone.** Given 568 by 320, then every item button is at least 44 pixels and on screen.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes

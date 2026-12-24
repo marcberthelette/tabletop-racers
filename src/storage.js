@@ -4,7 +4,7 @@
 import { readLast } from "./game/race-screen.js";
 import { HIT_STRENGTHS, SKID_STEPS } from "./game/collision.js";
 import { OPPONENT_LEVELS } from "./game/opponents.js";
-import { nameKey, readBuilt } from "./game/builder.js";
+import { nameKey, readBuilt, itemsKey } from "./game/builder.js";
 import {
   BREAKFAST_NAMES,
   MAX_NAME_LENGTH,
@@ -305,14 +305,6 @@ function readEntry(text) {
   };
 }
 
-/** What lies where on a track, to tell whether that changed. @param {Track} track */
-const itemsOf = (track) =>
-  track.tiles
-    .filter((t) => t.item)
-    .map((t) => `${t.x},${t.y},${t.item}`)
-    .sort()
-    .join();
-
 /** @param {TrackStore} store @param {string} prefix */
 const keysStarting = (store, prefix) => {
   const keys = [];
@@ -515,7 +507,7 @@ export function createTracks(
       const saved = id === undefined || gone ? newId() : id;
       const linked = before ? before.from === "link" && before.code === code : from === "link";
       // A published layout's surfaces never change, so changed ones are another track.
-      const resurfaced = before?.pub !== undefined && itemsOf(before.track) !== itemsOf(track);
+      const resurfaced = before?.pub !== undefined && itemsKey(before.track) !== itemsKey(track);
       const pub = dropPub || resurfaced ? null : before?.pub;
       const text = entryText(clean, mode, track, code, linked ? "link" : undefined, pub);
       withRoom(store, () => store.setItem(TRACK + saved, text));

@@ -6,7 +6,7 @@ import { boxOf } from "../game/code.js";
 import { TOY_CAR } from "../game/cars.js";
 import { createObjects } from "../game/objects.js";
 import { borders, isWide, sizeOf } from "../game/pieces.js";
-import { spillShapes, thingShapes } from "./items.js";
+import { cupShapes, loopShapes, spillShapes, thingShapes } from "./items.js";
 
 /** The road's width, in tiles. */
 export const LANE = 0.5;
@@ -144,6 +144,29 @@ export function pieceItemsSvg(track, mode, tile) {
   };
   const { cols, rows } = sizeOf(tile);
   return `<svg class="items" viewBox="${tile.x} ${tile.y} ${cols} ${rows}" aria-hidden="true">${itemsSvg(only, mode)}</svg>`;
+}
+
+/** The viewBox round each item's picture on its palette button, and where its shapes sit. */
+const ICONS = {
+  cup: { view: "0.34 0.34 0.32 0.32", shapes: () => cupShapes(0.5, 0.5) },
+  cereal: {
+    view: "0.38 0.38 0.26 0.26",
+    shapes: () => [...loopShapes(0.46, 0.46), ...loopShapes(0.56, 0.48), ...loopShapes(0.49, 0.56)],
+  },
+};
+
+/**
+ * One item as a palette picture (spec 27-06): a spill on a straight, or the cup or cereal alone.
+ * @param {Exclude<import("../game/items.js").Item, "cupLeft" | "cupRight"> | "cup"} pick
+ * @param {import("../game/worlds.js").World} world
+ */
+export function itemIconSvg(pick, world) {
+  if (pick === "cup" || pick === "cereal") {
+    const { view, shapes } = ICONS[pick];
+    return `<svg viewBox="${view}" aria-hidden="true">${shapes().map(shapeSvg).join("")}</svg>`;
+  }
+  const spill = spillShapes({ x: 0, y: 0, type: "straight", rotation: 0, item: pick });
+  return `<svg viewBox="0 0 1 1" aria-hidden="true">${tilePaths("straight", world)}${spill.map(shapeSvg).join("")}</svg>`;
 }
 
 /**
