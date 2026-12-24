@@ -28,7 +28,7 @@ Provides: None.
 - **The room** shows "Collision: Off" or "On" under the laps to everyone, and under it the Hits (Light, Normal, Strong) and Skid (None, Short, Long) choices, even with collision off. Only the host can change them. Only the tap sends.
 - **The race** reads all three choices from the `state` at its start. Off: cars pass through each other, as today.
 - **On:** each step, the contacts are worked out between the player's car and the others where this phone draws them, their velocity taken from their last two positions. Only the player's own push is applied.
-- **Who is solid:** the player's car while racing and not falling; another car while racing, not falling and heard from in the last 2 seconds. A finished, left or dimmed car is driven through. Spectators have no car.
+- **Who is solid:** the player's car while racing and not falling; another car while racing, not falling, heard from in the last 2 seconds and with its race time `n` still moving: once `n` has stopped for 2 seconds, as with a locked phone or a game in the background, it is driven through. A finished, left or dimmed car is driven through. Spectators have no car.
 - The pause menu does not make a car less solid: the race is live.
 - The solo settings `collision`, `hits` and `skid` play no part, and no time is kept, as for every lobby race.
 - Speed: at most 8 cars a step, nothing added to the drawing.
@@ -36,12 +36,24 @@ Provides: None.
 ## Decided by the agent
 - A hit is against where the other car is seen, about 150 ms plus the network behind, with no guessing ahead; so a car chasing another feels a hit that the leader may not.
 - No mark on screen beyond the room's rows.
+- A car's velocity comes from the two received points around where it is drawn, timed by the sender's `n`, not arrival time, and capped at boosted top speed.
+- No server checks of positions: a modified game can shove others, limited by that cap. This settles what A-111 deferred until collision.
+- Positions carry no falling flag: a car is falling while either point around it has `f` below 100, which also covers the jump back after a fall.
+- If the two points around a car are more than 2 seconds apart, it is not solid.
+- `createRemotes().cars()` says which cars have finished; dimming alone lags by 2 seconds.
+- `hits` and `skid` are checked with `Object.hasOwn`, else `normal` and `none`.
+- Each live race makes its own `createContacts`, a spectator's next race included. Only the player's push is applied.
+- Lobby races are always lap races, so the 8-place grid always applies (what A-167 left to this review).
+- A test starts from the grid, on a very short track too, so a car behind the start tile is not placed as if a lap down.
+- A free lap from a back place on a track with almost no waypoints stays allowed (spec 23-05, answer 3).
+- In the room guests see the three rows disabled, and all are disabled while a race is starting; all can be reached at 568 by 320.
 
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | In lobby races, who sets Hits and Skid? | The host |
 | 2 | How do Hits and Skid appear in the room? | Both shown to everyone, under Collision, even when it is off; only the host changes them |
+| 3 | Is the car of a player whose phone is locked or in the background solid? | No: others drive through a car whose race clock has stopped |
 
 ## Acceptance scenarios
 - **Seen by all.** Given two phones in a room, when the host turns it on, then both show "Collision: On".
@@ -51,6 +63,7 @@ Provides: None.
 - **Start.** Given 8 racers, then each phone shows them in 8 places in the order of `start.members`, none touching.
 - **Finished car.** Given one player has finished, then another drives through that car.
 - **Silent car.** Given a car not heard from for 2 seconds, then it is driven through.
+- **Stopped clock.** Given a car still sending while its `n` has not moved for 2 seconds, then it is driven through; a player in the pause menu stays solid.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
