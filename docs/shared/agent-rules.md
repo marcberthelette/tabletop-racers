@@ -43,6 +43,7 @@ These are not questions.
 | --- | --- |
 | `guarded` | The owner |
 | Not `guarded` | You: your own, with every check green, from the unattended runner (the `work-issue` skill) or when the owner asks |
+| An epic's features (`auto/epic-NN`) | The owner: it is `guarded` from the first issue, whatever it contains |
 
 A pull request is `guarded` when it touches any of these:
 - **Architecture:** a new service, data store or runtime dependency, a breaking change to a contract, how the main parts depend on each other, or a major version.
