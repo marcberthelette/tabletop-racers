@@ -28,6 +28,8 @@ export function trackSeed(track) {
  * @returns {Prop[]}
  */
 export function placeProps(track, world) {
+  // Flat decoration would be taken for an item beside spots, or on an open table (spec 30-04).
+  if (track.open === true || (track.spots?.length ?? 0) > 0) return [];
   const random = mulberry32(trackSeed(track));
   const { onGrid, kinds } = world.props;
   /** @type {Prop[]} */

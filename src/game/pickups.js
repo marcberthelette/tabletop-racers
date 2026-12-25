@@ -31,6 +31,18 @@ function hash(text) {
 }
 
 /**
+ * How strongly the boost there at step `n` is drawn (spec 30-04): it blinks every 10 steps, and
+ * with `still`, for reduced motion, fades instead.
+ * @param {number} n @param {boolean} still
+ */
+export function shownAlpha(n, still) {
+  const into = ((n - FIRST) % EVERY) - BLINKS;
+  if (into < 0) return 1;
+  if (still) return 1 - (0.8 * (into + 1)) / (STAYS - BLINKS + 1);
+  return Math.floor(into / 10) % 2 === 0 ? 1 : 0.15;
+}
+
+/**
  * The boosts of one race. `step` takes every car that is racing, once each driving step, with the
  * race's step count; `current` is the boost there is at a step; `reset` puts back what was taken.
  * @param {import("./track.js").Track} track @param {import("./track.js").Mode} mode

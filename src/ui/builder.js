@@ -24,7 +24,7 @@ import { emptyHistory, record, redo, undo } from "../game/history.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
 import { checkTrack } from "../game/track.js";
 import { onTap as onButton } from "../input/tap.js";
-import { itemIconSvg, pieceItemsSvg, tileSvg } from "../render/tiles.js";
+import { itemIconSvg, pieceItemsSvg, spotsSvg, tileSvg } from "../render/tiles.js";
 import { ask, tell } from "./dialog.js";
 import { createSteps, isLoneStart } from "./steps.js";
 
@@ -186,6 +186,12 @@ export function createBuilder({
       cells[y].push(cell);
     }
   }
+
+  // Everything placed anywhere on the table, in one layer over the whole grid (spec 30-04).
+  const spotLayer = document.createElement("div");
+  spotLayer.id = "spot-layer";
+  grid.append(spotLayer);
+  let spotsShown = "";
 
   /** @type {string | undefined} */
   let id;
@@ -363,6 +369,8 @@ export function createBuilder({
         else delete cell.dataset.problem;
       }
     }
+    const spots = spotsSvg(track);
+    if (spots !== spotsShown) spotLayer.innerHTML = spotsShown = spots;
     const messages = [...new Set(problemList.map((p) => p.message))];
     problems.textContent = on
       ? stepLine(on)

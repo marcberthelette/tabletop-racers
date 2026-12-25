@@ -1,9 +1,10 @@
-// What the items on a track look like (specs 27-04 and 28-03), as plain shapes in tiles: the race draws them
-// with PixiJS and the track pictures and builder as SVG, from the same list. Spills are told apart
-// by shape as well as colour: honey has long glossy streaks, milk round splashes, juice drops and
-// crumbs many dots. A speed boost is yellow arrows pointing the way of the race.
+// What the items on a track look like (specs 27-04, 28-03 and 30-04), as plain shapes in tiles: the
+// race draws them with PixiJS and the track pictures and builder as SVG, from the same list. Spills
+// are puddles outlined by their circles, told apart by their marks as well as colour: honey has long
+// glossy streaks, milk round splashes, juice drops and crumbs many dots. A speed boost is yellow
+// arrows pointing the way of the race.
 import { CUP_RADIUS, LOOP_RADIUS, roadPoint } from "../game/objects.js";
-import { borders } from "../game/pieces.js";
+import { SPOT_TYPES } from "../game/spots.js";
 import { checkTrack, linksOf } from "../game/track.js";
 
 /**
@@ -15,92 +16,89 @@ import { checkTrack, linksOf } from "../game/track.js";
  *       alpha: number }} Shape
  */
 
-/** How far a spill stays inside the road's borders, as a share of the road's width. */
-const INSIDE = 0.04;
+/** The points round a spill's outline. */
+const ROUND = 96;
+/** The angle that spreads marks evenly round a centre. */
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
-/** The road of a piece, a little inside its borders. @param {import("../game/track.js").Tile} tile */
-function area(tile) {
-  const [left, right] = borders(tile);
-  const pull = (/** @type {Point} */ p, /** @type {Point} */ to) => ({
-    x: p.x + (to.x - p.x) * INSIDE,
-    y: p.y + (to.y - p.y) * INSIDE,
+/** The points of a type, by name. */
+const TYPES = new Map(SPOT_TYPES.map((t) => [t.type, t]));
+
+/**
+ * The outline of the union of a spot's circles. Every circle holds the spot's point, so a ray from
+ * it leaves the union once, where it leaves the farthest circle.
+ * @param {readonly (readonly [number, number, number])[]} circles
+ * @returns {Point[]} round the spot's point
+ */
+function outline(circles) {
+  return Array.from({ length: ROUND }, (_, i) => {
+    const a = (i / ROUND) * 2 * Math.PI;
+    const [dx, dy] = [Math.cos(a), Math.sin(a)];
+    const far = Math.max(
+      ...circles.map(([x, y, r]) => {
+        const along = x * dx + y * dy;
+        return along + Math.sqrt(r * r - x * x - y * y + along * along);
+      }),
+    );
+    return { x: dx * far, y: dy * far };
   });
-  return [
-    ...left.map((p, i) => pull(p, right[i])),
-    ...right.map((p, i) => pull(p, left[i])).reverse(),
-  ];
 }
 
 /**
- * The spots of a spill: how far along the piece, how far across it (as a share of its width), and
- * how big, in tiles.
+ * The shapes of a spill or crumbs spot, or none for a cup or heap.
+ * @param {import("../game/spots.js").Spot} spot @returns {Shape[]}
  */
-const MILK = [
-  [0.22, -0.16, 0.085],
-  [0.4, 0.18, 0.06],
-  [0.58, -0.06, 0.1],
-  [0.8, 0.14, 0.07],
-];
-const JUICE = [
-  [0.15, 0.18],
-  [0.34, -0.2],
-  [0.52, 0.08],
-  [0.68, -0.14],
-  [0.86, 0.2],
-];
-const CRUMBS = Array.from({ length: 22 }, (_, i) => [
-  0.05 + ((i * 0.9) / 22 + ((i * 7) % 3) * 0.02),
-  (((i * 13) % 11) / 10 - 0.5) * 0.8,
-  0.012 + ((i * 5) % 4) * 0.006,
-]);
-
-/**
- * The shapes of the spill on a piece, or none.
- * @param {import("../game/track.js").Tile} tile @returns {Shape[]}
- */
-export function spillShapes(tile) {
-  const { item } = tile;
-  const at = (/** @type {number} */ far, /** @type {number} */ across) =>
-    roadPoint(tile, null, far, across);
-  const flat = (/** @type {number} */ colour, /** @type {number} */ alpha) =>
-    /** @type {Shape} */ ({ kind: "area", points: area(tile), colour, alpha });
+export function spillShapes(spot) {
+  const found = TYPES.get(spot.type);
+  if (!found || found.kind === "cup" || found.kind === "cereal") return [];
+  const { kind, circles } = found;
+  const edge = outline(circles);
+  const point = (/** @type {Point} */ p) => ({ x: spot.x + p.x, y: spot.y + p.y });
+  /** A point `far` of the way out to the edge, at the `i`th of the points round it. */
+  const inside = (/** @type {number} */ i, /** @type {number} */ far) => {
+    const p = edge[((i % ROUND) + ROUND) % ROUND];
+    return point({ x: p.x * far, y: p.y * far });
+  };
+  const size = Math.max(...circles.map(([x, y, r]) => Math.hypot(x, y) + r));
+  const area = (/** @type {number} */ colour, /** @type {number} */ alpha) =>
+    /** @type {Shape} */ ({ kind: "area", points: edge.map(point), colour, alpha });
   const dot = (
     /** @type {Point} */ p,
     /** @type {number} */ r,
     /** @type {number} */ colour,
     alpha = 1,
   ) => /** @type {Shape} */ ({ kind: "dot", ...p, r, colour, alpha });
-  if (item === "honey") {
-    const streak = (/** @type {number} */ across, /** @type {number} */ from, to = 0.9) =>
+  /** `n` places spread over the puddle. */
+  const spread = (/** @type {number} */ n, /** @type {number} */ out) =>
+    Array.from({ length: n }, (_, i) =>
+      inside(Math.round(((i * GOLDEN) / (2 * Math.PI)) * ROUND), out * Math.sqrt((i + 0.5) / n)),
+    );
+  if (kind === "honey") {
+    const streak = (/** @type {number} */ from, /** @type {number} */ far) =>
       /** @type {Shape} */ ({
         kind: "line",
-        points: Array.from({ length: 17 }, (_, i) =>
-          at(from + ((to - from) * i) / 16, across + Math.sin(i * 0.4) * 0.06),
-        ),
+        points: Array.from({ length: 13 }, (_, i) => inside(from + i * 3, far)),
         width: 0.035,
         colour: 0xffe9a3,
         alpha: 0.9,
       });
-    return [flat(0xe89b00, 0.85), streak(-0.2, 0.1, 0.62), streak(0.16, 0.35, 0.92)];
+    return [area(0xe89b00, 0.85), streak(50, 0.6), streak(8, 0.4)];
   }
-  if (item === "milk") {
+  if (kind === "milk") {
     return [
-      flat(0xf4f6fb, 0.78),
-      ...MILK.flatMap(([far, across, r]) => [
-        dot(at(far, across), r, 0xffffff),
-        dot(at(far + 0.07, across + 0.2), r / 3, 0xffffff),
-      ]),
+      area(0xf4f6fb, 0.82),
+      ...spread(6, 0.75).map((p, i) => dot(p, size * (0.05 + (i % 3) * 0.035), 0xffffff)),
     ];
   }
-  if (item === "juice") {
+  if (kind === "juice") {
     return [
-      flat(0xff8a1f, 0.92),
-      ...JUICE.flatMap(([far, across]) => [
-        dot(at(far, across), 0.045, 0xffe0a3),
-        // The drop's tail, pointing back along the road.
+      area(0xff8a1f, 0.9),
+      ...spread(Math.round(size * 9), 0.82).flatMap((p) => [
+        dot(p, 0.045, 0xffe0a3),
+        // The drop's tail.
         /** @type {Shape} */ ({
           kind: "line",
-          points: [at(far, across), at(far - 0.09, across)],
+          points: [p, { x: p.x - 0.09, y: p.y }],
           width: 0.028,
           colour: 0xffe0a3,
           alpha: 1,
@@ -108,12 +106,12 @@ export function spillShapes(tile) {
       ]),
     ];
   }
-  if (item === "crumbs") {
-    return CRUMBS.map(([far, across, r], i) =>
-      dot(at(far, across), r, i % 3 ? 0xc98d45 : 0x8a5a2b),
-    );
-  }
-  return [];
+  return [
+    area(0xc98d45, 0.25),
+    ...spread(Math.round(size * 70), 0.92).map((p, i) =>
+      dot(p, 0.012 + ((i * 5) % 4) * 0.006, i % 3 ? 0xc98d45 : 0x8a5a2b),
+    ),
+  ];
 }
 
 /** How far along its piece each arrow of a speed boost sits. */
@@ -147,19 +145,49 @@ export function boostShapes(tile, from) {
 }
 
 /**
- * What is painted on the road of a track raced in `mode`: its spills and speed boosts, piece by
- * piece in the order of its tiles.
+ * The speed boost pads of a track raced in `mode`, piece by piece in the order of its tiles.
  * @param {import("../game/track.js").Track} track @param {import("../game/track.js").Mode} mode
  */
 export function roadShapes(track, mode) {
   const check = track.tiles.some((t) => t.item === "boost") ? checkTrack(track, mode) : null;
   const links = check?.ok ? linksOf(check.path, mode) : [];
-  return track.tiles.flatMap((tile) => {
-    const shapes =
-      tile.item === "boost"
-        ? boostShapes(tile, check?.ok ? links[check.path.indexOf(tile)].in : null)
-        : spillShapes(tile);
-    return shapes.length ? [{ item: /** @type {string} */ (tile.item), shapes }] : [];
+  return track.tiles.flatMap((tile) =>
+    tile.item === "boost"
+      ? [
+          {
+            item: /** @type {string} */ (tile.item),
+            shapes: boostShapes(tile, check?.ok ? links[check.path.indexOf(tile)].in : null),
+          },
+        ]
+      : [],
+  );
+}
+
+/**
+ * The puddles of a track, in the order they are saved, each as one.
+ * @param {import("../game/track.js").Track} track
+ */
+export const spillsOf = (track) =>
+  (track.spots ?? []).flatMap((spot) => {
+    const shapes = spillShapes(spot);
+    return shapes.length ? [{ item: String(TYPES.get(spot.type)?.kind), shapes }] : [];
+  });
+
+/**
+ * A random boost, round its own point and pointing north: two small yellow arrows.
+ * @returns {Shape[]}
+ */
+export function pickupShapes() {
+  return [-0.045, 0.045].flatMap((y) => {
+    const points = [
+      { x: -0.085, y: y + 0.04 },
+      { x: 0, y: y - 0.04 },
+      { x: 0.085, y: y + 0.04 },
+    ];
+    return /** @type {Shape[]} */ ([
+      { kind: "line", points, width: 0.07, colour: 0x3a2a00, alpha: 0.7 },
+      { kind: "line", points, width: 0.04, colour: 0xffd400, alpha: 1 },
+    ]);
   });
 }
 

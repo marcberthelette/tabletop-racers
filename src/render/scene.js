@@ -10,8 +10,8 @@ import { OTHERS } from "../game/liverace.js";
 import { POOL } from "../game/marks.js";
 import { strength } from "./flames.js";
 import { borders, isWide, ports, sizeOf } from "../game/pieces.js";
-import { edges } from "../game/track.js";
-import { roadShapes, thingShapes } from "./items.js";
+import { edges, isLine } from "../game/track.js";
+import { loopShapes, pickupShapes, roadShapes, spillsOf, thingShapes } from "./items.js";
 import { LANE } from "./tiles.js";
 
 /**
@@ -204,7 +204,10 @@ function drawTable(track, world) {
  * @param {Graphics} g @param {import("../game/track.js").Tile} tile @param {World} world
  */
 function drawTile(g, tile, world) {
-  if (isWide(tile.type)) return drawWide(g, tile, world);
+  if (isWide(tile.type)) {
+    drawWide(g, tile, world);
+    return drawStartLine(g, tile, world);
+  }
   const { road, edge, shadow } = world.colours;
   const open = edges(tile);
   const { x, y } = tile;
@@ -245,10 +248,25 @@ function drawTile(g, tile, world) {
       .lineTo(x + ex + ax, y + ey + ay)
       .stroke({ width: 0.015, color: shadow, alpha: 0.35 });
   }
-  if (tile.type === "straight" || tile.type === "curve") return;
+  drawStartLine(g, tile, world);
+}
+
+/**
+ * The line across a start or finish piece, and nothing on any other. Drawn again above the spills.
+ * @param {Graphics} g @param {import("../game/track.js").Tile} tile @param {World} world
+ */
+function drawStartLine(g, tile, world) {
+  if (!isLine(tile.type)) return;
+  if (tile.type === "wideStartFinish") {
+    // 24 squares of the narrow start's size reach across the whole wide road.
+    const { cols, rows } = sizeOf(tile);
+    const across = tile.rotation % 180 === 0 ? [1, 0] : [0, 1];
+    drawLine(g, tile.x + cols / 2, tile.y + rows / 2, across, 24, true, world);
+    return;
+  }
   // Across the lane at the middle: chequered for a finish, plain for a start.
-  const across = open[0] % 2 === 0 ? [1, 0] : [0, 1];
-  drawLine(g, x + 0.5, y + 0.5, across, 8, tile.type !== "start", world);
+  const across = edges(tile)[0] % 2 === 0 ? [1, 0] : [0, 1];
+  drawLine(g, tile.x + 0.5, tile.y + 0.5, across, 8, tile.type !== "start", world);
 }
 
 /**
@@ -300,11 +318,6 @@ function drawWide(g, tile, world) {
     );
     g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.015, color: shadow, alpha: 0.35 });
   }
-  if (tile.type !== "wideStartFinish") return;
-  // 24 squares of the narrow start's size reach across the whole wide road.
-  const { cols, rows } = sizeOf(tile);
-  const across = tile.rotation % 180 === 0 ? [1, 0] : [0, 1];
-  drawLine(g, tile.x + cols / 2, tile.y + rows / 2, across, 24, true, world);
 }
 
 /**
@@ -415,8 +428,12 @@ export async function createScene(host) {
   // The cups and cereal of the track (spec 27-04), and where each is drawn.
   /** @type {Graphics[]} */
   let things = [];
-  /** The items of the pieces that carry a spill or a speed boost, for the browser tests. @type {string[]} */
+  /** The kinds of the puddles, then the speed boost pads, for the browser tests. @type {string[]} */
   let spills = [];
+  /** Whether the road is drawn: not on an open table. For the browser tests. */
+  let road = true;
+  // The random boost (spec 30-04): made once a scene, then shown, moved and faded.
+  let pickup = new Container();
   // What the last drawing showed: the car's pose and the canvas size. Null means draw again.
   /** @type {number[] | null} */
   let drawn = null;
@@ -447,14 +464,30 @@ export async function createScene(host) {
       table.label = "table";
       const pieces = new Graphics();
       pieces.label = "track";
-      for (const tile of track.tiles) drawTile(pieces, tile, world);
-      // Spills and speed boosts lie on the road, under the tyre marks and the next-tile mark.
-      const painted = roadShapes(track, mode);
-      spills = painted.map((p) => p.item);
-      if (painted.length) {
+      // An open table has no road: only the start and finish lines, and its cereal.
+      road = track.open !== true;
+      for (const tile of track.tiles) (road ? drawTile : drawStartLine)(pieces, tile, world);
+      // Puddles over road and table, then the lines again, then the speed boost pads: all under
+      // the tyre marks and the next-tile mark.
+      const puddles = spillsOf(track);
+      const pads = roadShapes(track, mode);
+      spills = [...puddles, ...pads].map((p) => p.item);
+      if (puddles.length) {
         const g = new Graphics();
         g.label = "spills";
-        for (const { shapes } of painted) drawShapes(g, shapes);
+        for (const { shapes } of puddles) drawShapes(g, shapes);
+        g.scale.set(1 / FINE);
+        // Nothing is drawn past the table's edge.
+        const clip = new Graphics().rect(0, 0, track.cols, track.rows).fill(0xffffff);
+        g.mask = clip;
+        const lines = new Graphics();
+        for (const tile of track.tiles) drawStartLine(lines, tile, world);
+        pieces.addChild(clip, g, lines);
+      }
+      if (pads.length) {
+        const g = new Graphics();
+        g.label = "pads";
+        for (const { shapes } of pads) drawShapes(g, shapes);
         g.scale.set(1 / FINE);
         pieces.addChild(g);
       }
@@ -486,14 +519,27 @@ export async function createScene(host) {
       // Cups and cereal above the props, below the cars; each is drawn once and then only moved.
       const solids = new Container();
       solids.label = "objects";
+      // Every loop of cereal is the same drawing, shared: an open table has hundreds.
+      const loop = new GraphicsContext();
+      const one = new Graphics(loop);
+      drawShapes(one, loopShapes(0, 0));
       things = objects.map((thing) => {
-        const g = new Graphics();
-        drawShapes(g, thingShapes(thing), thing.x, thing.y);
+        const g = thing.kind === "cereal" ? new Graphics(loop) : new Graphics();
+        if (thing.kind === "cup") drawShapes(g, thingShapes(thing), thing.x, thing.y);
         g.scale.set(1 / FINE);
         g.position.set(thing.x, thing.y);
         solids.addChild(g);
         return g;
       });
+      one.destroy();
+      // The random boost, above the spills and below the cars.
+      const arrows = new Graphics();
+      drawShapes(arrows, pickupShapes());
+      arrows.scale.set(1 / FINE);
+      pickup = new Container();
+      pickup.label = "pickup";
+      pickup.addChild(arrows);
+      pickup.visible = false;
 
       // The car last, so it is above everything; its shadow falls the same way whatever it faces.
       car.root = new Container();
@@ -605,7 +651,7 @@ export async function createScene(host) {
       lightLayer.addChild(beams.car, ...beams.bots, ...beams.remotes);
       stage.addChild(floor, table, pieces, layer);
       if (things.length) stage.addChild(solids);
-      stage.addChild(lightLayer);
+      stage.addChild(pickup, lightLayer);
       stage.addChild(rival.root, ghost.root, flames, car.root);
       if (bots.length) {
         const under = new Container();
@@ -638,7 +684,9 @@ export async function createScene(host) {
      * @param {{ list: readonly import("../game/objects.js").Thing[], moved: number } | null} [solid]
      *   the race's cups and loops, and a count that changes when one has moved
      * @param {{ car: boolean, computer: boolean[] } | null} [brakes] whose brake lights are lit
-     *   among the player's and the computer's cars */
+     *   among the player's and the computer's cars
+     * @param {{ x: number, y: number, heading: number, alpha: number } | null} [boostHere] the
+     *   random boost there is now */
     render(
       pose,
       other = null,
@@ -651,6 +699,7 @@ export async function createScene(host) {
       watch = null,
       solid = null,
       brakes = null,
+      boostHere = null,
     ) {
       const lit = boost !== null && boost.boost > 0;
       const { width, height } = app.screen;
@@ -687,6 +736,9 @@ export async function createScene(host) {
         watch ? 1 : 0,
         solid?.moved ?? -1,
         brakes?.car ? 1 : 0,
+        boostHere?.x ?? -1,
+        boostHere?.y ?? -1,
+        boostHere?.alpha ?? 0,
       ];
       for (const o of others ?? []) {
         now.push(o.slot, o.x, o.y, o.heading, o.scale, o.dim ? 1 : 0, o.braking ? 1 : 0);
@@ -710,6 +762,12 @@ export async function createScene(host) {
       car.root.visible = scale > 0 && !watch;
       car.brake.visible = brakes?.car ?? false;
       aim(beams.car, watch ? null : pose);
+      pickup.visible = boostHere !== null;
+      if (boostHere) {
+        pickup.position.set(boostHere.x, boostHere.y);
+        pickup.rotation = boostHere.heading;
+        pickup.alpha = boostHere.alpha;
+      }
       tint.visible = mark !== null;
       if (mark) {
         tint.position.set(mark.x, mark.y);
@@ -839,6 +897,8 @@ export async function createScene(host) {
         carVisible: car.root.visible,
         props,
         spills,
+        road,
+        pickup: pickup.visible ? { x: pickup.x, y: pickup.y, alpha: pickup.alpha } : null,
         things: things.map((g) => ({ x: g.x, y: g.y })),
         carParts,
         remoteParts: remoteParts.filter((_, i) => remotes[i]?.body.visible),
