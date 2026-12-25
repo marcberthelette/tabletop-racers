@@ -18,6 +18,7 @@
 
 ## Delivering work
 The owner's CI server runs one job at a time and is the bottleneck. These rules are for this project and come before `/work-issue` where they differ (such as "commit and push often").
+- Every change leaves a trace, written before the work: a spec with its issue, or, for the smallest unit of work, an issue labelled `bug`. When the owner asks for a change in a session and no issue covers it, file one first (`bug`, not `ready`, so no unattended run takes it), and put `Closes #NN` in its pull request.
 - One code pull request in flight at a time. Push only what has to be checked.
 - Build the issue, test it here, push it, open the pull request. Wait for its checks with one `scripts/wait-checks.sh` in the background.
 - While they run, build the next issue on disk only: no commit, no push, at most one issue ahead. The owner accepts that a lost session loses it.
