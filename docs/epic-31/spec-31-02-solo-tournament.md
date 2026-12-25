@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "31"
 updated: 2026-12-25
 ---
 # Spec 31-02: tournament against the computer
 
-**Status:** Specified — 2026-12-25
+**Status:** Built — 2026-12-25; `make check` on both phones is owed to the pull request's CI
 **Epic:** [[epic-31]]
 **Pass:** first
 **Deliverable:** frontend: the tournament setup, its races and its standings, against the computer
@@ -53,6 +53,9 @@ Provides, to [[spec-31-04-lobby-tournament-screens]]:
 - A generated track is called "New track" with its race number and is not saved.
 - Times count in a tournament as they do outside it, since the race is the same.
 - The entry is on the Race screen, not a fourth tile on the main menu.
+- The pause menu has no Leaderboard button either: its "race its ghost" would draw a ghost.
+- A picked online card's laps are not taken: the setup's Laps count.
+- The setup's picker opens on Built in, and marks no card as chosen.
 
 ## Acceptance scenarios
 - **Drawn.** Given Draw from Built in and 4 races, then 4 different tracks show, and Draw again draws anew.
@@ -63,6 +66,6 @@ Provides, to [[spec-31-04-lobby-tournament-screens]]:
 - **Fits.** Given a 568 by 320 phone, then every choice and button of the setup, the card and the finish screen can be reached.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first, on both phones
-- [ ] `docs/current/` ([[racing]], [[settings]]) describes it
+- [x] Each scenario passes as a test, written first, on both phones
+- [x] `docs/current/` ([[racing]], [[settings]]) describes it
 - [ ] `make check` passes

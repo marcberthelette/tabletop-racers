@@ -15,7 +15,13 @@ import {
   gridFor,
   newStandings,
   pointsFor,
+  readSetup,
+  soloFinishers,
+  soloGrid,
+  standingRows,
+  trackOfChoice,
 } from "../../src/game/tournament.js";
+import { writeCode } from "../../src/game/code.js";
 import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
 import { checkTrack } from "../../src/game/track.js";
 
@@ -201,4 +207,75 @@ test("finish all: cars still racing after the step limit come last, the further 
   const [first, , last] = order;
   assert.deepEqual([...order].sort(), [0, 1, 2]);
   assert.ok(o.states[first].next >= o.states[last].next);
+});
+
+// Spec 31-02: the solo tournament's own rules.
+test("solo grid: the computer cars by their ids; a free-lap track puts the player in front", () => {
+  const after = addRace(newStandings(["you", "1", "2", "3"]), ["you", "1", "2", "3"]);
+  assert.deepEqual(soloGrid(after, "reverse", Math.random, false), {
+    playerPlace: 3,
+    places: [2, 1, 0],
+    ids: ["3", "2", "1", "you"],
+  });
+  assert.deepEqual(soloGrid(after, "reverse", Math.random, true), {
+    playerPlace: 0,
+    places: [3, 2, 1],
+    ids: ["you", "3", "2", "1"],
+  });
+});
+
+test("solo finish: the player ahead of a car with the same time, and of one still racing", () => {
+  const states = [
+    { phase: "finished", time: 1000 },
+    { phase: "finished", time: 900 },
+    { phase: "racing", time: 500 },
+  ];
+  assert.deepEqual(soloFinishers(1000, [1, 0, 2], states), ["2", "you", "1", "3"]);
+  assert.deepEqual(soloFinishers(2000, [1, 0, 2], states), ["2", "1", "you", "3"]);
+});
+
+test("standing rows: place in the list, points of the latest race, who is the player", () => {
+  const after = addRace(newStandings(["you", "1"]), ["1", "you"]);
+  assert.deepEqual(standingRows(after, { you: "You", 1: "Blue" }), [
+    { place: 1, name: "Blue", points: 1, gained: 1, you: false },
+    { place: 2, name: "You", points: 0, gained: 0, you: true },
+  ]);
+  assert.equal(standingRows(newStandings(["you", "1"]), {})[0].gained, 0);
+});
+
+test("setup: each invalid choice reads as its default", () => {
+  const defaults = {
+    races: 4,
+    choose: "draw",
+    sources: ["builtIn"],
+    length: "medium",
+    road: "both",
+    laps: 3,
+    opponents: 3,
+    level: "medium",
+    order: "reverse",
+  };
+  assert.deepEqual(readSetup(null), defaults);
+  assert.deepEqual(readSetup({ races: 5, choose: "x", sources: [], laps: 9 }), defaults);
+  const chosen = {
+    races: 8,
+    choose: "pick",
+    sources: ["mine", "fresh"],
+    length: "long",
+    road: "wide",
+    laps: 1,
+    opponents: 1,
+    level: "hard",
+    order: "standings",
+  };
+  assert.deepEqual(readSetup(chosen), chosen);
+  assert.deepEqual(readSetup({ sources: ["mine", "junk"] }).sources, ["mine"]);
+});
+
+test("a chosen track reads back with its waypoints and surfaces", () => {
+  const code = writeCode(SHORT_LOOP, "laps");
+  assert.ok(code);
+  const track = trackOfChoice({ name: "x", code, layers: "", surfaces: "" });
+  assert.equal(writeCode(/** @type {any} */ (track), "laps"), code);
+  assert.equal(trackOfChoice({ name: "x", code: "nonsense", layers: "", surfaces: "" }), null);
 });

@@ -1,6 +1,6 @@
 ---
 type: current
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 # Settings
 
@@ -21,3 +21,4 @@ What the player can change today. The rules: [[spec-03-02-settings]], [[spec-07-
 - **Held controls** are let go when Settings opens and when it closes, so gas never stays on after resuming. Taps on Settings, the Race screen and the pause menu are ignored for 300 ms after Settings opens or closes (the driving and pause buttons stay exempt), and Esc and P are ignored for the same time after it closes.
 - **Keyboard:** Tab and Enter work its buttons; Enter alone and P do nothing there, and no key drives the car.
 - **Generate's choices** ([[spec-25-07-generate-options]]) are kept in the same entry as `genLength` (`small`, `medium`, `long`) and `genRoad` (`skinny`, `wide`, `both`), written only once chosen; a missing or unknown value reads as `medium` and `both`. They are set on the builder's panel ([[builder]]), not on the Settings screen.
+- **The tournament's choices** ([[spec-31-02-solo-tournament]]) are kept in the same entry as `tournament`: `{ races, choose, sources, length, road, laps, opponents, level, order }`, written once a choice is made there. Each invalid field reads as its default ([[racing]]). The picked tracks are not kept.

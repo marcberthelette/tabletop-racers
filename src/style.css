@@ -364,6 +364,8 @@ button:focus-visible {
 body[data-screen="home"] #home,
 body[data-screen="menu"] #menu,
 body[data-screen="finish"] #finish,
+body[data-screen="tour"] #tour,
+body[data-dialog="tournament"] #tournament,
 body[data-paused] #paused,
 body[data-dialog="save"] #save-dialog,
 body[data-dialog="confirm"] #confirm,
@@ -2750,4 +2752,169 @@ body[data-live] #paused-title {
   clip-path: inset(50%);
   width: 1px;
   height: 1px;
+}
+
+/* The tournament (spec 31-02): its setup, the card before a race and the standings. */
+#tournament .full-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  touch-action: pan-y;
+}
+
+#tournament .full-body :is(div, ol, button) {
+  flex: none;
+}
+
+#tournament-computer,
+#tournament-draw,
+#tournament-pick,
+#tournament-new {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#tournament [hidden] {
+  display: none;
+}
+
+#tournament .choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#tournament .choice button {
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+#tournament button[aria-pressed="true"] {
+  border-color: var(--panel-accent);
+  background: var(--panel-accent);
+  color: #fff;
+}
+
+#tournament button,
+#tour button {
+  border-color: var(--panel-border);
+  color: var(--panel-text);
+}
+
+#tournament button.main,
+#tour button.main {
+  border-color: var(--race);
+  color: #fff;
+}
+
+#tournament .full-bar .main,
+#tour .full-bar .main {
+  min-width: 140px;
+  margin-left: auto;
+}
+
+.tour-tracks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-tracks li,
+.tour-tracks button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  text-align: center;
+}
+
+#tournament .tour-tracks button {
+  width: 100%;
+  padding: 6px;
+  border-radius: 12px;
+}
+
+.tour-tracks .drawing svg,
+#tour-drawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#tour .full-body {
+  display: flex;
+  gap: 16px;
+}
+
+#tour-track {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+#tour-drawing {
+  width: min(100%, 300px);
+}
+
+.standings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.standings li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.standings li.mine {
+  font-weight: 700;
+}
+
+.standings .who {
+  flex: 1;
+}
+
+.standings .points {
+  min-width: 2.5em;
+  text-align: right;
+}
+
+#tour-grid li::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--car, var(--race));
+}
+
+#cup-side[hidden],
+#cup-next[hidden],
+#cup-done[hidden],
+#again[hidden],
+#finish [data-to-menu][hidden] {
+  display: none;
+}
+
+body[data-cup] #restart,
+#cup-winner[hidden] {
+  display: none;
+}
+
+#cup-winner {
+  font-size: 24px;
+  font-weight: 700;
 }

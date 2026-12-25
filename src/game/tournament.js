@@ -1,5 +1,8 @@
 // A tournament (spec 31-01): 4 or 8 races, points by finishing place and field size, the standings,
 // each race's grid and the draw of its tracks. Pure rules: the random numbers come in as arguments.
+import { joinLayers, readLayers, readTrackId } from "./layers.js";
+import { OPPONENT_LEVELS } from "./opponents.js";
+import { MAX_LAPS, MIN_LAPS } from "./race-screen.js";
 
 /** @type {readonly number[]} */
 export const RACE_COUNTS = [4, 8];
@@ -119,3 +122,100 @@ export function drawTracks({ builtIn, mine, fresh }, count, random) {
   }
   return drawn;
 }
+
+/**
+ * A track of a tournament: the plain code, its waypoint section and its surface sections, as the
+ * lobby's messages carry them (spec 31-02).
+ * @typedef {{ name: string, code: string, layers: string, surfaces: string }} Chosen
+ * @typedef {"builtIn" | "mine" | "fresh"} Source
+ * @typedef {{ races: number, choose: "draw" | "pick", sources: Source[],
+ *   length: "small" | "medium" | "long", road: "skinny" | "wide" | "both", laps: number,
+ *   opponents: number, level: (typeof OPPONENT_LEVELS)[number],
+ *   order: (typeof GRID_ORDERS)[number] }} Setup
+ */
+
+/** @type {Setup} */
+const SETUP = {
+  races: 4,
+  choose: "draw",
+  sources: ["builtIn"],
+  length: "medium",
+  road: "both",
+  laps: 3,
+  opponents: 3,
+  level: "medium",
+  order: "reverse",
+};
+
+/** The saved choices: each invalid one reads as its default. @param {any} data @returns {Setup} */
+export function readSetup(data) {
+  /** @template T @param {readonly T[]} known @param {unknown} value @param {T} usual */
+  const one = (known, value, usual) => known.find((k) => k === value) ?? usual;
+  const sources = /** @type {Source[]} */ (["builtIn", "mine", "fresh"]).filter((s) =>
+    Array.isArray(data?.sources) ? data.sources.includes(s) : false,
+  );
+  const laps = Array.from({ length: MAX_LAPS - MIN_LAPS + 1 }, (_, i) => MIN_LAPS + i);
+  return {
+    races: one(RACE_COUNTS, data?.races, SETUP.races),
+    choose: one(["draw", "pick"], data?.choose, SETUP.choose),
+    sources: sources.length ? sources : [...SETUP.sources],
+    length: one(["small", "medium", "long"], data?.length, SETUP.length),
+    road: one(["skinny", "wide", "both"], data?.road, SETUP.road),
+    laps: one(laps, data?.laps, SETUP.laps),
+    opponents: one([1, 2, 3], data?.opponents, SETUP.opponents),
+    level: one(OPPONENT_LEVELS, data?.level, SETUP.level),
+    order: one(GRID_ORDERS, data?.order, SETUP.order),
+  };
+}
+
+/** The lap track a choice names, or null when it does not read. @param {Chosen} chosen */
+export function trackOfChoice({ code, layers, surfaces }) {
+  const id = surfaces === "" ? code : `${code}.${surfaces}`;
+  const read = readTrackId(id);
+  if (!read.ok || read.mode !== "laps") return null;
+  const marked = readLayers(read.track, "laps", joinLayers(layers, id));
+  return marked.ok ? marked.track : null;
+}
+
+/**
+ * The grid of a race against the computer: the player is "you", computer car `i` is `i + 1`.
+ * @param {Standing[]} standings @param {(typeof GRID_ORDERS)[number]} order
+ * @param {() => number} random
+ * @param {boolean} front whether the player must stand in front (a free-lap track, spec 23-06)
+ */
+export function soloGrid(standings, order, random, front) {
+  let ids = gridFor(standings, order, random);
+  if (front) ids = ["you", ...ids.filter((id) => id !== "you")];
+  return {
+    ids,
+    playerPlace: ids.indexOf("you"),
+    places: Array.from({ length: ids.length - 1 }, (_, i) => ids.indexOf(String(i + 1))),
+  };
+}
+
+/**
+ * The finishing order of a race against the computer. The player is ahead of a car with the same
+ * time, as `finishPlace` has it, and of every car still racing.
+ * @param {number} time the player's
+ * @param {number[]} order the computer cars' indexes, first placed first
+ * @param {{ phase: string, time: number }[]} states theirs
+ */
+export function soloFinishers(time, order, states) {
+  const before = order.filter((i) => states[i].phase === "finished" && states[i].time < time);
+  const after = order.filter((i) => !before.includes(i));
+  const id = (/** @type {number} */ i) => String(i + 1);
+  return [...before.map(id), "you", ...after.map(id)];
+}
+
+/**
+ * The standings as the list shows them.
+ * @param {Standing[]} standings best first @param {Record<string, string>} names
+ */
+export const standingRows = (standings, names) =>
+  standings.map((s, i) => ({
+    place: i + 1,
+    name: names[s.id] ?? "",
+    points: s.points,
+    gained: pointsFor(s.places.at(-1) ?? null, standings.length),
+    you: s.id === "you",
+  }));

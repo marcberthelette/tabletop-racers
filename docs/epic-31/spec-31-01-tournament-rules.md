@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "31"
 updated: 2026-12-25
 ---
 # Spec 31-01: tournament rules
 
-**Status:** Built — 2026-12-25; `make check` on both phones is owed to the pull request's CI
+**Status:** Complete — 2026-12-25
 **Epic:** [[epic-31]]
 **Pass:** first
 **Deliverable:** game rules in `src/game/`, pure: no screen, no storage
@@ -88,4 +88,4 @@ All are unit tests.
 
 ## Definition of done
 - [x] Each scenario passes as a unit test, written first
-- [ ] `make check` passes
+- [x] `make check` passes

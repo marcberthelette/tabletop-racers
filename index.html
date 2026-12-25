@@ -167,8 +167,121 @@
         <div class="full-bar">
           <button type="button" id="change-track">Change track</button>
           <button type="button" id="open-against">Race against</button>
+          <button type="button" id="open-tournament">Tournament</button>
           <button type="button" id="go" class="main"><span aria-hidden="true">▶ </span>Race</button>
         </div>
+      </div>
+    </section>
+    <section id="tournament" class="screen full">
+      <header class="full-head">
+        <button type="button" id="tournament-back" class="icon back" aria-label="Back">←</button>
+        <h1>Tournament</h1>
+      </header>
+      <div class="full-body">
+        <div class="choice" role="group" aria-label="Races">
+          <span aria-hidden="true">Races</span>
+          <div class="row">
+            <button type="button" data-t-races="4">4</button>
+            <button type="button" data-t-races="8">8</button>
+          </div>
+        </div>
+        <div class="choice" role="group" aria-label="Tracks">
+          <span aria-hidden="true">Tracks</span>
+          <div class="row">
+            <button type="button" data-t-choose="draw">Draw</button>
+            <button type="button" data-t-choose="pick">Pick</button>
+          </div>
+        </div>
+        <div class="choice" role="group" aria-label="Laps">
+          <span aria-hidden="true">Laps</span>
+          <div class="row">
+            <button type="button" data-t-laps="1">1</button>
+            <button type="button" data-t-laps="2">2</button>
+            <button type="button" data-t-laps="3">3</button>
+            <button type="button" data-t-laps="4">4</button>
+            <button type="button" data-t-laps="5">5</button>
+          </div>
+        </div>
+        <div id="tournament-computer">
+          <div class="choice" role="group" aria-label="Opponents">
+            <span aria-hidden="true">Opponents</span>
+            <div class="row">
+              <button type="button" data-t-opponents="1">1</button>
+              <button type="button" data-t-opponents="2">2</button>
+              <button type="button" data-t-opponents="3">3</button>
+            </div>
+          </div>
+          <div class="choice" role="group" aria-label="Level">
+            <span aria-hidden="true">Level</span>
+            <div class="row">
+              <button type="button" data-t-level="easy">Easy</button>
+              <button type="button" data-t-level="medium">Medium</button>
+              <button type="button" data-t-level="hard">Hard</button>
+            </div>
+          </div>
+        </div>
+        <div class="choice" role="group" aria-label="Next grids">
+          <span aria-hidden="true">Next grids</span>
+          <div class="row">
+            <button type="button" data-t-order="reverse">Reverse</button>
+            <button type="button" data-t-order="standings">Standings</button>
+          </div>
+        </div>
+        <div id="tournament-draw">
+          <div class="choice" role="group" aria-label="Draw from">
+            <span aria-hidden="true">Draw from</span>
+            <div class="row">
+              <button type="button" data-t-source="builtIn">Built in</button>
+              <button type="button" data-t-source="mine">Mine</button>
+              <button type="button" data-t-source="fresh">New</button>
+            </div>
+          </div>
+          <div id="tournament-new">
+            <div class="choice" role="group" aria-label="Length">
+              <span aria-hidden="true">Length</span>
+              <div class="row">
+                <button type="button" data-t-length="small">Small</button>
+                <button type="button" data-t-length="medium">Medium</button>
+                <button type="button" data-t-length="long">Long</button>
+              </div>
+            </div>
+            <div class="choice" role="group" aria-label="Road">
+              <span aria-hidden="true">Road</span>
+              <div class="row">
+                <button type="button" data-t-road="skinny">Skinny</button>
+                <button type="button" data-t-road="wide">Wide</button>
+                <button type="button" data-t-road="both">Both</button>
+              </div>
+            </div>
+          </div>
+          <ol id="tournament-drawn" class="tour-tracks" aria-label="Drawn tracks"></ol>
+          <button type="button" id="tournament-redraw">Draw again</button>
+        </div>
+        <div id="tournament-pick">
+          <ol id="tournament-slots" class="tour-tracks" aria-label="Picked tracks"></ol>
+        </div>
+      </div>
+      <div class="full-bar">
+        <button type="button" id="tournament-confirm" class="main">Start</button>
+      </div>
+    </section>
+    <section id="tour" class="screen full">
+      <header class="full-head">
+        <h1 id="tour-title"></h1>
+      </header>
+      <div class="full-body">
+        <div id="tour-track">
+          <h2 id="tour-name" dir="auto"></h2>
+          <div id="tour-drawing"></div>
+        </div>
+        <div>
+          <h3>Grid</h3>
+          <ol id="tour-grid" class="standings"></ol>
+        </div>
+      </div>
+      <div class="full-bar">
+        <button type="button" data-to-menu>Menu</button>
+        <button type="button" id="tour-start" class="main">Start</button>
       </div>
     </section>
     <section id="against" class="screen">
@@ -383,12 +496,21 @@
             <ol id="finish-board-rows"></ol>
           </div>
           <ol id="live-results" hidden></ol>
+          <div id="cup-side" hidden>
+            <p id="cup-winner" hidden></p>
+            <h3>This race</h3>
+            <ol id="cup-race" class="standings"></ol>
+            <h3>Standings</h3>
+            <ol id="cup-standings" class="standings"></ol>
+          </div>
         </div>
       </div>
       <div class="full-bar">
         <button type="button" data-to-menu>Menu</button>
         <button type="button" id="again" class="main">Race again</button>
         <button type="button" id="back-to-lobby" class="main" hidden>Back to lobby</button>
+        <button type="button" id="cup-next" class="main" hidden>Next race</button>
+        <button type="button" id="cup-done" class="main" hidden>Done</button>
       </div>
     </section>
     <section id="generate" class="screen">
