@@ -65,6 +65,7 @@ const CLOSED = "Loop closed: ready to race";
 const NO_START = "No room for a start line here";
 const CLEAN_LINE = "No cup or cereal on the start or finish";
 const NO_MORE_SPOTS = "No more room for spills";
+const OLD_REMOVED = "The old spills and objects were removed";
 const UNCOVERED = "A cup or cereal under the start or finish was removed";
 /** How long after a piece lands the next tap is ignored, so a double tap places one (spec 26-03). */
 const PLACE_PAUSE = 300;
@@ -391,7 +392,8 @@ export function createBuilder({
       : `${name || "New track"}: ${messages.join(" · ") || "ready to race"}`;
     raceButton.disabled = !check.ok;
     // Share is for a track with a code: a valid one, saved or not (spec 09-05).
-    shareButton.hidden = !check.ok;
+    // Not for a track with old items until it is saved (spec 30-08).
+    shareButton.hidden = !check.ok || stored()?.retired === true;
     // Delete track is for a saved track only, never an unsaved copy or a new grid.
     deleteButton.hidden = id === undefined;
     for (const b of modeButtons) {
@@ -1033,6 +1035,20 @@ export function createBuilder({
     const mine = stored();
     // A published name may have changed since the track was opened.
     if (mine) name = mine.name;
+    // One with old items is replaced by what is on the grid, unpublished (spec 30-08).
+    if (mine?.retired) {
+      dropPub = false;
+      boxes(true);
+      setPicker(name);
+      saveTitle.textContent = "Save changes";
+      confirmButton.textContent = "Save";
+      newButton.hidden = true;
+      confirmButton.hidden = false;
+      saveLead.hidden = true;
+      saveMessage.textContent = "";
+      show();
+      return;
+    }
     const cut = mine ? writeLayers(mine.track, mine.mode) : null;
     const recut = mine !== undefined && writeLayers(track, mode) !== cut;
     // The published layout's waypoints go to everyone, not just onto this phone.
@@ -1211,6 +1227,7 @@ export function createBuilder({
       stepping = false;
       edits++;
       render();
+      if (stored()?.retired) note(OLD_REMOVED);
       if (id !== undefined) onLoad(id);
     },
     generate,

@@ -52,6 +52,16 @@ export const surfacesOf = (layers) =>
     .join(".");
 /** The "W1" section of a layers string alone, or "". @param {string} layers */
 export const waypointsOf = (layers) => section(layers, "W");
+/**
+ * Whether a track's id names a spill or object that tracks no longer keep (spec 30-08): it is
+ * never raced, sent or published.
+ * @param {string} id
+ */
+export const isRetiredId = (id) => {
+  if (!id.includes(".S1")) return false;
+  const read = readTrackId(id);
+  return !read.ok && read.reason === "retired";
+};
 /** The code alone of a track's id. @param {string} id */
 export const plainCode = (id) => id.split(".")[0];
 /**

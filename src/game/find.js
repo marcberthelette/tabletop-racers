@@ -49,13 +49,15 @@ export function cardTitle(row, own) {
 /**
  * The order of saved tracks, given by name: unfinished last, or in the builder's picker unfinished
  * first, then unpublished, then published.
- * @template {{ valid: boolean, code: string | null }} T
+ * @template {{ valid: boolean, code: string | null, retired?: boolean }} T
  * @param {T[]} saved by name
  * @param {boolean} builder
  * @param {(code: string) => boolean} isPublished
  */
 export function mineOrder(saved, builder, isPublished) {
   const rank = (/** @type {T} */ t) => {
+    // One with old items comes last (spec 30-08).
+    if (t.retired) return 3;
     if (!builder) return t.valid ? 0 : 1;
     if (!t.valid) return 0;
     return t.code !== null && isPublished(t.code) ? 2 : 1;

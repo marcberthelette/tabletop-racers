@@ -22,6 +22,7 @@ import {
   plainCode,
   readLayers,
   readTrackId,
+  isRetiredId,
   surfacesOf,
   trackId,
   waypointsOf,
@@ -216,7 +217,9 @@ const formatOf = (track) => {
 /**
  * @typedef {Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">} TrackStore
  * `pub` is the code of the published layout a track is, or was before its tiles changed (spec 20-03).
- * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null, from?: "link", pub?: string }} SavedTrack
+ * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null, from?: "link", pub?: string, retired?: true, old?: string }} SavedTrack
+ *   `retired`: it was saved with the old spills or objects (spec 30-08). `track` is the track
+ *   without them, `code` is null and `old` the id its times are under, when it had one
  * @typedef {"name" | "taken" | "full" | "newer" | "failed"} Refusal
  * @typedef {{ ok: true, id: string, code: string | null, same: boolean, cleared?: true, gone?: true } | { ok: false, reason: Refusal } | { ok: false, reason: "exists", name: string }} SaveResult
  */
@@ -244,7 +247,7 @@ const modeOf = (track, saved) => {
  * One saved entry: a track (format 1, 2 or 3), one written by a newer version of the game, or one
  * that cannot be read.
  * @param {string} text
- * @returns {{ kind: "track", version: number, name: string, mode: Mode, track: Track, code: string | null, from?: "link", pub?: string | null } | { kind: "newer" | "broken" }}
+ * @returns {{ kind: "track", version: number, name: string, mode: Mode, track: Track, code: string | null, from?: "link", pub?: string | null, retired?: true, old?: string } | { kind: "newer" | "broken" }}
  */
 function readEntry(text) {
   const broken = { kind: /** @type {const} */ ("broken") };
@@ -280,7 +283,23 @@ function readEntry(text) {
     let layers = readLayers(read.track, read.mode, data.layers ?? "");
     if (!layers.ok && layers.reason === "newer") return { kind: "newer" };
     if (data.version >= SURFACE_FORMAT || surfacesOf(text) !== "") {
-      if (!layers.ok) layers = readLayers(read.track, read.mode, surfacesOf(text));
+      if (!layers.ok && layers.reason !== "retired") {
+        layers = readLayers(read.track, read.mode, surfacesOf(text));
+      }
+      if (!layers.ok && layers.reason === "retired") {
+        return {
+          kind: "track",
+          version: data.version,
+          name,
+          mode: read.mode,
+          track: layers.track,
+          code: null,
+          retired: true,
+          old: `${data.code}.${surfacesOf(text)}`,
+          ...(data.from === "link" ? { from: /** @type {const} */ ("link") } : {}),
+          ...pub,
+        };
+      }
       if (!layers.ok) return { kind: layers.reason === "newer" ? "newer" : "broken" };
       if (surfacesOf(text) === "") return broken;
     }
@@ -300,6 +319,21 @@ function readEntry(text) {
   const read = readTrack(JSON.stringify({ ...data, version: VERSION }));
   if (!read.ok) return broken;
   const mode = data.version === 1 ? modeOf(read.track, data.mode) : data.mode;
+  if (read.retired) {
+    const from = data.from === "link" ? { from: /** @type {const} */ ("link") } : {};
+    const track = read.track;
+    return {
+      kind: "track",
+      version: data.version,
+      name,
+      mode,
+      track,
+      code: null,
+      retired: true,
+      ...from,
+      ...pub,
+    };
+  }
   return {
     kind: "track",
     version: data.version,
@@ -332,7 +366,7 @@ function scan(store, isPublished = () => false) {
   for (const key of keysStarting(store, TRACK)) {
     const entry = readEntry(store.getItem(key) ?? "");
     if (entry.kind === "track") {
-      const { version, name, mode, track, code, from } = entry;
+      const { version, name, mode, track, code, from, retired, old } = entry;
       // A track the phone had marked as published is linked to that layout (spec 20-03).
       const pub = entry.pub === undefined && code && isPublished(code) ? code : entry.pub;
       tracks.push({
@@ -344,6 +378,8 @@ function scan(store, isPublished = () => false) {
         code,
         ...(from ? { from } : {}),
         ...(pub === undefined ? {} : { pub }),
+        ...(retired ? { retired } : {}),
+        ...(old ? { old } : {}),
       });
     } else (entry.kind === "newer" ? newer : broken).push(key);
   }
@@ -513,10 +549,13 @@ export function createTracks(
       // A track deleted in another tab is saved as a new one.
       const gone = id !== undefined && !before;
       const saved = id === undefined || gone ? newId() : id;
-      const linked = before ? before.from === "link" && before.code === code : from === "link";
+      // A retired one keeps its mark whatever it now is, and is never published again (spec 30-08).
+      const linked = before
+        ? before.from === "link" && (before.retired === true || before.code === code)
+        : from === "link";
       // A published layout's surfaces never change, so changed ones are another track.
       const changed = before?.pub !== undefined && resurfaced(before, { mode, track });
-      const pub = dropPub || changed ? null : before?.pub;
+      const pub = dropPub || changed || before?.retired ? null : before?.pub;
       const text = entryText(clean, mode, track, code, linked ? "link" : undefined, pub);
       withRoom(store, () => store.setItem(TRACK + saved, text));
       // After the entry: an interrupted clear is done by the next save.
@@ -544,7 +583,8 @@ export function createTracks(
     const store = open();
     const { tracks } = read(store);
     const holders = tracks.filter((t) => t.id !== exceptId && nameKey(t.name) === nameKey(name));
-    if (holders.some((t) => t.pub)) return { free: false, renamed: null };
+    // A retired track is never rewritten, so its name stays taken.
+    if (holders.some((t) => t.pub || t.retired)) return { free: false, renamed: null };
     const [holder] = holders;
     if (!holder) return { free: true, renamed: null };
     const taken = [...builtInNames, ...tracks.map((t) => nameKey(t.name)), nameKey(name)];
@@ -585,7 +625,7 @@ export function createTracks(
           ? tracks.find((t) => t.id === id)
           : (tracks.find((t) => t.code === code && (!t.pub || t.pub === code)) ??
             linked.sort((a, b) => (savedBefore(a.id, b.id) ? -1 : 1))[0]);
-      if (!found) return nothing();
+      if (!found || found.retired) return nothing();
       const pub = id !== undefined ? code : (found.pub ?? code);
       const clean = name.trim();
       const claim = found.name === clean ? null : claimName(clean, found.id);
@@ -658,7 +698,7 @@ export function createTracks(
       const got = readTrackId(code);
       const store = open();
       const entry = readEntry(store.getItem(TRACK + id) ?? "");
-      if (!got.ok || entry.kind !== "track") return { ok: false };
+      if (!got.ok || entry.kind !== "track" || entry.retired) return { ok: false };
       const text = entryText(entry.name, got.mode, got.track, code, undefined, code);
       withRoom(store, () => store.setItem(TRACK + id, text));
       const cleared = takeOrSettle(store, code, got, layers);
@@ -800,7 +840,7 @@ export function createTracks(
       try {
         const store = open();
         const t = read(store).tracks.find((o) => o.id === id);
-        if (!t) return;
+        if (!t || t.retired) return;
         const { name, mode, track, code, from } = t;
         writeSure(store, TRACK + id, entryText(name, mode, track, code, from, null));
       } catch {
@@ -813,14 +853,17 @@ export function createTracks(
       try {
         const { tracks, broken, newer } = read(open());
         return {
-          tracks: tracks.map(({ id, name, mode, track, code, from, pub }) => ({
+          tracks: tracks.map(({ id, name, mode, track, code, from, pub, retired, old }) => ({
             id,
             name,
             mode,
             track,
             code,
             ...(from ? { from } : {}),
-            ...(pub ? { pub } : {}),
+            // A retired track's published layout is never asked about.
+            ...(pub && !retired ? { pub } : {}),
+            ...(retired ? { retired } : {}),
+            ...(old ? { old } : {}),
           })),
           broken,
           newer: newer.length,
@@ -873,7 +916,7 @@ export function createTracks(
         const store = open();
         // A published name is the server's to change, whatever the lists say (spec 20-03).
         const invalid = read(store).tracks.filter(
-          (t) => !t.pub && readTrackName(t.name, lists) === null,
+          (t) => !t.pub && !t.retired && readTrackName(t.name, lists) === null,
         );
         for (const { id } of invalid) {
           const { tracks } = read(store);
@@ -901,12 +944,17 @@ export function createTracks(
         // A newer version's entry is never deleted by this one.
         if (newer.includes(TRACK + id)) return false;
         const gone = tracks.find((t) => t.id === id);
-        if (gone?.code && !sameAs(tracks, id, gone.code)) {
-          for (const key of timesOf(store, gone.code)) store.removeItem(key);
+        // A retired track's times are under the id it had.
+        const code = gone?.old ?? gone?.code;
+        const shared = gone?.old
+          ? tracks.some((t) => t.id !== id && t.old === code)
+          : !!code && sameAs(tracks, id, code) !== null;
+        if (code && !shared) {
+          for (const key of timesOf(store, code)) store.removeItem(key);
           // With the times go their waypoints; that times were cleared stays known.
-          if (readMark(store, gone.code).cleared) {
-            writeMark(store, gone.code, { layers: "", server: false, cleared: true });
-          } else store.removeItem(LAYERS + gone.code);
+          if (readMark(store, code).cleared) {
+            writeMark(store, code, { layers: "", server: false, cleared: true });
+          } else store.removeItem(LAYERS + code);
         }
         store.removeItem(TRACK + id);
         return true;
@@ -979,7 +1027,7 @@ export function createTracks(
           lines.push(`${t.name} is the same as ${kept.name}: its times joined it`);
         }
         for (const t of tracks) {
-          if (t.version !== 1 || store.getItem(TRACK + t.id) === null) continue;
+          if (t.version !== 1 || t.retired || store.getItem(TRACK + t.id) === null) continue;
           writeSure(
             store,
             TRACK + t.id,
@@ -1018,7 +1066,7 @@ const readClock = (store) => {
  * @param {TrackStore} store @param {string} [keep] the key never offered
  */
 function spare(store, keep) {
-  /** @type {{ key: string, size: number, raced: number, unsent: boolean }[]} */
+  /** @type {{ key: string, size: number, raced: number, unsent: boolean, retired: boolean }[]} */
   const list = [];
   for (const key of keysStarting(store, GHOST)) {
     if (key === keep || key === CLOCK) continue;
@@ -1028,9 +1076,16 @@ function spare(store, keep) {
     const run = key.slice(GHOST.length);
     const best = store.getItem(`${PREFIX}best:${run}`);
     const unsent = best !== null && store.getItem(`${PREFIX}synced:${run}`) !== best;
-    list.push({ key, size: value.length, raced: read.raced, unsent });
+    // A retired track's ghost is never raced again: it goes first.
+    const retired = isRetiredId(run.split(":")[0]);
+    list.push({ key, size: value.length, raced: read.raced, unsent, retired });
   }
-  return list.sort((a, b) => Number(a.unsent) - Number(b.unsent) || a.raced - b.raced);
+  return list.sort(
+    (a, b) =>
+      Number(b.retired) - Number(a.retired) ||
+      Number(a.unsent) - Number(b.unsent) ||
+      a.raced - b.raced,
+  );
 }
 
 /** @param {unknown} error */
@@ -1312,7 +1367,8 @@ const readOwed = (data) => {
   const owed = {};
   if (typeof data === "object" && data !== null) {
     for (const [key, count] of Object.entries(data)) {
-      if (Number.isInteger(count) && count > 0 && count < 1e6) owed[key] = count;
+      const known = !isRetiredId(key.split(":")[0]);
+      if (known && Number.isInteger(count) && count > 0 && count < 1e6) owed[key] = count;
     }
   }
   return owed;
@@ -1324,7 +1380,11 @@ const readBatch = (data) => {
   const { send, tries } = /** @type {Batch} */ (data);
   if (typeof send !== "string" || !Array.isArray(tries)) return null;
   const good = tries.filter(
-    (t) => typeof t?.key === "string" && Number.isInteger(t.count) && t.count > 0,
+    (t) =>
+      typeof t?.key === "string" &&
+      !isRetiredId(t.key.split(":")[0]) &&
+      Number.isInteger(t.count) &&
+      t.count > 0,
   );
   return good.length > 0 ? { send, tries: good } : null;
 };
@@ -1432,7 +1492,7 @@ export function createAccount(open, { newId, newName, isName }) {
         for (const full of keysStarting(store, BEST).sort()) {
           const key = full.slice(BEST.length);
           const [code, mode, lapsText] = key.split(":");
-          if (!isTrackCode(code) || !MODES.includes(mode)) continue;
+          if (!isTrackCode(code) || !MODES.includes(mode) || isRetiredId(code)) continue;
           const time = parse(store.getItem(full));
           if (time === null || store.getItem(SYNCED + key) === String(time)) continue;
           const ghost = readGhost(store.getItem(`${GHOST}${key}`) ?? "");

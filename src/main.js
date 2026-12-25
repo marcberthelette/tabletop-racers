@@ -85,7 +85,7 @@ import { stepLaps } from "./game/race-screen.js";
 /**
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
- * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null, from?: "link" }} Choice
+ * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null, from?: "link", retired?: true }} Choice
  * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean, live?: boolean, look?: import("./game/cars.js").Look, place?: number, contact?: { hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid } | null }} RaceSetup
  */
 
@@ -415,7 +415,8 @@ const readChoices = () => {
       key: `saved:${t.id}`,
       saved: true,
       ...t,
-      valid: checkTrack(t.track, t.mode).ok,
+      // One with old items is never raced (spec 30-08).
+      valid: !t.retired && checkTrack(t.track, t.mode).ok,
     })),
   ];
 };
@@ -754,7 +755,9 @@ const openLink = async () => {
       await tell(
         read.reason === "newer"
           ? "This link needs a newer version of the game: reload"
-          : "This link does not work",
+          : read.reason === "retired"
+            ? "This track uses old items and cannot be raced"
+            : "This link does not work",
       );
       return;
     }
