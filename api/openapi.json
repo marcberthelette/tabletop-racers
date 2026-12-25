@@ -1637,8 +1637,8 @@
           },
           "surfaces": {
             "type": "string",
-            "maxLength": 97,
-            "description": "Absent or \"\" for a plain track; else its surfaces, objects and speed boosts, an `S1` section (specs 27-07 and 28-01). The path's fingerprint is then of `<code>.<surfaces>`."
+            "maxLength": 224,
+            "description": "Absent or \"\" for a plain track; else its identity sections, joined by \".\": `S1` speed boost pads (spec 28-01), `O1` open table and random boosts, `P1` spills and objects (spec 30-01). One with a retired spill or object in `S1` is `bad layers`. The path's fingerprint is then of `<code>.<surfaces>`."
           }
         }
       },
@@ -1708,8 +1708,8 @@
           },
           "surfaces": {
             "type": "string",
-            "maxLength": 97,
-            "description": "The surfaces, objects and speed boosts on the track, an `S1` section (specs 27-01 and 28-01); only on a surfaced track, whose fingerprint is of `<code>.<surfaces>`."
+            "maxLength": 224,
+            "description": "The track's identity sections, joined by \".\": `S1` speed boost pads, `O1` open table and random boosts, `P1` spills and objects (specs 28-01 and 30-01); only on a surfaced track, whose fingerprint is of `<code>.<surfaces>`."
           }
         }
       },
@@ -1906,8 +1906,8 @@
                 },
                 "surfaces": {
                   "type": "string",
-                  "maxLength": 97,
-                  "description": "The surfaces, objects and speed boosts on the track, an `S1` section (specs 27-01 and 28-01); only on a surfaced track, whose fingerprint is of `<code>.<surfaces>`."
+                  "maxLength": 224,
+                  "description": "The track's identity sections, joined by \".\": `S1` speed boost pads, `O1` open table and random boosts, `P1` spills and objects (specs 28-01 and 30-01); only on a surfaced track, whose fingerprint is of `<code>.<surfaces>`."
                 }
               }
             }

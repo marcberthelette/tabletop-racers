@@ -72,7 +72,7 @@ const names = (db) =>
 test("the move gives each published track a different name and loses nothing", (t) => {
   const { file, id } = formatEight(t);
   const db = openDatabase(file);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "10");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "11");
   assert.equal(nameUnnamed(db, mulberry32(1)), 2);
   const [builtIn, one, two] = names(db);
   assert.equal(builtIn.name, null);

@@ -19,7 +19,6 @@ import {
   tap,
   tapId,
   drag,
-  touch,
 } from "./helpers.js";
 
 const BUILT_IN = TRACKS[1].track;

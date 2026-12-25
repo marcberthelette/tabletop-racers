@@ -3,11 +3,12 @@
 // the login locks, in SQLite built into Node.
 // One writer, WAL mode. A backup must use SQLite's backup or `VACUUM INTO`, not a plain copy.
 import { DatabaseSync } from "node:sqlite";
+import { readTrackId } from "../src/game/layers.js";
 import { freeName } from "../src/game/track-names.js";
 import { BUILT_IN } from "./boards.js";
 
 /** The format version of the database. A newer one is refused, never written over. */
-export const DB_VERSION = 10;
+export const DB_VERSION = 11;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
@@ -158,6 +159,24 @@ const MOVES = {
     const columns = db.prepare("PRAGMA table_info(tracks)").all();
     if (!columns.some((c) => c.name === "layers")) {
       db.exec("ALTER TABLE tracks ADD COLUMN layers TEXT NOT NULL DEFAULT ''");
+    }
+  },
+  // Tracks with the old spills and objects are unpublished and their names freed (spec 30-06); the
+  // rows, results and ghosts stay, on no board or list.
+  10: (/** @type {DatabaseSync} */ db) => {
+    const retired = db
+      .prepare("SELECT id, code, named FROM tracks WHERE code IS NOT NULL")
+      .all()
+      .filter((r) => {
+        const read = readTrackId(String(r.code));
+        return !read.ok && read.reason === "retired";
+      });
+    const hide = db.prepare("UPDATE tracks SET published = NULL, named = NULL WHERE id = ?");
+    for (const row of retired) hide.run(row.id);
+    // Every version of a name has the same surfaces, so none still points to one removed here.
+    const free = db.prepare("DELETE FROM names WHERE id = ?");
+    for (const named of new Set(retired.map((r) => r.named))) {
+      if (named !== null) free.run(named);
     }
   },
 };

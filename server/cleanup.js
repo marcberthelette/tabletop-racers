@@ -24,15 +24,16 @@ export function cleanup(db, now) {
         (SELECT 1 FROM results WHERE results.player = players.id AND results.time IS NOT NULL)
         AND id NOT IN (SELECT author FROM names WHERE author IS NOT NULL)
         AND id NOT IN
-          (SELECT author FROM tracks WHERE author IS NOT NULL AND published IS NOT NULL)`,
+          (SELECT author FROM tracks WHERE author IS NOT NULL AND code IS NOT NULL)`,
     )
     .run(now - UNUSED).changes;
   const quiet = db.prepare("DELETE FROM players WHERE active <= ?").run(now - QUIET).changes;
   db.prepare("DELETE FROM locks WHERE last < ?").run(now - FORGET);
   db.prepare("DELETE FROM sends WHERE at <= ?").run(now - SENDS);
-  // A track never published and with no result left is forgotten (spec 09-06).
+  // A track never published and with no result left is forgotten (spec 09-06). One with a code
+  // that was unpublished is kept (spec 30-06).
   db.exec(
-    `DELETE FROM tracks WHERE published IS NULL
+    `DELETE FROM tracks WHERE published IS NULL AND code IS NULL
       AND NOT EXISTS (SELECT 1 FROM results WHERE results.track = tracks.id)`,
   );
   return { quiet: Number(quiet), unused: Number(unused) };
