@@ -385,7 +385,7 @@ export function createBuilder({
         else delete cell.dataset.problem;
       }
     }
-    showSpots(spotsSvg(track));
+    showSpots(spotsOf(track));
     const messages = [...new Set(problemList.map((p) => p.message))];
     problems.textContent = on
       ? stepLine(on)
@@ -473,6 +473,8 @@ export function createBuilder({
   /** Where a dragged spot is let go: null off the grid. @param {PointerEvent} e */
   const dropped = (e) =>
     document.elementFromPoint(e.clientX, e.clientY)?.closest("#grid .cell") ? point(e) : null;
+  /** The layer's picture, nothing at all with no spot. @param {Track} shown */
+  const spotsOf = (shown) => (shown.spots ? spotsSvg(shown) : "");
   /** @param {string} spots the layer's picture */
   const showSpots = (spots) => {
     if (spots !== spotsShown) spotLayer.innerHTML = spotsShown = spots;
@@ -485,7 +487,7 @@ export function createBuilder({
     }
     if (!spotGesture.moved || !spotGesture.spot) return;
     const shown = dragSpot(track, mode, spotGesture.spot, dropped(e));
-    showSpots(spotsSvg(shown.ok ? shown.track : track));
+    showSpots(spotsOf(shown.ok ? shown.track : track));
   }
   /** @param {PointerEvent} e */
   function letGo(e) {
@@ -579,7 +581,7 @@ export function createBuilder({
   });
   addEventListener("pointercancel", () => {
     end();
-    showSpots(spotsSvg(track));
+    showSpots(spotsOf(track));
   });
 
   /**

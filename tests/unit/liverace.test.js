@@ -236,3 +236,25 @@ test("a friend's brake is off once the car is stale or has finished", () => {
   remotes.finish("a");
   assert.equal(remotes.cars(1200)[0].braking, false);
 });
+
+test("a friend backs up when it brakes while moving against its heading", () => {
+  // Heading 0 is up the screen, so y growing is backwards; a quarter turn is to the right.
+  const drive = (
+    /** @type {number} */ h,
+    /** @type {number} */ dx,
+    /** @type {number} */ dy,
+    b = 1,
+  ) => {
+    const remotes = createRemotes(path);
+    remotes.add("a", { x: 100, y: 100, h, f: 100, n: 60, b }, 1000);
+    remotes.add("a", { x: 100 + dx, y: 100 + dy, h, f: 100, n: 66, b }, 1100);
+    return remotes.cars(1050 + DRAW_DELAY)[0];
+  };
+  assert.equal(drive(0, 0, 5).reversing, true);
+  assert.equal(drive(250, -5, 0).reversing, true);
+  // Braking forwards or standing still is not backing up, nor is rolling back off the brake.
+  assert.equal(drive(0, 0, -5).reversing, false);
+  assert.equal(drive(250, 5, 0).reversing, false);
+  assert.equal(drive(0, 0, 0).reversing, false);
+  assert.equal(drive(0, 0, 5, 0).reversing, false);
+});

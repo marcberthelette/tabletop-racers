@@ -226,17 +226,21 @@ export function createRemotes(path, topSpeed = Infinity) {
             to.at - from.at <= STALE &&
             now - last.at <= STALE &&
             now - m.since <= STALE;
+          // As delayed as the car; off once it has finished or gone quiet (spec 29-02).
+          const braking = a.b && !m.done && now - last.at <= STALE;
+          const heading = ((a.h + turn * k) / TURN) * 2 * Math.PI;
           return {
             id,
             vx,
             vy,
             solid,
             slot: m.slot,
-            // As delayed as the car; off once it has finished or gone quiet (spec 29-02).
-            braking: a.b && !m.done && now - last.at <= STALE,
+            braking,
+            // Braking while it moves against its heading: the white lights, not the red.
+            reversing: braking && vx * Math.sin(heading) - vy * Math.cos(heading) < 0,
             x: (a.x + (b.x - a.x) * k) / 100,
             y: (a.y + (b.y - a.y) * k) / 100,
-            heading: ((a.h + turn * k) / TURN) * 2 * Math.PI,
+            heading,
             scale: (a.f + (b.f - a.f) * k) / 100,
             dim: p.length < 2 || now - last.at > STALE,
           };

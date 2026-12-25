@@ -964,6 +964,21 @@ body:is(
   min-height: 44px;
 }
 
+/* On a short screen two columns, so every button shows without scrolling (spec 30-05). */
+@media (max-height: 480px) {
+  #more-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    width: min(360px, calc(100vw - 48px));
+  }
+
+  #more-switches,
+  #more-card #more-close {
+    grid-column: 1 / -1;
+  }
+}
+
 /* The two switches (spec 30-05), side by side; an on one is filled. */
 #more-switches {
   display: flex;
