@@ -1418,7 +1418,7 @@ const HONEY = surfacesOf(String(writeLayers(HONEY_TRACK, "laps")));
 /** Send as a game whose `hello` said it reads surfaces, or one that does not. */
 const reading = (/** @type {ReturnType<typeof world>} */ w) => ({
   new: (/** @type {string} */ key, /** @type {unknown} */ message) =>
-    w.send(key, message, w.now, 1),
+    w.send(key, message, w.now, 3),
   old: (/** @type {string} */ key, /** @type {unknown} */ message) =>
     w.send(key, message, w.now, 0),
 });
@@ -1490,6 +1490,7 @@ test("surfaces: the game reads a room's track with them, a built-in one too", ()
 });
 
 test("surfaces: the longest create still fits in one frame", () => {
+  // The longest code, all waypoints off but one, a boost pad on every piece and 40 spots.
   const long = {
     ...create({ look: look("yellow", "double", "violet") }),
     name: "x".repeat(24),
@@ -1500,7 +1501,49 @@ test("surfaces: the longest create still fits in one frame", () => {
   assert.ok(JSON.stringify(long).length <= 1024, String(JSON.stringify(long).length));
 });
 
-test("boost: a game below 2 is kept out of a boost track, and races other surfaces (spec 28-02)", () => {
+test("level 3: an open table, random boosts or a spot is refused while a level 2 game is in", () => {
+  for (const extra of [{ open: true }, { boosts: true }, { spots: HONEY_TRACK.spots }]) {
+    const surfaces = surfacesOf(String(writeLayers({ ...SHORT_LOOP, ...extra }, "laps")));
+    const w = world();
+    const code = codeOf(w.send("a", create(), undefined, 3), "a");
+    w.send("b", join(code), undefined, 2);
+    const set = w.send("a", { type: "track", track: CODE, laps: 3, surfaces }, undefined, 3);
+    assert.deepEqual(to(set, "a"), refused, surfaces);
+    assert.equal(lobbyOf(w, code).surfaces, "");
+  }
+});
+
+test("level 3: a level 2 game is kept out of a room with one, current or suggested", () => {
+  const open = surfacesOf(String(writeLayers({ ...SHORT_LOOP, open: true }, "laps")));
+  const current = world();
+  const own = codeOf(current.send("a", create({ surfaces: open }), undefined, 3), "a");
+  const pending = world();
+  const room2 = codeOf(pending.send("a", create(), undefined, 3), "a");
+  pending.send("b", join(room2), undefined, 3);
+  pending.send("b", { ...suggest(), surfaces: open }, undefined, 3);
+  for (const [w, code] of /** @type {const} */ ([
+    [current, own],
+    [pending, room2],
+  ])) {
+    for (const older of [join(code), { ...join(code), spectate: true }]) {
+      assert.deepEqual(w.send("c", older, undefined, 2).outdated, ["c"]);
+    }
+  }
+});
+
+test("retired: a create with honey on a piece is bad_track; track and suggest get no reply", () => {
+  const w = world();
+  const { new: now } = reading(w);
+  assert.deepEqual(to(now("x", create({ surfaces: "S1B" })), "x"), refused);
+  const code = codeOf(now("a", create()));
+  now("b", join(code));
+  const track = { type: "track", track: CODE, laps: 3, surfaces: "S1B" };
+  assert.deepEqual(to(now("a", track), "a"), []);
+  assert.deepEqual(to(now("b", suggest({ surfaces: "S1B" })), "b"), []);
+  assert.equal(lobbyOf(w, code).surfaces, "");
+});
+
+test("boost: a game below 2 is kept out of a boost track (spec 28-02)", () => {
   const boost = surfacesOf(
     String(
       writeLayers(
@@ -1512,7 +1555,6 @@ test("boost: a game below 2 is kept out of a boost track, and races other surfac
       ),
     ),
   );
-  const honey = HONEY;
   const w = world();
   const code = codeOf(w.send("a", create(), undefined, 2), "a");
   w.send("b", join(code), undefined, 1);
@@ -1526,8 +1568,6 @@ test("boost: a game below 2 is kept out of a boost track, and races other surfac
   const refused = w.send("a", track(boost), undefined, 2);
   assert.deepEqual(to(refused, "a"), [{ type: "refused", reason: "bad_track" }]);
   assert.equal(lobbyOf(w, code).surfaces, "");
-  w.send("a", track(honey), undefined, 2);
-  assert.equal(lobbyOf(w, code).surfaces, honey);
 
   // All read it: the room takes it, and an older game cannot join, as a player or to watch.
   const other = world();
