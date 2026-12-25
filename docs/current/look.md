@@ -1,6 +1,6 @@
 ---
 type: current
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 # The look
 
@@ -8,7 +8,7 @@ What the game looks like today. The rules: [[spec-02-05-breakfast-table]].
 
 - Races happen on a breakfast table: a light oak top with grain that ends at the edge of the grid, with a light oak rim, a band a twentieth of a tile wide just inside the border (under the track and the car, over the top; drawn only, the car still falls when its middle passes the edge); past it, far below, a diner floor of red diamonds on cream (a tile across, on the diagonal, plain, nothing on it) with the table's soft shadow on it, so the edge reads as a drop ([[spec-03-04-fall-off]], [[spec-07-10-table-edge-floor]]). The rim and floor colours are the world's `tableRim` and `floorTiles` data (a world with neither has no rim and the old plain tiled floor); both are drawn once with the scene, in `src/render/scene.js`, and never touch driving, grip, the fall or times. The track is drawn as dark toy pieces with light raised edges, a seam between pieces and a chequered finish line. The wide start/finish has its chequered line across the whole wide road, in the race and in every picture.
 - Pieces bigger than a cell are drawn from the same two borders the car drives between, with the same raised edges and a seam across each end ([[spec-22-04-drawing]]).
-- Crumbs, a spoon and glasses of juice lie on empty cells of the table as flat decoration, beneath the car, never on the road and never off the table, and in the same places every time for the same tiles. The car drives over them; they never slow or stop it. The builder shows the table and pieces with no props, and keeps its rim-coloured grid border.
+- Crumbs, a spoon and glasses of juice lie on empty cells of the table as flat decoration, beneath the car, never on the road and never off the table, and in the same places every time for the same tiles. A track with spots or an open table has none, so nothing is taken for an item. The car drives over them; they never slow or stop it. The builder shows the table and pieces with no props, and keeps its rim-coloured grid border.
 - **Lights** (spec 24-01). Every car has two white lamps at the nose and two red ones at the tail, each on a dark rim so it shows on any body colour, so its way forward reads at a glance. They are parts of the car's data flagged `lamp` (`src/game/cars.js`), drawn on top in the race, on the own ghost, the computer's and friends' cars and the Car screen; always on. The flat blue board ghost leaves them out.
 - **Brake lights** ([[spec-29-02-brake-lights]]). While a car brakes, also on the start line, its two red lamps turn brighter with a soft red glow round them: the player's, the computer's and, in a live race, friends' cars (which follow the draw delay and go out once the car is stale). The player's and `b` in `pos` follow the input the car gets, so none show while the menu is open over a live race; a pause keeps them, a finish or restart puts them out. No ghost shows them.
 - **Reversing lights.** While a car backs up with its brake held, the two rear lamps and their glow are white instead of red: the player's, the computer's and friends' (a friend's is worked out from the braking flag and which way their positions move). Rolling back with the brake let go shows neither. No ghost shows them.
