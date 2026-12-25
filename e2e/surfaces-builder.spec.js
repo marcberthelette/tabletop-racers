@@ -1,5 +1,6 @@
-// Placing surfaces and objects in the builder (spec 27-06).
+// Spots and the two switches in the builder (specs 30-05 and 28-03).
 import { expect, test } from "@playwright/test";
+import { writeCode } from "../src/game/code.js";
 import { trackId } from "../src/game/layers.js";
 import { TRACKS } from "../src/game/tracks.js";
 import { createTracks } from "../src/storage.js";
@@ -17,18 +18,20 @@ import {
   skipCountdown,
   tap,
   tapId,
+  drag,
   touch,
 } from "./helpers.js";
 
 const BUILT_IN = TRACKS[1].track;
-/** Long loop with crumbs on one curve: a track of the player's own, not the built-in one. */
-const marked = BUILT_IN.tiles.find((t) => t.type === "curve");
-const LOOP = {
-  ...BUILT_IN,
-  tiles: BUILT_IN.tiles.map((t) => (t === marked ? { ...t, item: "crumbs" } : t)),
-};
+/** Long loop with crumbs on the table: a track of the player's own, not the built-in one. */
+const LOOP = { ...BUILT_IN, spots: [{ type: "crumbs-s", x: 0.5, y: 7.5 }] };
 const NAME = "Sticky Toast";
 const straight = LOOP.tiles.find((t) => t.type === "straight");
+/** Long loop with a boost pad on its straight, as an older game placed it. */
+const PADDED = {
+  ...LOOP,
+  tiles: LOOP.tiles.map((t) => (t === straight ? { ...t, item: "boost" } : t)),
+};
 const line = LOOP.tiles.find((t) => t.type === "startFinish");
 const cell = (page, tile) => page.locator(`#grid [data-x="${tile.x}"][data-y="${tile.y}"]`);
 const button = (page, name) => page.getByRole("button", { name, exact: true });
@@ -40,7 +43,7 @@ const saved = (page) =>
   );
 
 /** The entry the game itself would keep. */
-function entry() {
+function entry(track = LOOP) {
   const items = new Map();
   const store = {
     getItem: (key) => items.get(key) ?? null,
@@ -54,16 +57,16 @@ function entry() {
   createTracks(
     () => store,
     () => "k",
-  ).save({ name: NAME, mode: "laps", track: LOOP });
+  ).save({ name: NAME, mode: "laps", track });
   return [...items].find(([key]) => key.includes(":track:"));
 }
 
 /** Long loop saved on the phone. */
-async function kept(page) {
+async function kept(page, track) {
   const problems = await open(page);
   await page.evaluate(
     ([key, value]) => localStorage.setItem(key, value),
-    /** @type {[string, string]} */ (entry()),
+    /** @type {[string, string]} */ (entry(track)),
   );
   await page.reload();
   await ready(page);
@@ -76,51 +79,112 @@ async function build(page) {
   await openInBuilder(page, NAME);
 }
 
-/** Long loop in the builder with the surfaces mode on. */
-async function surfaces(page) {
-  const problems = await kept(page);
+/** Long loop in the builder with the droplet on. */
+async function surfaces(page, track) {
+  const problems = await kept(page, track);
   await build(page);
   await tap(page, "Surfaces and objects");
   return problems;
 }
 
-test("place: honey is picked, a straight tapped, and honey shows on it", async ({ page }) => {
+/** A point of the table, in tiles, as a place on the screen. */
+async function spot(page, x, y) {
+  const first = await page.locator('#grid [data-x="0"][data-y="0"]').boundingBox();
+  return { x: first.x + x * first.width, y: first.y + y * first.height };
+}
+const tapAt = async (page, x, y) => {
+  const at = await spot(page, x, y);
+  await drag(page, at, at);
+};
+const layer = (page, kind) => page.locator(`#spot-layer .item-${kind}`);
+const guarded = (page) => page.waitForFunction(() => !window.__game.guarded());
+
+test("place and cycle: a tap drops honey, more taps size it up and remove it", async ({ page }) => {
   const problems = await surfaces(page);
   await expect(button(page, "Straight")).toBeHidden();
-  await tap(page, "Milk");
-  await tap(page, "Honey");
+  await expect(button(page, "Boost")).toHaveCount(0);
   await expect(button(page, "Honey")).toHaveAttribute("aria-pressed", "true");
-  await touch(page, cell(page, straight));
-  await expect(cell(page, straight)).toHaveAttribute("data-item", "honey");
-  await expect(cell(page, straight).locator(".item-honey")).toHaveCount(1);
+  const widths = [];
+  for (let i = 0; i < 3; i++) {
+    await tapAt(page, 2, 1);
+    await expect(layer(page, "honey")).not.toHaveCount(0);
+    widths.push((await layer(page, "honey").first().boundingBox()).width);
+  }
+  expect(widths[1]).toBeGreaterThan(widths[0]);
+  expect(widths[2]).toBeGreaterThan(widths[1]);
+  await tapAt(page, 2, 1);
+  await expect(layer(page, "honey")).toHaveCount(0);
 
-  // The start line stays clean, and says why.
-  await touch(page, cell(page, line));
-  await expect(page.locator("#problems")).toHaveText("The start and finish stay clean");
-  await expect(cell(page, line)).not.toHaveAttribute("data-item");
-
-  // Undo takes it off; leaving the mode puts the road pieces back.
-  await tap(page, "Undo");
-  await expect(cell(page, straight)).not.toHaveAttribute("data-item");
-  await tap(page, "Redo");
+  // Leaving the droplet puts the road pieces back; the spot placed stays.
+  await tapAt(page, 2, 1);
   await tap(page, "Surfaces and objects");
   await expect(button(page, "Straight")).toBeVisible();
   await expect(button(page, "Honey")).toBeHidden();
-  await expect(cell(page, straight)).toHaveAttribute("data-item", "honey");
+  await expect(layer(page, "honey")).not.toHaveCount(0);
   expect(problems).toEqual([]);
 });
 
-test("cup: one piece tapped three times goes left, right, clean", async ({ page }) => {
+test("undo: a spot just placed goes, and comes back with Redo", async ({ page }) => {
   await surfaces(page);
   await tap(page, "Cup");
-  for (const item of ["cupLeft", "cupRight"]) {
-    await touch(page, cell(page, straight));
-    await expect(cell(page, straight)).toHaveAttribute("data-item", item);
-    await expect(cell(page, straight).locator(".item-cup")).toHaveCount(1);
-  }
-  await touch(page, cell(page, straight));
+  await tapAt(page, 2, 1);
+  await expect(layer(page, "cup")).toHaveCount(1);
+  await tap(page, "Undo");
+  await expect(layer(page, "cup")).toHaveCount(0);
+  await tap(page, "Redo");
+  await expect(layer(page, "cup")).toHaveCount(1);
+});
+
+test("a spot is dragged to another place, and off the grid to remove it", async ({ page }) => {
+  await surfaces(page);
+  await tap(page, "Cup");
+  await tapAt(page, 2, 1);
+  const before = await layer(page, "cup").boundingBox();
+  await drag(page, await spot(page, 2, 1), await spot(page, 4, 1));
+  const after = await layer(page, "cup").boundingBox();
+  expect(after.x).toBeGreaterThan(before.x + before.width);
+  await drag(page, await spot(page, 4, 1), page.locator("#problems"));
+  await expect(layer(page, "cup")).toHaveCount(0);
+});
+
+test("a cup is refused on the start, and says why", async ({ page }) => {
+  await surfaces(page);
+  await tap(page, "Cup");
+  await tapAt(page, line.x + 0.5, line.y + 0.5);
+  await expect(page.locator("#problems")).toHaveText("No cup or cereal on the start or finish");
+  await expect(layer(page, "cup")).toHaveCount(0);
+});
+
+test("a tap on a boost pad's arrows takes the pad off", async ({ page }) => {
+  await surfaces(page, PADDED);
+  await expect(cell(page, straight)).toHaveAttribute("data-item", "boost");
+  await tapAt(page, straight.x + 0.5, straight.y + 0.5);
   await expect(cell(page, straight)).not.toHaveAttribute("data-item");
-  await expect(cell(page, straight).locator(".item-cup")).toHaveCount(0);
+  await expect(layer(page, "honey")).toHaveCount(0);
+});
+
+test("switches: Open table is turned on, saved and loaded open", async ({ page }) => {
+  await kept(page);
+  await build(page);
+  await tap(page, "More");
+  await guarded(page);
+  await tapId(page, "#build-open-table");
+  await expect(page.locator("#build-open-table")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#more")).toBeVisible();
+  await guarded(page);
+  await tapId(page, "#build-boosts");
+  await expect(page.locator("#build-boosts")).toHaveAttribute("aria-pressed", "true");
+  await guarded(page);
+  await tap(page, "Close");
+  await openSave(page);
+  await confirmSave(page);
+  await expect(page.locator("#save-dialog")).toBeHidden();
+  await page.reload();
+  await ready(page);
+  await build(page);
+  await tap(page, "More");
+  await expect(page.locator("#build-open-table")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#build-boosts")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("save new: both tracks are listed and only the old one keeps its best", async ({ page }) => {
@@ -138,7 +202,7 @@ test("save new: both tracks are listed and only the old one keeps its best", asy
 
   await build(page);
   await tap(page, "Surfaces and objects");
-  await touch(page, cell(page, straight));
+  await tapAt(page, 2, 1);
   await openSave(page);
   await expect(page.locator("#save-new")).toBeVisible();
   await tapId(page, "#save-new");
@@ -148,23 +212,26 @@ test("save new: both tracks are listed and only the old one keeps its best", asy
   expect(all.filter((t) => t.name === NAME)).toHaveLength(1);
 
   // The best stays with the old layout: the new one has none.
-  const honey = {
-    ...LOOP,
-    tiles: LOOP.tiles.map((t) =>
-      t.x === straight.x && t.y === straight.y ? { ...t, item: "honey" } : t,
-    ),
-  };
   const bests = await page.evaluate(() =>
     Object.keys(localStorage).filter((k) => k.startsWith("tabletop-racers:best:")),
   );
   expect(bests.map((k) => k.split(":")[2])).toEqual([trackId(LOOP, "laps")]);
-  expect(trackId(honey, "laps")).not.toBe(trackId(LOOP, "laps"));
+  expect(writeCode(LOOP, "laps")).not.toBeNull();
 });
 
-test("small phone: every item button is at least 44 pixels and on screen", async ({ page }) => {
+test("small phone: the palette and both switches are on screen, 44 pixels", async ({ page }) => {
   await surfaces(page);
   await page.setViewportSize({ width: 568, height: 320 });
   const { width, height } = page.viewportSize();
+  const inside = async (locator, name) => {
+    const box = await locator.boundingBox();
+    expect(box.width, name).toBeGreaterThanOrEqual(44);
+    expect(box.height, name).toBeGreaterThanOrEqual(44);
+    expect(box.x, name).toBeGreaterThanOrEqual(0);
+    expect(box.y, name).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(width);
+    expect(box.y + box.height, name).toBeLessThanOrEqual(height);
+  };
   for (const name of [
     "Honey",
     "Milk",
@@ -172,50 +239,37 @@ test("small phone: every item button is at least 44 pixels and on screen", async
     "Crumbs",
     "Cereal",
     "Cup",
-    "Boost",
     "Surfaces and objects",
     "Flip",
     "Waypoints",
   ]) {
-    const box = await button(page, name).boundingBox();
-    expect(box.width, name).toBeGreaterThanOrEqual(44);
-    expect(box.height, name).toBeGreaterThanOrEqual(44);
-    expect(box.x, name).toBeGreaterThanOrEqual(0);
-    expect(box.y, name).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width, name).toBeLessThanOrEqual(width);
-    expect(box.y + box.height, name).toBeLessThanOrEqual(height);
+    await inside(button(page, name), name);
   }
+  await tap(page, "More");
+  for (const name of ["Open table", "Random boosts"]) await inside(button(page, name), name);
 });
 
-test("test drive: the race has the items on the grid", async ({ page }) => {
+test("test drive: the race has the spots on the grid", async ({ page }) => {
   await surfaces(page);
-  await touch(page, cell(page, straight));
+  await tapAt(page, 2, 1);
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   const spills = await page.evaluate(() => window.__game.scene().spills);
   expect(spills.sort()).toEqual(["crumbs", "honey"]);
 });
 
-test("boost: placed, drawn in the race and on the card, and the car speeds up (spec 28-03)", async ({
+test("a boost pad is on the card and in the race, and the car speeds up (spec 28-03)", async ({
   page,
 }) => {
-  await surfaces(page);
-  await tap(page, "Boost");
-  await touch(page, cell(page, straight));
-  await expect(cell(page, straight)).toHaveAttribute("data-item", "boost");
-  await expect(cell(page, straight).locator(".item-boost")).toHaveCount(1);
-  await openSave(page);
-  await confirmSave(page);
-  await expect(page.locator("#save-dialog")).toBeHidden();
-  await page.waitForFunction(() => !window.__game.guarded());
-  await tap(page, "Back");
+  await kept(page, PADDED);
   await toRace(page);
-  await page.waitForFunction(() => !window.__game.guarded());
+  await guarded(page);
   await tapId(page, "#change-track");
   await expect(page.locator("#picker")).toBeVisible();
+  await tapId(page, '#picker [data-tab="mine"]');
   const card = page.locator("#picker-cards button").filter({ hasText: NAME });
   await expect(card.locator(".item-boost")).toHaveCount(1);
-  await page.waitForFunction(() => !window.__game.guarded());
+  await guarded(page);
   await card.tap();
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");

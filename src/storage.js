@@ -4,7 +4,7 @@
 import { readLast } from "./game/race-screen.js";
 import { HIT_STRENGTHS, SKID_STEPS } from "./game/collision.js";
 import { OPPONENT_LEVELS } from "./game/opponents.js";
-import { nameKey, readBuilt, itemsKey } from "./game/builder.js";
+import { nameKey, readBuilt, resurfaced } from "./game/builder.js";
 import {
   BREAKFAST_NAMES,
   MAX_NAME_LENGTH,
@@ -15,6 +15,7 @@ import { boxOf, readCode, writeCode } from "./game/code.js";
 import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js";
 import { isWide } from "./game/pieces.js";
 import { VERSION, readTrack, writeTrack } from "./game/track.js";
+import { extrasOf } from "./game/spots.js";
 import {
   joinLayers,
   onlyRemoves,
@@ -200,8 +201,13 @@ export const WIDE_FORMAT = 3;
 export const WIDE_START_FORMAT = 4;
 /** A track with surfaces or objects (spec 27-05): an older game would drop them. */
 export const SURFACE_FORMAT = 5;
+/**
+ * A track with spots, an open table or random boosts (spec 30-05): an older game would drop them.
+ */
+export const SPOT_FORMAT = 6;
 /** @param {Track} track */
 const formatOf = (track) => {
+  if (Object.keys(extrasOf(track)).length > 0) return SPOT_FORMAT;
   if (track.tiles.some((t) => t.item)) return SURFACE_FORMAT;
   if (track.tiles.some((t) => t.type === "wideStartFinish")) return WIDE_START_FORMAT;
   return track.tiles.some((t) => isWide(t.type)) ? WIDE_FORMAT : FORMAT;
@@ -249,7 +255,7 @@ function readEntry(text) {
     return broken;
   }
   if (typeof data !== "object" || data === null) return broken;
-  if (typeof data.version === "number" && data.version > SURFACE_FORMAT) return { kind: "newer" };
+  if (typeof data.version === "number" && data.version > SPOT_FORMAT) return { kind: "newer" };
   // Any text of 1 to 31 characters reads, a typed name an older version saved included: it is
   // renamed at load (`renameOld`), never refused here.
   const name = typeof data.name === "string" ? data.name.trim() : "";
@@ -259,7 +265,7 @@ function readEntry(text) {
     typeof data.pub === "string" || data.pub === null
       ? { pub: /** @type {string | null} */ (data.pub) }
       : {};
-  const current = [FORMAT, WIDE_FORMAT, WIDE_START_FORMAT, SURFACE_FORMAT].includes(
+  const current = [FORMAT, WIDE_FORMAT, WIDE_START_FORMAT, SURFACE_FORMAT, SPOT_FORMAT].includes(
     /** @type {number} */ (data.version),
   );
   if (current && typeof data.code === "string") {
@@ -273,7 +279,7 @@ function readEntry(text) {
     const text = typeof data.layers === "string" ? data.layers : "";
     let layers = readLayers(read.track, read.mode, data.layers ?? "");
     if (!layers.ok && layers.reason === "newer") return { kind: "newer" };
-    if (data.version === SURFACE_FORMAT || surfacesOf(text) !== "") {
+    if (data.version >= SURFACE_FORMAT || surfacesOf(text) !== "") {
       if (!layers.ok) layers = readLayers(read.track, read.mode, surfacesOf(text));
       if (!layers.ok) return { kind: layers.reason === "newer" ? "newer" : "broken" };
       if (surfacesOf(text) === "") return broken;
@@ -350,7 +356,9 @@ function entryText(name, mode, track, code, from, pub) {
   const link = pub === undefined ? {} : { pub };
   if (code === null) {
     const { cols, rows, tiles } = JSON.parse(writeTrack(track));
-    return JSON.stringify({ version: formatOf(track), name, mode, tiles, cols, rows, ...link });
+    const extras = extrasOf(track);
+    const kept = { version: formatOf(track), name, mode, tiles, cols, rows, ...extras, ...link };
+    return JSON.stringify(kept);
   }
   const { x, y } = boxOf(track);
   const layers = writeLayers(track, mode);
@@ -507,8 +515,8 @@ export function createTracks(
       const saved = id === undefined || gone ? newId() : id;
       const linked = before ? before.from === "link" && before.code === code : from === "link";
       // A published layout's surfaces never change, so changed ones are another track.
-      const resurfaced = before?.pub !== undefined && itemsKey(before.track) !== itemsKey(track);
-      const pub = dropPub || resurfaced ? null : before?.pub;
+      const changed = before?.pub !== undefined && resurfaced(before, { mode, track });
+      const pub = dropPub || changed ? null : before?.pub;
       const text = entryText(clean, mode, track, code, linked ? "link" : undefined, pub);
       withRoom(store, () => store.setItem(TRACK + saved, text));
       // After the entry: an interrupted clear is done by the next save.
@@ -1294,9 +1302,9 @@ export const isSyncing = (account) => account.token !== null && account.choice =
 
 /**
  * A track's id (specs 10-03 and 27-01): `T`, a format digit, URL-safe base64, and for a surfaced
- * track "." and its "S1" section. @param {string} id
+ * track "." and its "S1", "O1" and "P1" sections. @param {string} id
  */
-export const isTrackCode = (id) => /^T\d[A-Za-z0-9_-]+(\.S1[A-Za-z0-9_-]+)?$/.test(id);
+export const isTrackCode = (id) => /^T\d[A-Za-z0-9_-]+(\.[SOP]1[A-Za-z0-9_-]+)*$/.test(id);
 
 /** The tries not sent yet, by `code:mode:laps`: whole numbers above 0. @param {unknown} data */
 const readOwed = (data) => {

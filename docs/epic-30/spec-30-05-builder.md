@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "30"
 updated: 2026-12-25
 ---
 # Spec 30-05: the builder
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — 2026-12-25; `make check` owed
 **Epic:** [[epic-30]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the builder and saving on the phone
@@ -77,6 +77,6 @@ Provides: saved tracks holding them, written and read back by `src/storage.js`; 
 - **Undo.** Given a spot just placed, when Undo, then it is gone.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` describes it
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` describes it
 - [ ] `make check` passes

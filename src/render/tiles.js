@@ -8,7 +8,7 @@ import { createObjects } from "../game/objects.js";
 import { borders, isWide, sizeOf, spaced } from "../game/pieces.js";
 import { isLine } from "../game/track.js";
 import { SPOT_TYPES } from "../game/spots.js";
-import { boostShapes, roadShapes, spillsOf, thingShapes } from "./items.js";
+import { roadShapes, spillsOf, thingShapes } from "./items.js";
 
 /** The road's width, in tiles. */
 export const LANE = 0.5;
@@ -189,15 +189,13 @@ export function pieceItemsSvg(track, mode, tile) {
 }
 
 /**
- * One item as a palette picture (spec 27-06): the speed boost on a straight, or a spot alone.
- * @param {Exclude<import("../game/items.js").Item, "cupLeft" | "cupRight"> | "cup"} pick
- * @param {import("../game/worlds.js").World} world
+ * A kind of spot at its smallest, as on its palette button.
+ * @param {import("../game/spots.js").SpotKind} kind
  */
-export function itemIconSvg(pick, world) {
-  if (pick !== "boost") return spotSvg(pick === "cup" ? "cup" : `${pick}-s`);
-  const piece = /** @type {const} */ ({ x: 0, y: 0, type: "straight", rotation: 0, item: pick });
-  return `<svg viewBox="0 0 1 1" aria-hidden="true">${tilePaths("straight", world)}${boostShapes(piece, null).map(shapeSvg).join("")}</svg>`;
-}
+export const itemIconSvg = (kind) =>
+  spotSvg(
+    /** @type {(typeof SPOT_TYPES)[number]} */ (SPOT_TYPES.find((t) => t.kind === kind)).type,
+  );
 
 /**
  * The line across a start or finish piece, "" on any other: drawn again above the spills.

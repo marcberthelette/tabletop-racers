@@ -964,6 +964,23 @@ body:is(
   min-height: 44px;
 }
 
+/* The two switches (spec 30-05), side by side; an on one is filled. */
+#more-switches {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+#more-switches button {
+  flex: 1;
+}
+
+#more-switches button[aria-pressed="true"] {
+  border-color: var(--panel-accent);
+  background: var(--panel-accent);
+  color: #fff;
+}
+
 #more-card #more-close {
   border-color: var(--panel-text);
   background: var(--panel-text);
