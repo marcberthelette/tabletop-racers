@@ -22,9 +22,9 @@ Friends ([[spec-31-04-lobby-tournament-screens]]), qualifying, keeping a tournam
 Needs: [[spec-31-01-tournament-rules]] gives everything in `src/game/tournament.js`, `createOpponents`' `places` and `finishAll`.
 
 Provides, to [[spec-31-04-lobby-tournament-screens]]:
-- The setup screen, which takes a flag to leave out Opponents and Level, and gives `{ races, laps, order, tracks }` with `tracks` as `{ name, code, layers, surfaces }[]` of length `races`.
-- The standings list: rows of `{ place, name, points, gained }`, one marked as the player.
-- A setting `tournament` in `createSettings` (entry `tabletop-racers:settings`): `{ races, sources, length, road, laps, opponents, level, order }`; anything invalid reads as the default. Additive.
+- The setup screen. The caller gives a flag to leave out Opponents and Level, the confirm button's label, and the confirm and back actions; confirm gets `{ races, laps, order, tracks }` with `tracks` as `{ name, code, layers, surfaces }[]` of length `races`: `code` the plain code, `layers` the `W1` waypoint section or `""`, `surfaces` the surface sections or `""`, as the lobby's messages carry them.
+- The standings list: rows of `{ place, name, points, gained, you, gone? }`: `you` marks the player, `gone` shows "left".
+- A setting `tournament` in `createSettings` (entry `tabletop-racers:settings`): `{ races, choose, sources, length, road, laps, opponents, level, order }`, with `choose` `"draw"` or `"pick"` and `sources` a list of `"builtIn"`, `"mine"`, `"fresh"`; each invalid field reads as its default. Picked slots are not saved. Additive.
 
 ## Business rules
 - **Entry:** a "Tournament" button in the Race screen's bottom bar.
@@ -34,13 +34,18 @@ Provides, to [[spec-31-04-lobby-tournament-screens]]:
 - **Tracks** are fixed at Start: a saved track edited or deleted afterwards does not change the tournament. Only finished lap tracks this game can race.
 - **Before each race** a card shows "Race 2 of 4", the track's name and drawing, the grid and a Start button.
 - **Grid:** `gridFor` with the player and the computer cars. The first crossing and collision rules are those of [[spec-23-06-solo-grid]]; on a free-lap track the player takes place 0 and those ahead of them move back one.
-- **The race** is a solo race against the computer with Collision, Hits and Skid as set in Race against. No ghost is drawn. The pause menu has Resume, Settings and Menu, no Restart; Menu asks "Leave the tournament?" and drops it.
-- **The finish:** when the player finishes, `finishAll` places the computer cars at once. The finish screen shows the race's order with points gained and the standings, and Next race in the place of Race again.
-- **The end:** after the last race the winner is named over the final standings, with the confetti when the player wins, and Done returns to the Race screen.
-- A tournament race counts as a race and a try as any other, and saves best time, ghost and board run by the rules of a solo race. It asks no publish question and shows no account screen after the 8th race; those wait for the next ordinary race.
+- **The race** is a solo race against the computer with Collision, Hits and Skid as set in Race against. No ghost is drawn. The pause menu has Resume, Settings and Menu, no Restart; Menu asks "Leave the tournament?" and drops it, as do Menu on the card before a race and on the finish screen between races.
+- **Fixed for the tournament:** a race does not re-read a saved track's waypoints as an ordinary start does.
+- The player's run is recorded as usual; no ghost, own or picked, is drawn and there is no Ghost button.
+- **The finish:** when the player finishes, `finishAll` places the computer cars at once. The finish screen shows the race's order with points gained and, in the place of the online board, the standings, with Next race in the place of Race again.
+- **The end:** after the last race the winner is named over the final standings, with the confetti when the player wins; Done, the only button, returns to the Race screen.
+- A tournament race counts as a race and a try as any other, and saves best time, ghost and board run by the rules of a solo race. It asks no publish question and shows no account screen after the 8th race; those wait for the next ordinary race; uploads run as usual.
+- No "New version available" line shows during a tournament: the reload would drop it. Opening a track or lobby link drops the tournament.
 - A tap meant for one screen starts nothing on the next: taps are ignored for 300 ms after each appears.
 
 ## Decided by the agent
+- If Mine was the only saved source and there is no saved track now, Built in is used.
+- Pick leaves out published tracks that are on the server but not on this phone.
 - Defaults: 4 races, Draw from Built in, 3 laps, 3 opponents, Medium, Reverse.
 - Reverse is the default: it keeps the races close.
 - The computer cars are named by colour, "Blue", "Yellow", "Green"; the player is "You".
