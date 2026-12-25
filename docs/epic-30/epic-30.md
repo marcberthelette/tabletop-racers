@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "30"
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 # Epic 30: open table and free spills
 
-**Status:** Specified — 2026-12-24
+**Status:** Complete — 2026-12-25
 **Kind:** Feature
 
 ## Goal

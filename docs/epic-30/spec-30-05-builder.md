@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "30"
 updated: 2026-12-25
 ---
 # Spec 30-05: the builder
 
-**Status:** Built — 2026-12-25; `make check` owed
+**Status:** Complete — 2026-12-25
 **Epic:** [[epic-30]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the builder and saving on the phone
@@ -79,4 +79,7 @@ Provides: saved tracks holding them, written and read back by `src/storage.js`; 
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/` describes it
-- [ ] `make check` passes
+- [x] `make check` passes
+
+## Verified live
+- 2026-12-25, the owner: placing, resizing and dragging spills works on a real phone.

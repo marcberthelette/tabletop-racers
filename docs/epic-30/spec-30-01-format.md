@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "30"
 updated: 2026-12-25
 ---
 # Spec 30-01: the saved format
 
-**Status:** Built — 2026-12-25, `make check` is still owed by CI
+**Status:** Complete — 2026-12-25
 **Epic:** [[epic-30]]
 **Pass:** later: changes something shipped
 **Deliverable:** rules: how a track keeps placed items and options
@@ -76,4 +76,4 @@ Changes [[spec-27-01-surface-format]]: **breaking** for values 1 to 7, as the ow
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/` describes it
-- [ ] `make check` passes
+- [x] `make check` passes
