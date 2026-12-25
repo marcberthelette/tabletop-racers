@@ -5,12 +5,17 @@ import { TOY_CAR } from "../../src/game/cars.js";
 import { createDrive } from "../../src/game/drive.js";
 import { CUP_RADIUS, createObjects, onLine } from "../../src/game/objects.js";
 import { createOpponents } from "../../src/game/opponents.js";
+import { borders } from "../../src/game/pieces.js";
 import { FALL_STEPS, createRace } from "../../src/game/race.js";
 import { checkTrack, isLine } from "../../src/game/track.js";
 import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 /** @typedef {import("../../src/game/spots.js").Spot} Spot */
+
+/** @param {{ x: number, y: number }[]} side */
+const length = (side) =>
+  side.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - side[i].x, p.y - side[i].y), 0);
 
 /** A run of pieces east from a start to a finish. */
 const road = (/** @type {Partial<Track>} */ more = {}) =>
@@ -129,7 +134,7 @@ test("a hit loop takes 8% of the speed once", () => {
   assert.ok(drive.state.speed >= speed * 0.92 ** 4);
 });
 
-test("border: on an open table loops line both sides, a quarter tile apart, none doubled", () => {
+test("border: on an open table loops line both sides, a tile apart, none doubled", () => {
   const loops = places(road({ open: true }));
   assert.ok(loops.every((t) => t.kind === "cereal"));
   for (const y of [1.25, 1.75]) {
@@ -137,11 +142,8 @@ test("border: on an open table loops line both sides, a quarter tile apart, none
       .filter((t) => Math.abs(t.y - y) < 1e-9)
       .map((t) => t.x)
       .sort((a, b) => a - b);
-    assert.ok(along.length >= 25, `${along.length}`);
-    for (let i = 1; i < along.length; i++) {
-      const gap = along[i] - along[i - 1];
-      assert.ok(gap > 0.15 && gap < 0.35, `gap ${gap} at ${along[i]}`);
-    }
+    // The start and finish roads are half a piece long: their loops at the ends lie half a tile in.
+    assert.deepEqual(along, [0.5, 1, 2, 3, 4, 5, 6, 7, 7.5]);
   }
   assert.deepEqual(places(road({ open: false })), []);
   for (const t of TRACKS) {
@@ -154,9 +156,19 @@ test("border: on an open table loops line both sides, a quarter tile apart, none
   }
 });
 
+test("border: a corner has a loop halfway round its outside, and both its sides", () => {
+  const tile = /** @type {const} */ ({ x: 1, y: 1, type: "curve", rotation: 0 });
+  const loops = places({ cols: 4, rows: 4, open: true, tiles: [tile] });
+  const [inner, outer] = borders(tile).sort((a, b) => length(a) - length(b));
+  const on = (/** @type {{ x: number, y: number }[]} */ side) =>
+    loops.filter((l) => side.some((p) => Math.hypot(p.x - l.x, p.y - l.y) < 0.1));
+  assert.equal(on(outer).length, 3);
+  assert.equal(on(inner).length, 2);
+});
+
 test("border: crossing the course's edge slides a loop away and costs 8% of the speed", () => {
   const track = road({ open: true });
-  const drive = createDrive({ track, car: TOY_CAR, start: { x: 3.4, y: 2.2, heading: 0 } });
+  const drive = createDrive({ track, car: TOY_CAR, start: { x: 3.05, y: 2.2, heading: 0 } });
   Object.assign(drive.state, { speed: 2, vx: 0, vy: -2 });
   const objects = createObjects(track, "aToB", TOY_CAR);
   const before = places(track);
@@ -187,7 +199,7 @@ test("one step with 4 cars and every border loop of 96 pieces takes under 1 ms",
     })),
   });
   const objects = createObjects(track, "laps", TOY_CAR);
-  assert.ok(objects.objects().length >= 96 * 8, `${objects.objects().length}`);
+  assert.ok(objects.objects().length >= 96 * 2, `${objects.objects().length}`);
   const cars = [0, 1, 2, 3].map((i) =>
     createDrive({
       track,

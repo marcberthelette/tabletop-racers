@@ -103,7 +103,7 @@ test("an open table is raced with no road, cereal lining the course, and nothing
   await race(page, NAME);
   const now = await scene(page);
   expect(now.road).toBe(false);
-  expect(now.things.length).toBeGreaterThan(100);
+  expect(now.things.length).toBeGreaterThan(50);
   // No decoration that could be taken for an item.
   expect(now.props).toBe(0);
   await skipCountdown(page);

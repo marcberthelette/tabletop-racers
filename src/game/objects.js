@@ -6,7 +6,7 @@
 // make the same moves, and where everything starts comes from the track alone.
 import { BOUNCE, circles } from "./collision.js";
 import { STEP, offTable } from "./drive.js";
-import { borders, centre, footprint, lane, spaced } from "./pieces.js";
+import { borders, centre, footprint, isBend, lane, spaced } from "./pieces.js";
 import { FALL_STEPS } from "./race.js";
 import { isLine } from "./track.js";
 
@@ -36,9 +36,13 @@ const HEAPS = {
     [0.15, 0.29],
   ],
 };
-/** How far apart the loops of an open table's edges lie, and the closest two may be, in tiles. */
-const BORDER_GAP = 0.25;
-const BORDER_APART = 0.15;
+/**
+ * How far apart the loops of an open table's edges lie, on straights and on bends, and the closest
+ * two may be, in tiles. The last stays under a road's width, so one side never removes the other.
+ */
+const BORDER_GAP = 1;
+const BEND_GAP = 0.5;
+const BORDER_APART = 0.3;
 /** A car slower than this, in tiles per second, does not disturb a loop. */
 const STILL = 0.1;
 /** The seconds a hit loop slides for, and the farthest it goes, in tiles. */
@@ -103,8 +107,9 @@ function edgeLoops(track) {
   /** @type {Thing[]} */
   const loops = [];
   for (const tile of track.tiles) {
+    const gap = isBend(tile.type) ? BEND_GAP : BORDER_GAP;
     for (const side of borders(tile)) {
-      for (const { x, y } of [...spaced(side, BORDER_GAP), side[side.length - 1]]) {
+      for (const { x, y } of [...spaced(side, gap), side[side.length - 1]]) {
         if (loops.some((l) => Math.hypot(l.x - x, l.y - y) < BORDER_APART)) continue;
         loops.push({ kind: "cereal", x, y });
       }
