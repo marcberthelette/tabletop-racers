@@ -26,7 +26,7 @@ How the game and the server talk for live play: lobbies, ready, start and ghost 
 - **A message before the first `create` or `join`, a wrong type, a repeat** is dropped and the socket stays open; only a `create`, `join` or `start` that is ignored gets a `refused`.
 
 ## Tournament ([[spec-31-03-lobby-tournament-server]])
-The server side of a tournament in a room. No screen sends these yet. `PROTOCOL` stays 2; the server's frames have no size cap, a phone's stays within 1024 bytes.
+A tournament in a room ([[spec-31-04-lobby-tournament-screens]]). The game's `hello` carries `tournaments: 1`. `PROTOCOL` stays 2; the server's frames have no size cap, a phone's stays within 1024 bytes.
 
 - `hello` may carry `tournaments: 1`, meaning the game reads tournaments; anything but a number of 1 or more does not.
 - **Host only, in the room:** `leg {i, track, layers, surfaces}` holds the track of race `i + 1` (`i` 0 to 7; `layers` and `surfaces` optional). No reply; a track that does not read, or that a member cannot read, is `refused` `bad_track` and empties that slot. `tournament {races, laps, order}` with `races` 4 or 8, `laps` 1 to 5 and `order` `reverse` or `standings` sets one from the legs 0 to `races - 1`; `races: 0` ends one. Every `tournament` message, taken or refused, uses up the held legs, and so does a change of host. A missing leg or a bad choice changes nothing; a leg someone cannot read is `bad_track`; a member whose game does not read tournaments makes it `refused` `old_game`.
@@ -37,6 +37,13 @@ The server side of a tournament in a room. No screen sends these yet. `PROTOCOL`
 - **After a race:** `results`, then the standings are updated and the room takes the next race's track, then `state`. A racer who did not finish gets 0; one who finished and left keeps the place.
 - **Done** after the last race, or once race 1 has run and fewer than two of its racers remain. The room is then ordinary, with the final standings in `state` until the next `track`, `start` or `tournament`.
 - A game without `tournaments` joining a lobby with a tournament set, done or not, is closed 4000 `update`; a join is checked against every leg's track. Nothing about a tournament is stored or logged.
+
+### The screens
+- **Setting up:** the host has **Tournament** beside Change track when `state` has the `tournament` field and none is running. It opens the setup of the solo tournament ([[racing]]) without Opponents and Level; **Set for the room** sends a `leg` per race, then `tournament`. It closes if the host changes or the lobby ends. `old_game`, or a refused `leg`, reads "Someone needs to update the game".
+- **The room** of a tournament shows "Tournament · Race 2 of 4" and the standings ("No points yet" before race 1) where the suggestions are, with the race's track and drawing. Change track and Tournament are hidden, the laps control is off, and Spectate is hidden once race 1 has started. The host has **End tournament**, which asks first.
+- **Results** of its races show each racer's points gained and the standings below. After the last they name the winner, with confetti on the winner's phone.
+- **Done**, the room is ordinary again and shows "Tournament over", "Winner: <name>" and the final standings until the next pick.
+- Leaving a started tournament's room asks "Leave the lobby? You cannot rejoin the tournament."
 
 ## Close codes
 | Code | Reason | When |

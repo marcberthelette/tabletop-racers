@@ -496,6 +496,11 @@
             <ol id="finish-board-rows"></ol>
           </div>
           <ol id="live-results" hidden></ol>
+          <div id="live-tour" hidden>
+            <p id="live-winner" hidden></p>
+            <h3>Standings</h3>
+            <ol id="live-standings" class="standings"></ol>
+          </div>
           <div id="cup-side" hidden>
             <p id="cup-winner" hidden></p>
             <h3>This race</h3>
@@ -832,12 +837,20 @@
               </div>
               <p id="lobby-line" role="status"></p>
               <p id="room-result" role="status"></p>
+              <div id="room-tour" hidden>
+                <h3 id="room-tour-title"></h3>
+                <p id="room-tour-winner" hidden></p>
+                <p id="room-tour-empty" hidden>No points yet</p>
+                <ol id="room-standings" class="standings" aria-label="Standings"></ol>
+              </div>
               <ul id="room-suggestions" aria-label="Suggestions"></ul>
             </div>
             <div id="room-drawing"></div>
           </div>
           <div class="full-bar">
             <button type="button" id="lobby-change">Change track</button>
+            <button type="button" id="lobby-tournament" hidden>Tournament</button>
+            <button type="button" id="lobby-end" hidden>End tournament</button>
             <button type="button" id="lobby-collision"></button>
             <button type="button" id="lobby-spectate" hidden>Spectate</button>
             <button type="button" id="lobby-leave">Leave</button>

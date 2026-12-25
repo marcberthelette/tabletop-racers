@@ -219,3 +219,19 @@ export const standingRows = (standings, names) =>
     gained: pointsFor(s.places.at(-1) ?? null, standings.length),
     you: s.id === "you",
   }));
+
+/**
+ * The standings as the lobby server tells them (spec 31-04): best first, `last` the place in the
+ * latest race or null, `gone` a racer who left.
+ * @param {{ id: string, name: string, points: number, last: number | null, gone: boolean }[]} standings
+ * @param {string} you the player's member id
+ */
+export const serverRows = (standings, you) =>
+  standings.map((s, i) => ({
+    place: i + 1,
+    name: s.name,
+    points: s.points,
+    gained: pointsFor(s.last, standings.length),
+    you: s.id === you,
+    gone: s.gone,
+  }));

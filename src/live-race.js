@@ -18,7 +18,9 @@ import {
   progressOf,
 } from "./game/liverace.js";
 import { formatTime } from "./game/race.js";
+import { serverRows } from "./game/tournament.js";
 import { getClient, showRoom } from "./live.js";
+import { fillStandings } from "./ui/tournament.js";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -42,9 +44,10 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   notice: (text: string) => void,
  *   dismiss: () => void,
  *   lostLine: (code: number) => string,
+ *   celebrate: () => void,
  * }} deps `start` makes the race (as a solo race), `showFinish` shows the finish panel, `notice`
  *   shows a panel with a Menu button over everything, `dismiss` closes an open question, `braking`
- *   says whether the player's car is braking
+ *   says whether the player's car is braking, `celebrate` throws confetti over the finish panel
  */
 export function createLiveRace(deps) {
   /**
@@ -54,6 +57,7 @@ export function createLiveRace(deps) {
    *   holdUntil: number, go: boolean, pending: boolean, timer: ReturnType<typeof setInterval> | null,
    *   lastState: Message | null, results: Message | null, finished: boolean, steps: number | null,
    *   noticed: boolean, watching: boolean,
+   *   tour: import("./ui/room.js").Tournament | null,
    *   box: { x: number, y: number, cols: number, rows: number } | null,
    * } | null}
    */
@@ -99,6 +103,7 @@ export function createLiveRace(deps) {
     byId("again").hidden = false;
     byId("live-wait").hidden = true;
     byId("live-results").hidden = true;
+    byId("live-tour").hidden = true;
     deps.scene.setNames([]);
   }
 
@@ -139,6 +144,7 @@ export function createLiveRace(deps) {
     byId("back-to-lobby").hidden = live.results === null;
     byId("live-wait").hidden = live.results !== null || live.steps === null;
     byId("live-results").hidden = live.results === null;
+    byId("live-tour").hidden = live.tour === null;
     if (!live.results) return;
     const list = /** @type {{ id: string, name: string, steps: number | null }[]} */ (
       live.results.results
@@ -157,9 +163,37 @@ export function createLiveRace(deps) {
         time.textContent = r.steps === null ? "Did not finish" : formatTime(r.steps);
         if (r.steps === null) time.className = "none";
         li.append(rank, name, time);
+        const scored = live?.tour?.standings.find((s) => s.id === r.id);
+        if (scored) {
+          const gained = document.createElement("span");
+          gained.className = "gained";
+          const rows = live?.tour?.standings ?? [];
+          gained.textContent = `+${serverRows(rows, "")[rows.indexOf(scored)].gained}`;
+          li.append(gained);
+        }
         return li;
       }),
     );
+  }
+
+  /**
+   * A tournament's standings after this race, and after the last one its winner (spec 31-04).
+   * @param {import("./ui/room.js").Tournament} t
+   */
+  function score(t) {
+    if (!live) return;
+    live.tour = t;
+    const rows = serverRows(t.standings, live.you);
+    fillStandings(byId("live-standings"), rows);
+    const [winner] = rows;
+    byId("live-winner").hidden = !t.done || !winner;
+    byId("live-winner").textContent = !winner
+      ? ""
+      : winner.you
+        ? "You win!"
+        : `${winner.name} wins`;
+    panel();
+    if (t.done && winner?.you) deps.celebrate();
   }
 
   /** @param {Message} message */
@@ -201,6 +235,8 @@ export function createLiveRace(deps) {
     client.on("state", (/** @type {any} */ m) => {
       if (live?.client !== client) return;
       live.lastState = m;
+      // The state after `results` has the race's points; what comes later does not change them.
+      if (live.results && !live.tour && m.tournament) score(m.tournament);
       for (const id of live.ids) {
         if (!m.members.some((/** @type {any} */ x) => x.id === id)) live.remotes?.remove(id);
       }
@@ -297,6 +333,7 @@ export function createLiveRace(deps) {
       finished: false,
       steps: null,
       noticed: false,
+      tour: null,
       // Not among the racers of `start`: a spectator.
       watching: !(/** @type {string[]} */ (message.members).includes(String(state.you))),
       box: null,

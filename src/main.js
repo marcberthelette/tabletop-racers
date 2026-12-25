@@ -248,6 +248,13 @@ addEventListener("animationend", (event) => {
   }
 });
 const calm = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Confetti behind the finish panel, bigger for a new best; none with "reduce motion". @param {boolean} big */
+const celebrate = (big) => {
+  if (!calm()) return;
+  burst = makeBurst(big, Math.floor(performance.now()), world.confetti ?? []);
+  burstStart = performance.now();
+  confetti.draw(burst.pieces, 0);
+};
 
 /** @param {HTMLElement} el @param {string} text */
 const write = (el, text) => {
@@ -1343,11 +1350,7 @@ const finish = (done) => {
   fadeIn("finish");
   // Confetti behind the panel, bigger for a new best; none after a test drive or with "reduce motion".
   // The last race of a tournament has confetti only for the winner.
-  if (!setup?.fromBuilder && (!tour?.last || tour.won) && calm()) {
-    burst = makeBurst(isNew, Math.floor(performance.now()), world.confetti ?? []);
-    burstStart = performance.now();
-    confetti.draw(burst.pieces, 0);
-  }
+  if (!setup?.fromBuilder && (!tour?.last || tour.won)) celebrate(isNew);
   // Update reloads the page, which would lose the builder's unsaved tiles: no notice after a test drive.
   // Nor during a tournament: the reload would drop it.
   const noticeShown =
@@ -1794,11 +1797,14 @@ const tourSetup = createTournamentSetup({
   },
   random: () => Math.random(),
 });
+/** Where the tournament setup was opened from: the main menu or the friends' room. */
+let setupOver = "menu";
 const closeTournament = () => {
   if (document.body.dataset.dialog !== "tournament") return;
   tourSetup.close();
-  delete document.body.dataset.dialog;
-  $("#menu").inert = false;
+  backTo(setupOver);
+  if (setupOver === "room") lobbyScreen.hush();
+  else $("#menu").inert = false;
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
 };
@@ -1807,6 +1813,7 @@ onTap($("#open-tournament"), () => {
   keys.releaseAll();
   readChoices();
   $("#menu").inert = true;
+  setupOver = "menu";
   document.body.dataset.dialog = "tournament";
   tourSetup.open({
     computer: true,
@@ -2184,8 +2191,27 @@ const lobbyScreen = createLobbyScreen({
   world: () => world,
   pick: pickForRoom,
   closePicker: () => closePicker(),
+  openTournament: (done) => {
+    keys.releaseAll();
+    readChoices();
+    setupOver = "room";
+    document.body.dataset.dialog = "tournament";
+    tourSetup.open({
+      computer: false,
+      label: "Set for the room",
+      confirm: (chosen) => {
+        closeTournament();
+        done(chosen);
+      },
+      back: closeTournament,
+    });
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    guardUntil = performance.now() + TAP_GUARD;
+  },
+  closeTournament: () => closeTournament(),
   uncover: () => {
     closePicker();
+    closeTournament();
     dismissQuestion();
     accountScreen.dismiss();
     closeCar();
@@ -2239,6 +2265,7 @@ const liveRace = createLiveRace({
   notice: (text) => lobbyScreen.notice(text),
   lostLine,
   dismiss: () => dismissQuestion(),
+  celebrate: () => celebrate(false),
 });
 /** A spectator's Esc or tap: there is no button on the screen. */
 const stopWatching = async () => {

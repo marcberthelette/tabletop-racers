@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "31"
 updated: 2026-12-25
 ---
 # Spec 31-04: tournament with friends
 
-**Status:** Specified — 2026-12-25
+**Status:** Built — 2026-12-25; still owed: the scenarios on the iPhone, which CI runs
 **Epic:** [[epic-31]]
 **Pass:** first
 **Deliverable:** frontend: the tournament in the friends' room and its results
@@ -42,6 +42,10 @@ Provides: nothing to another spec.
 - Tournament collision, Hits and Skid are the room's own choices, changeable between races as today.
 - The next race is not started by a timer: the host taps Start when all are ready.
 - A lobby race keeps no time, in a tournament too, as today.
+- A done tournament's room is headed "Tournament over" and names the winner, however it ended, until the next pick.
+- Ending a tournament asks "End the tournament?" (End or Cancel).
+- "You cannot rejoin the tournament" is added to the leave question only once race 1 has started: before that the player can rejoin.
+- On the results, each row of the race's times also shows the points it gained.
 
 ## Acceptance scenarios
 - **Full run.** Given two phones and a real server, when the host sets 4 drawn races of 1 lap and both drive them, then both see the same standings after each and the same winner.
@@ -52,5 +56,5 @@ Provides: nothing to another spec.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first, on both phones
-- [ ] `docs/current/` ([[multiplayer]]) describes it
-- [ ] `make check` passes
+- [x] `docs/current/` ([[multiplayer]]) describes it
+- [x] `make check` passes

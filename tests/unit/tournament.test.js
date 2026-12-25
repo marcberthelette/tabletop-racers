@@ -15,6 +15,7 @@ import {
   gridFor,
   newStandings,
   pointsFor,
+  serverRows,
   readSetup,
   soloFinishers,
   soloGrid,
@@ -278,4 +279,13 @@ test("a chosen track reads back with its waypoints and surfaces", () => {
   const track = trackOfChoice({ name: "x", code, layers: "", surfaces: "" });
   assert.equal(writeCode(/** @type {any} */ (track), "laps"), code);
   assert.equal(trackOfChoice({ name: "x", code: "nonsense", layers: "", surfaces: "" }), null);
+});
+
+test("the room's rows come from the server's standings: place, gain, you and who left", () => {
+  const row = (id, name, points, last, gone = false) => ({ id, name, points, last, gone });
+  const standings = [row("b", "Slow Owl", 6, 1, true), row("a", "Quick Fox", 2, null)];
+  assert.deepEqual(serverRows(standings, "a"), [
+    { place: 1, name: "Slow Owl", points: 6, gained: pointsFor(1, 2), you: false, gone: true },
+    { place: 2, name: "Quick Fox", points: 2, gained: 0, you: true, gone: false },
+  ]);
 });
