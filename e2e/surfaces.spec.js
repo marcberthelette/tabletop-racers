@@ -169,3 +169,34 @@ test("a shared track with spots and options is added from its link", async ({ pa
   await tap(page, "Add");
   await expect.poll(() => page.evaluate(() => window.__game.code())).toBe(trackId(track, "laps"));
 });
+
+test("cereal pushed off the table shrinks until it is gone", async ({ page }) => {
+  const problems = await open(page, { ...LOOP, open: true });
+  await race(page, NAME, 1);
+  await skipCountdown(page);
+  // Drive the car into the loop nearest an edge of the table, heading out over it.
+  const at = await page.evaluate(
+    ([cols, rows]) => {
+      const ways = (t) => [
+        [t.x, -Math.PI / 2],
+        [cols - t.x, Math.PI / 2],
+        [t.y, 0],
+        [rows - t.y, Math.PI],
+      ];
+      const found = window.__game
+        .scene()
+        .things.flatMap((t, i) => ways(t).map(([far, heading]) => ({ ...t, i, far, heading })))
+        .sort((a, b) => a.far - b.far)[0];
+      const { car } = window.__game.race().state;
+      const [vx, vy] = [3 * Math.sin(found.heading), -3 * Math.cos(found.heading)];
+      Object.assign(car, { x: found.x, y: found.y, heading: found.heading, speed: 3, vx, vy });
+      return found;
+    },
+    [LOOP.cols, LOOP.rows],
+  );
+  expect(at.far).toBeLessThan(0.6);
+  const loop = async () => (await scene(page)).things[at.i];
+  await expect.poll(async () => (await loop()).size ?? 1, { intervals: [50] }).toBeLessThan(0.8);
+  await expect.poll(async () => (await loop()).visible).toBe(false);
+  expect(problems).toEqual([]);
+});

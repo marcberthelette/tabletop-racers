@@ -862,7 +862,12 @@ export async function createScene(host) {
       }
       for (let i = 0; i < things.length; i++) {
         const thing = solid?.list[i];
-        if (thing) things[i].position.set(thing.x, thing.y);
+        if (!thing) continue;
+        const left = thing.scale ?? 1;
+        things[i].position.set(thing.x, thing.y);
+        // One that left the table shrinks, then is not drawn.
+        things[i].scale.set(left / FINE);
+        things[i].visible = left > 0;
       }
       for (let i = 0; i < bots.length; i++) {
         const b = bots[i];
@@ -935,7 +940,11 @@ export async function createScene(host) {
         spills,
         road,
         pickup: pickup.visible ? { x: pickup.x, y: pickup.y, alpha: pickup.alpha } : null,
-        things: things.map((g) => ({ x: g.x, y: g.y })),
+        // A size only for one that left the table.
+        things: things.map((g) => {
+          const size = g.scale.x * FINE;
+          return { x: g.x, y: g.y, ...(size < 0.999 ? { size, visible: g.visible } : {}) };
+        }),
         carParts,
         remoteParts: remoteParts.filter((_, i) => remotes[i]?.body.visible),
         ghostAlpha: GHOST_ALPHA,
