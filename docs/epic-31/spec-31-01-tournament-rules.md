@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "31"
 updated: 2026-12-25
 ---
 # Spec 31-01: tournament rules
 
-**Status:** Specified — 2026-12-25
+**Status:** Built — 2026-12-25; `make check` on both phones is owed to the pull request's CI
 **Epic:** [[epic-31]]
 **Pass:** first
 **Deliverable:** game rules in `src/game/`, pure: no screen, no storage
@@ -67,6 +67,8 @@ opponents.finishAll(maxSteps)        // steps the cars still racing until each h
 - Callers pass `finishAll` 36000 steps (10 minutes), and a car still racing then scores by its place.
 - Against the computer the player ranks ahead of a car with the same time, as `finishPlace` does today.
 - A saved copy of a built-in track is a track of its own in a draw.
+- An id that `addRace` ignores takes no place: those after it move up.
+- How far a car still racing is: laps, then tiles passed, then how near the next tile it is.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -85,5 +87,5 @@ All are unit tests.
 - **Finish all.** Given 3 cars with one finished, when `finishAll` runs, then all three are ordered by time and the finished one is unchanged.
 
 ## Definition of done
-- [ ] Each scenario passes as a unit test, written first
+- [x] Each scenario passes as a unit test, written first
 - [ ] `make check` passes
