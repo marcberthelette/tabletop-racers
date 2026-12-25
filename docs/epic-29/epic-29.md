@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "29"
 updated: 2026-12-24
 ---
 # Epic 29: brake lights and headlight beams
 
-**Status:** Specified — 2026-12-24
+**Status:** Complete — 2026-12-24
 **Kind:** Feature
 
 ## Goal
@@ -32,7 +32,7 @@ The server is updated before the game is published.
 Anything new on ghosts, white reversing lights, a setting to turn the lights off, night or darkness, beams that light other things.
 
 ## Definition of done
-- [ ] All three specs are built and their scenarios pass as tests, written first
-- [ ] `docs/current/look.md` and `docs/current/multiplayer.md` describe them
-- [ ] The owner has looked on a phone
-- [ ] `make check` passes
+- [x] All three specs are built and their scenarios pass as tests, written first
+- [x] `docs/current/look.md` and `docs/current/multiplayer.md` describe them
+- [x] The owner has looked on a phone
+- [x] `make check` passes

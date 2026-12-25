@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "29"
 updated: 2026-12-24
 ---
 # Spec 29-03: headlight beams
 
-**Status:** Built — 2026-12-24: `make check` passing in CI is still owed
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-29]]
 **Pass:** later: changes how the shipped cars look
 **Deliverable:** frontend: a beam in front of each car
@@ -49,4 +49,7 @@ Provides: none.
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/look.md` describes them
-- [ ] `make check` passes
+- [x] `make check` passes
+
+## Status notes
+The owner looked at the beams on a phone and found them good, and the frame rate with 8 cars fine (2026-12-24).
