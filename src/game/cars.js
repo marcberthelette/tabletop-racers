@@ -33,7 +33,7 @@ function lamp(x, y, colour) {
   ];
 }
 
-/** The glow round a lit brake lamp, widest first: radius and strength. */
+/** The glow round a lit rear lamp, widest first: radius and strength. */
 const GLOW = [
   [0.095, 0.22],
   [0.064, 0.32],
@@ -41,6 +41,9 @@ const GLOW = [
 ];
 /** A lit brake lamp, brighter than the unlit red. */
 const BRAKE_LIT = 0xff6a4d;
+/** A lit reversing lamp, a soft white, and how strong its glow is next to a brake lamp's. */
+const REVERSE_LIT = 0xd8d8d8;
+const REVERSE_GLOW = 0.5;
 
 /**
  * Where a car's lamps are, at the nose or the tail: none for a car without lamps.
@@ -53,12 +56,12 @@ export const lampsAt = (parts, end) =>
     .filter((p) => (end === "front" ? p.y < 0 : p.y > 0));
 
 /**
- * What is drawn over a car while it brakes (spec 29-02): a soft red glow round each rear lamp, and
- * the lamp again, brighter.
+ * A soft glow round each rear lamp, and the lamp again in its lit colour.
  * @param {import("./worlds.js").Part[]} parts the car's
+ * @param {number} glow @param {number} lit @param {number} [strength] of the glow
  * @returns {import("./worlds.js").Part[]}
  */
-export function brakeParts(parts) {
+function litRear(parts, glow, lit, strength = 1) {
   const rear = lampsAt(parts, "rear");
   return [
     ...rear.flatMap(({ x, y }) =>
@@ -67,13 +70,25 @@ export function brakeParts(parts) {
         x,
         y,
         r,
-        colour: 0xff1f1f,
-        alpha,
+        colour: glow,
+        alpha: alpha * strength,
       })),
     ),
-    ...rear.map((p) => ({ ...p, colour: BRAKE_LIT })),
+    ...rear.map((p) => ({ ...p, colour: lit })),
   ];
 }
+
+/**
+ * What is drawn over a car while it brakes (spec 29-02): the rear lamps lit brighter red.
+ * @param {import("./worlds.js").Part[]} parts the car's
+ */
+export const brakeParts = (parts) => litRear(parts, 0xff1f1f, BRAKE_LIT);
+
+/**
+ * What is drawn over a car while it backs up: the rear lamps lit white.
+ * @param {import("./worlds.js").Part[]} parts the car's
+ */
+export const reverseParts = (parts) => litRear(parts, 0xffffff, REVERSE_LIT, REVERSE_GLOW);
 
 /** @type {Car} */
 export const TOY_CAR = {

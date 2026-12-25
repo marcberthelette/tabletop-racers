@@ -44,6 +44,6 @@ test("others: each computer car has one, and no new objects are drawn while raci
   const before = await scene(page);
   expect(before.beams.map((b) => b.of)).toEqual(["car", "opponent-0", "opponent-1", "opponent-2"]);
   await page.keyboard.down("ArrowDown");
-  await expect.poll(async () => (await scene(page)).brakeLights.car).toBe(true);
+  await expect.poll(async () => (await scene(page)).reverseLights.car).toBe(true);
   expect((await scene(page)).objects).toBe(before.objects);
 });
