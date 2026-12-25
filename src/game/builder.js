@@ -1,11 +1,16 @@
 // Editing a tile track. Pure: every edit returns a new track.
-import { isLine, isWaypoint } from "./layers.js";
+import { isLine, isWaypoint, surfacesOf, trackId, writeLayers } from "./layers.js";
+import { onLine, roadPoint } from "./objects.js";
 import { canFlip, footprint, isStartFinish, sizeOf } from "./pieces.js";
-import { MAX_COLS, MAX_ROWS } from "./track.js";
+import { MAX_SPOTS, SPOT_TYPES, cleanSpots } from "./spots.js";
+import { MAX_COLS, MAX_ROWS, checkTrack, linksOf } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
 /** @typedef {import("./track.js").Tile} Tile */
 /** @typedef {import("./track.js").TileType} TileType */
+/** @typedef {import("./track.js").Mode} Mode */
+/** @typedef {import("./spots.js").Spot} Spot */
+/** @typedef {import("./spots.js").SpotKind} SpotKind */
 
 /** @returns {Track} the whole grid, with no tiles */
 export const emptyTrack = () => ({ cols: MAX_COLS, rows: MAX_ROWS, tiles: [] });
@@ -15,7 +20,7 @@ export const tileAt = (track, x, y) =>
   track.tiles.find((t) => footprint(t).some((c) => c.x === x && c.y === y));
 
 /** @param {Track} track @param {Tile[]} tiles @returns {Track} */
-const withTiles = (track, tiles) => ({ cols: track.cols, rows: track.rows, tiles });
+const withTiles = (track, tiles) => ({ ...track, tiles });
 
 /** The piece moved as little as it takes to lie inside the grid. @param {Track} track @param {Tile} tile @returns {Tile} */
 function inside(track, tile) {
@@ -113,6 +118,7 @@ const key = (track) =>
     ...track.tiles
       .map((t) => `${t.x},${t.y},${t.type},${t.rotation}${t.flip ? ",flip" : ""},${t.item ?? ""}`)
       .sort(),
+    itemsKey(track),
   ].join(";");
 
 /**
@@ -149,32 +155,152 @@ export function toggleWaypoint(track, mode, x, y) {
   return { ok: true, track: withTiles(track, tiles) };
 }
 
-/**
- * Tap the piece on a cell with what is picked (spec 27-06): a different item replaces the one
- * there, the same takes it off, and the cup goes left, right, then off.
- * @param {Track} track @param {number} x @param {number} y
- * @param {Exclude<import("./items.js").Item, "cupLeft" | "cupRight"> | "cup"} pick
- * @returns {{ ok: true, track: Track } | { ok: false, reason: "empty" | "line" }}
- */
-export function setItem(track, x, y, pick) {
-  const tile = tileAt(track, x, y);
-  if (!tile) return { ok: false, reason: "empty" };
-  if (isLine(tile)) return { ok: false, reason: "line" };
-  const { item: was, ...kept } = tile;
-  let item;
-  if (pick !== "cup") item = was === pick ? undefined : pick;
-  else if (was === "cupLeft") item = /** @type {const} */ ("cupRight");
-  else if (was !== "cupRight") item = /** @type {const} */ ("cupLeft");
-  return { ok: true, track: swapped(track, tile, item ? { ...kept, item } : kept) };
+/** How near its centre a tap must be to change a spot, in tiles. */
+const TAP_REACH = 0.5;
+
+/** The track with these spots on it, in the order they are saved. @param {Track} track @param {Spot[]} spots @returns {Track} */
+function withSpots(track, spots) {
+  const next = { ...track, spots: cleanSpots(spots) };
+  if (next.spots.length === 0) delete (/** @type {Partial<Track>} */ (next).spots);
+  return next;
 }
 
-/** What lies where on a track, to tell whether that changed. @param {Track} track */
+/** @param {Spot} spot */
+const kindOf = (spot) => SPOT_TYPES.find((t) => t.type === spot.type)?.kind;
+
+/**
+ * Whether a cup or heap is centred on a start or finish piece or its edge, where none may be.
+ * @param {Track} track @param {Mode} mode @param {Spot} spot
+ */
+const covers = (track, mode, spot) =>
+  (kindOf(spot) === "cup" || kindOf(spot) === "cereal") && onLine(track, mode, spot.x, spot.y);
+
+/** The nearest half tile on the table. @param {number} x @param {number} y */
+const snap = (x, y) => ({
+  x: Math.min(MAX_COLS, Math.max(0, Math.round(x * 2) / 2)),
+  y: Math.min(MAX_ROWS, Math.max(0, Math.round(y * 2) / 2)),
+});
+
+/**
+ * The spot a tap at a point changes: the nearest within half a tile, then the one drawn on top.
+ * @param {Track} track @param {number} x @param {number} y in tiles
+ */
+export function spotAt(track, x, y) {
+  let found;
+  let best = TAP_REACH;
+  for (const spot of track.spots ?? []) {
+    const far = Math.hypot(spot.x - x, spot.y - y);
+    if (far < TAP_REACH && far <= best) [found, best] = [spot, far];
+  }
+  return found;
+}
+
+/** The piece whose boost pad's arrows are tapped. @param {Track} track @param {Mode} mode @param {number} x @param {number} y */
+function padAt(track, mode, x, y) {
+  const check = checkTrack(track, mode);
+  if (!check.ok) return undefined;
+  const links = linksOf(check.path, mode);
+  return check.path.find((tile, i) => {
+    if (tile.item !== "boost") return false;
+    const middle = roadPoint(tile, links[i].in, 0.5, 0);
+    return Math.hypot(middle.x - x, middle.y - y) < TAP_REACH;
+  });
+}
+
+/**
+ * Tap a point of the table with a kind picked (spec 30-05): an empty one takes its smallest size,
+ * a spot of the kind goes one size up and after the largest goes, and another kind's spot is
+ * replaced. With no spot there, a boost pad's arrows take the pad off.
+ * @param {Track} track @param {Mode} mode @param {SpotKind} kind
+ * @param {number} x @param {number} y in tiles
+ * @returns {{ ok: true, track: Track } | { ok: false, reason: "full" | "line" }}
+ */
+export function tapSpot(track, mode, kind, x, y) {
+  const spots = track.spots ?? [];
+  const hit = spotAt(track, x, y);
+  const smallest = /** @type {typeof SPOT_TYPES[number]} */ (
+    SPOT_TYPES.find((t) => t.kind === kind)
+  ).type;
+  if (!hit) {
+    const pad = padAt(track, mode, x, y);
+    if (pad) {
+      const bare = { ...pad };
+      delete bare.item;
+      return { ok: true, track: swapped(track, pad, bare) };
+    }
+  }
+  const others = spots.filter((s) => s !== hit);
+  // One that lies hidden on a line piece, from a link, only goes.
+  if (hit && covers(track, mode, hit)) return { ok: true, track: withSpots(track, others) };
+  let next = { type: smallest, ...snap(x, y) };
+  if (hit) {
+    next = { type: smallest, x: hit.x, y: hit.y };
+    if (kindOf(hit) === kind) {
+      const up = SPOT_TYPES[SPOT_TYPES.findIndex((t) => t.type === hit.type) + 1];
+      if (up?.kind !== kind) return { ok: true, track: withSpots(track, others) };
+      next.type = up.type;
+    }
+  } else if (spots.length >= MAX_SPOTS) return { ok: false, reason: "full" };
+  if (covers(track, mode, next)) return { ok: false, reason: "line" };
+  return { ok: true, track: withSpots(track, [...others, next]) };
+}
+
+/**
+ * Drag a spot to a point, replacing one it lands on, or off the grid (null) to remove it.
+ * @param {Track} track @param {Mode} mode @param {Spot} spot @param {{ x: number, y: number } | null} to
+ * @returns {{ ok: true, track: Track } | { ok: false, reason: "line" }}
+ */
+export function dragSpot(track, mode, spot, to) {
+  const others = (track.spots ?? []).filter((s) => s !== spot);
+  if (!to) return { ok: true, track: withSpots(track, others) };
+  const moved = { type: spot.type, ...snap(to.x, to.y) };
+  if (covers(track, mode, moved)) return { ok: false, reason: "line" };
+  const left = others.filter((s) => s.x !== moved.x || s.y !== moved.y);
+  return { ok: true, track: withSpots(track, [...left, moved]) };
+}
+
+/**
+ * The track after a piece edit: a cup or heap a line piece has newly come to lie on is gone.
+ * @param {Track} before @param {Track} after @param {Mode} mode
+ * @returns {{ track: Track, removed: boolean }}
+ */
+export function uncover(before, after, mode) {
+  const spots = after.spots ?? [];
+  const kept = spots.filter((s) => !covers(after, mode, s) || covers(before, mode, s));
+  const removed = kept.length < spots.length;
+  return { track: removed ? withSpots(after, kept) : after, removed };
+}
+
+/** Turn one of the two switches on or off. @param {Track} track @param {"open" | "boosts"} option @param {boolean} on @returns {Track} */
+export function setOption(track, option, on) {
+  const next = { ...track };
+  if (on) next[option] = true;
+  else delete next[option];
+  return next;
+}
+
+/** What lies where on a track, and its switches, to tell whether that changed. @param {Track} track */
 export const itemsKey = (track) =>
-  track.tiles
-    .filter((t) => t.item)
-    .map((t) => `${t.x},${t.y},${t.item}`)
+  [
+    ...track.tiles.filter((t) => t.item).map((t) => `${t.x},${t.y},${t.item}`),
+    ...(track.spots ?? []).map((s) => `${s.x},${s.y},${s.type}`),
+    ...(track.open ? ["open"] : []),
+    ...(track.boosts ? ["boosts"] : []),
+  ]
     .sort()
     .join();
+
+/**
+ * Whether a published layout's surfaces have changed, which makes it another track: by its
+ * surfaces string while both can be raced, else by what lies on it.
+ * @param {{ mode: Mode, track: Track }} was @param {{ mode: Mode, track: Track }} now
+ */
+export function resurfaced(was, now) {
+  const [a, b] = [was, now].map(({ mode, track }) =>
+    trackId(track, mode) === null ? null : surfacesOf(writeLayers(track, mode) ?? ""),
+  );
+  return a === null || b === null ? itemsKey(was.track) !== itemsKey(now.track) : a !== b;
+}
 
 /** The same grid and the same tiles, turned the same way, in any order. @param {Track} a @param {Track} b */
 export const sameTiles = (a, b) => key(a) === key(b);

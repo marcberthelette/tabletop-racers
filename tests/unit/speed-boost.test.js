@@ -40,7 +40,7 @@ test("faster: a car at top speed jumps to the boosted top speed", () => {
   d.step(GAS);
   assert.ok(Math.abs(d.state.speed - boosted) < 1e-9, `${d.state.speed}`);
   assert.equal(d.state.boost, 90);
-  assert.equal(surfaceUnder(road, 2.5, 1.5), null);
+  assert.deepEqual(surfaceUnder(road, 2.5, 1.5), []);
 });
 
 test("ends: 90 steps after the piece the boost is gone and the car slows", () => {

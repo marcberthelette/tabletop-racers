@@ -97,7 +97,7 @@ test("kept: an unfinished track keeps skip on its tiles; bad or newer layers rea
   const text = String(store.getItem(key));
   store.setItem(key, text.replace(LAYERS, "W1A"));
   assert.equal(skipped(only(tracks.list()).track), 0);
-  store.setItem(key, text.replace(LAYERS, "O1AB"));
+  store.setItem(key, text.replace(LAYERS, "X1AB"));
   assert.equal(tracks.list().newer, 1);
 });
 
@@ -187,7 +187,7 @@ test("a link holds the waypoints after a dot, and reads back onto the track", ()
   for (const bad of [`#t=${CODE}.`, `#t=${CODE}.W1A`, `#t=${CODE}.W1S.`, `#t=.W1S`]) {
     assert.deepEqual(readLink(bad), { ok: false, reason: "bad" }, bad);
   }
-  assert.deepEqual(readLink(`#t=${CODE}.O1AB`), { ok: false, reason: "newer" });
+  assert.deepEqual(readLink(`#t=${CODE}.X1AB`), { ok: false, reason: "newer" });
 });
 
 test("a new name, a move and an old name keep the waypoints and what is kept beside the times", () => {

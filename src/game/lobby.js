@@ -55,7 +55,7 @@ const ROOM_IDLE = 30 * MINUTE;
 const LIFE = 120 * MINUTE;
 const RACE_CAP = 60 * MINUTE;
 const BAN = 10 * MINUTE;
-const FRAME_BYTES = 512;
+const FRAME_BYTES = 1024;
 const POSITION_BYTES = 128;
 const POSITIONS_A_SECOND = 15;
 const MAX_STEPS = 60 * 60 * 60;
@@ -113,14 +113,13 @@ const isWideStart = (code) => code.startsWith("T3");
 
 /**
  * The version of the item set a game must read to race these surfaces, as its `hello.surfaces`
- * says: 0 none, 1 the surfaces and objects (spec 27-08), 2 with a speed boost (spec 28-02).
- * @param {{ track: string, surfaces: string }} held
+ * says: 0 none, 2 a speed boost pad (spec 28-02), 3 an open table, random boosts or spots
+ * (spec 30-07). Level 1 was the retired spills and objects.
+ * @param {{ surfaces: string }} held surfaces that have read
  */
-function itemsLevel({ track, surfaces }) {
+function itemsLevel({ surfaces }) {
   if (surfaces === "") return 0;
-  const code = readCode(track);
-  const read = code.ok ? readLayers(code.track, "laps", surfaces) : null;
-  return read?.ok && read.track.tiles.some((t) => t.item === "boost") ? 2 : 1;
+  return /(^|\.)[OP]1/.test(surfaces) ? 3 : 2;
 }
 
 /**

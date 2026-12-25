@@ -45,3 +45,15 @@ test("Mine is by name with unfinished tracks last", () => {
 test("the builder's order: unfinished, then unpublished, then published, each by name", () => {
   assert.equal(names(mineOrder(saved, true, (code) => code === "B")), "adceb");
 });
+
+test("a track with old items shows last under Mine, in the builder too (spec 30-08)", () => {
+  const saved = [
+    { name: "a", valid: false, code: null, retired: true },
+    { name: "b", valid: false, code: null },
+    { name: "c", valid: true, code: "C" },
+  ];
+  for (const builder of [false, true]) {
+    const order = mineOrder(saved, builder, () => false).map((t) => t.name);
+    assert.equal(order.at(-1), "a", String(builder));
+  }
+});

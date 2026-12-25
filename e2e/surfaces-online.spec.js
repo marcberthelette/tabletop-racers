@@ -11,25 +11,27 @@ const API = "http://127.0.0.1:4174";
 const PLAIN = loops(31)[30];
 const checked = checkTrack(PLAIN, "laps");
 if (!checked.ok) throw new Error("not a track");
-const spot = checked.path.find((t, i) => i > 1 && t.type === "straight") ?? checked.path[2];
+const spot = checked.path[3];
+/** PLAIN on an open table, with honey on its road. */
 const HONEY = {
   ...PLAIN,
-  tiles: PLAIN.tiles.map((t) => (t === spot ? { ...t, item: "honey" } : t)),
+  open: true,
+  spots: [{ type: "honey-s", x: spot.x + 0.5, y: spot.y + 0.5 }],
 };
 const NAME = "Gooey Muffin";
 
-/** The game on the test server, with the honey track saved as the builder would. */
+/** The game on the test server, with the open honey track saved as the builder would. */
 async function open(page) {
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}`);
   await ready(page);
   await page.evaluate(
-    ([name, cols, rows, tiles]) =>
+    ([name, track]) =>
       localStorage.setItem(
         "tabletop-racers:track:honey",
-        JSON.stringify({ version: 1, name, mode: "laps", cols, rows, tiles }),
+        JSON.stringify({ version: 6, name, mode: "laps", ...track }),
       ),
-    /** @type {const} */ ([NAME, HONEY.cols, HONEY.rows, HONEY.tiles]),
+    /** @type {const} */ ([NAME, HONEY]),
   );
   await page.reload();
   await ready(page);
@@ -45,7 +47,7 @@ async function drive(page) {
   await expect(page.locator("#finish")).toBeVisible();
 }
 
-test("a surfaced track is published with its own board, and raced with its items elsewhere", async ({
+test("an open track with spots is published with its own board, and raced open elsewhere (spec 30-08)", async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -85,7 +87,9 @@ test("a surfaced track is published with its own board, and raced with its items
   await card.tap();
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
-  expect(await page.evaluate(() => window.__game.scene().spills)).toEqual(["honey"]);
+  const raced = await page.evaluate(() => window.__game.scene());
+  expect(raced.spills).toEqual(["honey"]);
+  expect(raced.road).toBe(false);
 });
 
 test("its plain layout is not published by it", async ({ page }) => {

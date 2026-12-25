@@ -22,7 +22,7 @@ export const makeLink = (origin, code, layers = "") =>
  * does not work: "bad" for anything but exactly one valid code, with or without its waypoints,
  * "newer" for a code or layers of a version of the game this one does not know.
  * @param {string} hash `location.hash`
- * @returns {{ ok: true, code: string, layers: string, mode: import("./track.js").Mode, track: import("./track.js").Track } | { ok: false, reason: "bad" | "newer" } | null}
+ * @returns {{ ok: true, code: string, layers: string, mode: import("./track.js").Mode, track: import("./track.js").Track } | { ok: false, reason: "bad" | "newer" | "retired" } | null}
  */
 export function readLink(hash) {
   if (!hash.startsWith("#t=")) return null;

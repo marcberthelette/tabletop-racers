@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "30"
 updated: 2026-12-25
 ---
 # Spec 30-02: driving on the open table and through placed items
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — 2026-12-25, `make check` is still owed by CI
 **Epic:** [[epic-30]]
 **Pass:** later: changes something shipped
 **Deliverable:** rules: driving, cereal, cups and computer cars
@@ -63,6 +63,6 @@ Provides:
 - **Cup off the road.** Given a cup spot off the road, when a car hits it, then it bounces.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` describes it
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` describes it
 - [ ] `make check` passes

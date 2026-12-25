@@ -73,7 +73,10 @@ export function createPublishing(deps) {
   /** @param {string} id */
   const actions = (id) => {
     const t = find(id);
-    return t ? publishActions(shared(t)) : { publish: null, publishAs: false, rename: false };
+    // One with old items is offered nothing until it is saved (spec 30-08).
+    return t && !t.retired
+      ? publishActions(shared(t))
+      : { publish: null, publishAs: false, rename: false };
   };
 
   /**

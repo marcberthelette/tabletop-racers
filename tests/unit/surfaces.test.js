@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { writeCode } from "../../src/game/code.js";
 import {
-  MAX_LAYERS,
   onlyRemoves,
   readLayers,
   readTrackId,
@@ -17,25 +16,13 @@ import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 
-const ITEMS = /** @type {const} */ ([
-  "honey",
-  "milk",
-  "juice",
-  "crumbs",
-  "cereal",
-  "cupLeft",
-  "cupRight",
-]);
 const path = (/** @type {Track} */ track) => {
   const check = checkTrack(track, "laps");
   assert.ok(check.ok);
   return check.path;
 };
 /** The track with these items on places of its race order. */
-const withItems = (
-  /** @type {Track} */ track,
-  /** @type {Record<number, typeof ITEMS[number]>} */ items,
-) => {
+const withItems = (/** @type {Track} */ track, /** @type {Record<number, "boost">} */ items) => {
   const list = path(track);
   return {
     ...track,
@@ -46,7 +33,7 @@ const withItems = (
   };
 };
 const items = (/** @type {Track} */ track) => path(track).map((t) => t.item ?? null);
-const HONEY = withItems(SHORT_LOOP, { 2: "honey" });
+const BOOST = withItems(SHORT_LOOP, { 2: "boost" });
 
 test("plain unchanged: every built-in track's id is its code", () => {
   for (const t of TRACKS) {
@@ -57,26 +44,25 @@ test("plain unchanged: every built-in track's id is its code", () => {
 });
 
 test("two tracks: the ids differ and the codes are equal", () => {
-  assert.notEqual(trackId(HONEY, "laps"), trackId(SHORT_LOOP, "laps"));
-  assert.equal(writeCode(HONEY, "laps"), writeCode(SHORT_LOOP, "laps"));
-  assert.equal(trackId(HONEY, "laps"), `${writeCode(SHORT_LOOP, "laps")}.S1AB`);
+  assert.notEqual(trackId(BOOST, "laps"), trackId(SHORT_LOOP, "laps"));
+  assert.equal(writeCode(BOOST, "laps"), writeCode(SHORT_LOOP, "laps"));
+  assert.equal(trackId(BOOST, "laps"), `${writeCode(SHORT_LOOP, "laps")}.S1AI`);
 });
 
-test("round trip: one of each item and a removed waypoint come back", () => {
-  const all = Object.fromEntries(ITEMS.map((item, i) => [i + 1, item]));
+test("round trip: boost pads and a removed waypoint come back", () => {
   const list = path(SHORT_LOOP);
   const cut = withItems(
     {
       ...SHORT_LOOP,
       tiles: SHORT_LOOP.tiles.map((t) => (t === list[3] ? { ...t, skip: true } : t)),
     },
-    all,
+    { 1: "boost", 4: "boost" },
   );
   const id = trackId(cut, "laps");
   const layers = writeLayers(cut, "laps");
   assert.ok(id && layers);
   assert.equal(layers, `${waypointsOf(layers)}.${surfacesOf(layers)}`);
-  assert.equal(surfacesOf(layers), "S1BCDEFGH");
+  assert.equal(surfacesOf(layers), "S1IAAI");
   assert.ok(waypointsOf(layers).startsWith("W1"));
   const read = readTrackId(id);
   assert.ok(read.ok && read.mode === "laps");
@@ -93,16 +79,16 @@ test("round trip: one of each item and a removed waypoint come back", () => {
 });
 
 test("saved tracks keep items, drop unknown ones and ignore one on the line", () => {
-  const read = readTrack(writeTrack(HONEY));
+  const read = readTrack(writeTrack(BOOST));
   assert.ok(read.ok);
-  assert.deepEqual(items(read.track), items(HONEY));
-  const odd = JSON.parse(writeTrack(HONEY));
-  for (const t of odd.tiles) t.item = t.type === "startFinish" ? "honey" : "glue";
+  assert.deepEqual(items(read.track), items(BOOST));
+  const odd = JSON.parse(writeTrack(BOOST));
+  for (const t of odd.tiles) t.item = t.type === "startFinish" ? "boost" : "glue";
   const clean = readTrack(JSON.stringify(odd));
   assert.ok(clean.ok);
   assert.ok(clean.track.tiles.every((t) => !t.item));
-  const onLine = withItems(SHORT_LOOP, { 0: "milk" });
-  assert.ok(!writeTrack(onLine).includes("milk"));
+  const onLine = withItems(SHORT_LOOP, { 0: "boost" });
+  assert.ok(!writeTrack(onLine).includes("boost"));
   assert.equal(writeLayers(onLine, "laps"), "");
   assert.equal(trackId(onLine, "laps"), trackId(SHORT_LOOP, "laps"));
 });
@@ -143,13 +129,9 @@ test("refused: the line, a trailing clean piece, past the end, one spelling only
 });
 
 test("only waypoints: different surfaces are never only removals", () => {
-  const honey = writeLayers(HONEY, "laps") ?? "";
-  assert.equal(onlyRemoves(SHORT_LOOP, "laps", "", honey), false);
-  assert.equal(onlyRemoves(SHORT_LOOP, "laps", honey, ""), false);
-  assert.equal(onlyRemoves(SHORT_LOOP, "laps", honey, honey), true);
-  assert.equal(onlyRemoves(SHORT_LOOP, "laps", honey, `W1g.${honey}`), true);
-});
-
-test("the longest layers string holds both sections", () => {
-  assert.equal(MAX_LAYERS, 2 + Math.ceil(95 / 6) + 1 + 2 + 95);
+  const boost = writeLayers(BOOST, "laps") ?? "";
+  assert.equal(onlyRemoves(SHORT_LOOP, "laps", "", boost), false);
+  assert.equal(onlyRemoves(SHORT_LOOP, "laps", boost, ""), false);
+  assert.equal(onlyRemoves(SHORT_LOOP, "laps", boost, boost), true);
+  assert.equal(onlyRemoves(SHORT_LOOP, "laps", boost, `W1g.${boost}`), true);
 });

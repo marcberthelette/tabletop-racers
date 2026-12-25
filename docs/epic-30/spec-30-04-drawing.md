@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "30"
 updated: 2026-12-25
 ---
 # Spec 30-04: drawing
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — 2026-12-25; `make check` owed
 **Epic:** [[epic-30]]
 **Pass:** later: changes something shipped
 **Deliverable:** art drawn in code, with the wiring that makes random boosts run
@@ -71,6 +71,6 @@ This spec also wires `createPickups` of [[spec-30-03-random-boosts]] into `src/m
 - **Blink.** Given a boost in its last 1.5 s, then it blinks.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` describes it
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` describes it
 - [ ] `make check` passes

@@ -2,29 +2,34 @@
 // test drive, with Open and the More panel (spec 19-04). Touches are followed on the window, never
 // by pointer capture.
 import {
+  dragSpot,
   emptyTrack,
   flip,
-  itemsKey,
   move,
   nameKey,
   place,
   remove,
+  resurfaced,
   sameEdit,
   saveCase,
-  setItem,
+  setOption,
+  spotAt,
+  tapSpot,
   tileAt,
   toggleWaypoint,
   turn,
+  uncover,
 } from "../game/builder.js";
 import { canFlip, footprint, isBend, sizeOf } from "../game/pieces.js";
 import { isWaypoint, trackId, waypointsOf, writeLayers } from "../game/layers.js";
 import { generateLap } from "../game/generate.js";
+import { extrasOf } from "../game/spots.js";
 import { guide, placeStart, turnStart } from "../game/guide.js";
 import { emptyHistory, record, redo, undo } from "../game/history.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
 import { checkTrack } from "../game/track.js";
 import { onTap as onButton } from "../input/tap.js";
-import { itemIconSvg, pieceItemsSvg, tileSvg } from "../render/tiles.js";
+import { itemIconSvg, pieceItemsSvg, spotsSvg, tileSvg } from "../render/tiles.js";
 import { ask, tell } from "./dialog.js";
 import { createSteps, isLoneStart } from "./steps.js";
 
@@ -58,7 +63,10 @@ const NOT_SAVED = "Not saved: try again later";
 const SYNC_OFF = "Turn Sync on to change waypoints";
 const CLOSED = "Loop closed: ready to race";
 const NO_START = "No room for a start line here";
-const CLEAN_LINE = "The start and finish stay clean";
+const CLEAN_LINE = "No cup or cereal on the start or finish";
+const NO_MORE_SPOTS = "No more room for spills";
+const OLD_REMOVED = "The old spills and objects were removed";
+const UNCOVERED = "A cup or cereal under the start or finish was removed";
 /** How long after a piece lands the next tap is ignored, so a double tap places one (spec 26-03). */
 const PLACE_PAUSE = 300;
 const CLEARS = "Your best times for this track will be cleared";
@@ -141,9 +149,9 @@ export function createBuilder({
   /** A tap mirrors a piece (spec 22-05); never together with waypoints. */
   let flipping = false;
   const flipButton = /** @type {HTMLButtonElement} */ (byId("build-flip"));
-  /** A tap places what is picked on a piece (spec 27-06); never with Flip or waypoints. */
+  /** A tap places what is picked on the table (spec 30-05); never with Flip or waypoints. */
   let surfacing = false;
-  /** @typedef {Parameters<typeof setItem>[3]} Pick */
+  /** @typedef {import("../game/spots.js").SpotKind} Pick */
   /** @type {Pick} */
   let pick = "honey";
   const surfaceButton = /** @type {HTMLButtonElement} */ (byId("build-surfaces"));
@@ -169,6 +177,8 @@ export function createBuilder({
   const publishButton = byId("build-publish");
   const publishAsButton = byId("build-publish-as");
   const renameButton = byId("build-rename");
+  const openButton = byId("build-open-table");
+  const boostsButton = byId("build-boosts");
   const namePicker = byId("name-picker");
   const randomButton = byId("name-random");
 
@@ -187,6 +197,12 @@ export function createBuilder({
     }
   }
 
+  // Everything placed anywhere on the table, in one layer over the whole grid (spec 30-04).
+  const spotLayer = document.createElement("div");
+  spotLayer.id = "spot-layer";
+  grid.append(spotLayer);
+  let spotsShown = "";
+
   /** @type {string | undefined} */
   let id;
   let name = "";
@@ -204,6 +220,8 @@ export function createBuilder({
   let stepping = false;
   /** When the next tap may place or turn a piece. */
   let placeAt = 0;
+  /** Said under the grid once it is next drawn: what an edit took with it. */
+  let pending = "";
 
   /** Changes with every track opened and every edit, so a late answer can tell. */
   let edits = 0;
@@ -214,8 +232,8 @@ export function createBuilder({
   /** The tiles Generate last put on the grid, to tell whether the player has changed them. @type {Track | null} */
   let generated = null;
 
-  const dirty = () =>
-    saved ? saved.mode !== mode || !sameEdit(saved.track, track) : track.tiles.length > 0;
+  const bare = () => sameEdit(emptyTrack(), track);
+  const dirty = () => (saved ? saved.mode !== mode || !sameEdit(saved.track, track) : !bare());
 
   /** The saved track is its published layout, and so is the grid: only removals go. */
   const publishedSame = () => {
@@ -236,6 +254,10 @@ export function createBuilder({
    * @param {Track} next @param {Mode} [nextMode]
    */
   const step = (next, nextMode = mode) => {
+    // In the same step as the edit, so one Undo brings both back.
+    const covered = uncover(track, next, nextMode);
+    next = covered.track;
+    if (covered.removed) pending = UNCOVERED;
     history = record(history, { mode, track }, { mode: nextMode, track: next });
     track = next;
     mode = nextMode;
@@ -363,18 +385,24 @@ export function createBuilder({
         else delete cell.dataset.problem;
       }
     }
+    showSpots(spotsOf(track));
     const messages = [...new Set(problemList.map((p) => p.message))];
     problems.textContent = on
       ? stepLine(on)
       : `${name || "New track"}: ${messages.join(" · ") || "ready to race"}`;
     raceButton.disabled = !check.ok;
     // Share is for a track with a code: a valid one, saved or not (spec 09-05).
-    shareButton.hidden = !check.ok;
+    // Not for a track with old items until it is saved (spec 30-08).
+    shareButton.hidden = !check.ok || stored()?.retired === true;
     // Delete track is for a saved track only, never an unsaved copy or a new grid.
     deleteButton.hidden = id === undefined;
     for (const b of modeButtons) {
       b.setAttribute("aria-pressed", String(/** @type {HTMLElement} */ (b).dataset.mode === mode));
     }
+    openButton.setAttribute("aria-pressed", String(track.open === true));
+    boostsButton.setAttribute("aria-pressed", String(track.boosts === true));
+    if (pending) note(pending);
+    pending = "";
   }
 
   /**
@@ -429,7 +457,53 @@ export function createBuilder({
     gesture?.cell?.classList.remove("lit");
     gesture = null;
     ghost.hidden = true;
+    spotGesture = null;
   };
+
+  /**
+   * A touch with a kind picked: the spot under it, if any, and where it started.
+   * @type {{ pointer: number, spot: import("../game/spots.js").Spot | undefined, x: number, y: number, moved: boolean } | null}
+   */
+  let spotGesture = null;
+  /** Where on the table a finger is, in tiles. @param {PointerEvent} e */
+  const point = (e) => {
+    const first = cells[0][0].getBoundingClientRect();
+    return { x: (e.clientX - first.left) / first.width, y: (e.clientY - first.top) / first.height };
+  };
+  /** Where a dragged spot is let go: null off the grid. @param {PointerEvent} e */
+  const dropped = (e) =>
+    document.elementFromPoint(e.clientX, e.clientY)?.closest("#grid .cell") ? point(e) : null;
+  /** The layer's picture, nothing at all with no spot. @param {Track} shown */
+  const spotsOf = (shown) => (shown.spots ? spotsSvg(shown) : "");
+  /** @param {string} spots the layer's picture */
+  const showSpots = (spots) => {
+    if (spots !== spotsShown) spotLayer.innerHTML = spotsShown = spots;
+  };
+  /** @param {PointerEvent} e */
+  function dragging(e) {
+    if (!spotGesture || e.pointerId !== spotGesture.pointer) return;
+    if (Math.hypot(e.clientX - spotGesture.x, e.clientY - spotGesture.y) > TAP_SLOP) {
+      spotGesture.moved = true;
+    }
+    if (!spotGesture.moved || !spotGesture.spot) return;
+    const shown = dragSpot(track, mode, spotGesture.spot, dropped(e));
+    showSpots(spotsOf(shown.ok ? shown.track : track));
+  }
+  /** @param {PointerEvent} e */
+  function letGo(e) {
+    if (!spotGesture || e.pointerId !== spotGesture.pointer) return;
+    const { spot, moved } = spotGesture;
+    spotGesture = null;
+    let result;
+    if (!moved) {
+      const { x, y } = point(e);
+      result = tapSpot(track, mode, pick, x, y);
+    } else if (spot) result = dragSpot(track, mode, spot, dropped(e));
+    else return;
+    if (!result.ok) return why(result.reason === "full" ? NO_MORE_SPOTS : CLEAN_LINE);
+    step(result.track);
+    render();
+  }
 
   for (const piece of document.querySelectorAll("#palette [data-piece]")) {
     piece.innerHTML = tileSvg(
@@ -453,6 +527,12 @@ export function createBuilder({
     });
   }
   grid.addEventListener("pointerdown", (e) => {
+    if (surfacing && !stepping) {
+      const { x, y } = point(e);
+      const spot = spotAt(track, x, y);
+      spotGesture = { pointer: e.pointerId, spot, x: e.clientX, y: e.clientY, moved: false };
+      return;
+    }
     const cell = /** @type {HTMLElement | null} */ (
       /** @type {Element} */ (e.target).closest(".cell")
     );
@@ -461,7 +541,6 @@ export function createBuilder({
     if (!cell || !tile) return;
     if (waypointing) return void tapWaypoint(tile.x, tile.y);
     if (flipping) return tapFlip(tile);
-    if (surfacing) return tapItem(tile);
     cell.classList.add("lit");
     gesture = {
       pointer: e.pointerId,
@@ -474,6 +553,7 @@ export function createBuilder({
     };
   });
   addEventListener("pointermove", (e) => {
+    dragging(e);
     if (!gesture || e.pointerId !== gesture.pointer) return;
     if (!gesture.moved && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > TAP_SLOP) {
       gesture.moved = true;
@@ -481,6 +561,7 @@ export function createBuilder({
     if (gesture.moved) showGhost(e);
   });
   addEventListener("pointerup", (e) => {
+    letGo(e);
     if (!gesture || e.pointerId !== gesture.pointer) return;
     const { piece, from, moved } = gesture;
     const to = landing(e, piece);
@@ -498,7 +579,10 @@ export function createBuilder({
     step(next);
     render();
   });
-  addEventListener("pointercancel", end);
+  addEventListener("pointercancel", () => {
+    end();
+    showSpots(spotsOf(track));
+  });
 
   /**
    * Step by step, a tap on the grid places the start, or turns it while it is the only piece.
@@ -523,16 +607,9 @@ export function createBuilder({
     step(flip(track, tile.x, tile.y));
     render();
   }
-  /** @param {Tile} tile */
-  function tapItem(tile) {
-    const result = setItem(track, tile.x, tile.y, pick);
-    if (!result.ok) return why(CLEAN_LINE);
-    step(result.track);
-    render();
-  }
   for (const b of itemButtons) {
     const item = /** @type {Pick} */ (b.dataset.item);
-    b.innerHTML = itemIconSvg(item, world);
+    b.innerHTML = itemIconSvg(item);
     b.addEventListener("pointerdown", () => {
       if (document.body.dataset.dialog) return;
       pick = item;
@@ -685,7 +762,7 @@ export function createBuilder({
    * @param {number} [seed] a whole 32-bit number; a new one for every tap unless a test gives it
    */
   async function generate(seed) {
-    const untouched = track.tiles.length === 0 || (generated && sameEdit(generated, track));
+    const untouched = bare() || (generated && sameEdit(generated, track));
     if (!untouched && !(await ask("Replace the tiles on the grid?", "Replace", "Keep editing"))) {
       return;
     }
@@ -765,14 +842,19 @@ export function createBuilder({
     if (event.target === event.currentTarget && !guarded()) closePanel();
   });
 
-  // More: the actions on the whole track. Any choice closes it.
-  onTap("build-more", () => {
-    if (document.body.dataset.dialog) return;
+  /** What More offers for the track as it is: only a saved one is published. */
+  const offer = () => {
     const at = dirty() ? undefined : id;
     const offered = at === undefined ? null : publishing.actions(at);
     publishButton.hidden = !offered?.publish;
     publishAsButton.hidden = !offered?.publishAs;
     renameButton.hidden = !offered?.rename;
+    return at;
+  };
+  // More: the actions on the whole track. Any choice but a switch closes it.
+  onTap("build-more", () => {
+    if (document.body.dataset.dialog) return;
+    const at = offer();
     // Whose it is, asked once; what More offers follows at its next opening.
     if (at !== undefined && syncing() && stored()?.pub && publishing.yours(at) === null) {
       void publishing.askOwner(at);
@@ -797,6 +879,18 @@ export function createBuilder({
       void action();
     });
   onMore("more-close", () => {});
+  for (const [button, option] of /** @type {const} */ ([
+    [openButton, "open"],
+    [boostsButton, "boosts"],
+  ])) {
+    onButton(button, () => {
+      if (guarded() || document.body.dataset.dialog !== "more") return;
+      step(setOption(track, option, !track[option]));
+      render();
+      offer();
+      arm();
+    });
+  }
   onMore("build-share", async () => {
     const code = trackId(track, mode);
     if (code === null) return;
@@ -857,7 +951,8 @@ export function createBuilder({
     if (state === "closed") return why(CLOSED);
     if (state === "other") {
       if (!(await ask("Clear the grid and start again?", "Clear", "Keep editing"))) return render();
-      step(emptyTrack(), "laps");
+      const { open, boosts } = track;
+      step({ ...emptyTrack(), ...extrasOf({ open, boosts }) }, "laps");
     }
     stepping = true;
     render();
@@ -942,6 +1037,20 @@ export function createBuilder({
     const mine = stored();
     // A published name may have changed since the track was opened.
     if (mine) name = mine.name;
+    // One with old items is replaced by what is on the grid, unpublished (spec 30-08).
+    if (mine?.retired) {
+      dropPub = false;
+      boxes(true);
+      setPicker(name);
+      saveTitle.textContent = "Save changes";
+      confirmButton.textContent = "Save";
+      newButton.hidden = true;
+      confirmButton.hidden = false;
+      saveLead.hidden = true;
+      saveMessage.textContent = "";
+      show();
+      return;
+    }
     const cut = mine ? writeLayers(mine.track, mine.mode) : null;
     const recut = mine !== undefined && writeLayers(track, mode) !== cut;
     // The published layout's waypoints go to everyone, not just onto this phone.
@@ -957,8 +1066,8 @@ export function createBuilder({
     const theirs = pub !== undefined && !yours;
     const off = theirs && trackId(track, mode) !== pub;
     // A published layout keeps its surfaces: changed ones make a new track only (spec 27-06).
-    const resurfaced = pub !== undefined && itemsKey(mine?.track ?? track) !== itemsKey(track);
-    const fixed = !resurfaced && (yours || (theirs && !off));
+    const changed = pub !== undefined && resurfaced(mine ?? { mode, track }, { mode, track });
+    const fixed = !changed && (yours || (theirs && !off));
     dropPub = off;
     if (fixed && kind === "rename") {
       if (yours) void save(name, true);
@@ -968,7 +1077,7 @@ export function createBuilder({
     boxes(!fixed);
     // A new track offers its own name if it has a good one (a built-in track's copy), else a random
     // one; another author's changed track always a random one.
-    const drawn = off || resurfaced || (kind === "new" && readTrackName(name) === null);
+    const drawn = off || changed || (kind === "new" && readTrackName(name) === null);
     setPicker(drawn ? tracks.freeName(random) : name);
     saveTitle.textContent =
       kind === "new"
@@ -978,7 +1087,7 @@ export function createBuilder({
           : "Save changes";
     confirmButton.textContent = kind === "changed" ? `Replace ${name}` : "Save";
     newButton.hidden = kind !== "changed";
-    confirmButton.hidden = resurfaced;
+    confirmButton.hidden = changed;
     // What stays behind with the old layout when it is replaced.
     const old = kind === "changed" ? mine?.code : null;
     const lead = [
@@ -1120,6 +1229,7 @@ export function createBuilder({
       stepping = false;
       edits++;
       render();
+      if (stored()?.retired) note(OLD_REMOVED);
       if (id !== undefined) onLoad(id);
     },
     generate,

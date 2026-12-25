@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "30"
 updated: 2026-12-25
 ---
 # Spec 30-08: old tracks and the new ones on the phone
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — 2026-12-25; `make check` owed
 **Epic:** [[epic-30]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: storage, links, publishing and multiplayer
@@ -64,6 +64,6 @@ Provides: `hello` says `surfaces: 3`.
 - **Lobby.** Given two phones on an open track with random boosts, then both see boosts at the same places and times.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` describes it
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` describes it
 - [ ] `make check` passes

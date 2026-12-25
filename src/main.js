@@ -19,6 +19,7 @@ import { randomName, readName } from "./game/names.js";
 import { HIT_STRENGTHS, SKID_STEPS, bump, bumpLive, createContacts } from "./game/collision.js";
 import { startPlace } from "./game/grid.js";
 import { createObjects } from "./game/objects.js";
+import { createPickups, shownAlpha } from "./game/pickups.js";
 import { createOpponents, finishPlace } from "./game/opponents.js";
 import { sizeOf } from "./game/pieces.js";
 import { createRace, formatTime, hud, nextTile } from "./game/race.js";
@@ -84,7 +85,7 @@ import { stepLaps } from "./game/race-screen.js";
 /**
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
- * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null, from?: "link" }} Choice
+ * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null, from?: "link", retired?: true }} Choice
  * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean, live?: boolean, look?: import("./game/cars.js").Look, place?: number, contact?: { hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid } | null }} RaceSetup
  */
 
@@ -414,7 +415,8 @@ const readChoices = () => {
       key: `saved:${t.id}`,
       saved: true,
       ...t,
-      valid: checkTrack(t.track, t.mode).ok,
+      // One with old items is never raced (spec 30-08).
+      valid: !t.retired && checkTrack(t.track, t.mode).ok,
     })),
   ];
 };
@@ -753,7 +755,9 @@ const openLink = async () => {
       await tell(
         read.reason === "newer"
           ? "This link needs a newer version of the game: reload"
-          : "This link does not work",
+          : read.reason === "retired"
+            ? "This track uses old items and cannot be raced"
+            : "This link does not work",
       );
       return;
     }
@@ -1074,7 +1078,9 @@ let contacts = null;
 /** The cups and cereal of this race (spec 27-03), and the cars among them this step. */
 /** @type {ReturnType<typeof createObjects> | null} */
 let objects = null;
-/** @type {import("./game/objects.js").Car[]} */
+/** The random boosts of this race (spec 30-03). @type {ReturnType<typeof createPickups> | null} */
+let pickups = null;
+/** @type {(import("./game/objects.js").Car & { boost: () => void })[]} */
 let riders = [];
 /** The cups and loops as the scene takes them each frame, filled in place. */
 const solidShown = {
@@ -1087,7 +1093,7 @@ const solidNow = (now) => {
   solidShown.moved = now.moved();
   return solidShown;
 };
-/** @type {import("./game/objects.js").Car[]} */
+/** @type {typeof riders} */
 const racing = [];
 /** The finished race's place among its cars, or null when there is none to show. @type {number | null} */
 let place = null;
@@ -1113,6 +1119,7 @@ const advance = (input) => {
     if (state?.phase === "racing") racing.push(car);
   }
   objects?.step(racing);
+  pickups?.step(racing, race.state.time);
   recorder?.record(race.state);
   if (race.state.car.sliding && race.state.phase === "racing")
     marks.add(race.state.car, race.state.time);
@@ -1218,12 +1225,19 @@ const start = (entry) => {
   brakes.car = brakes.back.car = false;
   computerBrakes();
   objects = createObjects(next.track, next.mode, currentCar());
+  pickups = createPickups(
+    next.track,
+    next.mode,
+    trackId(next.track, next.mode) ?? "",
+    currentCar(),
+  );
   const drivers = computer;
   riders = [
-    { state: race.state.car, push: race.push },
+    { state: race.state.car, push: race.push, boost: race.boost },
     ...computerCars.map((state, slot) => ({
       state,
       push: (/** @type {import("./game/collision.js").Push} */ by) => drivers?.push(slot, by),
+      boost: () => drivers?.boost(slot),
     })),
   ];
   place = null;
@@ -2338,6 +2352,11 @@ const frame = (now) => {
     if (seconds > burst.seconds) stopConfetti();
     else confetti.draw(null, seconds);
   }
+  const found = race && pickups ? pickups.current(race.state.time) : null;
+  const boostHere = found && {
+    ...found,
+    alpha: shownAlpha(/** @type {NonNullable<typeof race>} */ (race).state.time, !calm()),
+  };
   scene.render(
     race ? race.state.car : pose,
     ghostPose,
@@ -2350,6 +2369,7 @@ const frame = (now) => {
     liveNow?.watch ?? null,
     race && objects ? solidNow(objects) : null,
     race ? brakes : null,
+    boostHere,
   );
   frames += 1;
   requestAnimationFrame(frame);

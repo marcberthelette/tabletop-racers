@@ -1,7 +1,8 @@
 // The tile track: which pieces connect, whether a track can be raced, and the order of its tiles.
 // Pure rules: no browser, clock or chance.
-import { isItem } from "./items.js";
+import { isItem, isRetired } from "./items.js";
 import { canFlip, footprint, isPiece, isStartFinish, ports } from "./pieces.js";
+import { extrasOf } from "./spots.js";
 
 export const MAX_COLS = 12;
 export const MAX_ROWS = 8;
@@ -16,7 +17,10 @@ export const VERSION = 1;
  *   `x`, `y`: the top-left cell of the cells it covers (spec 22-01). `flip`: mirrored left to right
  *   before it is turned. `skip`: not a waypoint (spec 21-01). `item`: what
  *   lies on the road (spec 27-01)
- * @typedef {{ cols: number, rows: number, tiles: Tile[] }} Track
+ * @typedef {{ cols: number, rows: number, tiles: Tile[], open?: boolean, boosts?: boolean,
+ *   spots?: import("./spots.js").Spot[] }} Track
+ *   `open`: an open table. `boosts`: random boosts. `spots`: what lies anywhere on the table
+ *   (spec 30-01)
  * @typedef {"laps" | "aToB"} Mode
  * @typedef {{ cell: { x: number, y: number } | null, message: string }} Problem
  * @typedef {import("./pieces.js").Port} Port
@@ -199,6 +203,7 @@ export function writeTrack(track) {
     version: VERSION,
     cols: track.cols,
     rows: track.rows,
+    ...extrasOf(track),
     tiles: track.tiles.map(({ x, y, type, rotation, flip, skip, item }) => ({
       x,
       y,
@@ -214,7 +219,8 @@ export function writeTrack(track) {
 /**
  * Read a track from JSON. Never throws: anything wrong comes back as problems.
  * @param {string} text
- * @returns {{ ok: true, track: Track } | { ok: false, problems: Problem[] }}
+ * @returns {{ ok: true, track: Track, retired?: true } | { ok: false, problems: Problem[] }}
+ *   `retired`: an item that tracks no longer keep was taken off a piece
  */
 export function readTrack(text) {
   /** @param {string} message @param {{ x: number, y: number } | null} [cell] */
@@ -244,6 +250,7 @@ export function readTrack(text) {
   /** @type {Tile[]} */
   const tiles = [];
   const taken = new Set();
+  let retired = false;
   for (const t of data.tiles) {
     const placed =
       typeof t === "object" &&
@@ -278,6 +285,7 @@ export function readTrack(text) {
     if (t.flip === true) tile.flip = true;
     if (t.skip === true) tile.skip = true;
     if (isItem(t.item) && !isLine(t.type)) tile.item = t.item;
+    if (isRetired(t.item)) retired = true;
     const cells = footprint(tile);
     if (cells.some((c) => c.x >= data.cols || c.y >= data.rows)) {
       problems.push({ cell, message: "A piece is outside the grid" });
@@ -288,5 +296,9 @@ export function readTrack(text) {
   }
   return problems.length > 0
     ? { ok: false, problems }
-    : { ok: true, track: { cols: data.cols, rows: data.rows, tiles } };
+    : {
+        ok: true,
+        track: { cols: data.cols, rows: data.rows, tiles, ...extrasOf(data) },
+        ...(retired && { retired: /** @type {const} */ (true) }),
+      };
 }

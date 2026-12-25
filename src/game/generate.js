@@ -4,6 +4,7 @@
 // skinny road a place is a cell. With wide road it is a block of 2 by 2 cells, which a wide bend
 // or a joining piece fills.
 import { emptyTrack, sameTiles } from "./builder.js";
+import { extrasOf } from "./spots.js";
 import { boxOf } from "./code.js";
 import { mulberry32 } from "./rng.js";
 import { centre, ports } from "./pieces.js";
@@ -397,7 +398,10 @@ export function generateLap(seed, current, { length = "medium", road = "both" } 
     for (let i = 0; i < TRIES; i++) {
       const track = attempt(random, length, road);
       if (!track) continue;
-      if (!sameTiles(track, current)) return track;
+      if (!sameTiles(track, { ...emptyTrack(), tiles: current.tiles })) {
+        // The switches stay (spec 30-05); the spots go with the road they lay round.
+        return { ...track, ...extrasOf({ open: current.open, boosts: current.boosts }) };
+      }
       break;
     }
   }

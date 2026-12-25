@@ -1,4 +1,4 @@
-// Spec 27-02: honey and crumbs slow a car, milk and juice make it slide.
+// Spec 30-02: the open table, and spills wherever they lie.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
@@ -8,10 +8,11 @@ import { isLine } from "../../src/game/track.js";
 import { TRACKS } from "../../src/game/tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
-/** @typedef {import("../../src/game/items.js").Item} Item */
+/** @typedef {import("../../src/game/spots.js").SpotName} SpotName */
+/** @typedef {import("../../src/game/spots.js").Spot} Spot */
 
-/** A road of straights running east, with this item on every piece from the third on. */
-const road = (/** @type {Item=} */ item, length = 12) =>
+/** A road of straights running east along the middle row. */
+const road = (/** @type {Partial<Track>} */ more = {}, length = 12) =>
   /** @type {Track} */ ({
     cols: length,
     rows: 3,
@@ -20,78 +21,120 @@ const road = (/** @type {Item=} */ item, length = 12) =>
       y: 1,
       type: /** @type {const} */ ("straight"),
       rotation: /** @type {const} */ (90),
-      ...(item && x >= 2 && { item }),
     })),
+    ...more,
   });
+/** A spot of this type every `gap` tiles along the road, from x = 3. */
+const spilt = (/** @type {SpotName} */ type, /** @type {number} */ gap = 1, length = 12, y = 1.5) =>
+  road(
+    {
+      spots: Array.from({ length: Math.floor((length - 3) / gap) }, (_, i) => ({
+        type,
+        x: 3 + i * gap,
+        y,
+      })),
+    },
+    length,
+  );
 const EAST = { heading: Math.PI / 2 };
 const GAS = { left: false, right: false, gas: true, brake: false };
-/** A car at top speed just short of the item. */
-const fast = (/** @type {Track} */ track) => {
-  const drive = createDrive({ track, car: TOY_CAR, start: { x: 1.9, y: 1.5, ...EAST } });
+/** A car at top speed just short of the spills. */
+const fast = (/** @type {Track} */ track, x = 2.4, y = 1.5) => {
+  const drive = createDrive({ track, car: TOY_CAR, start: { x, y, ...EAST } });
   Object.assign(drive.state, { speed: TOY_CAR.topSpeed, vx: TOY_CAR.topSpeed, vy: 0 });
   return drive;
 };
 const drive = (/** @type {ReturnType<typeof fast>} */ d, /** @type {number} */ steps, c = GAS) => {
   for (let i = 0; i < steps; i++) d.step(c);
 };
+const share = (/** @type {ReturnType<typeof fast>} */ d) => d.state.speed / TOY_CAR.topSpeed;
 
-test("surfaceUnder names the four surfaces, on the road only", () => {
-  for (const item of /** @type {const} */ (["honey", "milk", "juice", "crumbs"])) {
-    assert.equal(surfaceUnder(road(item), 3.5, 1.5), item);
-  }
-  assert.equal(surfaceUnder(road("cereal"), 3.5, 1.5), null);
-  assert.equal(surfaceUnder(road("honey"), 3.5, 1.1), null);
-  assert.equal(surfaceUnder(road("honey"), 1.5, 1.5), null);
-  assert.equal(surfaceUnder(road(), 3.5, 1.5), null);
+test("surfaceUnder names the spill kinds at a point, never cereal or a cup", () => {
+  /** @type {Spot[]} */
+  const spots = [
+    { type: "honey-s", x: 3.5, y: 1.5 },
+    { type: "milk-s", x: 3.5, y: 1.5 },
+    { type: "cereal-l", x: 6, y: 1.5 },
+    { type: "cup", x: 8, y: 1.5 },
+  ];
+  const track = road({ spots });
+  assert.deepEqual(surfaceUnder(track, 3.5, 1.5).sort(), ["honey", "milk"]);
+  assert.deepEqual(surfaceUnder(track, 6, 1.5), []);
+  assert.deepEqual(surfaceUnder(track, 8, 1.5), []);
+  assert.deepEqual(surfaceUnder(track, 1.5, 1.5), []);
+  assert.deepEqual(surfaceUnder(road(), 3.5, 1.5), []);
 });
 
 test("honey: after a second a car does at most 55%, braking down and not at once", () => {
-  const d = fast(road("honey", 20));
-  drive(d, 6);
-  assert.ok(d.state.speed > 0.8 * TOY_CAR.topSpeed, `${d.state.speed} after a tenth of a second`);
-  drive(d, 54);
-  assert.ok(d.state.speed <= 0.55 * TOY_CAR.topSpeed + 1e-9, `${d.state.speed}`);
+  const d = fast(spilt("honey-l", 1, 20));
+  drive(d, 12);
+  assert.ok(share(d) > 0.7, `${share(d)} after a fifth of a second`);
+  drive(d, 48);
+  assert.ok(share(d) <= 0.55 + 1e-9, `${share(d)}`);
 });
 
 test("crumbs: top speed 80%", () => {
-  const d = fast(road("crumbs", 20));
+  const d = fast(spilt("crumbs-l", 0.5, 20));
   drive(d, 120);
-  assert.ok(Math.abs(d.state.speed - 0.8 * TOY_CAR.topSpeed) < 1e-9, `${d.state.speed}`);
+  assert.ok(Math.abs(share(d) - 0.8) < 1e-9, `${share(d)}`);
 });
 
-test("slide: the same turn slides further on milk than on a clean road", () => {
+test("slide: the same turn slides further on milk and juice than on a clean road", () => {
   const turn = { left: false, right: true, gas: true, brake: false };
-  for (const item of /** @type {const} */ (["milk", "juice"])) {
-    const wet = fast(road(item));
+  for (const type of /** @type {const} */ (["milk-l", "juice-l"])) {
+    const wet = fast(spilt(type));
     const dry = fast(road());
-    wet.state.x = dry.state.x = 2.1;
+    wet.state.x = dry.state.x = 2.6;
     drive(wet, 15, turn);
     drive(dry, 15, turn);
     assert.ok(
       wet.state.slide > 1.25 * dry.state.slide,
-      `${item}: ${wet.state.slide} against ${dry.state.slide}`,
+      `${type}: ${wet.state.slide} against ${dry.state.slide}`,
     );
   }
 });
 
-test("off road: beside a honey piece a car drives as off any road", () => {
-  const beside = (/** @type {Track} */ track) => {
-    const d = createDrive({ track, car: TOY_CAR, start: { x: 2.2, y: 1.1, ...EAST } });
+test("open table: off the road a car has the road's top speed; a classic track still 40%", () => {
+  const off = (/** @type {Track} */ track) => {
+    const d = fast(track, 2.4, 2.6);
     drive(d, 90);
-    return d.state;
+    return share(d);
   };
-  assert.deepEqual(beside(road("honey")), beside(road()));
+  assert.ok(Math.abs(off(road({ open: true })) - 1) < 1e-9);
+  assert.ok(Math.abs(off(road()) - 0.4) < 1e-9);
 });
 
-test("computer: each built-in loop with each surface everywhere is finished on Hard", () => {
-  for (const item of /** @type {const} */ (["honey", "milk", "juice", "crumbs"])) {
+test("spill off the road: honey half over the road holds 55% on either side of the edge", () => {
+  // The road's lane is y 1.25 to 1.75: a honey puddle round y 2 is half on it.
+  const track = spilt("honey-l", 1, 20, 2);
+  for (const y of [1.7, 1.9]) {
+    const d = fast(track, 3, y);
+    drive(d, 90);
+    assert.ok(share(d) <= 0.55 + 1e-9, `${y}: ${share(d)}`);
+  }
+  // Beside it, unchanged.
+  const beside = fast(track, 3, 1.3);
+  drive(beside, 90);
+  assert.equal(surfaceUnder(track, 3, 0.6).length, 0);
+  assert.ok(Math.abs(share(beside) - 1) < 1e-9, `${share(beside)}`);
+});
+
+test("off road, the lowest top speed holds: crumbs there change nothing", () => {
+  const with_ = fast(spilt("crumbs-l", 0.5, 12, 2.5), 3, 2.5);
+  const without = fast(road(), 3, 2.5);
+  drive(with_, 60);
+  drive(without, 60);
+  assert.deepEqual(with_.state, without.state);
+});
+
+test("computer: each built-in loop with each spill on every piece is finished on Hard", () => {
+  for (const type of /** @type {const} */ (["honey-m", "milk-m", "juice-s", "crumbs-l"])) {
     for (const t of TRACKS.filter((t) => t.mode === "laps")) {
-      const track = {
-        ...t.track,
-        tiles: t.track.tiles.map((x) => (isLine(x.type) ? x : { ...x, item })),
-      };
+      const spots = t.track.tiles
+        .filter((x) => !isLine(x.type))
+        .map((x) => ({ type, x: x.x + 0.5, y: x.y + 0.5 }));
       const o = createOpponents({
-        track,
+        track: { ...t.track, spots },
         mode: "laps",
         laps: 1,
         car: TOY_CAR,
@@ -99,7 +142,7 @@ test("computer: each built-in loop with each surface everywhere is finished on H
         level: "hard",
       });
       for (let i = 0; i < 60 * 180 && o.states[0].phase !== "finished"; i++) o.step();
-      assert.equal(o.states[0].phase, "finished", `${item} ${t.name}`);
+      assert.equal(o.states[0].phase, "finished", `${type} ${t.name}`);
     }
   }
 });

@@ -291,7 +291,7 @@ test("a database of format 2 is moved up to the current format: times get ghost 
   `);
   old.close();
   const db = openDatabase(dir);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "10");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "11");
   const rows = db.prepare("SELECT entry, place FROM results").all();
   assert.equal(rows.length, 2);
   assert.equal(new Set(rows.map((r) => r.entry)).size, 2);

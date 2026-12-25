@@ -20,7 +20,7 @@ const WHY_FOR = 3000;
  * @typedef {import("../game/track.js").Track} Track
  * @typedef {import("../game/track.js").Mode} Mode
  * @typedef {"builtIn" | "mine" | "online"} Source
- * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null, valid: boolean }} Kept
+ * @typedef {{ id: string, name: string, mode: Mode, track: Track, code: string | null, valid: boolean, retired?: true }} Kept
  * @typedef {{ code: string | null, id: string | null, name: string, mode: Mode, laps: number | null,
  *   source: Source, onServer?: boolean }} Picked `laps` is null outside Online; `onServer` is a
  *   published track of the player's that the device does not have (spec 20-06)
@@ -134,13 +134,14 @@ export function createPicker(deps) {
   const keptCard = (source, t) => {
     const { chosen, allowUnfinished, laps: n } = /** @type {Options} */ (options);
     const best = t.code === null ? null : deps.best(t.code, n);
-    const unfinished = t.valid ? (best === null ? "No best yet" : formatTime(best)) : "Unfinished";
+    const timed = best === null ? "No best yet" : formatTime(best);
+    const unfinished = t.valid ? timed : "Unfinished";
     return card(
       {
         track: t.track,
         mode: t.mode,
         title: t.name,
-        sub: unfinished,
+        sub: t.retired ? "Old items: open in the builder" : unfinished,
         chosen:
           chosen?.source === source &&
           (source === "mine" ? chosen.id === t.id : chosen.code === t.code),

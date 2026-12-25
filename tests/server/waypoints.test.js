@@ -205,6 +205,6 @@ test("a format 9 database gains empty waypoints and loses nothing", (t) => {
   const db = openDatabase(file);
   const row = db.prepare("SELECT code, layers FROM tracks WHERE fingerprint = 'f'").get();
   assert.deepEqual({ ...row }, { code: "c", layers: "" });
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "10");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "11");
   db.close();
 });

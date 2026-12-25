@@ -55,7 +55,7 @@ export function placeStart(track, x, y) {
   for (const rotation of WAYS) {
     /** @type {Tile} */
     const tile = { x, y, type: "startFinish", rotation };
-    if (hasRoom(track, tile)) return { cols: track.cols, rows: track.rows, tiles: [tile] };
+    if (hasRoom(track, tile)) return { ...track, tiles: [tile] };
   }
   return null;
 }
@@ -77,7 +77,7 @@ export function turnStart(track) {
       x: Math.min(start.x, track.cols - size.cols),
       y: Math.min(start.y, track.rows - size.rows),
     };
-    if (hasRoom(track, tile)) return { cols: track.cols, rows: track.rows, tiles: [tile] };
+    if (hasRoom(track, tile)) return { ...track, tiles: [tile] };
   }
   return track;
 }
@@ -258,7 +258,7 @@ export function guide(track) {
     .offered(at)
     .map((move) => {
       const tile = { ...move.tile, x: at.x + move.tile.x, y: at.y + move.tile.y };
-      return { tile, track: { cols: track.cols, rows: track.rows, tiles: [...track.tiles, tile] } };
+      return { tile, track: { ...track, tiles: [...track.tiles, tile] } };
     });
   return { state: "open", end, next: facing(end), choices };
 }

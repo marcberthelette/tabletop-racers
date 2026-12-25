@@ -97,10 +97,10 @@ test("one set of layers has one spelling; anything else is bad", () => {
 });
 
 test("an unknown kind or version is from a newer game", () => {
-  for (const text of ["O1AB", "W2AB", "W1S.O1AB", `O1${"A".repeat(40)}`]) {
+  for (const text of ["X1AB", "W2AB", "W1S.X1AB", `X1${"A".repeat(40)}`]) {
     assert.deepEqual(read(text), { ok: false, reason: "newer" }, text);
   }
-  assert.deepEqual(read("O1AB.nonsense"), { ok: false, reason: "bad" });
+  assert.deepEqual(read("X1AB.nonsense"), { ok: false, reason: "bad" });
 });
 
 test("only removes: every removed waypoint of before is still removed after", () => {
@@ -117,8 +117,8 @@ test("only removes: every removed waypoint of before is still removed after", ()
 });
 
 test("the longest layers string fits, and a saved track keeps skip", () => {
-  // A full "W1" section, a dot and a full "S1" section (spec 27-01).
-  assert.equal(MAX_LAYERS, 116);
+  // Full "W1", "S1", "O1" and "P1" sections with their dots (spec 30-01).
+  assert.equal(MAX_LAYERS, 243);
   const cut = without(SHORT_LOOP, [2]);
   const back = readTrack(writeTrack(cut));
   assert.ok(back.ok);
