@@ -210,7 +210,7 @@ export function createOpponents({
       race.step(controls);
     }
 
-    return { state, controls, step, push: race.push };
+    return { state, controls, step, push: race.push, boost: race.boost };
   });
 
   return {
@@ -220,6 +220,8 @@ export function createOpponents({
     step: () => drivers.forEach((d) => d.step()),
     /** The computer car in this start slot takes a hit. @param {number} slot @param {import("./collision.js").Push} by */
     push: (slot, by) => drivers[slot].push(by),
+    /** The computer car in this start slot takes a random boost. @param {number} slot */
+    boost: (slot) => drivers[slot].boost(),
   };
 }
 

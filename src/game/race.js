@@ -186,6 +186,11 @@ export function createRace({ track, mode, laps, car, world, place }) {
     moved(before);
   }
 
+  /** Take a random boost (spec 30-03): nothing in the countdown, after the finish or in a fall. */
+  function boost() {
+    if (state.phase === "racing" && !state.car.falling) drive.boost();
+  }
+
   /** What follows the car having moved. @param {number} before how far past the line it was */
   function moved(before) {
     // Progress first: crossing the line in the step the car leaves the table still counts.
@@ -225,7 +230,7 @@ export function createRace({ track, mode, laps, car, world, place }) {
     return state.lap === state.laps;
   }
 
-  return { mode, path, state, step, push };
+  return { mode, path, state, step, push, boost };
 }
 
 /**

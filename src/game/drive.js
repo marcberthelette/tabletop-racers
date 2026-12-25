@@ -168,7 +168,7 @@ export function startPose(track, mode) {
  * @param {{ track: Track, car: Car, start: Pose, world?: import("./worlds.js").World }} setup the
  *   world's surfaces set grip and top speed on and off the road; the breakfast table by default
  * @returns {{ state: DriveState, step: (controls: Controls) => void,
- *   push: (push: import("./collision.js").Push) => void }}
+ *   push: (push: import("./collision.js").Push) => void, boost: () => void }}
  */
 export function createDrive({ track, car, start, world = BREAKFAST }) {
   /** @type {DriveState} */
@@ -188,6 +188,8 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
     skid: 0,
   };
   const reverse = -car.topSpeed / 3;
+  /** Whether the brake was held in the last step. */
+  let braked = false;
   /** @param {number} value @param {number} target @param {number} by */
   const towards = (value, target, by) =>
     value < target ? Math.min(target, value + by) : Math.max(target, value - by);
@@ -218,6 +220,11 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
 
   return {
     state,
+    /** Take a random boost (spec 30-03): what driving over a speed boost does. */
+    boost() {
+      state.boost = Math.max(state.boost, PICKUP_STEPS);
+      if (!braked && state.speed > 0) state.speed = Math.max(state.speed, top(ground().speed));
+    },
     /**
      * Take a hit (spec 23-01): the car moves and its velocity changes. Its speed takes the part
      * along its heading, which never carries it past its top speeds; the heading does not turn.
@@ -239,6 +246,7 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
     step({ left, right, gas, brake }) {
       const dt = STEP;
       state.tick += 1;
+      braked = brake;
       const surface = ground();
       // A speed boost on the road gives its whole time again, and never shortens a longer one.
       const pickup = onBoost(track, state.x, state.y);

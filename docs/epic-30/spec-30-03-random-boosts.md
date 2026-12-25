@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "30"
 updated: 2026-12-25
 ---
 # Spec 30-03: random boosts
 
-**Status:** Specified — 2026-12-24
+**Status:** Built — 2026-12-25, `make check` is still owed by CI
 **Epic:** [[epic-30]]
 **Pass:** later: changes something shipped
 **Deliverable:** rules: boosts that come and go
@@ -55,6 +55,6 @@ Provides, pure: `createPickups(track, mode, id, size)` with `step(cars, n)` once
 - **Switch off.** Given a track without `boosts`, then `current` is always null.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` describes it
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` describes it
 - [ ] `make check` passes
