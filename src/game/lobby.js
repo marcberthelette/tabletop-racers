@@ -7,6 +7,7 @@ import { readCode, writeCode } from "./code.js";
 import { HIT_STRENGTHS, SKID_STEPS } from "./collision.js";
 import { readLayers, surfacesOf } from "./layers.js";
 import { readName } from "./names.js";
+import { GRID_ORDERS, RACE_COUNTS, addRace, gridFor, newStandings } from "./tournament.js";
 import { TRACKS } from "./tracks.js";
 
 /**
@@ -16,7 +17,7 @@ import { TRACKS } from "./tracks.js";
  *   id: string, key: string, name: string, ready: boolean, seen: number,
  *   finished: number | null, rate: number[], look: import("./cars.js").Look,
  *   suggestedAt: number | null, spectating: boolean, nameless: boolean, tracks: number,
- *   surfaces: number,
+ *   surfaces: number, tournaments: number,
  * }} Member
  * A suggested map: who first suggested it, and the IDs of the members behind it.
  * `layers` says which tiles are not waypoints (spec 21-04), `surfaces` what lies on them (spec 27-08).
@@ -29,7 +30,14 @@ import { TRACKS } from "./tracks.js";
  *   phase: "room" | "countdown" | "race", host: string, members: Member[],
  *   created: number, active: number, at: number | null, firstFinish: number | null,
  *   racers: Racer[], finishes: number, items: Suggestion[], suggestions: number,
+ *   legs: (Leg | null)[], tournament: Tournament | null,
  * }} Lobby
+ * A track the host holds for a tournament to come (spec 31-03).
+ * @typedef {{ track: string, layers: string, surfaces: string, cols: number, rows: number }} Leg
+ * `race` is the index of the race to come or running. `standings` is empty until race 1 starts.
+ * @typedef {{ races: number, laps: number, order: (typeof GRID_ORDERS)[number], legs: Leg[],
+ *   race: number, done: boolean, standings: import("./tournament.js").Standing[],
+ *   names: Record<string, string> }} Tournament
  * @typedef {{ lobbies: Record<string, Lobby>, banned: Record<string, number> }} State
  * @typedef {{ to: string, message: Record<string, unknown> }} Reply
  * @typedef {{ state: State, replies: Reply[], closed: string[], outdated: string[] }} Out
@@ -93,6 +101,7 @@ const stateFor = (lobby, member) => ({
   hits: lobby.hits,
   skid: lobby.skid,
   phase: lobby.phase,
+  tournament: lobby.tournament && tournamentFor(lobby, lobby.tournament),
   members: lobby.members.map((m) => ({
     id: m.id,
     name: m.name,
@@ -101,6 +110,64 @@ const stateFor = (lobby, member) => ({
     spectating: m.spectating,
   })),
 });
+
+/** A tournament as every member is told it. @param {Lobby} lobby @param {Tournament} t */
+const tournamentFor = (lobby, t) => ({
+  races: t.races,
+  race: t.done ? t.races : t.race + 1,
+  order: t.order,
+  done: t.done,
+  standings: t.standings.map((s) => ({
+    id: s.id,
+    name: t.names[s.id],
+    points: s.points,
+    last: s.places.at(-1) ?? null,
+    gone: !lobby.members.some((m) => m.id === s.id),
+  })),
+});
+
+/** A tournament set and not over: the room follows it. @param {Lobby} lobby */
+const running = (lobby) => (lobby.tournament && !lobby.tournament.done ? lobby.tournament : null);
+
+/** Whether its first race has started: nobody joins to race. @param {Lobby} lobby */
+const started = (lobby) => (running(lobby)?.standings.length ?? 0) > 0;
+
+/** The room takes the track of the race to come. @param {Lobby} lobby @param {Tournament} t */
+function takeLeg(lobby, t) {
+  Object.assign(lobby, t.legs[t.race], { laps: t.laps });
+}
+
+/**
+ * Once race 1 has run, a tournament with fewer than two of its racers left is over.
+ * @param {Lobby} lobby
+ */
+function settle(lobby) {
+  const t = running(lobby);
+  if (!t || t.race === 0) return;
+  const left = t.standings.filter((s) => lobby.members.some((m) => m.id === s.id));
+  if (left.length < 2) t.done = true;
+}
+
+/** Give the race just run its points, and go on to the next. @param {Lobby} lobby */
+function score(lobby) {
+  const t = running(lobby);
+  if (!t) return;
+  const finishers = lobby.racers
+    .filter((r) => r.steps !== null)
+    .sort(
+      (a, b) =>
+        /** @type {number} */ (a.steps) - /** @type {number} */ (b.steps) ||
+        /** @type {number} */ (a.order) - /** @type {number} */ (b.order),
+    );
+  t.standings = addRace(
+    t.standings,
+    finishers.map((r) => r.id),
+  );
+  t.race += 1;
+  if (t.race === t.races) t.done = true;
+  else takeLeg(lobby, t);
+  settle(lobby);
+}
 
 /** What a member who gave no racer name is called. @param {boolean} spectating */
 const stranger = (spectating) => (spectating ? "Spectator" : "Racer");
@@ -345,6 +412,7 @@ function endRace(lobby, now, out) {
   const rest = lobby.racers.filter((r) => r.steps === null);
   const results = [...done, ...rest].map(({ id, name, steps }) => ({ id, name, steps }));
   for (const member of lobby.members) say(out, member.key, { type: "results", results });
+  score(lobby);
   toRoom(lobby);
   lobby.active = now;
   tellAll(out, lobby);
@@ -367,13 +435,22 @@ function remove(state, lobby, member, now, out) {
     close(state, lobby, now, out, "empty");
     return;
   }
-  if (lobby.host === member.id) lobby.host = drivers[0].id;
+  if (lobby.host === member.id) {
+    lobby.host = drivers[0].id;
+    // The tracks held were the old host's.
+    lobby.legs = [];
+  }
   // Nobody who left, or who is now the host, is behind a suggestion.
   unback(lobby, member.id);
   unback(lobby, lobby.host);
   tellSuggestions(out, lobby, before);
+  if (lobby.phase === "room") settle(lobby);
   if (lobby.phase === "countdown" && drivers.length < 2) {
     toRoom(lobby);
+    // A first countdown that is dropped has started nothing.
+    const t = running(lobby);
+    if (t && t.race === 0) t.standings = [];
+    settle(lobby);
     tellAll(out, lobby);
   } else if (lobby.phase === "race" && allFinished(lobby)) {
     endRace(lobby, now, out);
@@ -383,11 +460,11 @@ function remove(state, lobby, member, now, out) {
 }
 
 /**
- * @typedef {{ tracks: number, surfaces: number }} Reads what a game's `hello` said it reads
+ * @typedef {{ tracks: number, surfaces: number, tournaments: number }} Reads what a game's `hello` said it reads
  * @param {State} state @param {string} from @param {any} m @param {number} now
  * @param {() => number} random @param {Reads} reads @param {Out} out
  */
-function create(state, from, m, now, random, { tracks, surfaces }, out) {
+function create(state, from, m, now, random, { tracks, surfaces, tournaments }, out) {
   if (locate(state, from)) return say(out, from, { type: "refused", reason: "ignored" });
   const read = readTrack(m.track, m.laps, m.mode, m.layers, m.surfaces);
   if (typeof read === "string") return say(out, from, { type: "refused", reason: read });
@@ -428,6 +505,7 @@ function create(state, from, m, now, random, { tracks, surfaces }, out) {
         spectating: false,
         tracks,
         surfaces,
+        tournaments,
       },
     ],
     created: now,
@@ -438,6 +516,8 @@ function create(state, from, m, now, random, { tracks, surfaces }, out) {
     finishes: 0,
     items: [],
     suggestions: 0,
+    legs: [],
+    tournament: null,
   };
   state.lobbies[code] = lobby;
   tellAll(out, lobby);
@@ -447,19 +527,22 @@ function create(state, from, m, now, random, { tracks, surfaces }, out) {
  * @param {State} state @param {string} from @param {any} m @param {number} now
  * @param {() => number} random @param {Reads} reads @param {Out} out
  */
-function join(state, from, m, now, random, { tracks, surfaces }, out) {
+function join(state, from, m, now, random, { tracks, surfaces, tournaments }, out) {
   if (locate(state, from)) return say(out, from, { type: "refused", reason: "ignored" });
   const lobby = typeof m.code === "string" ? state.lobbies[m.code] : undefined;
   if (!lobby) return say(out, from, { type: "refused", reason: "none" });
   // An old game would be sent a code it cannot read: it is told to update, whatever else.
-  const held = [lobby, ...lobby.items];
+  const held = [lobby, ...lobby.items, ...(lobby.tournament?.legs ?? [])];
   if (
+    (lobby.tournament && tournaments < 1) ||
     (!readsWideStart(tracks) && held.some((h) => isWideStart(h.track))) ||
     held.some((h) => surfaces < itemsLevel(h))
   ) {
     return void out.outdated.push(from);
   }
-  if (lobby.phase !== "room") return say(out, from, { type: "refused", reason: "started" });
+  if (lobby.phase !== "room" || (m.spectate !== true && started(lobby))) {
+    return say(out, from, { type: "refused", reason: "started" });
+  }
   if (lobby.members.length >= MAX_MEMBERS)
     return say(out, from, { type: "refused", reason: "full" });
   const id = memberId(
@@ -481,6 +564,7 @@ function join(state, from, m, now, random, { tracks, surfaces }, out) {
     spectating: m.spectate === true,
     tracks,
     surfaces,
+    tournaments,
   });
   tellAll(out, lobby);
   tellSuggestions(out, lobby, before);
@@ -501,7 +585,7 @@ function setReady(lobby, member, m, now, out) {
  * @param {Lobby} lobby @param {Member} member @param {any} m @param {Out} out
  */
 function setSpectating(lobby, member, m, out) {
-  if (lobby.phase !== "room" || lobby.host === member.id) return;
+  if (lobby.phase !== "room" || lobby.host === member.id || started(lobby)) return;
   if (typeof m.on !== "boolean" || member.spectating === m.on) return;
   member.spectating = m.on;
   if (member.nameless) member.name = stranger(m.on);
@@ -511,13 +595,15 @@ function setSpectating(lobby, member, m, out) {
 
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
 function setTrack(lobby, member, m, now, out) {
-  if (lobby.phase !== "room" || lobby.host !== member.id) return;
+  if (lobby.phase !== "room" || lobby.host !== member.id || running(lobby)) return;
   const read = readTrack(m.track, m.laps, "laps", m.layers, m.surfaces);
   if (typeof read === "string") return;
   if (!allRead(lobby, read)) {
     return say(out, member.key, { type: "refused", reason: "bad_track" });
   }
   Object.assign(lobby, read);
+  // The final standings of a tournament stay until the next pick.
+  lobby.tournament = null;
   for (const other of lobby.members) other.ready = false;
   lobby.active = now;
   tellAll(out, lobby);
@@ -545,6 +631,70 @@ function setContact(lobby, member, m, now, out) {
   tellAll(out, lobby);
 }
 
+/**
+ * The host holds the track of one race of a tournament to come (spec 31-03).
+ * @param {Lobby} lobby @param {Member} member @param {any} m @param {Out} out
+ */
+function setLeg(lobby, member, m, out) {
+  if (lobby.phase !== "room" || lobby.host !== member.id || !whole(m.i, 0, 7)) return;
+  const read = readTrack(m.track, 1, "laps", m.layers, m.surfaces);
+  if (typeof read === "string" || !allRead(lobby, read)) {
+    lobby.legs[m.i] = null;
+    return say(out, member.key, { type: "refused", reason: "bad_track" });
+  }
+  const { track, layers, surfaces, cols, rows } = read;
+  lobby.legs[m.i] = { track, layers, surfaces, cols, rows };
+}
+
+/**
+ * The host sets a tournament from the held tracks, or with `races` 0 ends one (spec 31-03).
+ * @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out
+ */
+function setTournament(lobby, member, m, now, out) {
+  if (lobby.phase !== "room" || lobby.host !== member.id) return;
+  const held = lobby.legs;
+  lobby.legs = [];
+  if (m.races === 0) {
+    if (!lobby.tournament) return;
+    lobby.tournament = null;
+    lobby.active = now;
+    return tellAll(out, lobby);
+  }
+  const order = GRID_ORDERS.find((o) => o === m.order);
+  if (!RACE_COUNTS.includes(m.races) || !whole(m.laps, 1, MAX_LAPS) || !order) return;
+  const legs = [];
+  for (let i = 0; i < m.races; i++) {
+    const leg = held[i];
+    if (!leg) return;
+    // Someone who cannot read it may have joined since.
+    if (!allRead(lobby, leg)) {
+      return say(out, member.key, { type: "refused", reason: "bad_track" });
+    }
+    legs.push(leg);
+  }
+  if (lobby.members.some((x) => x.tournaments < 1)) {
+    return say(out, member.key, { type: "refused", reason: "old_game" });
+  }
+  const before = suggested(lobby);
+  lobby.items = [];
+  const t = {
+    races: m.races,
+    laps: m.laps,
+    order,
+    legs,
+    race: 0,
+    done: false,
+    standings: [],
+    names: {},
+  };
+  lobby.tournament = t;
+  takeLeg(lobby, t);
+  for (const other of lobby.members) other.ready = false;
+  lobby.active = now;
+  tellSuggestions(out, lobby, before);
+  tellAll(out, lobby);
+}
+
 /** The list in a drawn order (Fisher-Yates), the list itself untouched.
  * @template T @param {readonly T[]} list @param {() => number} random */
 function shuffled(list, random) {
@@ -559,6 +709,7 @@ function shuffled(list, random) {
 /** May this member suggest or back now? @param {Lobby} lobby @param {Member} member @param {number} now */
 const maySuggest = (lobby, member, now) =>
   lobby.phase === "room" &&
+  !running(lobby) &&
   lobby.host !== member.id &&
   (member.suggestedAt === null || now - member.suggestedAt >= SUGGEST_EVERY);
 
@@ -609,7 +760,7 @@ function back(lobby, member, m, now, out) {
  */
 function answerSuggestion(lobby, member, m, now, out) {
   const item = lobby.items.find((i) => i.id === m.id);
-  if (lobby.phase !== "room" || lobby.host !== member.id || !item) return;
+  if (lobby.phase !== "room" || lobby.host !== member.id || !item || running(lobby)) return;
   const accepted = m.type === "accept";
   const result = accepted ? "accepted" : "declined";
   for (const other of lobby.members)
@@ -633,15 +784,25 @@ function start(lobby, member, now, random, out) {
   lobby.at = now + START_DELAY;
   lobby.active = now;
   lobby.racers = drivers.map(({ id, name }) => ({ id, name, steps: null, order: null }));
+  if (lobby.tournament?.done) lobby.tournament = null;
+  const t = running(lobby);
+  if (t && t.race === 0) {
+    t.standings = newStandings(drivers.map((d) => d.id));
+    t.names = Object.fromEntries(drivers.map((d) => [d.id, d.name]));
+  }
   const before = suggested(lobby);
   lobby.items = [];
   tellSuggestions(out, lobby, before);
   tellAll(out, lobby);
-  // The start grid, the first at the front, drawn afresh each race.
-  const members = shuffled(
-    drivers.map((m) => m.id),
-    random,
-  );
+  // The start grid, the first at the front, drawn afresh each race; a tournament has its own.
+  const ids = drivers.map((m) => m.id);
+  const members = t
+    ? gridFor(
+        t.standings.filter((s) => ids.includes(s.id)),
+        t.order,
+        random,
+      )
+    : shuffled(ids, random);
   for (const to of lobby.members) say(out, to.key, { type: "start", at: lobby.at, members });
 }
 
@@ -696,9 +857,19 @@ function finish(lobby, member, m, now, out) {
  * @param {number} [tracks] the track codes the sender's game reads, from its `hello` (spec 25-03);
  *   kept on the member at `create` and `join`
  * @param {number} [surfaces] whether it reads surfaces (spec 27-08), kept the same way
+ * @param {number} [tournaments] whether it reads tournaments (spec 31-03), kept the same way
  * @returns {Out} `outdated` holds the senders to be told to update and closed
  */
-export function handle(state, from, message, now, random, tracks = 0, surfaces = 0) {
+export function handle(
+  state,
+  from,
+  message,
+  now,
+  random,
+  tracks = 0,
+  surfaces = 0,
+  tournaments = 0,
+) {
   /** @type {any} */
   const m = message;
   const readable = (() => {
@@ -719,7 +890,7 @@ export function handle(state, from, message, now, random, tracks = 0, surfaces =
   const out = { state: next, replies: [], closed: [], outdated: [] };
   const found = locate(next, from);
   if (found) found.member.seen = now;
-  const reads = { tracks, surfaces };
+  const reads = { tracks, surfaces, tournaments };
   if (m.type === "create") create(next, from, m, now, random, reads, out);
   else if (m.type === "join") join(next, from, m, now, random, reads, out);
   else if (!found) {
@@ -732,6 +903,8 @@ export function handle(state, from, message, now, random, tracks = 0, surfaces =
     else if (m.type === "collision" || m.type === "hits" || m.type === "skid")
       setContact(lobby, member, m, now, out);
     else if (m.type === "start") start(lobby, member, now, random, out);
+    else if (m.type === "leg") setLeg(lobby, member, m, out);
+    else if (m.type === "tournament") setTournament(lobby, member, m, now, out);
     else if (m.type === "suggest") suggest(lobby, member, m, now, out);
     else if (m.type === "back") back(lobby, member, m, now, out);
     else if (m.type === "accept" || m.type === "decline")

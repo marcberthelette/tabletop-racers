@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "31"
 updated: 2026-12-25
 ---
 # Spec 31-03: tournament in the lobby, server side
 
-**Status:** Specified — 2026-12-25
+**Status:** Built — 2026-12-25; `make check` is owed to the pull request's CI
 **Epic:** [[epic-31]]
 **Pass:** first
 **Deliverable:** backend: the lobby rules (`src/game/lobby.js`) and the server (`server/live.js`)
@@ -49,6 +49,7 @@ Provides, to [[spec-31-04-lobby-tournament-screens]]. **Additive** to the socket
 - No late joiners: they could not win.
 - A dropped player keeps their points and cannot come back: rejoining needs a way to prove who they are.
 - The 2 hour life of a lobby is enough for 8 races.
+- The held legs are dropped when the host changes, so a new host never sets the old one's tracks.
 
 ## Acceptance scenarios
 - **Set.** Given 4 legs and `tournament {races: 4}`, then everyone's `state` shows race 1 of 4 on leg 0's track.
@@ -64,6 +65,6 @@ Provides, to [[spec-31-04-lobby-tournament-screens]]. **Additive** to the socket
 - **Today.** Given no tournament, then every current lobby test passes and `state.tournament` is `null`.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (unit for the rules, server for the socket)
-- [ ] `docs/current/` ([[multiplayer]]) describes the messages
+- [x] Each scenario passes as a test, written first (unit for the rules, server for the socket)
+- [x] `docs/current/` ([[multiplayer]]) describes the messages
 - [ ] `make check` passes

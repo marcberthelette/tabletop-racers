@@ -22,7 +22,7 @@ const HOUR = 3_600_000;
 /**
  * @typedef {{
  *   key: string, ws: import("ws").WebSocket, address: string, greeted: boolean,
- *   timer: NodeJS.Timeout | null, tracks: number, surfaces: number,
+ *   timer: NodeJS.Timeout | null, tracks: number, surfaces: number, tournaments: number,
  * }} Peer
  * @typedef {{ id: string | null, address?: string, route: string, status: number }} Line
  */
@@ -143,7 +143,8 @@ export function createLive({
       }
     }
     leaving = type === "leave" ? { [peer.key]: true } : {};
-    const out = handle(before, peer.key, message, at, random, peer.tracks, peer.surfaces);
+    const { key, tracks, surfaces, tournaments } = peer;
+    const out = handle(before, key, message, at, random, tracks, surfaces, tournaments);
     const fresh = codes(out.state).filter((c) => !(c in before.lobbies));
     for (const code of fresh) {
       owners.set(code, peer.address);
@@ -186,6 +187,10 @@ export function createLive({
       // Whether it reads a track's surfaces (spec 27-08); anything but a number of 1 or more is no.
       if (typeof message.surfaces === "number" && message.surfaces >= 1) {
         peer.surfaces = message.surfaces;
+      }
+      // Whether it reads tournaments (spec 31-03); anything but a number of 1 or more is no.
+      if (typeof message.tournaments === "number" && message.tournaments >= 1) {
+        peer.tournaments = message.tournaments;
       }
       if (peer.timer) clearTimeout(peer.timer);
       peer.timer = null;
@@ -253,6 +258,7 @@ export function createLive({
         greeted: false,
         tracks: 0,
         surfaces: 0,
+        tournaments: 0,
         timer: null,
       };
       peers.set(peer.key, peer);
