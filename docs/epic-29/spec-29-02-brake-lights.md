@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "29"
 updated: 2026-12-24
 ---
 # Spec 29-02: brake lights
 
-**Status:** Built — 2026-12-24: `make check` passing in CI is still owed
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-29]]
 **Pass:** later: changes how the shipped cars look
 **Deliverable:** frontend: brake lights in the race
@@ -56,4 +56,7 @@ Provides: the game sends `b: 1` in `pos` while the brake is held.
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/look.md` describes them
-- [ ] `make check` passes
+- [x] `make check` passes
+
+## Status notes
+The owner looked at the brake lights on a phone, and saw a friend's show in a live race between two phones (2026-12-24).

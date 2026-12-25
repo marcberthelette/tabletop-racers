@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "29"
 updated: 2026-12-24
 ---
 # Spec 29-01: the brake in a live race
 
-**Status:** Built — 2026-12-24: `make check` passing in CI is still owed
+**Status:** Complete — 2026-12-24
 **Epic:** [[epic-29]]
 **Pass:** later: changes the shipped lobby
 **Deliverable:** backend: the lobby's socket
@@ -43,4 +43,4 @@ Needs: nothing.
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/multiplayer.md` lists `b`
-- [ ] `make check` passes
+- [x] `make check` passes
