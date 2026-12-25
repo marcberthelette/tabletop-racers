@@ -48,6 +48,7 @@ Provides:
 - `roadPoint` stays exported from `objects.js` while the drawing imports it.
 - The tests of the piece-bound items are replaced by spot tests.
 - `objects()` leaves out a cup or heap centred on a start/finish, start or finish piece, its edge included; one shared predicate says so.
+- The shared predicate is `onLine(track, mode, x, y)`, exported by `src/game/objects.js`.
 
 ## Answered by the owner
 - Waypoints remain the same.

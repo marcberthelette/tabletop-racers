@@ -46,6 +46,9 @@ Provides, to [[spec-30-08-phone]]:
 - My tracks use `/players/{id}/surfaced-tracks` (A-196).
 - The move is the step from format 10 in `server/db.js`, using `readTrackId`.
 - Server tests that publish honey use boosts or spots; `docs/current/server.md` records format 11 and the backup step.
+- Only rows with no code and no results are deleted by the cleanup. `maxLength` 224 goes in all three places in `api/openapi.json`.
+- The player's own-ghost call still answers on a retired track. `public/privacy.html` is unchanged.
+- A test moves a named honey track with two versions, then starts a second time.
 
 ## Answered by the owner
 - Old tracks are invalid and become unpublished.

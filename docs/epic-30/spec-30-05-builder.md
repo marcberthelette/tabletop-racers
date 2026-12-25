@@ -50,6 +50,11 @@ Provides: saved tracks holding them, written and read back by `src/storage.js`; 
 - Spots and switches on an unraceable track are saved too, and count for "Discard changes?" and Generate's replace question.
 - A published track is resurfaced when its `surfaces` string changes.
 - `isTrackCode` in `src/storage.js` accepts `O1` and `P1`, so their times upload.
+- A published track is compared by `surfaces` only when raceable, else by `itemsKey`, so saving half-done work keeps its link.
+- Needs also `SPOT_TYPES` and `MAX_SPOTS`, and 30-02's `onLine`.
+- `entryText` keeps `open`, `boosts` and `spots` for unfinished tracks; the storage format number is 6, and higher reads as newer.
+- This spec removes the old item buttons, `setItem` and the builder's use of the retired item names.
+- Off-table spots from a link are kept and count toward 40 until cleared. The spot layer takes no pointer events; the grid finds the spot tapped.
 
 ## Answered by the owner
 - Spills can be placed anywhere, off the road and touching it.

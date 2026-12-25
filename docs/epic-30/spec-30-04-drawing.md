@@ -52,6 +52,7 @@ This spec also wires `createPickups` of [[spec-30-03-random-boosts]] into `src/m
 - A spill's outline is exactly its circles. Cups and heaps placed as spots show on the grid and in pictures. Boost pad arrows draw above spills.
 - A picture's widened crop stops at the table, and SVG clips need no shared ids.
 - A test checks that the number of drawn objects stays fixed during a race.
+- `spotsSvg(track)` also draws every spot on an unraceable track and takes no mode.
 
 ## Answered by the owner
 - Tiles stay the same and look different on an open table.

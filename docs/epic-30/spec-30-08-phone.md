@@ -43,6 +43,10 @@ Provides: `hello` says `surfaces: 3`.
 - An unfinished track with old items gets the same mark and repair.
 - Deleting a retired entry deletes the times and ghosts under its old id; when storage is full those ghosts go first.
 - Retired tries are filtered from a frozen batch under the same send id. A second tab saving the same fixed track wins last, as today.
+- Replacing a retired entry carries the "from a link" mark over and drops `pub`, explicitly.
+- Share and Publish are not offered on a retired entry until saved; test driving it in the builder is; leaving without saving changes nothing.
+- The server is never asked about a retired entry's `pub`. `readLink` passes `retired` through.
+- An old server shows the existing "Not published" and lobby refusals.
 
 ## Answered by the owner
 - Tracks made with today's items are invalid and become unpublished.
