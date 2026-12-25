@@ -19,12 +19,8 @@ const PLAIN = {
 };
 const checked = checkTrack(PLAIN, "laps");
 assert.ok(checked.ok);
-/** PLAIN with `item` on the tile at this place of the race order. */
-const spilt = (/** @type {"honey" | "milk"} */ item, place = 3) => ({
-  ...PLAIN,
-  tiles: PLAIN.tiles.map((t) => (t === checked.path[place] ? { ...t, item } : t)),
-});
-const HONEY = spilt("honey");
+/** PLAIN with a spill on the table. */
+const HONEY = { ...PLAIN, spots: [{ type: /** @type {const} */ ("honey-s"), x: 1, y: 1 }] };
 const CODE = String(writeCode(PLAIN, "laps"));
 const SURFACES = surfacesOf(String(writeLayers(HONEY, "laps")));
 const FP = fingerprintOfCode(CODE);
@@ -201,7 +197,9 @@ test("a track with a speed boost is published with its own board (spec 28-01)", 
   const { s, me } = await two(t);
   const track = {
     ...PLAIN,
-    tiles: HONEY.tiles.map((x) => (x.item ? { ...x, item: /** @type {const} */ ("boost") } : x)),
+    tiles: PLAIN.tiles.map((x) =>
+      x === checked.path[3] ? { ...x, item: /** @type {const} */ ("boost") } : x,
+    ),
   };
   const id = String(trackId(track, "laps"));
   const fp = fingerprintOfCode(id);

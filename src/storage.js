@@ -276,7 +276,7 @@ function readEntry(text) {
     if (data.version === SURFACE_FORMAT || surfacesOf(text) !== "") {
       if (!layers.ok) layers = readLayers(read.track, read.mode, surfacesOf(text));
       if (!layers.ok) return { kind: layers.reason === "newer" ? "newer" : "broken" };
-      if (!layers.track.tiles.some((t) => t.item)) return broken;
+      if (surfacesOf(text) === "") return broken;
     }
     return {
       kind: "track",

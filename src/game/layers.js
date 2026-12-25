@@ -3,36 +3,53 @@
 // order:
 // - waypoints, "W1": bit i (six to a character, most significant first) says that the tile at
 //   place i + 1 of the race order is not a waypoint (`skip: true`);
-// - surfaces and objects, "S1" (spec 27-01): character i is the item of the tile at place i + 1,
-//   0 for none, then the items in the order of `ITEMS`.
-// Trailing zeros are cut and a section with none left is not written. Surfaces, unlike waypoints,
-// are part of a track's identity: its id is its code, then "." and the "S1" section. Pure.
+// - what lies on a piece, "S1" (spec 27-01): character i is the item of the tile at place i + 1,
+//   0 for none, or 8 for a boost pad; 1 to 7 are retired (spec 30-01);
+// - options, "O1" (spec 30-01): one character, 1 an open table, 2 random boosts, 3 both;
+// - spots, "P1" (spec 30-01): three characters each, the index in `SPOT_TYPES`, then dx + 32 and
+//   dy + 32 in half tiles from the centre of the top-left cell of the first piece of the race
+//   order, sorted by dy then dx.
+// Trailing zeros are cut and a section with none left is not written. All but waypoints are part of
+// a track's identity, its "surfaces": its id is its code, then "." and those sections. Pure.
 import { readCode, writeCode } from "./code.js";
 import { ITEMS, isItem } from "./items.js";
+import { MAX_SPOTS, SPOT_TYPES, cleanSpots, spotIndex } from "./spots.js";
 import { MAX_COLS, MAX_ROWS, checkTrack, isLine as isLineType } from "./track.js";
 
 /**
  * @typedef {import("./track.js").Track} Track
  * @typedef {import("./track.js").Tile} Tile
  * @typedef {import("./track.js").Mode} Mode
- * @typedef {{ ok: true, track: Track } | { ok: false, reason: "bad" | "newer" }} ReadLayers
- * @typedef {{ ok: true, mode: Mode, track: Track } | { ok: false, reason: "bad" | "newer" }} ReadId
+ * @typedef {{ ok: false, reason: "bad" | "newer", track?: undefined }} Unread
+ * @typedef {{ ok: true, track: Track } | Unread | { ok: false, reason: "retired", track: Track }} ReadLayers
+ *   `retired`: it names an item tracks no longer keep; `track` is the track without those
+ * @typedef {{ ok: true, mode: Mode, track: Track } | Unread |
+ *   { ok: false, reason: "retired", mode: Mode, track: Track }} ReadId
  */
 
 const B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 /** The pieces that can have a waypoint or an item: every one but the first. */
 const PLACES = MAX_COLS * MAX_ROWS - 1;
-/** The longest layers string: a full "W1" section, a dot and a full "S1" section. */
-export const MAX_LAYERS = 2 + Math.ceil(PLACES / 6) + 1 + 2 + PLACES;
+/** The longest layers string: a full "W1", "S1", "O1" and "P1" section, with their dots. */
+export const MAX_LAYERS =
+  2 + Math.ceil(PLACES / 6) + 1 + (2 + PLACES) + 1 + 3 + 1 + (2 + MAX_SPOTS * 3);
+/** The sections, in the one order they are written. */
+const KINDS = ["W1", "S1", "O1", "P1"];
+/** The farthest a spot is written from the start cell's centre, in half tiles. */
+const REACH = { dx: 2 * MAX_COLS - 1, dy: 2 * MAX_ROWS - 1 };
 
 /** Whether a tile is the start/finish, a start or a finish. @param {Tile} tile */
 export const isLine = (tile) => isLineType(tile.type);
 
-/** @param {string} text @param {"W" | "S"} kind */
+/** @param {string} text @param {"W" | "S" | "O" | "P"} kind */
 const section = (text, kind) => text.split(".").find((s) => s.startsWith(`${kind}1`)) ?? "";
-/** The "S1" section of a layers string alone, or "". @param {string} layers */
-export const surfacesOf = (layers) => section(layers, "S");
+/** The identity sections of a layers string alone, or "". @param {string} layers */
+export const surfacesOf = (layers) =>
+  layers
+    .split(".")
+    .filter((s) => /^[SOP]1/.test(s))
+    .join(".");
 /** The "W1" section of a layers string alone, or "". @param {string} layers */
 export const waypointsOf = (layers) => section(layers, "W");
 /** The code alone of a track's id. @param {string} id */
@@ -125,15 +142,66 @@ function surfaceSection(path) {
   return body === "" ? "" : `S1${body}`;
 }
 
+/** @param {Track} track */
+function optionSection(track) {
+  const value = (track.open === true ? 1 : 0) + (track.boosts === true ? 2 : 0);
+  return value === 0 ? "" : `O1${B[value]}`;
+}
+
+/** @param {Track} track @param {Tile} first the first piece of the race order */
+function spotSection(track, first) {
+  let body = "";
+  for (const s of cleanSpots(track.spots)) {
+    const dx = (s.x - first.x - 0.5) * 2;
+    const dy = (s.y - first.y - 0.5) * 2;
+    if (Math.abs(dx) > REACH.dx || Math.abs(dy) > REACH.dy) continue;
+    body += B[spotIndex(s.type)] + B[dx + 32] + B[dy + 32];
+  }
+  return body === "" ? "" : `P1${body}`;
+}
+
 /**
- * The layers string of a track: "" when it has no item and every tile is a waypoint, null when the
+ * The spots of a "P1" body, or why it does not read.
+ * @param {string} body @param {Tile} first
+ * @returns {import("./spots.js").Spot[] | "bad" | "newer"}
+ */
+function readSpots(body, first) {
+  if (body.length % 3 !== 0 || body.length > MAX_SPOTS * 3) return "bad";
+  /** @type {import("./spots.js").Spot[]} */
+  const spots = [];
+  let last = -Infinity;
+  for (let i = 0; i < body.length; i += 3) {
+    const type = B.indexOf(body[i]);
+    const dx = B.indexOf(body[i + 1]) - 32;
+    const dy = B.indexOf(body[i + 2]) - 32;
+    if (type >= SPOT_TYPES.length) return "newer";
+    // One spelling: in range, by row then column, one to a point.
+    const place = dy * 64 + dx;
+    if (Math.abs(dx) > REACH.dx || Math.abs(dy) > REACH.dy || place <= last) return "bad";
+    last = place;
+    spots.push({
+      type: SPOT_TYPES[type].type,
+      x: first.x + 0.5 + dx / 2,
+      y: first.y + 0.5 + dy / 2,
+    });
+  }
+  return spots;
+}
+
+/**
+ * The layers string of a track: "" when it has nothing on it and every tile is a waypoint, null when the
  * track cannot be raced. A lap left with no waypoint besides the line writes no "W1".
  * @param {Track} track @param {Mode} mode @returns {string | null}
  */
 export function writeLayers(track, mode) {
   const check = checkTrack(track, mode);
   if (!check.ok) return null;
-  const sections = [waypointSection(check.path, mode), surfaceSection(check.path)];
+  const sections = [
+    waypointSection(check.path, mode),
+    surfaceSection(check.path),
+    optionSection(track),
+    spotSection(track, check.path[0]),
+  ];
   return sections.filter((s) => s !== "").join(".");
 }
 
@@ -163,13 +231,18 @@ export function readTrackId(id, at) {
   if (!read.ok) return /^T[04-9]/.test(code) ? { ok: false, reason: "newer" } : bad;
   if (dot >= 0 && (surfaces === "" || surfaces.startsWith("W1"))) return bad;
   const marked = readLayers(read.track, read.mode, surfaces);
-  return marked.ok ? { ok: true, mode: read.mode, track: marked.track } : marked;
+  if (marked.ok) return { ok: true, mode: read.mode, track: marked.track };
+  return marked.reason === "retired" ? { ...marked, mode: read.mode } : marked;
 }
 
-/** @param {Track} track @param {Set<Tile>} gone @param {Map<Tile, Tile["item"]>} items */
-const marked = (track, gone, items) => ({
+/**
+ * @param {Track} track @param {Set<Tile>} gone @param {Map<Tile, Tile["item"]>} items
+ * @param {ReturnType<typeof import("./spots.js").extrasOf>} extras
+ */
+const marked = (track, gone, items, extras = {}) => ({
   cols: track.cols,
   rows: track.rows,
+  ...extras,
   tiles: track.tiles.map((tile) => {
     const rest = { ...tile };
     delete rest.skip;
@@ -180,7 +253,8 @@ const marked = (track, gone, items) => ({
 });
 
 /**
- * A copy of the track with `skip` and `item` set from `text` alone. Never throws.
+ * A copy of the track with `skip`, `item`, `open`, `boosts` and `spots` set from `text` alone.
+ * Never throws.
  * @param {Track} track @param {Mode} mode @param {string} text @returns {ReadLayers}
  */
 export function readLayers(track, mode, text) {
@@ -193,13 +267,14 @@ export function readLayers(track, mode, text) {
   /** @type {Map<Tile, Tile["item"]>} */
   const items = new Map();
   if (text === "") return { ok: true, track: marked(track, gone, items) };
+  if (text.length > MAX_LAYERS) return bad;
   const sections = text.split(".");
   if (!sections.every((s) => /^[A-Za-z][0-9][A-Za-z0-9_-]+$/.test(s))) return bad;
   const kinds = sections.map((s) => s.slice(0, 2));
   if (new Set(kinds.map((k) => k[0])).size !== kinds.length) return bad;
-  if (kinds.some((k) => k !== "W1" && k !== "S1")) return newer;
-  // One spelling: waypoints first, no empty tail, nothing past the end of the track.
-  if (text.length > MAX_LAYERS || kinds.join() === "S1,W1") return bad;
+  if (kinds.some((k) => !KINDS.includes(k))) return newer;
+  // One spelling: the sections in order, no empty tail, nothing past the end of the track.
+  if (kinds.some((k, i) => i > 0 && KINDS.indexOf(k) < KINDS.indexOf(kinds[i - 1]))) return bad;
   if (sections.some((s) => s.endsWith("A"))) return bad;
   const { path } = check;
   const waypoints = waypointsOf(text).slice(2);
@@ -210,15 +285,29 @@ export function readLayers(track, mode, text) {
     gone.add(tile);
   }
   if (mode === "laps" && gone.size === path.length - 1) return bad;
-  for (const [i, c] of [...surfacesOf(text).slice(2)].entries()) {
+  let retired = false;
+  for (const [i, c] of [...section(text, "S").slice(2)].entries()) {
     const value = B.indexOf(c);
     if (value === 0) continue;
     if (value > ITEMS.length) return newer;
     const tile = path[i + 1];
     if (!tile || isLine(tile)) return bad;
-    items.set(tile, ITEMS[value - 1]);
+    if (isItem(ITEMS[value - 1])) items.set(tile, ITEMS[value - 1]);
+    else retired = true;
   }
-  return { ok: true, track: marked(track, gone, items) };
+  const options = section(text, "O").slice(2);
+  if (options.length > 1) return bad;
+  const value = options === "" ? 0 : B.indexOf(options);
+  if (value > 3) return newer;
+  const spots = readSpots(section(text, "P").slice(2), path[0]);
+  if (spots === "bad") return bad;
+  if (spots === "newer") return newer;
+  const read = marked(track, gone, items, {
+    ...((value & 1) !== 0 && { open: true }),
+    ...((value & 2) !== 0 && { boosts: true }),
+    ...(spots.length > 0 && { spots }),
+  });
+  return retired ? { ok: false, reason: "retired", track: read } : { ok: true, track: read };
 }
 
 /**

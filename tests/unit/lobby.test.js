@@ -562,7 +562,7 @@ test("bad messages: wrong types, a repeated start and messages before create or 
   const circular = /** @type {any} */ ({});
   circular.type = circular;
   assert.equal(w.send("a", circular).replies.length, 0);
-  assert.equal(w.send("a", { ...ready(true), pad: "x".repeat(600) }).replies.length, 0);
+  assert.equal(w.send("a", { ...ready(true), pad: "x".repeat(1100) }).replies.length, 0);
   assert.equal(JSON.stringify(w.state.lobbies), before);
   assert.deepEqual(to(w.send("stranger", { type: "start" }), "stranger")[0], {
     type: "refused",
@@ -774,7 +774,7 @@ test("looks: eight members of one look all look different", () => {
 
 test("looks: the longest create with a look fits in one frame", () => {
   const long = { ...create({ look: look("yellow", "double", "violet") }), name: "x".repeat(24) };
-  assert.ok(JSON.stringify({ ...long, track: "x".repeat(MAX_CODE) }).length <= 512);
+  assert.ok(JSON.stringify({ ...long, track: "x".repeat(MAX_CODE) }).length <= 1024);
 });
 
 // Map suggestions (spec 15-05): a guest suggests, only the host sees it and answers it.
@@ -1307,7 +1307,7 @@ test("waypoints: the longest create still fits in one frame", () => {
     track: "x".repeat(MAX_CODE),
     layers: "x".repeat(MAX_LAYERS),
   };
-  assert.ok(JSON.stringify(long).length <= 512, String(JSON.stringify(long).length));
+  assert.ok(JSON.stringify(long).length <= 1024, String(JSON.stringify(long).length));
 });
 
 test("the game reads a room's track with its waypoints; a built-in one ignores them (spec 21-07)", () => {
@@ -1412,7 +1412,7 @@ test("start: the racers are sent in a drawn order, the lobby keeps its own", () 
 // Surfaced tracks in a lobby (spec 27-08): the surfaces travel in their own field.
 const HONEY_TRACK = {
   ...SHORT_LOOP,
-  tiles: SHORT_LOOP.tiles.map((t) => (t === checked.path[3] ? { ...t, item: "honey" } : t)),
+  spots: [{ type: /** @type {const} */ ("honey-s"), x: 1, y: 1 }],
 };
 const HONEY = surfacesOf(String(writeLayers(HONEY_TRACK, "laps")));
 /** Send as a game whose `hello` said it reads surfaces, or one that does not. */
@@ -1485,7 +1485,7 @@ test("surfaces: waypoints on a built-in code, or what does not read, is bad_trac
 
 test("surfaces: the game reads a room's track with them, a built-in one too", () => {
   const read = roomTrack(CODE, "", HONEY);
-  assert.equal(read?.track.tiles.filter((t) => t.item === "honey").length, 1);
+  assert.equal(read?.track.spots?.length, 1);
   assert.equal(roomTrack(CODE, "", "S1zz"), null);
 });
 
@@ -1497,24 +1497,22 @@ test("surfaces: the longest create still fits in one frame", () => {
     layers: "x".repeat(18),
     surfaces: "x".repeat(MAX_LAYERS - 19),
   };
-  assert.ok(JSON.stringify(long).length <= 512, String(JSON.stringify(long).length));
+  assert.ok(JSON.stringify(long).length <= 1024, String(JSON.stringify(long).length));
 });
 
 test("boost: a game below 2 is kept out of a boost track, and races other surfaces (spec 28-02)", () => {
-  const with_ = (/** @type {"boost" | "honey"} */ item) =>
-    surfacesOf(
-      String(
-        writeLayers(
-          {
-            ...SHORT_LOOP,
-            tiles: SHORT_LOOP.tiles.map((t, i) => (i === 2 ? { ...t, item } : t)),
-          },
-          "laps",
-        ),
+  const boost = surfacesOf(
+    String(
+      writeLayers(
+        {
+          ...SHORT_LOOP,
+          tiles: SHORT_LOOP.tiles.map((t, i) => (i === 2 ? { ...t, item: "boost" } : t)),
+        },
+        "laps",
       ),
-    );
-  const boost = with_("boost");
-  const honey = with_("honey");
+    ),
+  );
+  const honey = HONEY;
   const w = world();
   const code = codeOf(w.send("a", create(), undefined, 2), "a");
   w.send("b", join(code), undefined, 1);

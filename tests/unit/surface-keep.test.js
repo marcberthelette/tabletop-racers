@@ -43,26 +43,26 @@ const path = () => {
   assert.ok(check.ok);
   return check.path;
 };
-const honey = (/** @type {Track} */ track = SHORT_LOOP) => {
+const boost = (/** @type {Track} */ track = SHORT_LOOP) => {
   const at = path()[2];
   return {
     ...track,
     tiles: track.tiles.map((t) =>
-      t.x === at.x && t.y === at.y ? { ...t, item: /** @type {const} */ ("honey") } : t,
+      t.x === at.x && t.y === at.y ? { ...t, item: /** @type {const} */ ("boost") } : t,
     ),
   };
 };
 const PLAIN = /** @type {string} */ (writeCode(SHORT_LOOP, "laps"));
-const HONEY = /** @type {string} */ (trackId(honey(), "laps"));
+const BOOST = /** @type {string} */ (trackId(boost(), "laps"));
 const save = (/** @type {ReturnType<typeof memory>} */ store, name = "Sticky Toast") =>
-  tab(store).save({ name, mode: "laps", track: honey() });
+  tab(store).save({ name, mode: "laps", track: boost() });
 
-test("own times: the honey version of a built-in saves, and starts with no best", () => {
+test("own times: the boost-pad version of a built-in saves, and starts with no best", () => {
   const store = memory();
   createBests(() => store).finish(bestKey(PLAIN, "laps", 3), 900);
   const result = save(store);
-  assert.ok(result.ok && result.code === HONEY);
-  assert.equal(createBests(() => store).get(bestKey(HONEY, "laps", 3)), null);
+  assert.ok(result.ok && result.code === BOOST);
+  assert.equal(createBests(() => store).get(bestKey(BOOST, "laps", 3)), null);
   assert.equal(createBests(() => store).get(bestKey(PLAIN, "laps", 3)), 900);
 });
 
@@ -73,22 +73,22 @@ test("the entry holds the plain code and W1.S1, as version 5, and reads back as 
   const entry = JSON.parse(store.items.get(`tabletop-racers:track:${result.id}`) ?? "");
   assert.deepEqual(
     [entry.version, entry.code, entry.layers],
-    [SURFACE_FORMAT, PLAIN, writeLayers(honey(), "laps")],
+    [SURFACE_FORMAT, PLAIN, writeLayers(boost(), "laps")],
   );
   assert.equal(SURFACE_FORMAT, 5);
   const [kept] = tab(store).list().tracks;
-  assert.equal(kept.code, HONEY);
-  assert.equal(trackId(kept.track, "laps"), HONEY);
+  assert.equal(kept.code, BOOST);
+  assert.equal(trackId(kept.track, "laps"), BOOST);
 });
 
-test("plain and honey copies of one layout are two tracks that survive a reload", () => {
+test("plain and boost copies of one layout are two tracks that survive a reload", () => {
   const store = memory();
-  const other = { ...honey(), tiles: honey().tiles.map((t) => ({ ...t, item: undefined })) };
+  const other = { ...boost(), tiles: boost().tiles.map((t) => ({ ...t, item: undefined })) };
   assert.ok(save(store).ok);
   // The plain layout is a built-in one, so compare a second surfaced copy.
-  assert.deepEqual(tab(store).existing(undefined, "laps", honey()), {
+  assert.deepEqual(tab(store).existing(undefined, "laps", boost()), {
     name: "Sticky Toast",
-    code: HONEY,
+    code: BOOST,
   });
   assert.equal(tab(store).existing(undefined, "laps", other)?.code, PLAIN);
   const again = tab(store);
@@ -102,18 +102,18 @@ test("a save that changes surfaces drops the link to the published layout", () =
   assert.ok(result.ok);
   const key = `tabletop-racers:track:${result.id}`;
   const entry = JSON.parse(store.items.get(key) ?? "");
-  store.setItem(key, JSON.stringify({ ...entry, pub: HONEY }));
+  store.setItem(key, JSON.stringify({ ...entry, pub: BOOST }));
   const tracks = tab(store);
-  tracks.save({ id: result.id, name: "Sticky Toast", mode: "laps", track: honey() });
-  assert.equal(tracks.list().tracks[0].pub, HONEY);
+  tracks.save({ id: result.id, name: "Sticky Toast", mode: "laps", track: boost() });
+  assert.equal(tracks.list().tracks[0].pub, BOOST);
   const [a] = path().slice(3);
-  const milk = {
-    ...honey(),
-    tiles: honey().tiles.map((t) =>
-      t.x === a.x && t.y === a.y ? { ...t, item: /** @type {const} */ ("milk") } : t,
+  const second = {
+    ...boost(),
+    tiles: boost().tiles.map((t) =>
+      t.x === a.x && t.y === a.y ? { ...t, item: /** @type {const} */ ("boost") } : t,
     ),
   };
-  tracks.save({ id: result.id, name: "Sticky Toast", mode: "laps", track: milk });
+  tracks.save({ id: result.id, name: "Sticky Toast", mode: "laps", track: second });
   assert.equal(tracks.list().tracks[0].pub, undefined);
 });
 
@@ -132,45 +132,45 @@ test("old game: a version 5 entry is never loaded as the plain track", () => {
   assert.equal(load("S2AB").newer, 1);
   assert.equal(load("").tracks.length, 0);
   // Bad waypoints alone keep the items.
-  const [kept] = load("W1-.S1AB").tracks;
-  assert.equal(kept.code, HONEY);
+  const [kept] = load("W1-.S1AI").tracks;
+  assert.equal(kept.code, BOOST);
 });
 
 test("waypoint records hold W1 alone, and a server's set keeps the items", () => {
   const store = memory();
   const at = path()[4];
   const cut = {
-    ...honey(),
-    tiles: honey().tiles.map((t) => (t.x === at.x && t.y === at.y ? { ...t, skip: true } : t)),
+    ...boost(),
+    tiles: boost().tiles.map((t) => (t.x === at.x && t.y === at.y ? { ...t, skip: true } : t)),
   };
   const tracks = tab(store);
   const result = tracks.save({ name: "Sticky Toast", mode: "laps", track: cut });
   assert.ok(result.ok);
-  assert.ok(!tracks.waypoints(HONEY).layers.includes("S1"));
-  const server = tracks.waypoints(HONEY).layers;
+  assert.ok(!tracks.waypoints(BOOST).layers.includes("S1"));
+  const server = tracks.waypoints(BOOST).layers;
   assert.equal(server, "W1E");
-  tracks.published(HONEY, server);
-  assert.equal(tracks.list().tracks[0].code, HONEY);
-  assert.equal(tracks.layersOf(HONEY), writeLayers(cut, "laps"));
+  tracks.published(BOOST, server);
+  assert.equal(tracks.list().tracks[0].code, BOOST);
+  assert.equal(tracks.layersOf(BOOST), writeLayers(cut, "laps"));
   // A code nobody saved and never timed keeps nothing, as for a plain one.
   const other = tab(memory());
-  other.published(HONEY, "W1E");
-  assert.equal(other.layersOf(HONEY), null);
+  other.published(BOOST, "W1E");
+  assert.equal(other.layersOf(BOOST), null);
 });
 
 test("link: the plain code and the layers; opened, it has its items", () => {
-  const link = makeLink("https://x", PLAIN, writeLayers(honey(), "laps") ?? "");
+  const link = makeLink("https://x", PLAIN, writeLayers(boost(), "laps") ?? "");
   const read = readLink(new URL(link).hash);
   assert.ok(read?.ok);
-  assert.equal(trackId(read.track, read.mode), HONEY);
+  assert.equal(trackId(read.track, read.mode), BOOST);
 });
 
 test("ids are track codes to the account, and are published as their own track", () => {
-  assert.ok(isTrackCode(PLAIN) && isTrackCode(HONEY));
+  assert.ok(isTrackCode(PLAIN) && isTrackCode(BOOST));
   assert.ok(!isTrackCode(`${PLAIN}.W1AB`) && !isTrackCode(`${PLAIN}.`));
   const shared = {
     pub: null,
-    code: HONEY,
+    code: BOOST,
     yours: null,
     raceable: true,
     best: true,

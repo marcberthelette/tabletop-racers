@@ -149,12 +149,12 @@ test("a braking position carries b", () => {
   assert.deepEqual(socket.messages.at(-1), { type: "pos", x: 1, y: 2, h: 3, f: 4, n: 5, b: 1 });
 });
 
-test("the largest create message stays under 512 bytes", () => {
+test("the largest create message stays under 1024 bytes", () => {
   const { client, socket } = greeted();
   const look = /** @type {const} */ ({ primary: "violet", secondary: "yellow", pattern: "double" });
   client.create("n".repeat(24), "c".repeat(MAX_CODE), 5, look);
   const text = /** @type {string} */ (socket.sent.at(-1));
-  assert.ok(new TextEncoder().encode(text).length <= 512, String(text.length));
+  assert.ok(new TextEncoder().encode(text).length <= 1024, String(text.length));
   assert.deepEqual(JSON.parse(text).look, look);
 });
 
