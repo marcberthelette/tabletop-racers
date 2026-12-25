@@ -26,8 +26,9 @@ Provides, from `src/game/tournament.js`, to [[spec-31-02-solo-tournament]], [[sp
 ```js
 export const RACE_COUNTS;   // [4, 8]
 export const GRID_ORDERS;   // ["reverse", "standings"]
-export const POINTS;        // [10, 8, 6, 5, 4, 3, 2, 1], by finishing place
-pointsFor(place)            // place 1..8 -> POINTS[place - 1]; null (did not finish) -> 0
+export const POINTS;        // [15, 12, 9, 6, 4, 2, 1, 0]
+pointsFor(place, drivers)   // drivers 2..8, place 1..drivers -> POINTS[8 - drivers + place - 1];
+                            // null (did not finish) -> 0
 
 // Standing: { id: string, points: number, places: (number | null)[] }  one place per race run
 newStandings(ids)                    // -> Standing[] in the given order, 0 points
@@ -49,6 +50,7 @@ opponents.finishAll(maxSteps)        // steps the cars still racing until each h
 ```
 
 ## Business rules
+- **Points** come from the last `drivers` values of `POINTS`, so last place scores 0 in any field: with 5 drivers 6, 4, 2, 1, 0. `drivers` is the number in the standings, fixed when the tournament starts: one who leaves or does not finish still counts.
 - **Standings order:** more points; then more 1st places, then more 2nd places, and so on; then the better place in the latest race (a finish beats no finish); then the order given to `newStandings`.
 - **`addRace`** adds one entry to every `places`. An id that is not in `finishers` gets `null` and 0 points. An id in `finishers` that is not in the standings is ignored.
 - **Grid:** with no race run, every order is shuffled with `random`. After that, `standings` puts the leader at the front and `reverse` puts the leader at the back.
@@ -57,13 +59,19 @@ opponents.finishAll(maxSteps)        // steps the cars still racing until each h
 - The same inputs and random values give the same results.
 
 ## Decided by the agent
-- Points 10, 8, 6, 5, 4, 3, 2, 1: every finisher scores and a win is worth clearly more. 0 for not finishing.
+- A racer who does not finish scores 0, even when others did not finish either.
 - Ties are broken as above, so there is always one winner.
 - The source is drawn first, so a phone with 40 saved tracks does not crowd out the built-in ones.
 
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | How are points scored? (2026-12-25) | 15, 12, 9, 6, 4, 2, 1, 0 for 8 racers; with fewer, the last values of that list, so only last place scores nothing |
+
 ## Acceptance scenarios
 All are unit tests.
-- **Points.** Given 4 drivers and 3 finishers, when a race is added, then they get 10, 8 and 6 and the fourth 0.
+- **Points.** Given 8 drivers who all finish, then they get 15, 12, 9, 6, 4, 2, 1 and 0; given 5, then 6, 4, 2, 1 and 0.
+- **Did not finish.** Given 5 drivers and 3 finishers, then they get 6, 4 and 2 and the other two 0.
 - **Tie.** Given two drivers on equal points, one with a win, then that one stands first.
 - **First grid.** Given fixed random values, then the grid is the shuffle they give, whatever the order choice.
 - **Later grid.** Given standings A, B, C, then `standings` gives A, B, C and `reverse` gives C, B, A.
