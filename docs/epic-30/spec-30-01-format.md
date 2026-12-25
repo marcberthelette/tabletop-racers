@@ -2,7 +2,7 @@
 type: spec
 status: Specified
 epic: "30"
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 # Spec 30-01: the saved format
 
@@ -28,6 +28,7 @@ Provides to every other spec of [[epic-30]], pure, in `src/game/`:
 - `MAX_SPOTS = 40`; `MAX_LAYERS` grows to hold every section.
 
 Changes [[spec-27-01-surface-format]]: **breaking** for values 1 to 7, as the owner answered. Accepting both was offered and declined. The new sections are additive: an older game reads them as `newer`.
+- A `retired` answer also carries `track`: the track with the old values taken out, boosts and waypoints kept. `readTrack` reports `retired: true` when it takes an old item off a tile.
 
 ## Business rules
 - A track with no item, spot or option has the same code, id, times and board as today.
@@ -35,6 +36,7 @@ Changes [[spec-27-01-surface-format]]: **breaking** for values 1 to 7, as the ow
 - Two tracks that differ in an option or a spot have different ids.
 - One track has one spelling: any other order, a repeated point, more than 40 spots or an offset outside `dx` -23 to 23, `dy` -15 to 15 is `bad`; an unknown type or option bit is `newer`.
 - The same id gives the same spots relative to the track, wherever it is placed.
+- A cup or cereal heap centred on the start/finish, start or finish piece (from a link, or by moving pieces) leaves the track valid: it does nothing and is not drawn.
 
 ## Decided by the agent
 - At most 40 spots, one at each half-tile point; shapes may overlap.
@@ -42,11 +44,23 @@ Changes [[spec-27-01-surface-format]]: **breaking** for values 1 to 7, as the ow
 - A spot that lands off the table when a track is read from its id is kept and does nothing.
 - Sizes across: honey and milk 1, 1.5 and 2 tiles, irregular; juice circles 1.5, 2 and 2.5; crumbs 0.5 and 0.8; cereal heaps of 5 and 10 loops; a cup of radius 0.12.
 - `readTrack` drops an unknown spot type.
+- `kind` is `honey`, `milk`, `juice`, `crumbs`, `cereal` or `cup`.
+- `readLayers` sets `open`, `boosts` and `spots` from the text alone; an option that is off is left out.
+- `bad`: sections out of the order W1, S1, O1, P1, or a wrong body length. `newer`: an option value above 3 or a type index of 14 or more.
+- `x` and `y` may be off the grid after reading an id; a spot whose offset goes out of range when pieces move is dropped when written.
+- Old item names are dropped from tiles; their value positions stay reserved, so boost is still 8.
+- Spot shapes may be tuned until release and are frozen after it; a new shape is a new type at the end.
+- `src/storage.js` no longer calls a saved track broken for having `surfaces` and no tile item.
+- Tests of the old items are replaced on the epic branch, so `make check` passes at every step.
 
 ## Answered by the owner
 - The open table is a property of a track; tiles stay the same.
 - Each kind has several sizes and shapes; juice is about a 2 by 2 circle.
 - Tracks with today's items are invalid. Boost pads already placed keep working (read this way by the agent from the owner's two answers).
+
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | A cup or heap on the start or finish piece? | The track stays valid; it does nothing and is not drawn |
 
 ## Acceptance scenarios
 - **Round trip.** Given an open track with three spots, when its id is made and read, then the options and spots are the same relative to the start.

@@ -2,7 +2,7 @@
 type: spec
 status: Specified
 epic: "30"
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 # Spec 30-03: random boosts
 
@@ -16,7 +16,7 @@ updated: 2026-12-24
 On a track with random boosts, a small boost appears on the road now and then, blinks and disappears. A car that touches it is boosted.
 
 ## Out of scope
-Drawing ([[spec-30-04-drawing]]), the builder's switch ([[spec-30-05-builder]]), boosting pads (unchanged, [[spec-28-01-speed-boost-rules]]).
+Drawing and wiring into the race ([[spec-30-04-drawing]]), the builder's switch ([[spec-30-05-builder]]), boosting pads (unchanged, [[spec-28-01-speed-boost-rules]]).
 
 ## Contract
 Needs: `boosts` from [[spec-30-01-format]].
@@ -33,6 +33,13 @@ Provides, pure: `createPickups(track, mode, id, size)` with `step(cars, n)` once
 - Radius 0.12 tiles, the small juice cup's size.
 - On a piece that is not the start/finish, start or finish, between 0.2 and 0.8 of its length, within 0.3 of the road's width either side of the middle.
 - Computer cars take it if they drive over it; they do not steer for it.
+- The drive gains an additive method for the pad's rule: at least 90 steps, never shortened, a jump only when moving forward without the brake.
+- `n` is `race.state.time`, the steps since Go: boosts at step 300 and every 600 after, for 360 steps, blinking from step 270 of each.
+- Each boost is seeded from a hash of the id and its number, so `current(n)` does not depend on earlier calls.
+- The piece is picked from the race order with `roadPoint`; with no eligible piece `current` is always null.
+- A boost may land on a cup, spill or pad; its place is left as drawn.
+- Two cars on the same step: the first in the list, the player, takes it. The caller passes only racing cars.
+- No rules version bump: only new `boosts` tracks are affected.
 
 ## Answered by the owner
 - A boost is about the size of the small juice cup, appears at random on the track, blinks, then disappears.

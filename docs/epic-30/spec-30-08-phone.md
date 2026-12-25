@@ -2,7 +2,7 @@
 type: spec
 status: Specified
 epic: "30"
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 # Spec 30-08: old tracks and the new ones on the phone
 
@@ -19,21 +19,31 @@ New kinds of track are kept, shared, published and raced with friends. Old item 
 Converting old items into spots.
 
 ## Contract
-Needs: [[spec-30-01-format]] (`retired`), [[spec-30-06-server]], [[spec-30-07-lobby-server]], [[spec-30-05-builder]].
-Provides: the race wires `createPickups` of [[spec-30-03-random-boosts]] with the track's id; `hello` says `surfaces: 3`.
+Needs: [[spec-30-01-format]] (`retired`), [[spec-30-02-driving]], [[spec-30-03-random-boosts]], [[spec-30-04-drawing]], [[spec-30-05-builder]] (saving), [[spec-30-06-server]], [[spec-30-07-lobby-server]].
+Provides: `hello` says `surfaces: 3`.
 
 ## Business rules
 - A saved track with old items is never deleted by the game and never raced or published.
 - Its times and ghosts stay under the old id, unused; runs still owed for it are dropped.
 - An old server refusing a new track changes nothing on the phone.
+- A fixed track that equals a built-in or saved one shows "This track already exists: <name>" on Save; the old entry stays until the player deletes it.
 
 ## Decided by the agent
 - In Mine it shows last with "Old items: open in the builder"; if it was the Race screen's track, Short loop shows.
 - The builder opens it without the old items, keeping boost pads, says "The old spills and objects were removed", and Save replaces it, unpublished.
 - A link with old items says "This track uses old items and cannot be raced".
+- A retired entry has its own state in `src/storage.js`, not "broken", so it is never removed or merged; it keeps its stored text and id until saved or deleted.
+- Fixing strips `S1` values 1 to 7 and keeps 8 and the waypoints.
+- Save on a fixed track drops `pub`; Delete on a retired one does not say it stays published.
+- Owed runs, tries and any frozen batch for retired ids are removed before upload.
+- "Cannot be raced" covers the lobby's picker and suggestions; the builder's picker shows the same mark.
 
 ## Answered by the owner
 - Tracks made with today's items are invalid and become unpublished.
+
+| # | Question | Answer |
+| --- | --- | --- |
+| 11 | A fixed track equals a built-in or saved one? | Say it already exists; keep the old entry until deleted |
 
 ## Acceptance scenarios
 - **Old saved track.** Given a saved honey track, when Mine opens, then it is marked and cannot be raced.

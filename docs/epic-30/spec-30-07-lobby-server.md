@@ -2,7 +2,7 @@
 type: spec
 status: Specified
 epic: "30"
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 # Spec 30-07: the lobby server
 
@@ -31,6 +31,12 @@ Provides, to [[spec-30-08-phone]]:
 
 ## Decided by the agent
 - Nothing is sent for random boosts: each phone makes the same ones from the track's id.
+- The incoming frame limit grows from 512 to 1024 bytes (`MAX_FRAME` in `server/live.js`, `FRAME_BYTES` in `src/game/lobby.js`), with its doc and tests.
+- The size test uses the longest `create`: longest code, all waypoints, a boost pad on every piece and 40 spots.
+- A retired value in `track` or `suggest` gets no reply, as any unreadable track; only `create` answers `bad_track`.
+- A track needs level 3 when open, with random boosts or any spot, else 2 for a boost pad.
+- Tests cover a level 2 game joining or spectating a room whose level 3 track is current or suggested.
+- The spec 28-02 test with a honey track is replaced, honey being retired.
 
 ## Answered by the owner
 - In multiplayer each phone keeps its own boosts.

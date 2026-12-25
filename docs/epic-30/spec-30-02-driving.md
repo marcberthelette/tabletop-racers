@@ -2,7 +2,7 @@
 type: spec
 status: Specified
 epic: "30"
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 # Spec 30-02: driving on the open table and through placed items
 
@@ -21,6 +21,7 @@ Random boosts ([[spec-30-03-random-boosts]]), drawing and screens.
 ## Contract
 Needs: `open` and `spots` from [[spec-30-01-format]].
 Provides:
+- Needs also `SPOT_TYPES` (`kind`, `circles`) from [[spec-30-01-format]].
 - `createDrive`, `createRace` and the computer's cars read them with no new argument. `surfaceUnder(track, x, y)` answers the spill kinds at a point from the spots' circles.
 - `createObjects(track, mode, size)` also places the cups and heaps of the spots and, on an open table, the border loops; `objects()` keeps its shape `[{ kind: "cup" | "cereal", x, y }]` for [[spec-30-04-drawing]].
 - Removes the piece-bound spills, cereal and cups of [[spec-27-02-surface-driving]] and [[spec-27-03-objects]].
@@ -32,12 +33,20 @@ Provides:
 - No item raises a top speed.
 - A restart and a new race put every loop back; a knocked loop stays where it stops until then. In a live race each phone moves its own.
 - One step with 4 cars and every border loop of a 96-piece track takes under 1 ms on the test machine, so 60 steps a second holds on a phone.
+- The track stays valid; it does nothing and is not drawn (a cup or heap centred on the start/finish, start or finish piece).
 
 ## Decided by the agent
 - Spill numbers are today's: honey 55% speed braking at 4 tiles/s², milk and juice 35% grip, crumbs 80% speed.
 - Border loops lie along both borders of every piece, one each 0.25 tiles, with cereal's present effect: 8% of speed, once a loop. Only loops near a car are checked.
 - Players cannot edit border loops.
 - Computer cars steer round a cup on their line, not round spills or heaps.
+- `surfaceUnder` answers an array of spill kinds, empty for none, never `cereal` or `cup`.
+- Where spills and off-road meet, the braking is off-road's when 40% is the limit, else honey's 4 tiles/s².
+- Heap loops sit at fixed places inside the spot's circles; border loops are not doubled where two pieces join.
+- A cup is on a computer car's line when the line passes within the cup's radius plus half the car's width; it steers to the nearer free side, and a Hard car must still finish.
+- Boost pads act on the piece's lane only, on an open table too.
+- `roadPoint` stays exported from `objects.js` while the drawing imports it.
+- The tests of the piece-bound items are replaced by spot tests.
 
 ## Answered by the owner
 - Waypoints remain the same.

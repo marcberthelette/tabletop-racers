@@ -2,7 +2,7 @@
 type: spec
 status: Specified
 epic: "30"
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 # Spec 30-06: the server
 
@@ -29,19 +29,31 @@ Provides, to [[spec-30-08-phone]]:
 - No other track, result or name changes.
 - A second start does nothing.
 - An unpublished retired track can never be published again.
+- The cleanup keeps every unpublished track that has a code, and its author's account, until the 12-month inactivity rule.
 
 ## Decided by the agent
 - The rows are kept, hidden, not deleted, so it can be undone from them; the names are freed for reuse.
 - Request size limits grow to hold 40 spots.
 - Owner step: back up the database before the release that holds this ([[server]]); the release job updates the server by itself.
+- The move empties `named` before deleting the name rows, as foreign keys are on.
+- It finds retired tracks by the shared reader's `retired` reason and leaves any other row untouched.
+- `surfaces` `maxLength` and its description in `api/openapi.json` grow to cover `O1` and `P1`; the body limit is enough.
+- `surfaces=1` stays: an older game shows "Update the game to race this".
+- The run check and `RULES_VERSION` are unchanged.
+- Runs an old game still sends for retired tracks are accepted and appear on no board; hidden times count toward the storage cap.
 
 ## Answered by the owner
 - Old tracks are invalid and become unpublished.
+
+| # | Question | Answer |
+| --- | --- | --- |
+| 10 | Does the cleanup spare the unpublished tracks and their authors? | Yes: tracks with a code, and their authors, until the 12-month inactivity rule |
 
 ## Acceptance scenarios
 - **Publish.** Given an open track with spots, when published, then it has its own board and the list sends it in `surfaces`.
 - **Move.** Given a format 10 database with a honey track and a boost track, when the server starts, then the honey one is in no list or board and the boost one is unchanged.
 - **Refuse.** Given an older game publishing honey, then 400 `bad layers`.
+- **Kept.** Given a retired track with no results, when the cleanup runs after the move, then the track and its author's account are still there.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
