@@ -1,6 +1,6 @@
 ---
 type: decisions
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 # Agent decisions
 
@@ -216,3 +216,4 @@ One entry per line: `A-N`, date, what, why, how to undo.
 - A-205 (2026-12-25): the spot types of [[spec-30-01-format]] are released: their order and shapes are frozen, and a new shape is a new type added at the end. The old `S1` values 1 to 7 stay reserved. Why: saved tracks, links and published ids spell them by position. Undo: not possible without breaking saved tracks.
 - A-206 (2026-12-25): random boosts come from the track's id and the race step alone, so nothing is sent for them ([[spec-30-03-random-boosts]]). Why: every phone and every race agrees. Undo: change `src/game/pickups.js`; this changes times on boost tracks, so it needs a rules version.
 - A-207 (2026-12-25): the loops lining an open table's course are a tile apart, half that on corners, replacing the 0.25 tiles of [[spec-30-02-driving]]; the owner picked it from a mock-up (issue #432). Why: the course was crowded. Undo: `BORDER_GAP` and `BEND_GAP` in `src/game/objects.js`.
+- A-208 (2026-12-25): [[epic-31]] is four specs: rules, solo screens, lobby rules with server, lobby screens; the lobby rules and the server stay one spec. Why: the server's part is passing one `hello` field on, which cannot be tested apart. Undo: split [[spec-31-03-lobby-tournament-server]] before it is built.
