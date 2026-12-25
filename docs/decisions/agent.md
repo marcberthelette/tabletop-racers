@@ -1,6 +1,6 @@
 ---
 type: decisions
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 # Agent decisions
 
@@ -208,4 +208,7 @@ One entry per line: `A-N`, date, what, why, how to undo.
 - A-197 (2026-12-24): [[epic-27]] and [[epic-28]] are built on `claude/` branches, the second cut from the first's last commit, each with its own pull request. Why: the session pushes to its own branches, and the owner asked for the two stacked and merged in turn. Undo: nothing to undo once merged.
 - A-198 (2026-12-24): [[epic-26]] closes with undo, redo and step by step never tried on a real phone, accepted by the owner, the three-piece Undo test of [[spec-26-03-step-by-step]] written after the code, and the two untested rules noted in [[spec-26-01-undo-redo]]. Why: the owner will correct through later features. Undo: try them and fix what shows.
 - A-199 (2026-12-24): [[spec-00-01-release]] is a cron job on the box, not a workflow; `release.sh` passes the tag to `publish.sh`, keeps the deployed tag in its clone's git folder and installs with `--ignore-scripts`. Why: the owner chose a release plus an hourly check, so no GitHub runner gets Docker. Undo: remove the cron line and `scripts/release.sh`.
-- A-200 (2026-12-24): the owner asked for white rear lights while a car backs up, changing epic 29's answer 5. White replaces the red on both rear lamps, with a white glow, while the brake is held and the car moves backwards, on every car but ghosts; a friend's is read from `b` and the way their positions move. Why: no change to the server or the `pos` message. Undo: remove `reverseParts`.
+- A-200 (2026-12-24): in [[epic-30]] a track with only boost pads stays valid; one with any old spill, cereal or cup is retired. Why: the owner answered both that placed pads keep working and that today's items are invalid. Undo: change value 8 in [[spec-30-01-format]] before it is built.
+- A-201 (2026-12-24): [[epic-30]] carries options and placed items as new sections of the `surfaces` string, at most 40 spots on half tiles, relative to the first piece. Why: the server and lobby get no new field, and older games read them as newer. Undo: change [[spec-30-01-format]] before anything is published.
+- A-202 (2026-12-24): [[spec-30-06-server]] unpublishes retired tracks by emptying `published` and `named` and keeps their results and ghosts; their names are freed. Why: hidden rows can be brought back, deleted ones cannot. Undo: restore from the backup, or set the columns again by hand.
+- A-203 (2026-12-24): the owner asked for white rear lights while a car backs up, changing epic 29's answer 5. White replaces the red on both rear lamps, with a white glow, while the brake is held and the car moves backwards, on every car but ghosts; a friend's is read from `b` and the way their positions move. Why: no change to the server or the `pos` message. Undo: remove `reverseParts`.
