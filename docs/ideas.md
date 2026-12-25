@@ -1,6 +1,6 @@
 ---
 type: ideas
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 # Ideas
 
@@ -35,7 +35,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Car editor: allow the player to design their own car; a review process would be required before a design can be published.
 - A new game name: "Tabletop Racers" fits less well as the game grows toward bath and outdoor racing. Web first, on the owner's own DNS; a final name is picked before any app is published. Candidates and the names ruled out are in [[naming]].
 - Other platforms: Google Play (wrap the web game, small gap, $25 once), iPhone App Store (native wrapper, $99 a year to publish and to keep it up), Godot (a rebuild in another engine), Nintendo Switch (closed developer program, a full port); Roblox ruled out by the owner. Gaps and costs in [[ports]].
-- Tournament: pick 4 or 8 tracks and race them back to back against the computer or friends, points by finishing place as in Mario Kart, and a winner at the end; the tracks can also be drawn at random from a set of filters the player chooses. With a qualification lap (owner, 2026-12-23); to decide: what it sets (such as the starting order) and whether it runs before every race or once per tournament.
+- Qualifying lap for a tournament ([[epic-31]]): what it sets and how often it runs; left out of the first pass (owner, 2026-12-25).
 - Notifications in the main menu's Race area: tell player A that player B beat their record on a track; a tap opens that track set up with the new leader's ghost; small arrows step through all the records lost. The daily race challenge could show there too.
 - Friends: add and remove friends, and see who has the best time on a track among them (needs the server and holds personal data).
 - Challenge someone: a button under More in the Track Builder that publishes the track, creates a multiplayer lobby on it and gives a link that joins that lobby; today publishing needs Sync on and a best time on the track.
