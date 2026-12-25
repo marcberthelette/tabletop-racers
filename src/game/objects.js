@@ -1,24 +1,42 @@
-// The juice cups and cereal on a track (spec 27-03): a cup never moves and a car bounces off it, a
-// loop of cereal flies off the first car that hits it and slows that car a little. Apart from the
-// cars' own collision (collision.js). Pure rules: no clock or chance, so the same cars make the
-// same moves, and where everything starts comes from the track alone.
+// The juice cups and cereal on a track (specs 27-03 and 30-02): a cup never moves and a car bounces
+// off it, a loop of cereal flies off the first car that hits it and slows that car a little. They
+// stand where the track's spots are, and on an open table two lines of loops mark the course. Apart
+// from the cars' own collision (collision.js). Pure rules: no clock or chance, so the same cars
+// make the same moves, and where everything starts comes from the track alone.
 import { BOUNCE, circles } from "./collision.js";
 import { STEP } from "./drive.js";
-import { borders, centre, lane } from "./pieces.js";
-import { checkTrack, linksOf } from "./track.js";
+import { borders, centre, footprint, lane, spaced } from "./pieces.js";
+import { isLine } from "./track.js";
 
 export const CUP_RADIUS = 0.12;
 export const LOOP_RADIUS = 0.04;
 /** The share of its speed a car loses to each loop it hits. */
 const DRAG = 0.08;
-/** The loops of one piece of cereal: how far along the piece, and how far right of its middle as a share of the road's width. */
-const LOOPS = [
-  [0.18, -0.22],
-  [0.34, 0.18],
-  [0.5, -0.04],
-  [0.66, 0.26],
-  [0.82, -0.16],
-];
+/** Where the loops of a heap lie from its point, in tiles: 5 for a small one, 10 for a large. */
+const HEAPS = {
+  "cereal-s": [
+    [-0.11, -0.1],
+    [0.1, -0.12],
+    [0.01, 0.01],
+    [-0.12, 0.11],
+    [0.13, 0.09],
+  ],
+  "cereal-l": [
+    [-0.12, -0.27],
+    [0.13, -0.24],
+    [-0.28, -0.06],
+    [-0.04, -0.07],
+    [0.21, -0.05],
+    [-0.19, 0.13],
+    [0.05, 0.11],
+    [0.3, 0.14],
+    [-0.08, 0.3],
+    [0.15, 0.29],
+  ],
+};
+/** How far apart the loops of an open table's edges lie, and the closest two may be, in tiles. */
+const BORDER_GAP = 0.25;
+const BORDER_APART = 0.15;
 /** A car slower than this, in tiles per second, does not disturb a loop. */
 const STILL = 0.1;
 /** The seconds a hit loop slides for, and the farthest it goes, in tiles. */
@@ -65,27 +83,47 @@ export function roadPoint(tile, from, far, across) {
 }
 
 /**
- * Where everything of a track starts, in the order of its tiles. A track with no race direction
- * has its cups in the middle of the road.
- * @param {Track} track @param {Mode} mode @returns {Thing[]}
+ * Whether a point is on a start/finish, start or finish piece, its edge included: a cup or heap
+ * centred there does nothing and is not drawn (spec 30-02).
+ * @param {Track} track @param {Mode} mode @param {number} x @param {number} y
  */
-function laid(track, mode) {
-  const check = checkTrack(track, mode);
-  const links = check.ok ? linksOf(check.path, mode) : [];
+export function onLine(track, mode, x, y) {
+  return track.tiles.some(
+    (t) =>
+      isLine(t.type) &&
+      footprint(t).some((c) => x >= c.x && x <= c.x + 1 && y >= c.y && y <= c.y + 1),
+  );
+}
+
+/** The loops along both borders of every piece, none where two pieces join. @param {Track} track */
+function edgeLoops(track) {
   /** @type {Thing[]} */
-  const things = [];
+  const loops = [];
   for (const tile of track.tiles) {
-    const from = check.ok ? links[check.path.indexOf(tile)].in : null;
-    if (tile.item === "cupLeft" || tile.item === "cupRight") {
-      const side = !check.ok ? 0 : tile.item === "cupLeft" ? -0.25 : 0.25;
-      things.push({ kind: "cup", ...roadPoint(tile, from, 0.5, side) });
-    } else if (tile.item === "cereal") {
-      for (const [far, across] of LOOPS) {
-        things.push({ kind: "cereal", ...roadPoint(tile, from, far, across) });
+    for (const side of borders(tile)) {
+      for (const { x, y } of [...spaced(side, BORDER_GAP), side[side.length - 1]]) {
+        if (loops.some((l) => Math.hypot(l.x - x, l.y - y) < BORDER_APART)) continue;
+        loops.push({ kind: "cereal", x, y });
       }
     }
   }
-  return things;
+  return loops;
+}
+
+/**
+ * Where everything of a track starts: its spots in their order, then an open table's edges.
+ * @param {Track} track @param {Mode} mode @returns {Thing[]}
+ */
+function laid(track, mode) {
+  /** @type {Thing[]} */
+  const things = [];
+  for (const { type, x, y } of track.spots ?? []) {
+    if (type !== "cup" && type !== "cereal-s" && type !== "cereal-l") continue;
+    if (onLine(track, mode, x, y)) continue;
+    if (type === "cup") things.push({ kind: "cup", x, y });
+    else for (const [dx, dy] of HEAPS[type]) things.push({ kind: "cereal", x: x + dx, y: y + dy });
+  }
+  return track.open === true ? [...things, ...edgeLoops(track)] : things;
 }
 
 /**
@@ -118,6 +156,25 @@ export function createObjects(track, mode, size) {
   const loops = things
     .filter((t) => t.kind === "cereal")
     .map((thing) => ({ thing, hit: false, vx: 0, vy: 0, slow: 0 }));
+  // A loop not yet hit has not moved, so it is found by the cell it started on.
+  /** @type {Map<string, typeof loops>} */
+  const cells = new Map();
+  for (const loop of loops) {
+    const key = `${Math.floor(loop.thing.x)},${Math.floor(loop.thing.y)}`;
+    cells.set(key, [...(cells.get(key) ?? []), loop]);
+  }
+  /** The loops on a car's cell and round it. @param {number} x @param {number} y */
+  const near = (x, y) => {
+    const found = [];
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        found.push(...(cells.get(`${Math.floor(x) + dx},${Math.floor(y) + dy}`) ?? []));
+      }
+    }
+    return found;
+  };
+  /** The loops still sliding. @type {Set<typeof loops[number]>} */
+  const sliding = new Set();
   /** Counts the steps in which something moved, so a picture knows to be drawn again. */
   let moved = 0;
   /** The cups each car has not yet been clear of, so they are not solid for it. */
@@ -147,11 +204,12 @@ export function createObjects(track, mode, size) {
       const bounce = closing * (1 + BOUNCE);
       push({ dx: nx * overlap, dy: ny * overlap, dvx: nx * bounce, dvy: ny * bounce });
     }
-    for (const loop of loops) {
+    for (const loop of near(state.x, state.y)) {
       if (loop.hit) continue;
       const moving = Math.hypot(state.vx, state.vy);
       if (moving < STILL || !touch(body, LOOP_RADIUS + size.width / 2, loop.thing)) continue;
       loop.hit = true;
+      sliding.add(loop);
       // It goes the way the car goes, a little away from the car's middle.
       const away = Math.hypot(loop.thing.x - state.x, loop.thing.y - state.y) || 1;
       const x = state.vx / moving + (loop.thing.x - state.x) / away / 2;
@@ -176,9 +234,12 @@ export function createObjects(track, mode, size) {
     /** @param {Car[]} cars */
     step(cars) {
       for (const car of cars) drive(car);
-      for (const loop of loops) {
+      for (const loop of sliding) {
         const speed = Math.hypot(loop.vx, loop.vy);
-        if (speed === 0) continue;
+        if (speed === 0) {
+          sliding.delete(loop);
+          continue;
+        }
         moved += 1;
         const next = Math.max(0, speed - loop.slow * STEP);
         const share = next / speed;
@@ -192,6 +253,7 @@ export function createObjects(track, mode, size) {
     reset() {
       things.forEach((thing, i) => Object.assign(thing, start[i]));
       for (const loop of loops) Object.assign(loop, { hit: false, vx: 0, vy: 0, slow: 0 });
+      sliding.clear();
       under = new WeakMap();
       moved += 1;
     },

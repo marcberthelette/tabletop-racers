@@ -1,6 +1,7 @@
 // Driving one car on a tile track: arcade handling on a fixed clock. Pure rules: no browser,
 // clock or chance, so the same inputs always give the same drive.
 import { borders, footprint, isWide, sizeOf } from "./pieces.js";
+import { SPOT_TYPES } from "./spots.js";
 import { STEP as STEP_OF, checkTrack, edges } from "./track.js";
 import { BREAKFAST } from "./worlds.js";
 
@@ -105,16 +106,24 @@ export function onRoad(track, x, y) {
   });
 }
 
+const SPOT = new Map(SPOT_TYPES.map((t) => [t.type, t]));
+
 /**
- * The surface on the road at (x, y): honey, milk, juice or crumbs, or null (spec 27-02).
+ * The spills at (x, y), on the road or off it (spec 30-02): each kind once.
  * @param {Track} track @param {number} x @param {number} y
- * @returns {import("./worlds.js").SurfaceItem | null}
+ * @returns {import("./worlds.js").SurfaceItem[]}
  */
 export function surfaceUnder(track, x, y) {
-  const item = cellsOf(track).get(`${Math.floor(x)},${Math.floor(y)}`)?.tile.item;
-  return item && item in BREAKFAST.spills && onRoad(track, x, y)
-    ? /** @type {import("./worlds.js").SurfaceItem} */ (item)
-    : null;
+  /** @type {import("./worlds.js").SurfaceItem[]} */
+  const found = [];
+  for (const spot of track.spots ?? []) {
+    const { kind, circles } = /** @type {typeof SPOT_TYPES[number]} */ (SPOT.get(spot.type));
+    if (kind === "cup" || kind === "cereal" || found.includes(kind)) continue;
+    if (circles.some(([dx, dy, r]) => Math.hypot(x - spot.x - dx, y - spot.y - dy) <= r)) {
+      found.push(kind);
+    }
+  }
+  return found;
 }
 
 /** The steps a speed boost on the road lasts once the car has left it (spec 28-01). */
@@ -184,21 +193,25 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
     value < target ? Math.min(target, value + by) : Math.max(target, value - by);
 
   /**
-   * The ground under the car now: its shares of grip and top speed, and, on a spill that slows,
-   * how fast a car loses the speed it may not keep.
+   * The ground under the car now: its shares of grip and top speed, and, where a spill is the
+   * lowest, how fast a car loses the speed it may not keep. An open table is road all over.
    * @returns {import("./worlds.js").Surface}
    */
   const ground = () => {
-    if (!onRoad(track, state.x, state.y)) return world.surface.offRoad;
-    const { road } = world.surface;
-    const item = surfaceUnder(track, state.x, state.y);
-    if (!item) return road;
-    const spill = world.spills[item];
-    return {
-      grip: road.grip * spill.grip,
-      speed: road.speed * spill.speed,
-      ...(spill.speed < 1 && { slow: spill.slow ?? car.braking }),
-    };
+    const { road, offRoad } = world.surface;
+    const under = track.open === true || onRoad(track, state.x, state.y) ? road : offRoad;
+    let { grip, speed } = under;
+    /** @type {number | undefined} */
+    let slow;
+    for (const item of surfaceUnder(track, state.x, state.y)) {
+      const spill = world.spills[item];
+      grip = Math.min(grip, road.grip * spill.grip);
+      if (road.speed * spill.speed < speed) {
+        speed = road.speed * spill.speed;
+        slow = spill.slow ?? car.braking;
+      }
+    }
+    return { grip, speed, ...(slow !== undefined && { slow }) };
   };
   const top = (/** @type {number} */ share) =>
     share * car.topSpeed * (state.boost > 0 ? car.boostSpeed : 1);

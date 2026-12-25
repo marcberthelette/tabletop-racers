@@ -2,9 +2,8 @@
 // each. The computer only chooses the four controls of a step. Pure rules: no clock or chance, so
 // the same race always gives the same opponents.
 import { STEP } from "./drive.js";
-import { CUP_RADIUS } from "./objects.js";
+import { CUP_RADIUS, onLine } from "./objects.js";
 import { createRace } from "./race.js";
-import { isWide } from "./pieces.js";
 import { CUTS, roadLine } from "./road.js";
 import { mulberry32 } from "./rng.js";
 import { BREAKFAST } from "./worlds.js";
@@ -49,31 +48,40 @@ const CUP_FULL = 3;
 const CUP_END = 9;
 
 /**
- * Move the middle of the road the computer steers by to the free side of each cup (spec 27-03),
- * easing over before it and back after it. A cup on the wide road leaves the middle free.
- * @param {ReturnType<typeof roadLine>["line"]} line @param {number[]} starts
- * @param {import("./track.js").Tile[]} path @param {number} width the car's
+ * Move the middle of the road the computer steers by to the nearer free side of each cup on it
+ * (specs 27-03 and 30-02), easing over before it and back after it.
+ * @param {ReturnType<typeof roadLine>["line"]} line
+ * @param {{ x: number, y: number }[]} cups @param {number} width the car's
+ * @param {boolean} loop whether the line comes back to its start
  */
-function passCups(line, starts, path, width) {
+function passCups(line, cups, width, loop) {
   const middle = line.map((p) => ({ x: p.x, y: p.y }));
   const n = line.length;
-  path.forEach((tile, t) => {
-    if (tile.item !== "cupLeft" && tile.item !== "cupRight") return;
-    // A cup on a one-cell piece is an eighth of a tile off its middle.
-    const aside = isWide(tile.type) ? 0 : CUP_RADIUS + width / 2 + CUP_ROOM - 0.125;
-    if (aside <= 0) return;
-    const at = Math.floor((starts[t] + starts[t + 1]) / 2);
-    for (let by = -CUP_END; by <= CUP_END; by++) {
-      const i = (at + by + n) % n;
-      const [a, b] = [middle[(i + n - 1) % n], middle[(i + 1) % n]];
+  const at = (/** @type {number} */ i) =>
+    middle[loop ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
+  const room = CUP_RADIUS + width / 2;
+  for (const cup of cups) {
+    const far = (/** @type {number} */ i) => Math.hypot(at(i).x - cup.x, at(i).y - cup.y);
+    for (let nearest = 0; nearest < n; nearest++) {
+      const d = far(nearest);
+      if (d >= room || far(nearest - 1) < d || (far(nearest + 1) <= d && nearest < n - 1)) continue;
+      const [a, b] = [at(nearest - 1), at(nearest + 1)];
       const size = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const share = Math.min(1, (CUP_END - Math.abs(by)) / (CUP_END - CUP_FULL));
-      // Right of the way driven is (-y, x); past a cup on the left is to the right.
-      const out = (tile.item === "cupLeft" ? 1 : -1) * aside * share;
-      line[i].x -= ((b.y - a.y) / size) * out;
-      line[i].y += ((b.x - a.x) / size) * out;
+      // How far right of the way driven the cup is; right is (-y, x).
+      const side =
+        ((cup.y - at(nearest).y) * (b.x - a.x) - (cup.x - at(nearest).x) * (b.y - a.y)) / size;
+      const aside = side > 0 ? side - room - CUP_ROOM : side + room + CUP_ROOM;
+      for (let by = -CUP_END; by <= CUP_END; by++) {
+        const i = loop ? (nearest + by + n) % n : nearest + by;
+        if (i < 0 || i >= n) continue;
+        const [p, q] = [at(i - 1), at(i + 1)];
+        const length = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+        const out = aside * Math.min(1, (CUP_END - Math.abs(by)) / (CUP_END - CUP_FULL));
+        line[i].x -= ((q.y - p.y) / length) * out;
+        line[i].y += ((q.x - p.x) / length) * out;
+      }
     }
-  });
+  }
 }
 
 /**
@@ -114,7 +122,10 @@ export function createOpponents({
   // Made even for no opponents, so a track that cannot be raced always throws.
   const { path } = createRace(setup);
   const { line, starts } = roadLine(path, mode);
-  passCups(line, starts, path, car.width);
+  const cups = (track.spots ?? []).filter(
+    (s) => s.type === "cup" && !onLine(track, mode, s.x, s.y),
+  );
+  passCups(line, cups, car.width, mode === "laps");
   const { speed, bend: cornering, ahead, wobble } = LEVELS[level];
 
   /** A point `by` places on from `i`, round the loop or stopping at the end. @param {number} i @param {number} by */

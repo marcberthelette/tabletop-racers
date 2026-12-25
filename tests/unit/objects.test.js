@@ -1,18 +1,19 @@
-// Spec 27-03: juice cups are solid, cereal flies off.
+// Spec 30-02: cups and cereal heaps wherever they lie, and the open table's cereal edges.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
 import { createDrive } from "../../src/game/drive.js";
-import { CUP_RADIUS, createObjects } from "../../src/game/objects.js";
+import { CUP_RADIUS, createObjects, onLine } from "../../src/game/objects.js";
 import { createOpponents } from "../../src/game/opponents.js";
-import { isLine } from "../../src/game/track.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { createRace } from "../../src/game/race.js";
+import { checkTrack, isLine } from "../../src/game/track.js";
+import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
-/** @typedef {import("../../src/game/items.js").Item} Item */
+/** @typedef {import("../../src/game/spots.js").Spot} Spot */
 
-/** A run of pieces east from a start to a finish, with this item on the fourth. */
-const road = (/** @type {Item} */ item) =>
+/** A run of pieces east from a start to a finish. */
+const road = (/** @type {Partial<Track>} */ more = {}) =>
   /** @type {Track} */ ({
     cols: 8,
     rows: 3,
@@ -20,18 +21,16 @@ const road = (/** @type {Item} */ item) =>
       x,
       y: 1,
       type: /** @type {const} */ (x === 0 ? "start" : x === 7 ? "finish" : "straight"),
-      rotation: /** @type {const} */ (x === 0 ? 90 : x === 7 ? 90 : 90),
-      ...(x === 3 && { item }),
+      rotation: /** @type {const} */ (90),
     })),
+    ...more,
   });
+const cup = (/** @type {number} */ x, y = 1.5) => ({ type: /** @type {const} */ ("cup"), x, y });
+const heap = (/** @type {"cereal-s" | "cereal-l"} */ type, x = 3.5, y = 1.5) => ({ type, x, y });
 const GAS = { left: false, right: false, gas: true, brake: false };
-/** A car driven east `aside` of the middle of the road, with the things of the track. */
-const run = (/** @type {Track} */ track, aside = 0, steps = 150) => {
-  const drive = createDrive({
-    track,
-    car: TOY_CAR,
-    start: { x: 1.5, y: 1.5 + aside, heading: Math.PI / 2 },
-  });
+/** A car driven east at `y`, with the things of the track. */
+const run = (/** @type {Track} */ track, y = 1.5, steps = 150, x = 1.5) => {
+  const drive = createDrive({ track, car: TOY_CAR, start: { x, y, heading: Math.PI / 2 } });
   const objects = createObjects(track, "aToB", TOY_CAR);
   let farthest = 0;
   for (let i = 0; i < steps; i++) {
@@ -41,48 +40,48 @@ const run = (/** @type {Track} */ track, aside = 0, steps = 150) => {
   }
   return { drive, objects, farthest };
 };
+const places = (/** @type {Track} */ track) =>
+  createObjects(track, "aToB", TOY_CAR)
+    .objects()
+    .map((t) => ({ ...t }));
 
-test("a cup is half way along its piece, left or right of the way driven", () => {
-  const at = (/** @type {Item} */ item) => createObjects(road(item), "aToB", TOY_CAR).objects()[0];
-  assert.deepEqual(at("cupLeft"), { kind: "cup", x: 3.5, y: 1.375 });
-  assert.deepEqual(at("cupRight"), { kind: "cup", x: 3.5, y: 1.625 });
-  // With no race direction it is drawn in the middle.
-  const loose = { ...road("cupLeft"), tiles: road("cupLeft").tiles.slice(1) };
-  assert.deepEqual(createObjects(loose, "aToB", TOY_CAR).objects()[0], {
-    kind: "cup",
-    x: 3.5,
-    y: 1.5,
-  });
+test("a cup and a heap stand where their spot is: 5 loops small, 10 large, inside it", () => {
+  assert.deepEqual(places(road({ spots: [cup(3.5, 2.5)] })), [{ kind: "cup", x: 3.5, y: 2.5 }]);
+  for (const [type, count, radius] of /** @type {const} */ ([
+    ["cereal-s", 5, 0.25],
+    ["cereal-l", 10, 0.4],
+  ])) {
+    const loops = places(road({ spots: [heap(type)] }));
+    assert.equal(loops.length, count);
+    for (const l of loops) {
+      assert.equal(l.kind, "cereal");
+      assert.ok(Math.hypot(l.x - 3.5, l.y - 1.5) <= radius, `${l.x},${l.y}`);
+    }
+  }
+  assert.deepEqual(places(road()), []);
 });
 
-test("cup: a car driving straight at it does not pass, and the cup stays put", () => {
-  const { objects, farthest } = run(road("cupLeft"), -0.125);
+test("a cup or heap centred on a start or finish piece, its edge included, is left out", () => {
+  const track = road({ spots: [cup(0.5), cup(1, 2), cup(7), heap("cereal-s", 7.5), cup(1.5)] });
+  assert.deepEqual(places(track), [{ kind: "cup", x: 1.5, y: 1.5 }]);
+  assert.equal(onLine(track, "aToB", 1, 1), true);
+  assert.equal(onLine(track, "aToB", 1.5, 1.5), false);
+  assert.equal(onLine(track, "aToB", 0.5, 0.5), false);
+});
+
+test("cup off the road: a car that hits it bounces, and the cup stays put", () => {
+  const track = road({ open: false, spots: [cup(3.5, 2.5)] });
+  const { objects, farthest } = run(track, 2.5);
   assert.ok(farthest < 3.5 - CUP_RADIUS, `${farthest}`);
-  assert.deepEqual(objects.objects(), [{ kind: "cup", x: 3.5, y: 1.375 }]);
-});
-
-test("way past: the other side of a narrow piece is free", () => {
-  const { drive } = run(road("cupLeft"), 0.125);
-  assert.ok(drive.state.x > 5, `${drive.state.x}`);
-  assert.equal(drive.state.y, 1.625);
-});
-
-test("way past: the middle of a wide piece is free", () => {
-  const track = /** @type {Track} */ ({
-    cols: 4,
-    rows: 2,
-    tiles: [{ x: 1, y: 0, type: "wideStraight", rotation: 90, item: "cupLeft" }],
-  });
-  const things = createObjects(track, "laps", TOY_CAR).objects();
-  assert.equal(things.length, 1);
+  assert.deepEqual(objects.objects(), [{ kind: "cup", x: 3.5, y: 2.5 }]);
 });
 
 test("a car on a cup when first seen, or back from a fall, is not stuck", () => {
-  const track = road("cupLeft");
+  const track = road({ spots: [cup(3.5)] });
   const drive = createDrive({
     track,
     car: TOY_CAR,
-    start: { x: 3.5, y: 1.375, heading: Math.PI / 2 },
+    start: { x: 3.5, y: 1.5, heading: Math.PI / 2 },
   });
   const objects = createObjects(track, "aToB", TOY_CAR);
   for (let i = 0; i < 90; i++) {
@@ -93,42 +92,36 @@ test("a car on a cup when first seen, or back from a fall, is not stuck", () => 
   // Clear of it, the cup is solid again: falling forgets that.
   drive.state.falling = true;
   objects.step([drive]);
-  Object.assign(drive.state, { falling: false, x: 3.5, y: 1.375 });
+  Object.assign(drive.state, { falling: false, x: 3.5, y: 1.5 });
   objects.step([drive]);
-  assert.deepEqual([drive.state.x, drive.state.y], [3.5, 1.375]);
+  assert.deepEqual([drive.state.x, drive.state.y], [3.5, 1.5]);
 });
 
-test("cereal: loops fly off, slow the car once each, and come back on reset", () => {
-  const track = road("cereal");
-  const before = createObjects(track, "aToB", TOY_CAR)
-    .objects()
-    .map((t) => ({ ...t }));
-  assert.equal(before.length, 5);
-  const clean = run(road("honey"), 0, 100).drive.state;
-  const { drive, objects } = run(track, 0, 200);
+test("cereal: loops fly off, stay where they stop, and come back on reset", () => {
+  const track = road({ spots: [heap("cereal-l")] });
+  const before = places(track);
+  const { objects } = run(track, 1.5, 200);
   const moved = objects
     .objects()
     .filter((t, i) => Math.hypot(t.x - before[i].x, t.y - before[i].y) > 0.05);
   assert.ok(moved.length >= 1);
   for (const [i, t] of objects.objects().entries()) {
-    assert.ok(
-      Math.hypot(t.x - before[i].x, t.y - before[i].y) <= 1,
-      `loop ${i} stops within a tile`,
-    );
+    assert.ok(Math.hypot(t.x - before[i].x, t.y - before[i].y) <= 1, `loop ${i}`);
   }
-  assert.ok(clean && drive);
+  const count = objects.moved();
+  objects.step([]);
+  assert.equal(objects.moved(), count);
   objects.reset();
   assert.deepEqual(objects.objects(), before);
 });
 
 test("a hit loop takes 8% of the speed once", () => {
-  const track = road("cereal");
+  const track = road({ spots: [heap("cereal-s")] });
   const objects = createObjects(track, "aToB", TOY_CAR);
   const loop = objects.objects()[0];
   const drive = createDrive({ track, car: TOY_CAR, start: { ...loop, heading: Math.PI / 2 } });
   Object.assign(drive.state, { speed: 2, vx: 2, vy: 0 });
   objects.step([drive]);
-  assert.ok(Math.abs(drive.state.speed - 2 * 0.92) < 0.2, `${drive.state.speed}`);
   assert.ok(drive.state.speed < 2);
   const speed = drive.state.speed;
   Object.assign(drive.state, { x: loop.x, y: loop.y });
@@ -136,13 +129,109 @@ test("a hit loop takes 8% of the speed once", () => {
   assert.ok(drive.state.speed >= speed * 0.92 ** 4);
 });
 
-test("computer: each built-in loop with cups is finished on Hard", () => {
-  for (const item of /** @type {const} */ (["cupLeft", "cupRight"])) {
+test("border: on an open table loops line both sides, a quarter tile apart, none doubled", () => {
+  const loops = places(road({ open: true }));
+  assert.ok(loops.every((t) => t.kind === "cereal"));
+  for (const y of [1.25, 1.75]) {
+    const along = loops
+      .filter((t) => Math.abs(t.y - y) < 1e-9)
+      .map((t) => t.x)
+      .sort((a, b) => a - b);
+    assert.ok(along.length >= 25, `${along.length}`);
+    for (let i = 1; i < along.length; i++) {
+      const gap = along[i] - along[i - 1];
+      assert.ok(gap > 0.15 && gap < 0.35, `gap ${gap} at ${along[i]}`);
+    }
+  }
+  assert.deepEqual(places(road({ open: false })), []);
+  for (const t of TRACKS) {
+    const all = createObjects({ ...t.track, open: true }, t.mode, TOY_CAR).objects();
+    for (const [i, a] of all.entries()) {
+      for (const b of all.slice(i + 1)) {
+        assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 0.12, `${t.name} ${a.x},${a.y}`);
+      }
+    }
+  }
+});
+
+test("border: crossing the course's edge slides a loop away and costs 8% of the speed", () => {
+  const track = road({ open: true });
+  const drive = createDrive({ track, car: TOY_CAR, start: { x: 3.4, y: 2.2, heading: 0 } });
+  Object.assign(drive.state, { speed: 2, vx: 0, vy: -2 });
+  const objects = createObjects(track, "aToB", TOY_CAR);
+  const before = places(track);
+  const shares = [];
+  for (let i = 0; i < 20; i++) {
+    drive.step(GAS);
+    const speed = drive.state.speed;
+    objects.step([drive]);
+    if (drive.state.speed < speed) shares.push(drive.state.speed / speed);
+  }
+  assert.ok(shares.length >= 1);
+  assert.ok(Math.abs(shares[0] - 0.92) < 0.01, `${shares}`);
+  assert.ok(
+    objects.objects().some((t, i) => Math.hypot(t.x - before[i].x, t.y - before[i].y) > 0.05),
+  );
+});
+
+test("one step with 4 cars and every border loop of 96 pieces takes under 1 ms", () => {
+  const track = /** @type {Track} */ ({
+    cols: 12,
+    rows: 8,
+    open: true,
+    tiles: Array.from({ length: 96 }, (_, i) => ({
+      x: i % 12,
+      y: Math.floor(i / 12),
+      type: "straight",
+      rotation: 90,
+    })),
+  });
+  const objects = createObjects(track, "laps", TOY_CAR);
+  assert.ok(objects.objects().length >= 96 * 8, `${objects.objects().length}`);
+  const cars = [0, 1, 2, 3].map((i) =>
+    createDrive({
+      track,
+      car: TOY_CAR,
+      start: { x: 0.5, y: 0.75 + 2 * i, heading: Math.PI / 2 },
+    }),
+  );
+  const steps = 600;
+  const from = performance.now();
+  for (let i = 0; i < steps; i++) {
+    for (const c of cars) c.step(GAS);
+    objects.step(cars);
+  }
+  const each = (performance.now() - from) / steps;
+  assert.ok(each < 1, `${each} ms a step`);
+});
+
+test("shortcut: on an open table a missed waypoint still says Missed a tile", () => {
+  const track = { ...SHORT_LOOP, open: true };
+  const race = createRace({ track, mode: "laps", laps: 1, car: TOY_CAR });
+  const none = { left: false, right: false, gas: false, brake: false };
+  while (race.state.phase === "countdown") race.step(none);
+  const start = { ...race.state.car };
+  const [fx, fy] = [Math.sin(start.heading), -Math.cos(start.heading)];
+  const check = checkTrack(track, "laps");
+  assert.ok(check.ok);
+  // Off the line, then back over it with no waypoint passed: a shortcut across the table.
+  const far = check.path[Math.floor(check.path.length / 2)];
+  Object.assign(race.state.car, { x: far.x + 0.5, y: far.y + 0.5 });
+  race.step(none);
+  Object.assign(race.state.car, { x: start.x - fx * 0.01, y: start.y - fy * 0.01 });
+  Object.assign(race.state.car, { speed: 2, vx: 2 * fx, vy: 2 * fy });
+  race.step(GAS);
+  assert.ok(race.state.time < race.state.missedUntil);
+});
+
+test("computer: each built-in loop with a cup on every piece is finished on Hard", () => {
+  for (const open of [false, true]) {
     for (const t of TRACKS.filter((t) => t.mode === "laps")) {
-      const track = {
-        ...t.track,
-        tiles: t.track.tiles.map((x) => (isLine(x.type) ? x : { ...x, item })),
-      };
+      /** @type {Spot[]} */
+      const spots = t.track.tiles
+        .filter((x) => !isLine(x.type))
+        .map((x) => cup(x.x + 0.5, x.y + 0.5));
+      const track = { ...t.track, spots, open };
       const o = createOpponents({
         track,
         mode: "laps",
@@ -157,7 +246,28 @@ test("computer: each built-in loop with cups is finished on Hard", () => {
         o.step();
         if (o.states[0].phase === "racing") objects.step(cars);
       }
-      assert.equal(o.states[0].phase, "finished", `${item} ${t.name}`);
+      assert.equal(o.states[0].phase, "finished", `${open} ${t.name}`);
     }
   }
+});
+
+test("computer: it steers round a cup on its line", () => {
+  const spots = [cup(3.5)];
+  const track = road({ spots });
+  const o = createOpponents({
+    track,
+    mode: "aToB",
+    laps: 1,
+    car: TOY_CAR,
+    count: 1,
+    level: "hard",
+  });
+  let nearest = Infinity;
+  for (let i = 0; i < 60 * 30 && o.states[0].phase !== "finished"; i++) {
+    o.step();
+    const { x, y } = o.states[0].car;
+    nearest = Math.min(nearest, Math.hypot(x - 3.5, y - 1.5));
+  }
+  assert.equal(o.states[0].phase, "finished");
+  assert.ok(nearest > CUP_RADIUS + TOY_CAR.width / 2 - 0.02, `${nearest}`);
 });
