@@ -1,11 +1,13 @@
 // The juice cups and cereal on a track (specs 27-03 and 30-02): a cup never moves and a car bounces
 // off it, a loop of cereal flies off the first car that hits it and slows that car a little. They
-// stand where the track's spots are, and on an open table two lines of loops mark the course. Apart
+// stand where the track's spots are, and on an open table two lines of loops mark the course. A loop
+// pushed off the table falls as a car does. Apart
 // from the cars' own collision (collision.js). Pure rules: no clock or chance, so the same cars
 // make the same moves, and where everything starts comes from the track alone.
 import { BOUNCE, circles } from "./collision.js";
-import { STEP } from "./drive.js";
+import { STEP, offTable } from "./drive.js";
 import { borders, centre, footprint, lane, spaced } from "./pieces.js";
+import { FALL_STEPS } from "./race.js";
 import { isLine } from "./track.js";
 
 export const CUP_RADIUS = 0.12;
@@ -47,7 +49,8 @@ const FARTHEST = 0.9;
  * @typedef {import("./track.js").Track} Track
  * @typedef {import("./track.js").Tile} Tile
  * @typedef {import("./track.js").Mode} Mode
- * @typedef {{ kind: "cup" | "cereal", x: number, y: number }} Thing in tiles
+ * @typedef {{ kind: "cup" | "cereal", x: number, y: number, scale?: number }} Thing in tiles;
+ *   `scale` only once it has left the table: 1 at the edge down to 0, gone
  * @typedef {{ state: import("./drive.js").DriveState,
  *   push: (by: import("./collision.js").Push) => void }} Car
  */
@@ -155,7 +158,7 @@ export function createObjects(track, mode, size) {
   const cups = things.filter((t) => t.kind === "cup");
   const loops = things
     .filter((t) => t.kind === "cereal")
-    .map((thing) => ({ thing, hit: false, vx: 0, vy: 0, slow: 0 }));
+    .map((thing) => ({ thing, hit: false, vx: 0, vy: 0, slow: 0, fall: 0 }));
   // A loop not yet hit has not moved, so it is found by the cell it started on.
   /** @type {Map<string, typeof loops>} */
   const cells = new Map();
@@ -230,11 +233,26 @@ export function createObjects(track, mode, size) {
     }
   }
 
+  // One step of a fall, as a car's: it drifts on, slowing to a stop, and shrinks to nothing.
+  function fall(/** @type {typeof loops[number]} */ loop) {
+    loop.fall += 1;
+    const slow = 1 - loop.fall / FALL_STEPS;
+    loop.thing.x += loop.vx * slow * STEP;
+    loop.thing.y += loop.vy * slow * STEP;
+    loop.thing.scale = slow;
+    if (loop.fall === FALL_STEPS) sliding.delete(loop);
+  }
+
   return {
     /** @param {Car[]} cars */
     step(cars) {
       for (const car of cars) drive(car);
       for (const loop of sliding) {
+        if (loop.thing.scale !== undefined) {
+          moved += 1;
+          fall(loop);
+          continue;
+        }
         const speed = Math.hypot(loop.vx, loop.vy);
         if (speed === 0) {
           sliding.delete(loop);
@@ -248,11 +266,16 @@ export function createObjects(track, mode, size) {
         loop.thing.y += loop.vy * ((1 + share) / 2) * STEP;
         loop.vx *= share;
         loop.vy *= share;
+        // Over the edge: it falls from here, at the speed it has.
+        if (offTable(track, loop.thing.x, loop.thing.y)) loop.thing.scale = 1;
       }
     },
     reset() {
       things.forEach((thing, i) => Object.assign(thing, start[i]));
-      for (const loop of loops) Object.assign(loop, { hit: false, vx: 0, vy: 0, slow: 0 });
+      for (const loop of loops) {
+        delete loop.thing.scale;
+        Object.assign(loop, { hit: false, vx: 0, vy: 0, slow: 0, fall: 0 });
+      }
       sliding.clear();
       under = new WeakMap();
       moved += 1;

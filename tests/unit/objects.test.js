@@ -5,7 +5,7 @@ import { TOY_CAR } from "../../src/game/cars.js";
 import { createDrive } from "../../src/game/drive.js";
 import { CUP_RADIUS, createObjects, onLine } from "../../src/game/objects.js";
 import { createOpponents } from "../../src/game/opponents.js";
-import { createRace } from "../../src/game/race.js";
+import { FALL_STEPS, createRace } from "../../src/game/race.js";
 import { checkTrack, isLine } from "../../src/game/track.js";
 import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
 
@@ -270,4 +270,33 @@ test("computer: it steers round a cup on its line", () => {
   }
   assert.equal(o.states[0].phase, "finished");
   assert.ok(nearest > CUP_RADIUS + TOY_CAR.width / 2 - 0.02, `${nearest}`);
+});
+
+test("a loop pushed off the table shrinks to nothing as a car does, and comes back on reset", () => {
+  const track = road({ spots: [heap("cereal-s", 3.5, 0.2)] });
+  const before = places(track);
+  const drive = createDrive({ track, car: TOY_CAR, start: { x: 3.5, y: 1, heading: 0 } });
+  const objects = createObjects(track, "aToB", TOY_CAR);
+  /** @type {Map<number, number[]>} the sizes seen of each loop, from the edge on */
+  const sizes = new Map();
+  for (let i = 0; i < 150; i++) {
+    drive.step(GAS);
+    objects.step([drive]);
+    objects.objects().forEach((t, n) => {
+      if (t.scale !== undefined) sizes.set(n, [...(sizes.get(n) ?? []), t.scale]);
+    });
+  }
+  assert.ok(sizes.size >= 1);
+  for (const [n, seen] of sizes) {
+    assert.ok(objects.objects()[n].y < 0, "only off the table");
+    assert.equal(seen[0], 1);
+    assert.equal(seen.at(-1), 0);
+    assert.ok(seen.every((s, i) => i === 0 || s <= seen[i - 1]));
+    assert.ok(new Set(seen).size > FALL_STEPS / 2, "smaller and smaller");
+  }
+  const count = objects.moved();
+  objects.step([]);
+  assert.equal(objects.moved(), count);
+  objects.reset();
+  assert.deepEqual(objects.objects(), before);
 });
