@@ -20,7 +20,7 @@ Drawing and wiring into the race ([[spec-30-04-drawing]]), the builder's switch 
 
 ## Contract
 Needs: `boosts` from [[spec-30-01-format]].
-Provides, pure: `createPickups(track, mode, id, size)` with `step(cars, n)` once each driving step (`n` is the race's step count; cars as for `createObjects`), `current(n)` answering `{ x, y, blinking }` or `null`, and `reset()`.
+Provides, pure: `createPickups(track, mode, id, size)` with `step(cars, n)` once each driving step (`n` is the race's step count; cars as for `createObjects`), `current(n)` answering `{ x, y, heading, blinking }` or `null`, and `reset()`.
 
 ## Business rules
 - The place and time of every boost come from the track's id and the race step alone: every race on a track, and every phone in a live race, has the same ones.
@@ -40,6 +40,8 @@ Provides, pure: `createPickups(track, mode, id, size)` with `step(cars, n)` once
 - A boost may land on a cup, spill or pad; its place is left as drawn.
 - Two cars on the same step: the first in the list, the player, takes it. The caller passes only racing cars.
 - No rules version bump: only new `boosts` tracks are affected.
+- The pad's rule is `boost()` on the drive, exposed by `createRace` and `createOpponents`; `src/main.js` passes it with each car.
+- `current(n)` also answers `heading`, the way of the race there.
 
 ## Answered by the owner
 - A boost is about the size of the small juice cup, appears at random on the track, blinks, then disappears.

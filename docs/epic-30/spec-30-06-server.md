@@ -32,7 +32,7 @@ Provides, to [[spec-30-08-phone]]:
 - The cleanup keeps every unpublished track that has a code, and its author's account, until the 12-month inactivity rule.
 
 ## Decided by the agent
-- The rows are kept, hidden, not deleted, so it can be undone from them; the names are freed for reuse.
+- The rows are kept, hidden, not deleted; the names are freed for reuse. Publish dates and names are erased, so a full undo needs the backup.
 - Request size limits grow to hold 40 spots.
 - Owner step: back up the database before the release that holds this ([[server]]); the release job updates the server by itself.
 - The move empties `named` before deleting the name rows, as foreign keys are on.
@@ -41,6 +41,11 @@ Provides, to [[spec-30-08-phone]]:
 - `surfaces=1` stays: an older game shows "Update the game to race this".
 - The run check and `RULES_VERSION` are unchanged.
 - Runs an old game still sends for retired tracks are accepted and appear on no board; hidden times count toward the storage cap.
+- `maxLength` of `surfaces` in `api/openapi.json` is 224. If the contract check calls it breaking, the owner merges by hand.
+- The cleanup keeps any track with a code and counts its author as in use for the 7-day unused-name rule; the row stays after the account is gone.
+- My tracks use `/players/{id}/surfaced-tracks` (A-196).
+- The move is the step from format 10 in `server/db.js`, using `readTrackId`.
+- Server tests that publish honey use boosts or spots; `docs/current/server.md` records format 11 and the backup step.
 
 ## Answered by the owner
 - Old tracks are invalid and become unpublished.
@@ -48,6 +53,7 @@ Provides, to [[spec-30-08-phone]]:
 | # | Question | Answer |
 | --- | --- | --- |
 | 10 | Does the cleanup spare the unpublished tracks and their authors? | Yes: tracks with a code, and their authors, until the 12-month inactivity rule |
+| 13 | Accept a longer `surfaces` in answers, even if the contract check calls it breaking? | Yes |
 
 ## Acceptance scenarios
 - **Publish.** Given an open track with spots, when published, then it has its own board and the list sends it in `surfaces`.

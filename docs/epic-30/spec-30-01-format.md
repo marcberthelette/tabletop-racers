@@ -52,6 +52,11 @@ Changes [[spec-27-01-surface-format]]: **breaking** for values 1 to 7, as the ow
 - Spot shapes may be tuned until release and are frozen after it; a new shape is a new type at the end.
 - `src/storage.js` no longer calls a saved track broken for having `surfaces` and no tile item.
 - Tests of the old items are replaced on the epic branch, so `make check` passes at every step.
+- `SPOT_TYPES` is an array of `{ type, kind, circles }` in the listed order.
+- `writeLayers` and `readTrack` drop unknown types, points off the half tile and repeats at one point, and keep the first 40 in sorted order; `open` and `boosts` count only when exactly `true`.
+- The `track` of a `retired` answer keeps `open`, `boosts` and `spots`.
+- `readLayers` checks `MAX_LAYERS` before splitting the string.
+- A retired-name type stays for code not yet moved, until specs 30-02, 30-04 and 30-05 remove it.
 
 ## Answered by the owner
 - The open table is a property of a track; tiles stay the same.

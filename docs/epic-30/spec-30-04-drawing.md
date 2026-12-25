@@ -46,6 +46,12 @@ This spec also wires `createPickups` of [[spec-30-03-random-boosts]] into `src/m
 - The boost is drawn above spills and below cars.
 - All cereal loops share one drawing, and the picture SVG is kept compact.
 - 60 frames a second is held by the existing checks and a phone trial.
+- Heaps on the grid and in pictures come from `createObjects({ ...track, open: false }, …)`; the open course's dots come from `borders()`.
+- `spotSvg(type)` answers a whole `<svg>` string cropped to the spot's circles; `shapeSvg` moves from `tiles.js` to `items.js`.
+- `spotsSvg(track)` is one layer over the whole builder grid, mounted in `src/ui/builder.js`; [[spec-30-05-builder]] adds taps and drags.
+- A spill's outline is exactly its circles. Cups and heaps placed as spots show on the grid and in pictures. Boost pad arrows draw above spills.
+- A picture's widened crop stops at the table, and SVG clips need no shared ids.
+- A test checks that the number of drawn objects stays fixed during a race.
 
 ## Answered by the owner
 - Tiles stay the same and look different on an open table.

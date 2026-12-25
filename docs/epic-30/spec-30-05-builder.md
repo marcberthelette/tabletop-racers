@@ -19,7 +19,7 @@ A player turns a track into an open table, turns on random boosts, and drops spi
 Editing the border cereal. Placing boost pads: no longer offered.
 
 ## Contract
-Needs: [[spec-30-01-format]] for `open`, `boosts`, `spots`; [[spec-30-04-drawing]] for the pictures and `spotSvg(type)`; [[spec-30-02-driving]] and [[spec-30-03-random-boosts]] (wired by [[spec-30-04-drawing]]) for the test drive.
+Needs: [[spec-30-01-format]] for `open`, `boosts`, `spots`; [[spec-30-04-drawing]] for the pictures, `spotSvg(type)` and `spotsSvg(track)`; [[spec-30-02-driving]] and [[spec-30-03-random-boosts]] (wired by [[spec-30-04-drawing]]) for the test drive.
 Provides: saved tracks holding them, written and read back by `src/storage.js`; [[spec-30-08-phone]] builds links, publishing and multiplayer on that.
 
 ## Business rules
@@ -31,6 +31,7 @@ Provides: saved tracks holding them, written and read back by `src/storage.js`; 
 - A tap on a boost pad's arrows with no spot there removes the pad; a spill is dragged onto a pad.
 - New track clears the spots and both switches; Generate and step-by-step's "Clear the grid" clear the spots and keep the switches.
 - A start piece moved or generated under a cup or heap removes it in the same undo step, and says why.
+- With a kind picked, a tap on another kind's spot replaces it with the picked kind's smallest size.
 
 ## Decided by the agent
 - The droplet button offers Honey, Milk, Juice, Crumbs, Cereal and Cup. A tap on the grid drops the kind's smallest size at the nearest half tile; each tap on the spot goes one size up, and after the largest removes it, as turning changes a piece.
@@ -44,6 +45,11 @@ Provides: saved tracks holding them, written and read back by `src/storage.js`; 
 - Points run from 0 to 12 across and 0 to 8 down.
 - The whole start, finish or start/finish piece and its edge refuse a cup or heap centre, with the reason shown.
 - The two switches leave More open, fit at 568 by 320, and use the tap guard.
+- Of several spots within half a tile of a tap, the nearest changes, then the one on top; a tap that near a pad's arrows counts as on the pad.
+- A start piece's edge counts as centred on it; the removal rule also covers placing, turning, flipping and step-by-step. A cup dragged there snaps back with the reason; one there from a link stays hidden and a tap removes it.
+- Spots and switches on an unraceable track are saved too, and count for "Discard changes?" and Generate's replace question.
+- A published track is resurfaced when its `surfaces` string changes.
+- `isTrackCode` in `src/storage.js` accepts `O1` and `P1`, so their times upload.
 
 ## Answered by the owner
 - Spills can be placed anywhere, off the road and touching it.
@@ -57,6 +63,7 @@ Provides: saved tracks holding them, written and read back by `src/storage.js`; 
 | 7 | Where does a tap change a puddle? | Within half a tile of its centre; elsewhere places a new one |
 | 8 | Do Generate, New track and Clear the grid keep spots and switches? | New track clears both; the others clear spots and keep switches |
 | 9 | A start piece moved or generated under a cup or heap? | Remove it in the same undo step, and say why |
+| 12 | With Milk picked, what does tapping a honey puddle do? | Replaces it with the smallest milk |
 
 ## Acceptance scenarios
 - **Place.** Given a raceable track, when Honey is picked and an empty spot of the table tapped, then a puddle appears there.
