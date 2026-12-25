@@ -25,13 +25,16 @@ Provides: nothing to another spec.
 
 ## Business rules
 - The game's `hello` carries `tournaments: 1`.
-- The host has a "Tournament" button beside Change track, shown only when `state` has the `tournament` field. It opens the setup; "Set for the room" sends the legs, then `tournament`.
-- **The room** of a tournament shows "Tournament · Race 2 of 4", the race's track and drawing, and the standings, in the place of the suggestions. Change track and Suggest are hidden; Spectate is hidden once it has started. Ready and Start work as today.
-- The host has "End tournament", which asks first.
+- The host has a "Tournament" button beside Change track, shown only when `state` has the `tournament` field and no tournament is running. It opens the setup; "Set for the room" sends the legs, then `tournament`.
+- **The room** of a tournament shows "Tournament · Race 2 of 4", the race's track and drawing, and the standings, in the place of the suggestions. Change track, Suggest and the laps control are off or hidden, since the server ignores them; Spectate is hidden once it has started (`standings` not empty). Before race 1 the standings say "No points yet". Ready and Start work as today.
+- The host has "End tournament", which asks first, until the tournament is done.
+- **Done:** the room's ordinary buttons and the Tournament button return, and the final standings stay until the next pick. If it ended between races because others left, the room says "Winner: <name>", with no confetti.
+- The setup closes if the host changes or the lobby ends, as the track picker does. Setting up from a room leaves the saved Opponents and Level.
 - **Results** of a tournament race show each racer's points gained and the standings below; Back to lobby returns to the room.
-- **The end:** the results of the last race name the winner over the final standings, with confetti on the winner's phone.
+- **The end:** the results of the last race name the winner over the final standings, with confetti on the winner's phone. The `state` with the new standings follows `results`, so the screen redraws on it and only then names the winner, who is the top of the standings even if shown as left.
+- Points gained are `pointsFor(last, standings.length)`; a row's `place` is its place in the list and `you` the matching id.
 - A racer who left shows as "left" in the standings.
-- `old_game` says "Someone needs to update the game". A join refused `started` reads as today.
+- `old_game`, or a `leg` refused `bad_track`, says "Someone needs to update the game". A join refused `started` reads as today.
 - Racer names are set as text.
 - Leaving asks "Leave the lobby?" as today, and adds that the player cannot rejoin the tournament.
 
