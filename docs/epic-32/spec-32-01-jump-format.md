@@ -31,7 +31,7 @@ Provides to the other jump specs, in `src/game/`. Additive: every track without 
 
 **Waypoints**: a jump is always a waypoint; `toggleWaypoint` leaves it, and layers that mark it gone read as bad.
 
-**Track code `T4`**, written when the track has a jump (and nothing newer): as `T2`, plus the character `J` = jump, driven straight, from a narrow road. The header's second character is `B[wide start × 8 + mode × 4 + heading]`. `MAX_CODE` stays 102. A `T1`–`T3` code never changes.
+**Track code `T4`**, written when the track has a jump (and nothing newer): as `T2`, plus the character `J` = jump, driven straight, from a narrow road. The character after `T4` is `B[wide start × 8 + mode × 4 + heading]`; a wide start with A to B is refused. `MAX_CODE` stays 102. A `T1`–`T3` code never changes.
 
 **`builder.js`**: `place`, `move`, `turn`, `remove`, `tileAt` treat the two ramp cells as the piece; the gap cell is whatever lies there. `place` and `move` remove only pieces overlapping a ramp cell.
 
@@ -49,6 +49,12 @@ Provides to the other jump specs, in `src/game/`. Additive: every track without 
 - A jump cannot be removed as a waypoint: it must be flown.
 - The narrow road only.
 - A jump holds no speed boost pad.
+- The "newer version" pattern in `layers.js` and `link.js` moves to `T[05-9]`, so a bad `T4` code reads as bad.
+- A boost pad on a jump reads as bad in layers; `readTrack` drops it, and `skip`.
+- `isWaypoint` is always true for a jump and `toggleWaypoint` answers `locked`; a jump is not added to `isLine`.
+- `turn` wraps at 180 degrees, as for the wide straight.
+- `ports` lists the south port first.
+- The gap takes any piece, the start/finish or another jump's ramp included.
 
 ## Acceptance scenarios
 - **Old codes stay.** Given the built-in tracks, when their codes are written, then they are unchanged.

@@ -27,12 +27,16 @@ Provides to the game, all additive (`PROTOCOL` stays 2):
 
 ## Business rules
 - The version rule covers later codes (`T5`, `T6`) with no further server change.
-- An older game never gets a code it cannot read.
+- In a lobby, an older game never gets a code it cannot read.
 - An invalid run is flagged and kept off the board, as today.
 - `T1`–`T3` tracks, fingerprints and boards are untouched.
 
 ## Decided by the agent
 - The server is updated before the game is published.
+- The code version is the character after `T`, once `readCode` has accepted the code.
+- `a` is passed on only when exactly `1`, as `b` is.
+- [[server]] notes that rolling the server back after a `T4` publish leaves those runs unchecked.
+- The version rule is tested below and at the code's version, tournament legs and late joiners included.
 
 ## Acceptance scenarios
 - **Publish.** Given a valid `T4` code, when published and asked for, then it is listed.

@@ -20,7 +20,7 @@ Placing the piece ([[spec-32-05-jump-builder]]). Sound.
 
 ## Contract
 Needs: [[spec-32-01-jump-format]] `jumpParts`, `borders`; [[spec-32-02-jump-race]] `DriveState.air` and `air` on a friend's car.
-Provides: the tile picture used by the builder, the race and the track pictures; `hello.tracks: 4` in `src/live.js`, read by [[spec-32-03-jump-server]].
+Provides: the tile picture used by the builder, the race and the track pictures; `hello.tracks: 4` in `src/live.js`, and `sendPosition` there passes `a` on; both read by [[spec-32-03-jump-server]].
 
 ## Business rules
 - A road in the gap is drawn whole, and a car in the air is drawn above every car and road.
@@ -31,6 +31,13 @@ Provides: the tile picture used by the builder, the race and the track pictures;
 - Each ramp is a wedge with a lighter lip and two chevrons towards the gap.
 - A flying car grows to 1.35 times at the middle of the flight, over a shadow that stays on the ground.
 - Ghosts are drawn flat; a friend's car in a lobby is lifted while `air` is true.
+- A jump track is saved as entry version 7 in `src/storage.js`, so an older game says "newer" and does not offer to delete it.
+- The lining loops are a rules change in `src/game/objects.js`, unit test first: none in the gap, the crossing road left passable.
+- Ramps are drawn on an open table too.
+- The picture is `tileSvg("jump", world)`, 1 column by 3 rows with a see-through gap, rotated when level.
+- A flying car is scaled by `1 + 0.35 × sin(π × air)`; a friend's by a fixed 1.35, as `air` is only true or false. Computer cars are lifted like the player's.
+- In the air a car leaves no tyre marks and shows no headlight beams or flames.
+- The next-tile tint is on the ramps only; table decoration stays out of the gap.
 
 ## Acceptance scenarios
 - **Flight.** Given a jump race on both emulated phones, when the car takes the ramp fast, then it is drawn larger in the air and normal after.
