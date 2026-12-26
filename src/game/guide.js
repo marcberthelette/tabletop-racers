@@ -18,7 +18,7 @@ import { faces, STEP } from "./track.js";
  * The search's steps for one piece. A count, never a clock: what was proven closable once is
  * proven again from the next piece, in no more steps (spec 26-02).
  */
-const STEPS = 1500;
+const STEPS = 500;
 
 /** The ways the start faces, in the order they are tried: east, south, west, north. */
 const WAYS = /** @type {const} */ ([90, 180, 270, 0]);

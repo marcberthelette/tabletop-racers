@@ -34,6 +34,7 @@ Needs: [[spec-32-01-jump-format]] the builder rules; [[spec-32-02-jump-race]] to
 - Step by step offers a jump when both ramp cells are free; the gap may be empty or hold road.
 - A waypoint tap on a jump says "A jump is always a waypoint"; Flip says "This piece looks the same flipped".
 - The waypoint flag is drawn on the first ramp.
+- The step-by-step search gives up after 500 steps a piece, down from 1500: with jumps, dead ends are cut later, and the slowest grid took over 100 ms on the CI machine. In play tests 0.4% of the pieces found needed more than 500, so those are no longer offered.
 
 ## Acceptance scenarios
 - **Place.** Given the palette, when Jump is dropped on the grid, then three cells show ramp, gap, ramp.
