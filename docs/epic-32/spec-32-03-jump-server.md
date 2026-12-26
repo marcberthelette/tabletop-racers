@@ -28,6 +28,7 @@ Provides to the game, all additive (`PROTOCOL` stays 2):
 ## Business rules
 - The version rule covers later codes (`T5`, `T6`) with no further server change.
 - In a lobby, an older game never gets a code it cannot read.
+- The online track list and My tracks send `T4` tracks to every game; an older game skips the rows it cannot read, as for `T3`.
 - An invalid run is flagged and kept off the board, as today.
 - `T1`–`T3` tracks, fingerprints and boards are untouched.
 
@@ -38,11 +39,17 @@ Provides to the game, all additive (`PROTOCOL` stays 2):
 - [[server]] notes that rolling the server back after a `T4` publish leaves those runs unchecked.
 - The version rule is tested below and at the code's version, tournament legs and late joiners included.
 
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | May the online list and My tracks send `T4` to older games, which skip it? | Yes, as for `T3` |
+
 ## Acceptance scenarios
 - **Publish.** Given a valid `T4` code, when published and asked for, then it is listed.
 - **Judge.** Given a good run and a cut one on it, then the first is on the board and the second is flagged.
 - **Lobby.** Given members with `tracks: 4`, then a `T4` track can be picked and raced, and `a: 1` reaches the others.
 - **Older game.** Given a member with `tracks: 3`, then the host cannot pick a `T4` track, and such a game cannot join a room that holds one.
+- **Lists.** Given a published `T4` track, when the list or My tracks is asked for, then it is in the answer whatever game asks.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
