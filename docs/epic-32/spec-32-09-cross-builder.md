@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-09: cross in the builder
 
-**Status:** Specified — 2026-12-26
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the builder's screen for the cross, with step-by-step mode (`src/game/guide.js`)
@@ -38,6 +38,6 @@ Needs: [[spec-32-06-cross-format]], [[spec-32-07-cross-race]] to race it, [[spec
 - **Step through.** Given the step mode arriving at a placed cross, then the road continues straight past it.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[builder]] in `docs/current/` describes it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[builder]] in `docs/current/` describes it
+- [x] `make check` passes

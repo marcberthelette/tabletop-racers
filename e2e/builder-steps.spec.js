@@ -61,7 +61,7 @@ test("place the start: the car faces east and the next cell is lit", async ({ pa
   await expect(car(page)).toHaveAttribute("data-dir", "1");
   await expect(marked(page)).toHaveCount(1);
   await expect(cell(page, 6, 3)).toHaveAttribute("data-next", "");
-  await expect(choices(page)).toHaveCount(10);
+  await expect(choices(page)).toHaveCount(11);
   expect(problems).toEqual([]);
 });
 
@@ -212,7 +212,7 @@ test("at 568 by 320, nine choices and Done are on the screen", async ({ page }) 
   await page.setViewportSize({ width: 568, height: 320 });
   await steps(page);
   await press(page, 5, 3);
-  await expect(choices(page)).toHaveCount(10);
+  await expect(choices(page)).toHaveCount(11);
   for (const button of [...(await choices(page).all()), done(page)]) {
     const b = await button.boundingBox();
     expect(b.width).toBeGreaterThanOrEqual(44);

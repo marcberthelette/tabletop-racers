@@ -77,7 +77,11 @@ const LOCKED = {
   last: "A lap needs one waypoint besides the start/finish",
 };
 
-const JUMP_LOCKED = "A jump is always a waypoint";
+/** Why a piece that is always a waypoint stays one. @type {Partial<Record<TileType, string>>} */
+const ALWAYS = {
+  jump: "A jump is always a waypoint",
+  cross: "A cross is always a waypoint",
+};
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -573,6 +577,8 @@ export function createBuilder({
     if (!from) {
       if (to) next = place(track, to[0], to[1], piece.type);
     } else if (!moved) {
+      // A cross looks the same turned: a tap leaves it, with no step to undo (spec 32-09).
+      if (from.type === "cross") return end();
       next = turn(track, from.x, from.y);
       refused = next === track;
     } else if (to) next = move(track, from.x, from.y, to[0], to[1]);
@@ -665,7 +671,7 @@ export function createBuilder({
     const gone = mine && tileAt(mine.track, x, y);
     if (tile && gone && !isWaypoint(gone) && !isWaypoint(tile)) return why(NOT_ADDED);
     const result = toggleWaypoint(track, mode === "laps" ? "laps" : "aToB", x, y);
-    if (!result.ok) return why(tile?.type === "jump" ? JUMP_LOCKED : LOCKED[result.reason]);
+    if (!result.ok) return why((tile && ALWAYS[tile.type]) ?? LOCKED[result.reason]);
     step(result.track);
     render();
   }

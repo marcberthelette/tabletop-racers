@@ -17,6 +17,7 @@ const NAMES = /** @type {Record<string, string>} */ ({
   outerTurn: "Outer turn",
   innerTurn: "Inner turn",
   jump: "Jump",
+  cross: "Cross",
 });
 
 /** A choice as the tests and the buttons know it. @param {import("../game/track.js").Tile} tile */
@@ -48,7 +49,8 @@ export function createSteps({ palette, grid, cells, world, car, onPick }) {
   /** @param {Choice} choice @param {import("../game/pieces.js").Port} end */
   function button(choice, end) {
     const { tile } = choice;
-    const out = ports(tile).find((p) => p.dir !== (end.dir + 2) % 4);
+    // A cross goes straight on; any other piece by its other end.
+    const out = tile.type === "cross" ? end : ports(tile).find((p) => p.dir !== (end.dir + 2) % 4);
     const way = ["ahead", "right", "back", "left"][((out?.dir ?? end.dir) - end.dir + 4) % 4];
     const b = document.createElement("button");
     b.type = "button";
