@@ -55,6 +55,13 @@ export function respawnPose(path, mode, next) {
   const pieces = /** @type {import("./track.js").Tile[]} */ (path);
   const tile = pieces[i];
   const link = linksOf(pieces, mode)[i];
+  if (tile.type === "jump") {
+    // It counted, so it was landed: on the far ramp, facing on.
+    const out = /** @type {import("./pieces.js").Port} */ (link.out);
+    const [dx, dy] = DIRECTIONS[out.dir];
+    const [cell] = out.cells;
+    return { x: cell.x + 0.5, y: cell.y + 0.5, heading: Math.atan2(dx, -dy), next: n };
+  }
   if (isWide(tile.type)) {
     const { point, heading } = halfway(lane(tile, link.in));
     return { ...point, heading, next: n };
@@ -74,16 +81,23 @@ export function respawnPose(path, mode, next) {
 
 /**
  * @param {{ track: import("./track.js").Track, mode: import("./track.js").Mode, laps: number,
- *   car: import("./cars.js").Car, world?: import("./worlds.js").World, place?: number }} options
- *   `place` is a start grid place (spec 23-05), for laps only
+ *   car: import("./cars.js").Car, world?: import("./worlds.js").World, place?: number,
+ *   assist?: boolean }} options `place` is a start grid place (spec 23-05), for laps only;
+ *   `assist` is a computer's car (spec 32-02)
  */
-export function createRace({ track, mode, laps, car, world, place }) {
+export function createRace({ track, mode, laps, car, world, place, assist }) {
   const check = checkTrack(track, mode);
   if (!check.ok) throw new Error("This track cannot be raced");
   const { path, links } = check;
   const last = path.length - 1;
   const grid = mode === "laps" && place !== undefined ? gridPose(path, place) : null;
-  const drive = createDrive({ track, car, start: grid ?? startPose(track, mode), world });
+  const drive = createDrive({
+    track,
+    car,
+    start: grid ?? startPose(track, mode),
+    world,
+    assist,
+  });
 
   // The line is across the middle of the start/finish tile, or of the finish tile. `along` is
   // how far past it the car is, in the direction the race crosses it.
@@ -134,6 +148,7 @@ export function createRace({ track, mode, laps, car, world, place }) {
       slideSteps: 0,
       boost: 0,
       skid: 0,
+      air: 0,
     });
     state.fall = 0;
     fromGrid = false;
@@ -169,9 +184,10 @@ export function createRace({ track, mode, laps, car, world, place }) {
       return;
     }
     const before = along(state.car);
+    const flying = state.car.air > 0;
     drive.step(controls);
     state.time += 1;
-    moved(before);
+    moved(before, flying && state.car.air === 0);
   }
 
   /**
@@ -180,7 +196,7 @@ export function createRace({ track, mode, laps, car, world, place }) {
    * @param {import("./collision.js").Push} by
    */
   function push(by) {
-    if (state.phase !== "racing" || state.car.falling) return;
+    if (state.phase !== "racing" || state.car.falling || state.car.air > 0) return;
     const before = along(state.car);
     drive.push(by);
     moved(before);
@@ -188,13 +204,17 @@ export function createRace({ track, mode, laps, car, world, place }) {
 
   /** Take a random boost (spec 30-03): nothing in the countdown, after the finish or in a fall. */
   function boost() {
-    if (state.phase === "racing" && !state.car.falling) drive.boost();
+    if (state.phase === "racing" && !state.car.falling && state.car.air === 0) drive.boost();
   }
 
-  /** What follows the car having moved. @param {number} before how far past the line it was */
-  function moved(before) {
+  /**
+   * What follows the car having moved. In the air nothing does.
+   * @param {number} before how far past the line it was @param {boolean} [landed] from a jump
+   */
+  function moved(before, landed = false) {
+    if (state.car.air > 0) return;
     // Progress first: crossing the line in the step the car leaves the table still counts.
-    const finished = progress(before);
+    const finished = progress(before, landed);
     if (!finished && offTable(track, state.car.x, state.car.y)) {
       state.car.falling = true;
       state.car.boost = 0;
@@ -203,14 +223,26 @@ export function createRace({ track, mode, laps, car, world, place }) {
   }
 
   /**
+   * Whether the car on this cell has done the piece at `i`. A jump counts only when a flight lands
+   * on its far ramp, the one the race leaves it by.
+   * @param {number} i @param {number} x @param {number} y @param {boolean} landed
+   */
+  function counts(i, x, y, landed) {
+    if (path[i].type !== "jump") return covers(path[i], x, y);
+    const [far] = /** @type {import("./pieces.js").Port} */ (links[i].out).cells;
+    return landed && far.x === x && far.y === y;
+  }
+
+  /**
    * Count the tile the car is on, and the line if it crossed it.
    * @param {number} before how far past the line the car was before this step
+   * @param {boolean} landed whether it came down from a jump in this step
    * @returns {boolean} whether the race is finished
    */
-  function progress(before) {
+  function progress(before, landed) {
     const x = Math.floor(state.car.x);
     const y = Math.floor(state.car.y);
-    if (state.next <= last && covers(path[state.next], x, y)) {
+    if (state.next <= last && counts(state.next, x, y, landed)) {
       state.next = nextWaypoint(path, state.next);
     }
     const onLine = covers(line, x, y);

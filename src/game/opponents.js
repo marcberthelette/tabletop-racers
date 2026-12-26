@@ -4,6 +4,7 @@
 import { STEP } from "./drive.js";
 import { GRID_PLACES } from "./grid.js";
 import { CUP_RADIUS, onLine } from "./objects.js";
+import { jumpParts } from "./pieces.js";
 import { createRace } from "./race.js";
 import { CUTS, roadLine } from "./road.js";
 import { mulberry32 } from "./rng.js";
@@ -129,7 +130,7 @@ export function createOpponents({
       return kept;
     }),
   };
-  const setup = { track: road, mode, laps, car, world };
+  const setup = { track: road, mode, laps, car, world, assist: true };
   // Made even for no opponents, so a track that cannot be raced always throws.
   const { path } = createRace(setup);
   const { line, starts } = roadLine(path, mode);
@@ -227,7 +228,9 @@ export function createOpponents({
     function progress() {
       const tile =
         path[mode === "laps" ? state.next % path.length : Math.min(state.next, path.length - 1)];
-      return [state.lap, state.next, -Math.hypot(tile.x + 0.5 - body.x, tile.y + 0.5 - body.y)];
+      // A jump is measured to its gap, the middle of the piece.
+      const to = tile.type === "jump" ? jumpParts(tile).gap : tile;
+      return [state.lap, state.next, -Math.hypot(to.x + 0.5 - body.x, to.y + 0.5 - body.y)];
     }
 
     return { state, controls, step, progress, push: race.push, boost: race.boost };

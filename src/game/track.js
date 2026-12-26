@@ -46,6 +46,8 @@ const EDGES = /** @type {Record<TileType, number[]>} */ ({
   startFinish: [N, S],
   start: [N],
   finish: [S],
+  // Each ramp of a jump is road like a straight's (spec 32-02).
+  jump: [N, S],
 });
 const ROTATIONS = [0, 90, 180, 270];
 

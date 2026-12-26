@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-02: jump racing
 
-**Status:** Specified — 2026-12-26
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the race rules: flight, progress, computer cars and the run check
@@ -46,6 +46,8 @@ Provides:
 - Lobby placing ignores positions marked `a: 1`.
 - A friend's `air` comes from the earlier of the two positions it is drawn between, as braking does.
 - At take-off a computer car's velocity is pointed straight along the jump.
+- A knock that moves a car from a ramp into the gap takes off as driving does.
+- A boost's time stands still during a flight.
 
 ## Acceptance scenarios
 - **Fast.** Given a car at top speed up a ramp, then it flies, lands on the far ramp and the jump counts.
@@ -58,5 +60,5 @@ Provides:
 - **Line below.** Given the start/finish in a gap, when a car flies over it, then no line or waypoint counts.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `make check` passes

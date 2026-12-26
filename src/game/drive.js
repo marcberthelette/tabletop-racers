@@ -1,6 +1,6 @@
 // Driving one car on a tile track: arcade handling on a fixed clock. Pure rules: no browser,
 // clock or chance, so the same inputs always give the same drive.
-import { borders, footprint, isWide, sizeOf } from "./pieces.js";
+import { borders, footprint, isWide, jumpParts, sizeOf } from "./pieces.js";
 import { SPOT_TYPES } from "./spots.js";
 import { STEP as STEP_OF, checkTrack, edges } from "./track.js";
 import { BREAKFAST } from "./worlds.js";
@@ -18,6 +18,8 @@ const SKID_GRIP = 0.2;
 const FAST = 0.5;
 /** Half the width of the road lane, in tiles. */
 const LANE = 0.25;
+/** The share of a car's top speed, towards the far ramp, that takes it over a jump (spec 32-02). */
+export const TAKE_OFF = 0.5;
 
 /**
  * @typedef {import("./track.js").Track} Track
@@ -27,7 +29,8 @@ const LANE = 0.25;
  * @typedef {{ left: boolean, right: boolean, gas: boolean, brake: boolean }} Controls
  * @typedef {Pose & { tick: number, speed: number, vx: number, vy: number, falling: boolean,
  *   scale: number, hold: number, slide: number, sliding: boolean, slideSteps: number,
- *   boost: number, skid: number }} DriveState falling and scale:
+ *   boost: number, skid: number, air: number }} DriveState air: 0 on the ground, else the share of
+ *   a jump's flight done, above 0; falling and scale:
  *   off the table and how big it is drawn; hold: steps a turn has been held, up to 0.3 s; slide:
  *   the angle between where the car points and where it moves, in radians; sliding: past SLIDE; slideSteps: steps
  *   sliding in a row; boost: steps of boost left; skid: steps of loose tyres left after a knock
@@ -65,6 +68,36 @@ function cellsOf(track) {
   }
   return cells;
 }
+
+/**
+ * Each ramp of every jump, by its cell: the gap it faces and the way from it to the far ramp.
+ * @type {WeakMap<Track, Map<string, { gap: string, dx: number, dy: number }>>}
+ */
+const ramped = new WeakMap();
+
+/** @param {Track} track */
+function rampsOf(track) {
+  let found = ramped.get(track);
+  if (!found) {
+    found = new Map();
+    for (const tile of track.tiles) {
+      if (tile.type !== "jump") continue;
+      const { ramps, gap } = jumpParts(tile);
+      for (const ramp of ramps) {
+        found.set(`${ramp.x},${ramp.y}`, {
+          gap: `${gap.x},${gap.y}`,
+          dx: gap.x - ramp.x,
+          dy: gap.y - ramp.y,
+        });
+      }
+    }
+    ramped.set(track, found);
+  }
+  return found;
+}
+
+/** @param {{ x: number, y: number }} p */
+const cellKey = ({ x, y }) => `${Math.floor(x)},${Math.floor(y)}`;
 
 /** Whether a point is inside a closed line of points. @param {{ x: number, y: number }[]} line */
 function within(line, /** @type {number} */ x, /** @type {number} */ y) {
@@ -165,12 +198,13 @@ export function startPose(track, mode) {
 }
 
 /**
- * @param {{ track: Track, car: Car, start: Pose, world?: import("./worlds.js").World }} setup the
- *   world's surfaces set grip and top speed on and off the road; the breakfast table by default
+ * @param {{ track: Track, car: Car, start: Pose, world?: import("./worlds.js").World,
+ *   assist?: boolean }} setup the world's surfaces set grip and top speed on and off the road; the
+ *   breakfast table by default. `assist`: a computer's car, which always clears a jump
  * @returns {{ state: DriveState, step: (controls: Controls) => void,
  *   push: (push: import("./collision.js").Push) => void, boost: () => void }}
  */
-export function createDrive({ track, car, start, world = BREAKFAST }) {
+export function createDrive({ track, car, start, world = BREAKFAST, assist = false }) {
   /** @type {DriveState} */
   const state = {
     tick: 0,
@@ -186,7 +220,11 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
     slideSteps: 0,
     boost: 0,
     skid: 0,
+    air: 0,
   };
+  const ramps = rampsOf(track);
+  /** Where the flight it is on started, and the way to the far ramp. */
+  let flight = { x: 0, y: 0, dx: 0, dy: 0 };
   const reverse = -car.topSpeed / 3;
   /** Whether the brake was held in the last step. */
   let braked = false;
@@ -218,6 +256,36 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
   const top = (/** @type {number} */ share) =>
     share * car.topSpeed * (state.boost > 0 ? car.boostSpeed : 1);
 
+  /** A car that has just crossed from a ramp into its gap fast enough leaves the ground. */
+  const takeOff = (/** @type {{ x: number, y: number }} */ from) => {
+    const ramp = ramps.get(cellKey(from));
+    if (!ramp || cellKey(state) !== ramp.gap) return;
+    const { dx, dy } = ramp;
+    let toward = state.vx * dx + state.vy * dy;
+    const needed = TAKE_OFF * car.topSpeed;
+    if (assist && toward > 0) {
+      // A computer's car leaves straight and fast enough.
+      toward = Math.max(toward, needed);
+      state.vx = dx * toward;
+      state.vy = dy * toward;
+      state.heading = Math.atan2(dx, -dy);
+      state.speed = Math.max(state.speed, toward);
+    }
+    if (toward < needed) return;
+    flight = { x: state.x, y: state.y, dx, dy };
+    state.air = Number.EPSILON;
+    state.sliding = false;
+    state.slideSteps = 0;
+  };
+
+  /** One step in the air: nothing steers or slows the car until it has flown a tile. */
+  const fly = () => {
+    state.x += state.vx * STEP;
+    state.y += state.vy * STEP;
+    const flown = (state.x - flight.x) * flight.dx + (state.y - flight.y) * flight.dy;
+    state.air = flown < 1 ? Math.max(Number.EPSILON, flown) : 0;
+  };
+
   return {
     state,
     /** Take a random boost (spec 30-03): what driving over a speed boost does. */
@@ -230,7 +298,9 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
      * along its heading, which never carries it past its top speeds; the heading does not turn.
      */
     push({ dx, dy, dvx, dvy, skid = 0 }) {
+      if (state.air > 0) return;
       state.skid = Math.max(state.skid, skid);
+      const from = { x: state.x, y: state.y };
       state.x += dx;
       state.y += dy;
       state.vx += dvx;
@@ -241,12 +311,18 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
         along > 0
           ? Math.min(speed, Math.max(state.speed, top(ground().speed)))
           : Math.max(speed, Math.min(state.speed, reverse));
+      // A knock off a ramp into the gap takes off like any other crossing.
+      takeOff(from);
     },
     /** Advance one step of the fixed clock. */
     step({ left, right, gas, brake }) {
       const dt = STEP;
       state.tick += 1;
       braked = brake;
+      if (state.air > 0) {
+        fly();
+        return;
+      }
       const surface = ground();
       // A speed boost on the road gives its whole time again, and never shortens a longer one.
       const pickup = onBoost(track, state.x, state.y);
@@ -325,8 +401,10 @@ export function createDrive({ track, car, start, world = BREAKFAST }) {
         state.speed = Math.max(0, state.speed - car.driftDrag * Math.sin(state.slide) * dt);
 
       // No wall at the grid's edge: it is the table's, and the race decides when the car falls.
+      const from = { x: state.x, y: state.y };
       state.x += state.vx * dt;
       state.y += state.vy * dt;
+      takeOff(from);
     },
   };
 }

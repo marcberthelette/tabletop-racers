@@ -190,7 +190,8 @@ export function createObjects(track, mode, size) {
 
   /** @param {Car} car */
   function drive({ state, push }) {
-    if (state.falling) {
+    // In the air (spec 32-02) it takes nothing, as while it falls.
+    if (state.falling || state.air > 0) {
       under.delete(state);
       return;
     }

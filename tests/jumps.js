@@ -70,3 +70,12 @@ export const WIDE_START_JUMP_LAP = track([
   [4, 4, "wideStraight", 90],
   [1, 2, "jump", 0],
 ]);
+
+/** A straight A to B track heading east along row 3, a jump in its middle: ramps at x 2 and 4. */
+export const STRAIGHT_JUMP = track([
+  [0, 3, "start", 90],
+  [1, 3, "straight", 90],
+  [2, 3, "jump", 90],
+  [5, 3, "straight", 90],
+  [6, 3, "finish", 90],
+]);

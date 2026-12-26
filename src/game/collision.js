@@ -136,8 +136,8 @@ export function createContacts(strength = 1, skid = 0) {
  * @param {{ length: number, width: number }} car
  */
 export function bumpLive(contacts, race, others, { length, width }) {
-  const { x, y, heading, vx, vy, falling } = race.state.car;
-  const solid = race.state.phase === "racing" && !falling;
+  const { x, y, heading, vx, vy, falling, air } = race.state.car;
+  const solid = race.state.phase === "racing" && !falling && !air;
   // A member's ID is never empty, so the empty key is the player's.
   const own = { key: "", x, y, heading, vx, vy, length, width, solid };
   const bodies = [own, ...others.map((o) => ({ ...o, key: o.id, length, width }))];
@@ -172,8 +172,8 @@ export function roomChoices({ collision, hits, skid }) {
  */
 export function bump(contacts, race, computer, { length, width }) {
   const bodies = [race.state, ...computer.states].map((state, key) => {
-    const { x, y, heading, vx, vy, falling } = state.car;
-    const solid = state.phase === "racing" && !falling;
+    const { x, y, heading, vx, vy, falling, air } = state.car;
+    const solid = state.phase === "racing" && !falling && !air;
     return { key, x, y, heading, vx, vy, length, width, solid };
   });
   for (const [key, push] of contacts.step(bodies)) {

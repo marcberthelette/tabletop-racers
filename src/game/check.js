@@ -10,7 +10,7 @@
 // people (`make reset-player`).
 import { EVERY, FIELDS } from "./ghost.js";
 import { nextWaypoint } from "./layers.js";
-import { sizeOf } from "./pieces.js";
+import { footprint, jumpParts, sizeOf } from "./pieces.js";
 import { STEP, checkTrack } from "./track.js";
 
 /** Half a rounding step, in tiles: positions are kept to 0.01. */
@@ -60,6 +60,27 @@ export function checkRun({ track, mode, laps, time, samples }) {
     const { cols, rows } = sizeOf(tile);
     return px >= tile.x - m && px < tile.x + cols + m && py >= tile.y - m && py < tile.y + rows + m;
   };
+  // A flight cannot be seen in a ghost (spec 32-02): the far ramp may have been landed on or not,
+  // and whatever lies in a gap may have been driven or flown over, so both are held.
+  const gaps = track.tiles
+    .filter((t) => t.type === "jump")
+    .map((t) => ({ ...jumpParts(t).gap, type: /** @type {const} */ ("straight"), rotation: 0 }));
+  /** @type {Map<import("./track.js").Tile, import("./track.js").Tile[]>} the gaps a piece lies in */
+  const under = new Map(
+    [...path, line].map((tile) => [
+      tile,
+      /** @type {import("./track.js").Tile[]} */ (gaps).filter((gap) =>
+        footprint(tile).some((c) => c.x === gap.x && c.y === gap.y),
+      ),
+    ]),
+  );
+  const inGap = (/** @type {import("./track.js").Tile} */ tile, px = 0, py = 0) =>
+    under.get(tile)?.some((gap) => inside(gap, px, py, MARGIN)) === true;
+  /** @param {number} i @returns {import("./track.js").Tile} the far ramp of the jump at `i` */
+  const farRamp = (i) => {
+    const [cell] = /** @type {import("./pieces.js").Port} */ (links[i].out).cells;
+    return { ...cell, type: "straight", rotation: 0 };
+  };
   const first = nextWaypoint(path, 0);
   // There are possible states, each the next waypoint to pass and the laps done, and a point that is
   // close to an edge splits one into two.
@@ -83,14 +104,18 @@ export function checkRun({ track, mode, laps, time, samples }) {
       let options = [next];
       if (next <= last) {
         const after = nextWaypoint(path, next);
-        if (inside(path[next], px, py, -MARGIN)) options = [after];
-        else if (inside(path[next], px, py, MARGIN)) options = [next, after];
+        const tile = path[next];
+        if (tile.type === "jump") {
+          if (inside(farRamp(next), px, py, MARGIN)) options = [next, after];
+        } else if (inGap(tile, px, py)) options = [next, after];
+        else if (inside(tile, px, py, -MARGIN)) options = [after];
+        else if (inside(tile, px, py, MARGIN)) options = [next, after];
       }
       for (const nx of options) {
         const sure = nx > last && inside(line, px, py, -MARGIN) && before < -MARGIN && now > MARGIN;
         const maybe =
           nx > last && inside(line, px, py, MARGIN) && before <= MARGIN && now >= -MARGIN;
-        if (!sure) found.push({ next: nx, laps: done });
+        if (!sure || inGap(line, px, py)) found.push({ next: nx, laps: done });
         if (maybe) found.push({ next: first, laps: done + 1 });
       }
     }

@@ -55,7 +55,7 @@ export function createPickups(track, mode, id, size) {
   if (check?.ok) {
     const links = linksOf(check.path, mode);
     check.path.forEach((tile, i) => {
-      if (!isLine(tile.type)) pieces.push({ tile, from: links[i].in });
+      if (!isLine(tile.type) && tile.type !== "jump") pieces.push({ tile, from: links[i].in });
     });
   }
   /** The numbers of the boosts taken. @type {Set<number>} */
@@ -104,6 +104,7 @@ export function createPickups(track, mode, id, size) {
       const taker = cars.find(
         ({ state }) =>
           !state.falling &&
+          !state.air &&
           circles({ ...state, ...size }).some((p) => Math.hypot(p.x - x, p.y - y) < reach),
       );
       if (!taker) return;

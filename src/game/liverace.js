@@ -40,8 +40,9 @@ export const lightsAt = (startAt, offset) => toLocal(startAt, offset) - LIGHTS_M
 /**
  * A car's position as the server wants it: whole numbers in the ghost's units (hundredths of a
  * tile, heading in thousandths of a turn, scale in hundredths) and the race time in steps, with
- * `b: 1` while it brakes (spec 29-01).
- * @param {{ x: number, y: number, heading: number, scale?: number }} car @param {number} steps
+ * `b: 1` while it brakes (spec 29-01) and `a: 1` while it is in the air (spec 32-02).
+ * @param {{ x: number, y: number, heading: number, scale?: number, air?: number }} car
+ * @param {number} steps
  * @param {boolean} [braking]
  */
 export function positionOf(car, steps, braking = false) {
@@ -53,6 +54,7 @@ export function positionOf(car, steps, braking = false) {
     f: Math.round((car.scale ?? 1) * 100),
     n: steps,
     ...(braking && { b: 1 }),
+    ...((car.air ?? 0) > 0 && { a: 1 }),
   };
 }
 
@@ -63,8 +65,8 @@ export function positionOf(car, steps, braking = false) {
 export const progressOf = (state, tiles) => state.lap * tiles + state.next - 1;
 
 /**
- * @typedef {{ x: number, y: number, h: number, f: number, n?: number, b?: number }} Pos
- * @typedef {{ at: number, x: number, y: number, h: number, f: number, n: number, b: boolean }} Point
+ * @typedef {{ x: number, y: number, h: number, f: number, n?: number, b?: number, a?: number }} Pos
+ * @typedef {{ at: number, x: number, y: number, h: number, f: number, n: number, b: boolean, a: boolean }} Point
  * `n` is the sender's race time in steps, and `since` in a member the arrival of its last change.
  */
 
@@ -153,11 +155,22 @@ export function createRemotes(path, topSpeed = Infinity) {
     /** @param {string} id @param {Pos} pos @param {number} arrived the phone's time in milliseconds */
     add(id, pos, arrived) {
       const m = join(id);
-      const last = m.points.at(-1) ?? pos;
+      // Where it was last on the ground: a car in the air is not placed (spec 32-02).
+      const last = m.points.findLast((p) => !p.a) ?? pos;
       const n = pos.n ?? 0;
       if (n !== m.points.at(-1)?.n) m.since = arrived;
-      m.points.push({ at: arrived, x: pos.x, y: pos.y, h: pos.h, f: pos.f, n, b: pos.b === 1 });
+      m.points.push({
+        at: arrived,
+        x: pos.x,
+        y: pos.y,
+        h: pos.h,
+        f: pos.f,
+        n,
+        b: pos.b === 1,
+        a: pos.a === 1,
+      });
       if (m.points.length > KEEP) m.points.shift();
+      if (pos.a === 1) return;
       if (shortcuts) {
         follow(m, { x: last.x / 100, y: last.y / 100 }, { x: pos.x / 100, y: pos.y / 100 });
         return;
@@ -188,7 +201,8 @@ export function createRemotes(path, topSpeed = Infinity) {
     /**
      * Where each car is drawn at this time, 150 ms behind, between the two points around it and
      * never past the last one. With each, for collision (spec 23-04), its velocity and whether
-     * it is solid: racing, not falling, heard from and its race clock moving in the last 2 seconds.
+     * it is solid: racing, not falling or in the air, heard from and its race clock moving in the last
+     * 2 seconds.
      * @param {number} now
      */
     cars(now) {
@@ -218,7 +232,10 @@ export function createRemotes(path, topSpeed = Infinity) {
           let vy = seconds > 0 ? (to.y - from.y) / 100 / seconds : 0;
           const speed = Math.hypot(vx, vy);
           if (speed > topSpeed) [vx, vy] = [(vx * topSpeed) / speed, (vy * topSpeed) / speed];
+          // As `braking`, from the earlier of the two points.
+          const air = a.a;
           const solid =
+            !air &&
             !m.done &&
             p.length > 1 &&
             from.f >= 100 &&
@@ -234,6 +251,7 @@ export function createRemotes(path, topSpeed = Infinity) {
             vx,
             vy,
             solid,
+            air,
             slot: m.slot,
             braking,
             // Braking while it moves against its heading: the white lights, not the red.
