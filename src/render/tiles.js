@@ -226,7 +226,7 @@ function lineSvg(tile, world) {
 function courseSvg(track, world) {
   const d = track.tiles
     .filter((t) => t.type !== "jump")
-    .flatMap(borders)
+    .flatMap((t) => borders(t))
     // A few points are enough to run the dots along a border.
     .map((side) => [...spaced(side, 0.15), side[side.length - 1]])
     .map((side) => `M${side.map((p) => `${+p.x.toFixed(2)} ${+p.y.toFixed(2)}`).join("L")}`)

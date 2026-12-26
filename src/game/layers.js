@@ -14,7 +14,14 @@
 import { readCode, writeCode } from "./code.js";
 import { ITEMS, isItem } from "./items.js";
 import { MAX_SPOTS, SPOT_TYPES, cleanSpots, spotIndex } from "./spots.js";
-import { MAX_COLS, MAX_ROWS, checkTrack, holdsItem, isLine as isLineType } from "./track.js";
+import {
+  MAX_COLS,
+  MAX_ROWS,
+  checkTrack,
+  alwaysPassed,
+  holdsItem,
+  isLine as isLineType,
+} from "./track.js";
 
 /**
  * @typedef {import("./track.js").Track} Track
@@ -29,8 +36,11 @@ import { MAX_COLS, MAX_ROWS, checkTrack, holdsItem, isLine as isLineType } from 
 
 const B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
-/** The pieces that can have a waypoint or an item: every one but the first. */
-const PLACES = MAX_COLS * MAX_ROWS - 1;
+/**
+ * The places of a race order that can have a waypoint or an item, every one but the first: a place
+ * for each piece, and one more for each cross, which only an inner cell can hold.
+ */
+const PLACES = MAX_COLS * MAX_ROWS + (MAX_COLS - 2) * (MAX_ROWS - 2) - 1;
 /** The longest layers string: a full "W1", "S1", "O1" and "P1" section, with their dots. */
 export const MAX_LAYERS =
   2 + Math.ceil(PLACES / 6) + 1 + (2 + PLACES) + 1 + 3 + 1 + (2 + MAX_SPOTS * 3);
@@ -104,10 +114,11 @@ export const withTrackId = (message) => {
 export const isSurfaced = (id) => surfacesOf(id) !== "";
 
 /**
- * Whether a tile must be passed. The start/finish, start and finish pieces and a jump always are.
+ * Whether a tile must be passed. The start/finish, start and finish pieces, a jump and a cross
+ * always are.
  * @param {Tile} tile
  */
-export const isWaypoint = (tile) => !tile.skip || isLine(tile) || tile.type === "jump";
+export const isWaypoint = (tile) => !tile.skip || isLine(tile) || alwaysPassed(tile.type);
 
 /**
  * The place of the first waypoint after `i` in the race order, or the path's length.
@@ -238,7 +249,7 @@ export function readTrackId(id, at) {
   const code = dot < 0 ? id : id.slice(0, dot);
   const surfaces = dot < 0 ? "" : id.slice(dot + 1);
   const read = readCode(code, at);
-  if (!read.ok) return /^T[05-9]/.test(code) ? { ok: false, reason: "newer" } : bad;
+  if (!read.ok) return /^T[06-9]/.test(code) ? { ok: false, reason: "newer" } : bad;
   if (dot >= 0 && (surfaces === "" || surfaces.startsWith("W1"))) return bad;
   const marked = readLayers(read.track, read.mode, surfaces);
   if (marked.ok) return { ok: true, mode: read.mode, track: marked.track };

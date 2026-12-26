@@ -4,7 +4,7 @@
 import { circles } from "./collision.js";
 import { roadPoint } from "./objects.js";
 import { mulberry32 } from "./rng.js";
-import { checkTrack, isLine, linksOf } from "./track.js";
+import { checkTrack, holdsItem, linksOf } from "./track.js";
 
 export const PICKUP_RADIUS = 0.12;
 /** In driving steps since Go: the first boost, the time from one to the next, and how long one stays. */
@@ -55,7 +55,7 @@ export function createPickups(track, mode, id, size) {
   if (check?.ok) {
     const links = linksOf(check.path, mode);
     check.path.forEach((tile, i) => {
-      if (!isLine(tile.type) && tile.type !== "jump") pieces.push({ tile, from: links[i].in });
+      if (holdsItem(tile.type)) pieces.push({ tile, from: links[i].in });
     });
   }
   /** The numbers of the boosts taken. @type {Set<number>} */

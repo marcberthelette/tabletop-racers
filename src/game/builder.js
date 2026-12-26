@@ -3,7 +3,7 @@ import { isLine, isWaypoint, surfacesOf, trackId, writeLayers } from "./layers.j
 import { onLine, roadPoint } from "./objects.js";
 import { canFlip, footprint, isHalfTurn, isStartFinish, sizeOf } from "./pieces.js";
 import { MAX_SPOTS, SPOT_TYPES, cleanSpots } from "./spots.js";
-import { MAX_COLS, MAX_ROWS, checkTrack, linksOf } from "./track.js";
+import { MAX_COLS, MAX_ROWS, alwaysPassed, checkTrack, linksOf } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
 /** @typedef {import("./track.js").Tile} Tile */
@@ -73,7 +73,8 @@ const swapped = (track, from, to) =>
  */
 export function turn(track, x, y) {
   const tile = tileAt(track, x, y);
-  if (!tile) return track;
+  // A cross looks the same turned (spec 32-09).
+  if (!tile || tile.type === "cross") return track;
   const round = isHalfTurn(tile.type) ? 180 : 360;
   const rotation = /** @type {Tile["rotation"]} */ ((tile.rotation + 90) % round);
   // A jump turns about its gap, the middle of its box (spec 32-05).
@@ -148,7 +149,7 @@ export const sameEdit = (a, b) => {
 export function toggleWaypoint(track, mode, x, y) {
   const tile = tileAt(track, x, y);
   if (!tile) return { ok: false, reason: "empty" };
-  if (isLine(tile) || tile.type === "jump") return { ok: false, reason: "locked" };
+  if (isLine(tile) || alwaysPassed(tile.type)) return { ok: false, reason: "locked" };
   const { skip, ...kept } = tile;
   const next = skip ? kept : { ...kept, skip: true };
   const tiles = track.tiles.map((t) => (t === tile ? next : t));

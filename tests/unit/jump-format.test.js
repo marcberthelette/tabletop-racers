@@ -240,7 +240,7 @@ test("bad text: an unknown character or a jump leaving the grid comes back as a 
 
 test("a bad T4 link reads as bad, a later version as newer", () => {
   assert.deepEqual(readLink("#t=T4AAAAAAA"), { ok: false, reason: "bad" });
-  assert.deepEqual(readLink("#t=T5AAAAAAA"), { ok: false, reason: "newer" });
+  assert.deepEqual(readLink("#t=T6AAAAAAA"), { ok: false, reason: "newer" });
   const code = /** @type {string} */ (writeCode(GAP_ROAD_LAP, "laps"));
   assert.equal(readLink(`#t=${code}`)?.ok, true);
 });

@@ -10,7 +10,8 @@ export const VERSION = 1;
 
 /**
  * @typedef {"straight" | "curve" | "startFinish" | "start" | "finish" | "wideStraight" |
- *   "wideCurve" | "widen" | "outerTurn" | "innerTurn" | "wideStartFinish" | "jump"} TileType
+ *   "wideCurve" | "widen" | "outerTurn" | "innerTurn" | "wideStartFinish" | "jump" |
+ *   "cross"} TileType
  * @typedef {0 | 90 | 180 | 270} Rotation
  * @typedef {{ x: number, y: number, type: TileType, rotation: Rotation, flip?: boolean,
  *   skip?: boolean, item?: import("./items.js").Item }} Tile
@@ -38,6 +39,7 @@ export const STEP = /** @type {const} */ ([
 const N = 0;
 const E = 1;
 const S = 2;
+const W = 3;
 
 /** Open edges at rotation 0 of the one-cell pieces. */
 const EDGES = /** @type {Record<TileType, number[]>} */ ({
@@ -48,6 +50,7 @@ const EDGES = /** @type {Record<TileType, number[]>} */ ({
   finish: [S],
   // Each ramp of a jump is road like a straight's (spec 32-02).
   jump: [N, S],
+  cross: [N, E, S, W],
 });
 const ROTATIONS = [0, 90, 180, 270];
 
@@ -72,6 +75,13 @@ export const faces = (a, b) =>
   );
 
 /**
+ * The ends a road entered by `into` can leave a piece by: the opposite one of a cross, which is
+ * not turned from, else any. @param {Tile} tile @param {Port[]} ends @param {Port | null} into
+ */
+const ways = (tile, ends, into) =>
+  tile.type === "cross" && into ? ends.filter((p) => p.dir === (into.dir + 2) % 4) : ends;
+
+/**
  * The ends each piece of a path is entered and left by, as `checkTrack` gives them, for a caller
  * that holds only the path.
  * @param {readonly Tile[]} path @param {Mode} mode @returns {Link[]}
@@ -83,7 +93,7 @@ export function linksOf(path, mode) {
   for (let i = 0; i < joints; i++) {
     const n = (i + 1) % path.length;
     const next = ports(path[n]);
-    for (const out of ports(path[i])) {
+    for (const out of ways(path[i], ports(path[i]), links[i].in)) {
       const into = next.find((p) => faces(out, p));
       if (into) [links[i].out, links[n].in] = [out, into];
     }
@@ -178,7 +188,8 @@ export function checkTrack(track, mode) {
       links.push({ in: next.port, out: null });
       break;
     }
-    out = /** @type {Port} */ (shapes.get(next.tile)?.find((p) => p !== next.port));
+    const ends = ways(next.tile, /** @type {Port[]} */ (shapes.get(next.tile)), next.port);
+    out = /** @type {Port} */ (ends.find((p) => p !== next.port));
     links.push({ in: next.port, out });
   }
 
@@ -196,8 +207,11 @@ export function checkTrack(track, mode) {
  */
 export const isLine = (type) => isStartFinish(type) || type === "start" || type === "finish";
 
-/** Whether an item can lie on a piece: not on a line piece, and not on a jump. @param {TileType} type */
-export const holdsItem = (type) => !isLine(type) && type !== "jump";
+/** Whether an item can lie on a piece: not on a line piece, a jump or a cross. @param {TileType} type */
+export const holdsItem = (type) => !isLine(type) && type !== "jump" && type !== "cross";
+
+/** Whether a piece is a waypoint whatever its tile says: a jump or a cross. @param {TileType} type */
+export const alwaysPassed = (type) => type === "jump" || type === "cross";
 
 /**
  * @param {Track} track
@@ -215,7 +229,7 @@ export function writeTrack(track) {
       type,
       rotation,
       ...(flip === true && { flip }),
-      ...(skip === true && type !== "jump" && { skip }),
+      ...(skip === true && !alwaysPassed(type) && { skip }),
       ...(isItem(item) && holdsItem(type) && { item }),
     })),
   });
@@ -284,11 +298,12 @@ export function readTrack(text) {
       continue;
     }
     // A wide straight and a jump look the same turned half round: one way to hold them.
-    const rotation = isHalfTurn(t.type) ? t.rotation % 180 : t.rotation;
+    // A cross looks the same however it is turned.
+    const rotation = t.type === "cross" ? 0 : isHalfTurn(t.type) ? t.rotation % 180 : t.rotation;
     /** @type {Tile} */
     const tile = { x: t.x, y: t.y, type: t.type, rotation };
     if (t.flip === true) tile.flip = true;
-    if (t.skip === true && t.type !== "jump") tile.skip = true;
+    if (t.skip === true && !alwaysPassed(t.type)) tile.skip = true;
     if (isItem(t.item) && holdsItem(t.type)) tile.item = t.item;
     if (isRetired(t.item)) retired = true;
     const cells = footprint(tile);

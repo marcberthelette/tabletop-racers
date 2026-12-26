@@ -21,6 +21,9 @@
 // Format, version 4 (spec 32-01), for a track with a jump: `T4`, then as version 2 with one
 // character for the start's road, the mode and the first heading (wide start × 8 + mode × 4 +
 // heading), a wide start for laps only, and one move more, from a narrow road: J, the jump.
+//
+// Format, version 5 (spec 32-06), for a track with a cross: as version 4, and one move more, K, the
+// first pass of a cross. The second writes nothing: the road goes straight through.
 import { footprint, isWide, ports } from "./pieces.js";
 import { MAX_COLS, MAX_ROWS, checkTrack, edges } from "./track.js";
 
@@ -72,6 +75,7 @@ const MOVES = {
     ["innerTurn", false, RIGHT],
     ["innerTurn", true, LEFT],
     ["jump", false, STRAIGHT],
+    ["cross", false, STRAIGHT],
   ],
   2: [
     ["wideStraight", false, STRAIGHT],
@@ -115,10 +119,15 @@ export function writeCode(track, mode) {
   const { path, links } = check;
   const box = boxOf(track);
   const jumps = path.some((t) => t.type === "jump");
-  if (jumps || path.some((t) => isWide(t.type))) {
+  const crosses = path.some((t) => t.type === "cross");
+  if (jumps || crosses || path.some((t) => isWide(t.type))) {
     let route = "";
     const end = mode === "laps" ? path.length : path.length - 1;
+    const written = new Set();
     for (let i = 1; i < end; i++) {
+      // A cross's second pass writes nothing.
+      if (written.has(path[i])) continue;
+      written.add(path[i]);
       const { in: from, out: to } = /** @type {{ in: Port, out: Port }} */ (links[i]);
       const turn = turnOf((from.dir + 2) % 4, to.dir);
       const flip = path[i].flip === true;
@@ -131,9 +140,11 @@ export function writeCode(track, mode) {
     }
     const wide = path[0].type === "wideStartFinish";
     return (
-      (jumps ? "T4" : wide ? "T3" : "T2") +
+      (crosses ? "T5" : jumps ? "T4" : wide ? "T3" : "T2") +
       B[
-        (jumps && wide ? 8 : 0) + MODES.indexOf(mode) * 4 + /** @type {Port} */ (links[0].out).dir
+        ((jumps || crosses) && wide ? 8 : 0) +
+          MODES.indexOf(mode) * 4 +
+          /** @type {Port} */ (links[0].out).dir
       ] +
       B[box.cols] +
       B[box.rows] +
@@ -198,7 +209,7 @@ export function readCode(text, at) {
     return fail("This is not a track code");
   }
   if (!text.startsWith("T")) return fail("This is not a track code");
-  if (!["1", "2", "3", "4"].includes(text[1])) {
+  if (!["1", "2", "3", "4", "5"].includes(text[1])) {
     return fail("This track code is from another version of the game");
   }
   if (text[1] === "1" && text.length > MAX_T1) return fail("This is not a track code");
@@ -281,7 +292,7 @@ export function readCode(text, at) {
 }
 
 /**
- * The pieces of a version 2, 3 or 4 route, in the box's own coordinates.
+ * The pieces of a version 2 to 5 route, in the box's own coordinates.
  * @param {number[]} n the code's numbers, from the third character
  * @param {number} version
  * @returns {{ mode: Mode, cols: number, rows: number, tiles: Tile[] } | { message: string }}
@@ -311,6 +322,24 @@ function walk(n, version) {
   const taken = new Set(footprint(start).map((c) => `${c.x},${c.y}`));
   /** The end of the road so far. */
   let end = ports(start)[0];
+  /** The crosses, by cell: whether each way across is used, north-south then west-east. @type {Map<string, boolean[]>} */
+  const crossed = new Map();
+
+  /**
+   * Take the road on over every cross its end faces, straight across.
+   * @returns {string | null} what is wrong, or null
+   */
+  const across = () => {
+    for (;;) {
+      const x = end.cells[0].x + STEP[end.dir][0];
+      const y = end.cells[0].y + STEP[end.dir][1];
+      const used = end.width === 1 ? crossed.get(`${x},${y}`) : undefined;
+      if (!used) return null;
+      if (used[end.dir % 2]) return "This track crosses itself";
+      used[end.dir % 2] = true;
+      end = { dir: end.dir, cells: [{ x, y }], width: 1 };
+    }
+  };
 
   /**
    * Set a piece against the end of the road, entered by its end `entry`.
@@ -318,6 +347,8 @@ function walk(n, version) {
    * @returns {string | null} what is wrong, or null
    */
   const add = (type, flip, turn) => {
+    const crossing = across();
+    if (crossing) return crossing;
     const heading = end.dir;
     for (const rotation of ROTATIONS) {
       /** @type {Tile} */
@@ -325,7 +356,9 @@ function walk(n, version) {
       const own = ports(tile);
       for (const [i, port] of own.entries()) {
         if (port.dir !== (heading + 2) % 4 || port.width !== end.width) continue;
-        if (turn !== null && turnOf(heading, own[1 - i].dir) !== turn) continue;
+        // A cross is left straight on, whichever of its four ends the road came in by.
+        const onward = () => (type === "cross" ? heading : own[1 - i].dir);
+        if (turn !== null && turnOf(heading, onward()) !== turn) continue;
         tile.x = end.cells[0].x + STEP[heading][0] - port.cells[0].x;
         tile.y = end.cells[0].y + STEP[heading][1] - port.cells[0].y;
         for (const c of footprint(tile)) {
@@ -334,6 +367,12 @@ function walk(n, version) {
           taken.add(`${c.x},${c.y}`);
         }
         tiles.push(tile);
+        if (type === "cross") {
+          tile.rotation = 0;
+          crossed.set(`${tile.x},${tile.y}`, [heading % 2 === 0, heading % 2 === 1]);
+          end = { dir: heading, cells: [{ x: tile.x, y: tile.y }], width: 1 };
+          return null;
+        }
         const out = ports(tile)[1 - i];
         if (out) end = out;
         return null;
@@ -352,6 +391,8 @@ function walk(n, version) {
     const wrong = add("finish", false, null);
     if (wrong) return { message: wrong };
   } else {
+    const wrong = across();
+    if (wrong) return { message: wrong };
     const back = ports(start)[1];
     const closes =
       end.width === back.width &&
@@ -362,6 +403,7 @@ function walk(n, version) {
       );
     if (!closes) return { message: "This lap track does not close" };
   }
+  if ([...crossed.values()].some((used) => used.includes(false))) return bad;
   return { mode, cols, rows, tiles };
 }
 

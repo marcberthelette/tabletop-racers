@@ -39,6 +39,6 @@ export function readLink(hash) {
     return { ok: true, code, layers, mode: read.mode, track: marked.track };
   }
   // A version letter this game does not know: the code may be fine for a newer game.
-  if (/^T[05-9]/.test(code)) return { ok: false, reason: "newer" };
+  if (/^T[06-9]/.test(code)) return { ok: false, reason: "newer" };
   return { ok: false, reason: "bad" };
 }
