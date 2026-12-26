@@ -81,12 +81,19 @@ import { createRecordCheck } from "./record-check.js";
 import { createAgainst } from "./ui/against.js";
 import { createRaceScreen } from "./ui/race.js";
 import { stepLaps } from "./game/race-screen.js";
+import { readSetup } from "./game/tournament.js";
+import { generateLap } from "./game/generate.js";
+import { emptyTrack } from "./game/builder.js";
+import { surfacesOf } from "./game/layers.js";
+import { createCup } from "./tournament-race.js";
+import { createTournamentSetup } from "./ui/tournament.js";
 
 /**
  * @typedef {import("./game/track.js").Track} Track
  * @typedef {import("./game/track.js").Mode} Mode
  * @typedef {{ key: string, saved: boolean, id: string, name: string, mode: Mode, track: Track, valid: boolean, code: string | null, from?: "link", retired?: true }} Choice
- * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean, live?: boolean, look?: import("./game/cars.js").Look, place?: number, contact?: { hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid } | null }} RaceSetup
+ * @typedef {{ track: Track, mode: Mode, laps: number, name: string | null, best: string | null, ghost: string | null, at: { x: number, y: number }, board: { code: string, laps: number } | null, code: string | null, fromBuilder: boolean, live?: boolean, look?: import("./game/cars.js").Look, place?: number, contact?: { hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid } | null, cup?: import("./tournament-race.js").Grid }} RaceSetup
+ * `cup` is a race of a tournament against the computer (spec 31-02)
  */
 
 const params = new URLSearchParams(location.search);
@@ -209,14 +216,14 @@ const stopConfetti = () => {
   confetti.draw(null, null);
 };
 /** `home` is the main menu (spec 19-03), `menu` the Race screen.
- * @param {"home" | "menu" | "builder" | "race" | "finish"} name */
+ * @param {"home" | "menu" | "builder" | "race" | "finish" | "tour"} name */
 const screen = (name) => {
   document.body.dataset.screen = name;
   // Leaving the Race screen cancels the record's one-second wait.
   if (name !== "menu") records.cancel();
   // The finish confetti never carries into another screen or the next race.
   if (name !== "finish") stopConfetti();
-  if (name === "home" || name === "menu" || name === "finish")
+  if (name === "home" || name === "menu" || name === "finish" || name === "tour")
     guardUntil = performance.now() + TAP_GUARD;
   // Every screen starts with nothing focused.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -241,6 +248,13 @@ addEventListener("animationend", (event) => {
   }
 });
 const calm = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Confetti behind the finish panel, bigger for a new best; none with "reduce motion". @param {boolean} big */
+const celebrate = (big) => {
+  if (!calm()) return;
+  burst = makeBurst(big, Math.floor(performance.now()), world.confetti ?? []);
+  burstStart = performance.now();
+  confetti.draw(burst.pieces, 0);
+};
 
 /** @param {HTMLElement} el @param {string} text */
 const write = (el, text) => {
@@ -626,6 +640,8 @@ const say = (text) => {
 };
 /** Show the main menu or the Race screen. @param {"home" | "menu"} name */
 const enter = (name) => {
+  // Leaving for a menu, by whatever way, drops the tournament (spec 31-02).
+  cup.drop();
   race = null;
   setPaused(false);
   say("");
@@ -741,6 +757,11 @@ const openLink = async () => {
   const read = readLink(location.hash);
   if (!read || linking) return;
   const where = document.body.dataset.screen;
+  // A link opened between the races of a tournament drops it.
+  if ((where === "tour" || where === "finish") && cup.active() && !document.body.dataset.dialog) {
+    toMenu();
+    return;
+  }
   if (
     (where !== "home" && where !== "menu") ||
     document.body.dataset.dialog ||
@@ -1040,9 +1061,12 @@ let ghostChoice = settings.ghost ? "own" : "off";
 const IDLE = { left: false, right: false, gas: false, brake: false };
 /** The pause panel's Leaderboard and Ghost buttons: only where the race has a board and a ghost. */
 const showPauseButtons = () => {
-  $("#pause-board").hidden = !setup?.board;
+  // A tournament race has no ghost and no Restart (spec 31-02): the style sheet hides Restart, whose
+  // `hidden` is the live race's.
+  document.body.toggleAttribute("data-cup", Boolean(setup?.cup));
+  $("#pause-board").hidden = !setup?.board || Boolean(setup.cup);
   const own = $("#pause-ghost");
-  own.hidden = !setup?.ghost;
+  own.hidden = !setup?.ghost || Boolean(setup.cup);
   own.textContent = ghostLabel({ choice: ghostChoice, boardName: rivalName });
 };
 /** The tyre marks of this race. */
@@ -1141,7 +1165,7 @@ const rivalFor = (next) => {
  * @param {RaceSetup} next
  */
 const waypointsNow = (next) => {
-  if (next.fromBuilder || next.live) return next.track;
+  if (next.fromBuilder || next.live || next.cup) return next.track;
   const code = trackId(next.track, next.mode);
   if (code === null) return next.track;
   const read = readLayers(next.track, next.mode, currentLayers(code));
@@ -1161,7 +1185,7 @@ const gridPath = (track) => {
 const contactsFor = (next) => {
   const chosen = next.live
     ? next.contact
-    : !next.fromBuilder && settings.opponents && settings.collision
+    : !next.fromBuilder && (next.cup || settings.opponents) && settings.collision
       ? settings
       : null;
   return chosen ? createContacts(HIT_STRENGTHS[chosen.hits], SKID_STEPS[chosen.skid]) : null;
@@ -1178,21 +1202,24 @@ const start = (entry) => {
   showPad();
   keys.releaseKeys();
   // The choices are read here, so a change made while paused waits for the next start.
-  const count = next.fromBuilder || next.live ? 0 : settings.opponents;
+  const { cup: entered } = next;
+  const count = entered ? entered.count : next.fromBuilder || next.live ? 0 : settings.opponents;
   // Whether collision acts is fixed here, not read again at the finish (spec 23-02).
   contacts = contactsFor(next);
   // Against the computer a lap race starts on the grid (spec 23-06), and a live race on the
   // place the server drew (spec 23-04).
-  const playerPlace = next.live
-    ? next.place
-    : count && next.mode === "laps"
-      ? startPlace({
-          start: settings.start,
-          count,
-          path: gridPath(next.track),
-          random: startDraw,
-        })
-      : undefined;
+  const playerPlace = entered
+    ? entered.playerPlace
+    : next.live
+      ? next.place
+      : count && next.mode === "laps"
+        ? startPlace({
+            start: settings.start,
+            count,
+            path: gridPath(next.track),
+            random: startDraw,
+          })
+        : undefined;
   race = createRace({
     track: next.track,
     mode: next.mode,
@@ -1202,9 +1229,9 @@ const start = (entry) => {
     place: playerPlace,
   });
   // The best run so far plays beside this one; this one is recorded to maybe replace it.
-  ghost = next.ghost ? ghosts.start(next.ghost, next.at) : null;
+  ghost = next.ghost && !entered ? ghosts.start(next.ghost, next.at) : null;
   recorder = next.ghost && !contacts ? createRecorder() : null;
-  rival = rivalFor(next);
+  rival = entered ? null : rivalFor(next);
   // Leaderboard is a choice only while this race has that ghost.
   if (ghostChoice === "board" && !rival) ghostChoice = "own";
   rivalName = rival && boardGhost ? boardGhost.name : null;
@@ -1217,8 +1244,9 @@ const start = (entry) => {
         car: currentCar(),
         world,
         count,
-        level: settings.level,
+        level: entered?.level ?? settings.level,
         playerPlace,
+        places: entered?.places,
       })
     : null;
   computerCars = computer?.states.map((s) => s.car) ?? [];
@@ -1261,7 +1289,9 @@ const leave = () => {
   if (setup?.live && document.body.dataset.screen === "home") return;
   // Quitting a race from the pause menu is a try; Menu on the finish panel is not, it was counted.
   if (document.body.dataset.screen === "race" && race?.state.phase !== "finished") countTry();
-  if (setup?.fromBuilder) {
+  // Leaving a tournament goes to the Race screen.
+  if (cup.active()) toMenu();
+  else if (setup?.fromBuilder) {
     race = null;
     setPaused(false);
     screen("builder");
@@ -1298,6 +1328,8 @@ const finish = (done) => {
   if (setup?.ghost && run && keep) ghosts.finish(setup.ghost, time, run, setup.at);
   $("#finish-track").textContent = setup?.name ?? "";
   $("#finish-time").textContent = formatTime(time);
+  // A tournament places the computer's cars at once (spec 31-02).
+  const tour = setup?.cup && computer ? cup.finished(time, computer) : null;
   place = computer ? finishPlace(time, computer.states) : null;
   $("#finish-place").hidden = place === null;
   $("#finish-collision").hidden = !contacts;
@@ -1317,13 +1349,12 @@ const finish = (done) => {
   screen("finish");
   fadeIn("finish");
   // Confetti behind the panel, bigger for a new best; none after a test drive or with "reduce motion".
-  if (!setup?.fromBuilder && calm()) {
-    burst = makeBurst(isNew, Math.floor(performance.now()), world.confetti ?? []);
-    burstStart = performance.now();
-    confetti.draw(burst.pieces, 0);
-  }
+  // The last race of a tournament has confetti only for the winner.
+  if (!setup?.fromBuilder && (!tour?.last || tour.won)) celebrate(isNew);
   // Update reloads the page, which would lose the builder's unsaved tiles: no notice after a test drive.
-  const noticeShown = setup?.fromBuilder ? Promise.resolve(false) : updateNotice.show("finish");
+  // Nor during a tournament: the reload would drop it.
+  const noticeShown =
+    setup?.fromBuilder || tour ? Promise.resolve(false) : updateNotice.show("finish");
   if (setup?.fromBuilder) return;
   // A finish is a try; it goes with this race's end, with a new best if there is one.
   countTry();
@@ -1332,7 +1363,8 @@ const finish = (done) => {
   // Sync on, a new best goes to the server.
   const { races, panel } = account.get();
   account.set({ races: races + 1 });
-  const eighth = !panel && races + 1 >= PANEL_AFTER;
+  // The Account screen waits for an ordinary race while a tournament runs.
+  const eighth = !tour && !panel && races + 1 >= PANEL_AFTER;
   if (eighth) account.set({ panel: true });
   if (eighth && isGuest(account.get())) openAccount("panel");
   else {
@@ -1340,6 +1372,11 @@ const finish = (done) => {
     const upload = sync.pump();
     // The record is asked again once this race's time has been sent.
     if (raced) records.raced(raced, upload);
+    // No board and no publish question in a tournament.
+    if (tour) {
+      void openLink();
+      return;
+    }
     void upload.then(async () => {
       // A race on other rules shows the message in place of the board.
       if (await showRulesMessage(done, noticeShown)) return;
@@ -1523,14 +1560,18 @@ const {
     $("#menu").inert = true;
     $("#builder").inert = true;
     $("#lobby").inert = true;
+    $("#tournament").inert = true;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     guardUntil = performance.now() + TAP_GUARD;
   },
   closed: () => {
+    $("#tournament").inert = false;
     $("#lobby").inert = false;
     $("#builder").inert = false;
     // Over the lobby room, the room comes back and the menus stay shut.
-    if (lobbyScreen.isOpen()) {
+    if (tourSetup.isOpen()) {
+      document.body.dataset.dialog = "tournament";
+    } else if (lobbyScreen.isOpen()) {
       document.body.dataset.dialog = "lobby";
       lobbyScreen.hush();
     } else {
@@ -1671,6 +1712,130 @@ onTap($("#open-against"), () => {
   openAgainst();
 });
 // Race again and Restart act only while their own screen shows, so a double tap starts one race.
+// The tournament against the computer (spec 31-02).
+const cup = createCup({
+  start: (track, name, raceLaps, grid) => {
+    const code = trackId(track, "laps");
+    if (code === null) return;
+    start({
+      track,
+      mode: "laps",
+      laps: raceLaps,
+      name,
+      best: shipped ? bestKey(code, "laps", raceLaps) : null,
+      ghost: shipped ? ghostKey(code, "laps", raceLaps) : null,
+      at: boxOf(track),
+      board: shipped ? { code, laps: raceLaps } : null,
+      code: shipped ? code : null,
+      fromBuilder: false,
+      cup: grid,
+    });
+  },
+  showCard: () => {
+    race = null;
+    setPaused(false);
+    updateNotice.cancel();
+    screen("tour");
+  },
+  guarded,
+  random: () => Math.random(),
+  world: () => world,
+});
+/** @param {string} name @param {string} code an id the phone can read @returns {import("./game/tournament.js").Chosen} */
+const chosenTrack = (name, code) => ({
+  name,
+  code: plainCode(code),
+  layers: waypointsOf(currentLayers(code)),
+  surfaces: surfacesOf(code),
+});
+const tourSetup = createTournamentSetup({
+  settings: () => readSetup(settings.tournament),
+  onChange: (patch) => {
+    const tournament = { ...readSetup(settings.tournament), ...patch };
+    settings = { ...settings, tournament };
+    saved.set({ tournament });
+  },
+  guarded,
+  world: () => world,
+  builtIn: () =>
+    BUILT_INS.filter((t) => t.mode === "laps").map((t) => ({
+      name: t.name,
+      code: plainCode(/** @type {string} */ (t.code)),
+      layers: "",
+      surfaces: surfacesOf(/** @type {string} */ (t.code)),
+    })),
+  mine: () =>
+    choices
+      .filter((c) => c.saved && c.valid && c.mode === "laps" && c.code !== null)
+      .map((c) => chosenTrack(c.name, /** @type {string} */ (c.code))),
+  fresh: (seed, length, road) => {
+    const track = generateLap(seed, emptyTrack(), { length, road });
+    const id = /** @type {string} */ (trackId(track, "laps"));
+    return {
+      name: "New track",
+      code: plainCode(id),
+      layers: waypointsOf(writeLayers(track, "laps") ?? ""),
+      surfaces: surfacesOf(id),
+    };
+  },
+  pick: (raceLaps, onPick) => {
+    readChoices();
+    openPicker({
+      tabs: ["builtIn", "mine", "online"],
+      tab: "builtIn",
+      laps: raceLaps,
+      chosen: null,
+      resume: true,
+      // The laps of an online card are not taken: the tournament has its own.
+      onPick: (picked) => {
+        if (picked.code !== null && readTrackId(picked.code).ok) {
+          onPick(chosenTrack(picked.name, picked.code));
+        }
+      },
+      onBack: () => {},
+    });
+  },
+  random: () => Math.random(),
+});
+/** Where the tournament setup was opened from: the main menu or the friends' room. */
+let setupOver = "menu";
+const closeTournament = () => {
+  if (document.body.dataset.dialog !== "tournament") return;
+  tourSetup.close();
+  backTo(setupOver);
+  if (setupOver === "room") lobbyScreen.hush();
+  else $("#menu").inert = false;
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+};
+onTap($("#open-tournament"), () => {
+  if (guarded() || document.body.dataset.screen !== "menu" || document.body.dataset.dialog) return;
+  keys.releaseAll();
+  readChoices();
+  $("#menu").inert = true;
+  setupOver = "menu";
+  document.body.dataset.dialog = "tournament";
+  tourSetup.open({
+    computer: true,
+    label: "Start",
+    confirm: (chosen) => {
+      const { opponents, level } = readSetup(settings.tournament);
+      closeTournament();
+      cup.begin(chosen, { opponents, level });
+    },
+    back: closeTournament,
+  });
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  guardUntil = performance.now() + TAP_GUARD;
+});
+onTap($("#cup-done"), () => {
+  if (!guarded() && document.body.dataset.screen === "finish") toMenu();
+});
+/** Menu on a tournament's screens drops it, after asking. */
+const leaveCup = async () => {
+  if (guarded() || document.body.dataset.dialog) return;
+  if (await ask("Leave the tournament?", "Leave", "Cancel")) leave();
+};
 onTap($("#again"), () => setup && document.body.dataset.screen === "finish" && start(setup));
 // Restart and Menu on the pause panel ask first (spec 09-04); Cancel changes nothing.
 const restartRace = () => {
@@ -1683,12 +1848,14 @@ onTap($("#restart"), async () => {
   if (await ask("Restart this race?", "Restart", "Cancel")) restartRace();
 });
 const leaveAsked = async () => {
-  if (paused && (await ask("Leave the race?", "Leave", "Cancel"))) leave();
+  const question = setup?.cup ? "Leave the tournament?" : "Leave the race?";
+  if (paused && (await ask(question, "Leave", "Cancel"))) leave();
 };
 onTap($("#pause"), () => setPaused(true));
 onTap($("#resume"), () => setPaused(false));
 for (const el of document.querySelectorAll("[data-to-menu]")) {
-  onTap(el, el.closest("#paused") ? leaveAsked : leave);
+  if (el.closest("#paused")) onTap(el, leaveAsked);
+  else onTap(el, () => (cup.active() ? void leaveCup() : leave()));
 }
 // The Ghost button steps through leaderboard (when one is picked), personal best and off; on or off
 // is kept (spec 09-04, issue #150).
@@ -1738,7 +1905,7 @@ addEventListener(
       guarded() &&
       event.target instanceof Element &&
       event.target.closest(
-        "#home, #menu, #builder, #more, #confirm, #paused, #settings, #finish, #whatsnew, #car, #account, #login, #create, #board, #against",
+        "#home, #menu, #builder, #more, #confirm, #paused, #settings, #finish, #whatsnew, #car, #account, #login, #create, #board, #against, #tournament, #tour",
       )
     ) {
       event.stopPropagation();
@@ -2024,8 +2191,27 @@ const lobbyScreen = createLobbyScreen({
   world: () => world,
   pick: pickForRoom,
   closePicker: () => closePicker(),
+  openTournament: (done) => {
+    keys.releaseAll();
+    readChoices();
+    setupOver = "room";
+    document.body.dataset.dialog = "tournament";
+    tourSetup.open({
+      computer: false,
+      label: "Set for the room",
+      confirm: (chosen) => {
+        closeTournament();
+        done(chosen);
+      },
+      back: closeTournament,
+    });
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    guardUntil = performance.now() + TAP_GUARD;
+  },
+  closeTournament: () => closeTournament(),
   uncover: () => {
     closePicker();
+    closeTournament();
     dismissQuestion();
     accountScreen.dismiss();
     closeCar();
@@ -2079,6 +2265,7 @@ const liveRace = createLiveRace({
   notice: (text) => lobbyScreen.notice(text),
   lostLine,
   dismiss: () => dismissQuestion(),
+  celebrate: () => celebrate(false),
 });
 /** A spectator's Esc or tap: there is no button on the screen. */
 const stopWatching = async () => {
@@ -2217,6 +2404,13 @@ const keyDown = (event) => {
     }
     return;
   }
+  if (document.body.dataset.dialog === "tournament") {
+    if (escape) {
+      event.preventDefault();
+      if (!event.repeat && !guarded()) press($("#tournament-back"));
+    }
+    return;
+  }
   if (document.body.dataset.dialog === "against") {
     if (escape) {
       event.preventDefault();
@@ -2242,6 +2436,15 @@ const keyDown = (event) => {
     if (escape) {
       event.preventDefault();
       if (!event.repeat) press($("#confirm-cancel"));
+    }
+    return;
+  }
+  if (where === "tour") {
+    if (escape || event.key === "Enter") {
+      event.preventDefault();
+      if (!event.repeat && !guarded()) {
+        press($(escape ? "#tour [data-to-menu]" : "#tour-start"));
+      }
     }
     return;
   }

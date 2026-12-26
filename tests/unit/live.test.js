@@ -58,7 +58,9 @@ function start(clock = { t: 1000 }) {
 function greeted(offset = 500) {
   const world = start();
   world.socket.open();
-  assert.deepEqual(world.socket.messages, [{ type: "hello", protocol: 2, tracks: 3, surfaces: 3 }]);
+  assert.deepEqual(world.socket.messages, [
+    { type: "hello", protocol: 2, tracks: 3, surfaces: 3, tournaments: 1 },
+  ]);
   world.socket.say({ type: "hello", protocol: 2 });
   for (let i = 0; i < 3; i++) {
     const asked = world.socket.messages.at(-1);
@@ -140,6 +142,20 @@ test("every send is a message of the rules, laps clamped to 1 to 5", () => {
     { type: "pos", x: 1, y: 2, h: 3, f: 4, n: 5 },
     { type: "finish", steps: 1234 },
     { type: "leave" },
+  ]);
+});
+
+test("a tournament's tracks and setting go as the server reads them", () => {
+  const { client, socket } = greeted();
+  client.setLeg(0, { name: "Mine", code: "CODE", layers: "", surfaces: "" });
+  client.setLeg(1, { name: "Wet", code: "OTHER", layers: "W1x", surfaces: "S1y" });
+  client.setTournament(4, 2, "reverse");
+  client.setTournament(0);
+  assert.deepEqual(socket.messages.slice(-4), [
+    { type: "leg", i: 0, track: "CODE" },
+    { type: "leg", i: 1, track: "OTHER", layers: "W1x", surfaces: "S1y" },
+    { type: "tournament", races: 4, laps: 2, order: "reverse" },
+    { type: "tournament", races: 0 },
   ]);
 });
 

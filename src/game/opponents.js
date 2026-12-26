@@ -2,6 +2,7 @@
 // each. The computer only chooses the four controls of a step. Pure rules: no clock or chance, so
 // the same race always gives the same opponents.
 import { STEP } from "./drive.js";
+import { GRID_PLACES } from "./grid.js";
 import { CUP_RADIUS, onLine } from "./objects.js";
 import { createRace } from "./race.js";
 import { CUTS, roadLine } from "./road.js";
@@ -88,8 +89,9 @@ function passCups(line, cups, width, loop) {
  * Up to three computer cars on a track, stepped beside the player's race.
  * @param {{ track: Track, mode: import("./track.js").Mode, laps: number,
  *   car: import("./cars.js").Car, world?: import("./worlds.js").World, count: number,
- *   level: (typeof OPPONENT_LEVELS)[number], playerPlace?: number }} options with `playerPlace`
- *   (spec 23-05, laps only) the computer cars take the other start grid places, front to back
+ *   level: (typeof OPPONENT_LEVELS)[number], playerPlace?: number, places?: number[] }} options with
+ *   `playerPlace` (spec 23-05, laps only) the computer cars take the other start grid places, front
+ *   to back; `places` (spec 31-01) instead names each car's place, in the order of `states`
  */
 export function createOpponents({
   track,
@@ -100,13 +102,22 @@ export function createOpponents({
   count,
   level,
   playerPlace,
+  places,
 }) {
   if (!Number.isInteger(count) || count < 0 || count > MAX_OPPONENTS) {
     throw new Error(`Opponents are 0 to ${MAX_OPPONENTS}`);
   }
   if (!OPPONENT_LEVELS.includes(level)) throw new Error("Unknown opponent level");
-  const grid = mode === "laps" && playerPlace !== undefined;
-  if (grid && (!Number.isInteger(playerPlace) || playerPlace < 0 || playerPlace > count)) {
+  const onPlace = (/** @type {number} */ p) => Number.isInteger(p) && p >= 0 && p < GRID_PLACES;
+  if (places && (places.length !== count || new Set(places.filter(onPlace)).size !== count)) {
+    throw new Error("One different grid place for each opponent");
+  }
+  const grid = mode === "laps" && (places !== undefined || playerPlace !== undefined);
+  if (
+    grid &&
+    !places &&
+    (!Number.isInteger(playerPlace) || Number(playerPlace) < 0 || Number(playerPlace) > count)
+  ) {
     throw new Error("The player's place is 0 to the number of opponents");
   }
   // Computer cars keep to the road, so every tile is a waypoint to them (spec 21-02).
@@ -133,7 +144,9 @@ export function createOpponents({
     mode === "laps" ? line[(i + by) % line.length] : line[Math.min(i + by, line.length - 1)];
 
   const drivers = Array.from({ length: count }, (_, slot) => {
-    const place = grid ? slot + (slot >= /** @type {number} */ (playerPlace) ? 1 : 0) : undefined;
+    const place = grid
+      ? (places?.[slot] ?? slot + (slot >= /** @type {number} */ (playerPlace) ? 1 : 0))
+      : undefined;
     const race = createRace({ ...setup, place });
     const { state } = race;
     const { car: body } = state;
@@ -210,14 +223,47 @@ export function createOpponents({
       race.step(controls);
     }
 
-    return { state, controls, step, push: race.push, boost: race.boost };
+    /** How far round a car still racing is: laps, then tiles, then how near the next one. */
+    function progress() {
+      const tile =
+        path[mode === "laps" ? state.next % path.length : Math.min(state.next, path.length - 1)];
+      return [state.lap, state.next, -Math.hypot(tile.x + 0.5 - body.x, tile.y + 0.5 - body.y)];
+    }
+
+    return { state, controls, step, progress, push: race.push, boost: race.boost };
   });
+
+  /**
+   * Which of two cars placed better: the finished by time, then the others by how far they are.
+   * @param {number} a @param {number} b
+   */
+  function better(a, b) {
+    const [one, two] = [drivers[a], drivers[b]];
+    const done = (/** @type {typeof one} */ d) => d.state.phase === "finished";
+    if (done(one) !== done(two)) return done(one) ? -1 : 1;
+    if (done(one)) return one.state.time - two.state.time || a - b;
+    const [p, q] = [one.progress(), two.progress()];
+    return q[0] - p[0] || q[1] - p[1] || q[2] - p[2] || a - b;
+  }
 
   return {
     states: drivers.map((d) => d.state),
     controls: drivers.map((d) => d.controls),
     /** One fixed step for every opponent, countdown steps included. */
     step: () => drivers.forEach((d) => d.step()),
+    /**
+     * Drive the cars still racing to the end, with no collision, at most `maxSteps` further
+     * steps (spec 31-01).
+     * @param {number} maxSteps @returns {number[]} the cars' indexes, first placed first
+     */
+    finishAll(maxSteps) {
+      for (let i = 0; i < maxSteps; i++) {
+        const racing = drivers.filter((d) => d.state.phase !== "finished");
+        if (!racing.length) break;
+        racing.forEach((d) => d.step());
+      }
+      return drivers.map((_, i) => i).sort(better);
+    },
     /** The computer car in this start slot takes a hit. @param {number} slot @param {import("./collision.js").Push} by */
     push: (slot, by) => drivers[slot].push(by),
     /** The computer car in this start slot takes a random boost. @param {number} slot */

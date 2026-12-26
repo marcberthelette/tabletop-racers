@@ -30,6 +30,7 @@ const REFUSED = {
   not_ready: "",
   alone: "",
   not_host: "",
+  old_game: "Someone needs to update the game",
 };
 
 /** What a socket that closed says. @param {number} code */
@@ -60,17 +61,21 @@ export const lostLine = (code) =>
  *   world: () => import("../game/worlds.js").World,
  *   pick: (chosen: { code: string, laps: number, onPick: (code: string) => void }) => void,
  *   closePicker: () => void,
+ *   openTournament: (done: (chosen: import("./tournament.js").Confirmed) => void) => void,
+ *   closeTournament: () => void,
  *   arm: () => void,
  *   guarded: () => boolean,
  *   settled: () => void,
  * }} options `settled` is called when a connection is given up, `uncover` closes what the player opened over the room, `arm` starts the tap guard,
  *   `pick` opens the track picker over the room and `closePicker` shuts it,
+ *   `openTournament` opens the tournament setup over the room and `closeTournament` shuts it,
  *   `current` is the menu's track, `layersOf` the removed waypoints the phone's track of a code has, `tracks` the lap tracks that can be raced, `show` and
  *   `hide` put the screen over the menu and take it away, `say` writes the menu's own line
  */
 export function createLobbyScreen(options) {
   const { url, name, look, current, tracks, laps, show, hide, say } = options;
   const { uncover, arm, guarded, settled, world, pick, closePicker, layersOf } = options;
+  const { openTournament, closeTournament } = options;
   const root = byId("lobby");
   const code = /** @type {HTMLInputElement} */ (byId("lobby-code"));
   const button = (/** @type {string} */ id) => /** @type {HTMLButtonElement} */ (byId(id));
@@ -91,6 +96,8 @@ export function createLobbyScreen(options) {
   /** The screen is up (over the menu). */
   let shown = false;
   let starting = false;
+  /** A tournament's tracks are on their way: a refused one is someone's old game. */
+  let sending = false;
   /** The race has the socket: these screens stay quiet until `showRoom` brings the room back. */
   let handed = false;
 
@@ -160,9 +167,11 @@ export function createLobbyScreen(options) {
 
   /** @param {Message} state */
   function room(state) {
+    sending = false;
     // A new host picks: what was being chosen under the old one goes.
     if (last && last.host !== state.host) {
       closePicker();
+      closeTournament();
       panel.hidePanels();
     }
     last = state;
@@ -172,6 +181,11 @@ export function createLobbyScreen(options) {
     const host = me?.id === state.host;
     const id = /** @type {string} */ (state.track);
     const readable = roomTrack(plainCode(id), state.layers, surfacesOf(id)) !== null;
+    const tournament = /** @type {import("./room.js").Tournament | null | undefined} */ (
+      state.tournament
+    );
+    // Once its first race has started, who races is settled.
+    const settledRacers = Boolean(tournament && !tournament.done && tournament.standings.length);
     byId("lobby-code-big").textContent = /** @type {string} */ (state.code);
     panel.update({
       track: /** @type {string} */ (state.track),
@@ -181,6 +195,8 @@ export function createLobbyScreen(options) {
       by: list.find((m) => m.id === state.host)?.name ?? "",
       starting,
       ...roomChoices(state),
+      you: /** @type {string} */ (state.you),
+      tournament,
     });
     members.replaceChildren(
       ...list.map((m) => {
@@ -217,7 +233,7 @@ export function createLobbyScreen(options) {
     const count = `${racers.length - waitingOn.length}/${racers.length} ready`;
     byId("lobby-count").textContent = count;
     button("lobby-players").setAttribute("aria-label", `Players: ${count}`);
-    spectate.hidden = host;
+    spectate.hidden = host || settledRacers;
     spectate.textContent = me?.spectating ? "Race" : "Spectate";
     spectate.dataset.on = String(!me?.spectating);
     spectate.disabled = starting;
@@ -250,7 +266,9 @@ export function createLobbyScreen(options) {
   function refused(message) {
     waiting = false;
     busy(false);
-    const text = REFUSED[/** @type {string} */ (message.reason)] ?? UNAVAILABLE;
+    const reason = /** @type {string} */ (message.reason);
+    const text =
+      sending && reason === "bad_track" ? REFUSED.old_game : (REFUSED[reason] ?? UNAVAILABLE);
     if (root.dataset.view === "room" && !text) return;
     say_(text);
   }
@@ -368,19 +386,42 @@ export function createLobbyScreen(options) {
     spectate.disabled = true;
     client?.spectate(spectate.dataset.on === "true");
   });
-  const leave = async () => {
-    if (panel.hushed()) return;
+  /** A question over the room. @param {string} question @param {string} yes @param {string} no */
+  const behind = async (question, yes, no) => {
     // The room stays behind the question, shut until it is answered (spec 15-07).
     root.dataset.leaving = "";
     root.inert = true;
     arm();
-    const left = await ask("Leave the lobby?", "Leave", "Stay", null, guarded);
+    const answer = await ask(question, yes, no, null, guarded);
     delete root.dataset.leaving;
     root.inert = false;
+    return answer;
+  };
+  const leave = async () => {
+    if (panel.hushed()) return;
+    const t = /** @type {import("./room.js").Tournament | null | undefined} */ (last?.tournament);
+    const question =
+      t && !t.done && t.standings.length
+        ? "Leave the lobby? You cannot rejoin the tournament."
+        : "Leave the lobby?";
+    const left = await behind(question, "Leave", "Stay");
     if (!left) return;
     client?.leave();
     close();
   };
+  onTap(button("lobby-tournament"), () => {
+    if (button("lobby-tournament").disabled || panel.quiet()) return;
+    openTournament((chosen) => {
+      if (starting) return;
+      sending = true;
+      chosen.tracks.forEach((track, i) => client?.setLeg(i, track));
+      client?.setTournament(chosen.races, chosen.laps, chosen.order);
+    });
+  });
+  onTap(button("lobby-end"), async () => {
+    if (button("lobby-end").disabled || panel.quiet()) return;
+    if (await behind("End the tournament?", "End", "Cancel")) client?.setTournament(0);
+  });
   for (const id of ["lobby-leave", "lobby-room-back"]) onTap(button(id), () => void leave());
   onTap(button("lobby-notice-menu"), close);
   addEventListener("pagehide", () => client?.close());

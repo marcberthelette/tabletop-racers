@@ -1,6 +1,6 @@
 ---
 type: current
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 # Multiplayer: the live contract
 
@@ -24,6 +24,26 @@ How the game and the server talk for live play: lobbies, ready, start and ghost 
 - **Spectators** ([[spec-15-08-spectators-backend]]): `spectate {on}` in the room makes a member a spectator (their ready is cleared) or a racer again; `join` with `spectate: true` joins as one, with any or no name ("Spectator", and "Racer" once racing). The host cannot spectate. Each `state.members` item carries `spectating`. A spectator counts toward the 8, needs no ready and is not counted for `start` (`alone` means fewer than two racers); `start` and `results` list racers only. They receive every `pos` and `finished`; their own `ready`, `pos` and `finish` are dropped. A new host is the first racer, a race and a countdown look at racers only, and a lobby with no racer left closes with `empty`. A spectator is dropped after 2 minutes with no message and no pong. `PROTOCOL` stays 1. No screen sends these yet.
 - **Wide start tracks** ([[spec-25-03-wide-start-server]]): the `hello` may carry `tracks: 3`, meaning the game reads `T3` codes; absent, or anything but a number of 3 or more, it does not. While a member without it is in the room, spectators included, `create`, `track` and `suggest` with a `T3` track are `refused` with `bad_track`, and no suggestion cooldown starts. Such a game joining a room whose track or suggestions include `T3` is closed with 4000 `update`. `PROTOCOL` stays 2.
 - **A message before the first `create` or `join`, a wrong type, a repeat** is dropped and the socket stays open; only a `create`, `join` or `start` that is ignored gets a `refused`.
+
+## Tournament ([[spec-31-03-lobby-tournament-server]])
+A tournament in a room ([[spec-31-04-lobby-tournament-screens]]). The game's `hello` carries `tournaments: 1`. `PROTOCOL` stays 2; the server's frames have no size cap, a phone's stays within 1024 bytes.
+
+- `hello` may carry `tournaments: 1`, meaning the game reads tournaments; anything but a number of 1 or more does not.
+- **Host only, in the room:** `leg {i, track, layers, surfaces}` holds the track of race `i + 1` (`i` 0 to 7; `layers` and `surfaces` optional). No reply; a track that does not read, or that a member cannot read, is `refused` `bad_track` and empties that slot. `tournament {races, laps, order}` with `races` 4 or 8, `laps` 1 to 5 and `order` `reverse` or `standings` sets one from the legs 0 to `races - 1`; `races: 0` ends one. Every `tournament` message, taken or refused, uses up the held legs, and so does a change of host. A missing leg or a bad choice changes nothing; a leg someone cannot read is `bad_track`; a member whose game does not read tournaments makes it `refused` `old_game`.
+- **`state.tournament`** is `null` or `{ races, race, order, done, standings: [{ id, name, points, last, gone }] }`: `race` is the race to come or running (from 1), and `races` when `done`; `standings` is best first and empty until the first race starts; `last` is the place in the latest race or `null`; `gone` is a racer who left.
+- **Set:** the room takes race 1's track, surfaces and laps, ready is cleared and pending suggestions go. Setting another between races replaces it, with new standings. While it is not done, `track`, `suggest`, `back`, `accept` and `decline` are ignored.
+- **Started** with race 1's countdown: its racers are the drivers. A `join` to race is then `refused` `started`, a join to watch is taken in the room, and `spectate` is ignored. A countdown dropped before race 1 runs undoes this.
+- **The grid** of `start.members` is the tournament's: shuffled for race 1, then the standings, or with `reverse` backwards through them ([[spec-31-01-tournament-rules]]).
+- **After a race:** `results`, then the standings are updated and the room takes the next race's track, then `state`. A racer who did not finish gets 0; one who finished and left keeps the place.
+- **Done** after the last race, or once race 1 has run and fewer than two of its racers remain. The room is then ordinary, with the final standings in `state` until the next `track`, `start` or `tournament`.
+- A game without `tournaments` joining a lobby with a tournament set, done or not, is closed 4000 `update`; a join is checked against every leg's track. Nothing about a tournament is stored or logged.
+
+### The screens
+- **Setting up:** the host has **Tournament** beside Change track when `state` has the `tournament` field and none is running. It opens the setup of the solo tournament ([[racing]]) without Opponents and Level; **Set for the room** sends a `leg` per race, then `tournament`. It closes if the host changes or the lobby ends. `old_game`, or a refused `leg`, reads "Someone needs to update the game".
+- **The room** of a tournament shows "Tournament · Race 2 of 4" and the standings ("No points yet" before race 1) where the suggestions are, with the race's track and drawing. Change track and Tournament are hidden, the laps control is off, and Spectate is hidden once race 1 has started. The host has **End tournament**, which asks first.
+- **Results** of its races show each racer's points gained and the standings below. After the last they name the winner, with confetti on the winner's phone.
+- **Done**, the room is ordinary again and shows "Tournament over", "Winner: <name>" and the final standings until the next pick.
+- Leaving a started tournament's room asks "Leave the lobby? You cannot rejoin the tournament."
 
 ## Close codes
 | Code | Reason | When |
@@ -74,4 +94,4 @@ All are full screens in the menus' frame ([[spec-19-01-track-picker]]).
 - Code: `src/live-race.js`, `src/game/liverace.js`, `src/render/scene.js`, `src/main.js`. Tests: `tests/unit/liverace.test.js`, `e2e/live-race.spec.js`.
 
 ## Code
-`server/live.js` (sockets and limits), `server/abuse.js` (`LIVE`, `createJoinGuard`), `server/app.js` (the `upgrade` hook; `app.close` ends live sockets first), `src/game/lobby.js` (the rules). Tests: `tests/server/live.test.js`, `tests/unit/lobby.test.js`.
+`server/live.js` (sockets and limits), `server/abuse.js` (`LIVE`, `createJoinGuard`), `server/app.js` (the `upgrade` hook; `app.close` ends live sockets first), `src/game/lobby.js` (the rules). Tests: `tests/server/live.test.js`, `tests/server/tournament.test.js`, `tests/unit/lobby.test.js`, `tests/unit/lobby-tournament.test.js`.

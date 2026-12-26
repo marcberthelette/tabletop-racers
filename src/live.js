@@ -27,6 +27,8 @@ const ROUNDS = 4;
  *   setContact: (message: { type: "collision", on: boolean } | { type: "hits", hits: string } |
  *     { type: "skid", skid: string }) => void,
  *   setTrack: (track: string, laps: number, layers?: string) => void,
+ *   setLeg: (i: number, chosen: import("./game/tournament.js").Chosen) => void,
+ *   setTournament: (races: number, laps?: number, order?: string) => void,
  *   start: () => void,
  *   leave: () => void,
  *   sendPosition: (pos: { x: number, y: number, h: number, f: number, n: number, b?: number }) => void,
@@ -166,6 +168,17 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     accept: (id) => send({ type: "accept", id }),
     /** @param {number} id */
     decline: (id) => send({ type: "decline", id }),
+    /** The track of race `i + 1` of a tournament to come (spec 31-04). */
+    setLeg: (i, { code: track, layers, surfaces }) =>
+      send({
+        type: "leg",
+        i,
+        track,
+        ...(layers ? { layers } : {}),
+        ...(surfaces ? { surfaces } : {}),
+      }),
+    /** A tournament of the tracks sent; `races` 0 ends the one there is. */
+    setTournament: (races, laps, order) => send({ type: "tournament", races, laps, order }),
     start: () => send({ type: "start" }),
     leave: () => send({ type: "leave" }),
     /** @param {{ x: number, y: number, h: number, f: number, n: number, b?: number }} pos */
@@ -194,8 +207,8 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
 
   // `tracks: 3`: this game reads wide start track codes (spec 25-03); `surfaces: 3`: it reads a
   // track's surfaces and speed boosts (specs 27-08 and 28-02), open tables, random boosts and
-  // spots (spec 30-07).
-  const hello = { type: "hello", protocol: PROTOCOL, tracks: 3, surfaces: 3 };
+  // spots (spec 30-07). `tournaments: 1`: it reads tournaments (spec 31-04).
+  const hello = { type: "hello", protocol: PROTOCOL, tracks: 3, surfaces: 3, tournaments: 1 };
   socket.addEventListener("open", () => send(hello));
   socket.addEventListener("message", (/** @type {MessageEvent} */ event) => {
     /** @type {any} */

@@ -4,8 +4,10 @@
 import { readCode } from "../game/code.js";
 import { plainCode, readTrackId, surfacesOf } from "../game/layers.js";
 import { roomTrack } from "../game/lobby.js";
+import { serverRows } from "../game/tournament.js";
 import { onTap, press } from "../input/tap.js";
 import { trackSvg } from "../render/tiles.js";
+import { fillStandings } from "./tournament.js";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -32,8 +34,12 @@ const lapsText = (laps) => `${laps} ${laps === 1 ? "lap" : "laps"}`;
 /**
  * @typedef {{ id: number, name: string, track: string, layers?: string, laps: number, count: number, yours: boolean }} Item
  * @typedef {{ track: string, layers: string, laps: number, host: boolean, by: string, starting: boolean,
- *   collision: boolean, hits: string, skid: string }} Room
- *   `host` is whether this player is the host, `by` is the host's name
+ *   collision: boolean, hits: string, skid: string, you: string,
+ *   tournament?: Tournament | null }} Room
+ *   `host` is whether this player is the host, `by` is the host's name; `tournament` is missing
+ *   when the server knows none (spec 31-04)
+ * @typedef {{ races: number, race: number, done: boolean,
+ *   standings: Parameters<typeof serverRows>[0] }} Tournament
  * @param {{
  *   world: () => import("../game/worlds.js").World,
  *   tracks: () => { name: string, code: string | null }[],
@@ -78,7 +84,12 @@ export function createRoom(options) {
     collision: false,
     hits: "normal",
     skid: "none",
+    you: "",
   };
+  const offer = button("lobby-tournament");
+  const end = button("lobby-end");
+  /** A tournament set and not over: the room follows it. */
+  const running = () => Boolean(room.tournament && !room.tournament.done);
   /** @type {Item[]} */
   let items = [];
   /** What the server last said of this player's own suggestion, a key of `RESULTS`. */
@@ -220,12 +231,34 @@ export function createRoom(options) {
     }
   };
 
+  /** The tournament's part of the room: which race, and the standings (spec 31-04). */
+  const renderTournament = () => {
+    const t = room.tournament;
+    offer.hidden = !room.host || t === undefined || running();
+    offer.disabled = room.starting;
+    end.hidden = !room.host || !running();
+    end.disabled = room.starting;
+    byId("room-tour").hidden = !t;
+    if (!t) return;
+    byId("room-tour-title").textContent = t.done
+      ? "Tournament over"
+      : `Tournament · Race ${t.race} of ${t.races}`;
+    const rows = serverRows(t.standings, room.you);
+    const winner = byId("room-tour-winner");
+    winner.hidden = !t.done || !rows.length;
+    winner.textContent = rows.length ? `Winner: ${rows[0].name}` : "";
+    byId("room-tour-empty").hidden = rows.length > 0;
+    fillStandings(byId("room-standings"), rows);
+  };
+
   const render = () => {
     renderContact();
+    renderTournament();
     byId("room-name").textContent = nameOf(room.track);
     byId("room-by").textContent = `Picked by ${room.by}`;
     lapsButton.textContent = lapsText(room.laps);
-    lapsButton.disabled = room.starting;
+    lapsButton.disabled = room.starting || running();
+    change.hidden = running();
     change.textContent = room.host ? "Change track" : "Suggest";
     change.disabled = room.starting || locked();
     if (drawn !== room.track) {
@@ -333,6 +366,8 @@ export function createRoom(options) {
       // Becoming host ends this player's own waiting.
       if (now.host) result = "";
       room = now;
+      // The server takes no other track now: what was being chosen goes.
+      if (running() && !stepper.hidden) hidePanels();
       render();
     },
     /** `suggestions` from the server. @param {Record<string, any>} m */

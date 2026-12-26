@@ -4,6 +4,7 @@
 import { readLast } from "./game/race-screen.js";
 import { HIT_STRENGTHS, SKID_STEPS } from "./game/collision.js";
 import { OPPONENT_LEVELS } from "./game/opponents.js";
+import { readSetup } from "./game/tournament.js";
 import { nameKey, readBuilt, resurfaced } from "./game/builder.js";
 import {
   BREAKFAST_NAMES,
@@ -1219,7 +1220,7 @@ const GEN_LENGTHS = /** @type {const} */ (["small", "medium", "long"]);
 const GEN_ROADS = /** @type {const} */ (["skinny", "wide", "both"]);
 /** Where the player starts against the computer (spec 23-06). */
 export const START_CHOICES = /** @type {const} */ (["front", "back", "random"]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef, genLength?: (typeof GEN_LENGTHS)[number], genRoad?: (typeof GEN_ROADS)[number] }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef, genLength?: (typeof GEN_LENGTHS)[number], genRoad?: (typeof GEN_ROADS)[number], tournament?: import("./game/tournament.js").Setup }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
 const DEFAULTS = {
@@ -1248,7 +1249,7 @@ const sameLook = (a, b) =>
   a.primary === b.primary && a.secondary === b.secondary && a.pattern === b.pattern;
 
 /**
- * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost, look, names, opponents, level, start, collision, hits, skid }`, and `genLength` and `genRoad` once Generate has been used. A value that is not one of the
+ * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost, look, names, opponents, level, start, collision, hits, skid }`, and `genLength` and `genRoad` once Generate has been used, and `tournament` once a tournament was set up (spec 31-02). A value that is not one of the
  * known choices falls back to its default on its own (a look, part by part); storage that fails gives the defaults.
  * @param {() => Store} open gives the storage; it may throw
  * @returns {{ get: () => Settings, set: (patch: Partial<Settings>) => void }}
@@ -1289,6 +1290,7 @@ export function createSettings(open) {
       ...(built ? { built } : {}),
       ...(genLength ? { genLength } : {}),
       ...(genRoad ? { genRoad } : {}),
+      ...(data?.tournament ? { tournament: readSetup(data.tournament) } : {}),
     };
   };
   return {
@@ -1319,6 +1321,7 @@ export function createSettings(open) {
           next.skid === now.skid &&
           next.genLength === now.genLength &&
           next.genRoad === now.genRoad &&
+          JSON.stringify(next.tournament) === JSON.stringify(now.tournament) &&
           sameLook(next.look, now.look) &&
           JSON.stringify(next.last) === JSON.stringify(now.last) &&
           JSON.stringify(next.built) === JSON.stringify(now.built);
