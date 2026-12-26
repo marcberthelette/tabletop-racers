@@ -232,14 +232,21 @@ export function loopShapes(/** @type {number} */ x, /** @type {number} */ y) {
 export const thingShapes = (thing) =>
   (thing.kind === "cup" ? cupShapes : loopShapes)(thing.x, thing.y);
 
-/** Half the road's width, and half the width of a ramp's lip, in tiles. */
+/** Half the road's width, in tiles. */
 const HALF_ROAD = 0.25;
-const HALF_LIP = 0.32;
+/** Half the width of a ramp at its lip, and how far along its cell the lip is, from the middle. */
+const HALF_TOP = 0.36;
+const TOP = 0.22;
+/** A ramp's kerbs are red and the world's line colour in turn, and its chevrons yellow. */
+const KERB_RED = 0xd7342c;
+const RAMP_YELLOW = 0xffd400;
+const KERB_BLOCKS = 6;
 
 /**
- * A jump's two ramps (spec 32-04): road with raised edges, a wedge that widens to a lighter lip at
- * the gap, two chevrons pointing over it and the seam where it joins the next piece. The gap is
- * left clear for whatever lies there.
+ * A jump's two ramps (spec 32-04), drawn raised (#456): seen from above, what stands higher is
+ * nearer the eye, so the road widens and lightens as it climbs to the gap, between red and white
+ * kerbs, over the posts and shadow under its lip. Two chevrons point over the gap, and a seam
+ * marks where it joins the next piece. The gap is left clear for whatever lies there.
  * @param {import("../game/track.js").Tile} tile a jump
  * @param {import("../game/worlds.js").World} world
  * @returns {Shape[]}
@@ -254,13 +261,6 @@ export function jumpShapes(tile, world) {
       x: ramp.x + 0.5 + dx * a - dy * b,
       y: ramp.y + 0.5 + dy * a + dx * b,
     });
-    /** @param {number} half @param {number} colour @returns {Shape} */
-    const band = (half, colour) => ({
-      kind: "area",
-      points: [at(-0.5, -half), at(0.5, -half), at(0.5, half), at(-0.5, half)],
-      colour,
-      alpha: 1,
-    });
     /** @param {Point[]} list @param {number} width @param {number} colour @returns {Shape} */
     const stroke = (list, width, colour, alpha = 1) => ({
       kind: "line",
@@ -269,19 +269,55 @@ export function jumpShapes(tile, world) {
       colour,
       alpha,
     });
+    /** A four-sided area from one distance along to another, with its half width at each. */
+    const slab = (
+      /** @type {number} */ from,
+      /** @type {number} */ wide,
+      /** @type {number} */ to,
+      /** @type {number} */ wider,
+      /** @type {number} */ colour,
+      alpha = 1,
+    ) =>
+      /** @type {Shape} */ ({
+        kind: "area",
+        points: [at(from, -wide), at(to, -wider), at(to, wider), at(from, wide)],
+        colour,
+        alpha,
+      });
+    const base = HALF_ROAD + world.track.edge;
+    const half = (/** @type {number} */ a) => base + ((HALF_TOP - base) * (a + 0.5)) / (TOP + 0.5);
+    const kerbs = [-1, 1].flatMap((side) =>
+      Array.from({ length: KERB_BLOCKS }, (_, i) => {
+        const step = (TOP + 0.5) / KERB_BLOCKS;
+        const [from, to] = [-0.5 + i * step, -0.5 + (i + 1) * step];
+        return /** @type {Shape} */ ({
+          kind: "area",
+          points: [
+            at(from, side * half(from)),
+            at(to, side * half(to)),
+            at(to, side * (half(to) - 0.075)),
+            at(from, side * (half(from) - 0.065)),
+          ],
+          colour: i % 2 ? line : KERB_RED,
+          alpha: 1,
+        });
+      }),
+    );
     return [
-      band(HALF_ROAD + world.track.edge, edge),
-      band(HALF_ROAD, road),
-      {
-        kind: /** @type {const} */ ("area"),
-        points: [at(-0.3, -HALF_ROAD), at(0.5, -HALF_LIP), at(0.5, HALF_LIP), at(-0.3, HALF_ROAD)],
-        colour: shadow,
-        alpha: 0.18,
-      },
-      stroke([at(0.45, -HALF_LIP + 0.03), at(0.45, HALF_LIP - 0.03)], 0.08, edge),
-      ...[-0.05, 0.22].map((a) =>
-        stroke([at(a - 0.12, -0.14), at(a, 0), at(a - 0.12, 0.14)], 0.06, line, 0.9),
-      ),
+      slab(-0.2, base, 0.5, HALF_TOP + 0.12, shadow, 0.2),
+      // Under the lip, seen past its end: the dark hollow and the posts that hold it up.
+      slab(TOP, HALF_TOP, 0.44, HALF_TOP, shadow, 0.85),
+      ...[-0.27, 0, 0.27].map((across) => stroke([at(TOP, across), at(0.43, across)], 0.05, edge)),
+      slab(-0.5, base, TOP, HALF_TOP, road),
+      slab(-0.2, half(-0.2), TOP, HALF_TOP, line, 0.07),
+      slab(0, half(0), TOP, HALF_TOP, line, 0.12),
+      ...kerbs,
+      ...[-0.22, 0.02].map((a, i) => {
+        const wide = 0.1 + i * 0.03;
+        const chevron = [at(a - 0.1, -wide), at(a, 0), at(a - 0.1, wide)];
+        return stroke(chevron, 0.055 + i * 0.01, RAMP_YELLOW);
+      }),
+      stroke([at(TOP, -HALF_TOP + 0.01), at(TOP, HALF_TOP - 0.01)], 0.045, line),
       stroke([at(-0.5, -HALF_ROAD), at(-0.5, HALF_ROAD)], 0.015, shadow, 0.35),
     ];
   });

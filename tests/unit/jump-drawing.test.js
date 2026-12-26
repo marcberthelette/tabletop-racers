@@ -35,6 +35,26 @@ test("the picture draws the two ramps and nothing in the gap, upright and level"
   }
 });
 
+test("a ramp is drawn raised: it widens to the gap, with kerbs, posts and a shadow (#456)", () => {
+  const { shadow } = BREAKFAST.colours;
+  const shapes = jumpShapes(jump(0), BREAKFAST);
+  // The upper ramp, in the cell at 2,1: its road ends to the south, at the gap.
+  const upper = shapes.filter((s) => points(s).every((/** @type {any} */ p) => p.y <= 2.01));
+  const widest = (/** @type {number} */ from, /** @type {number} */ to) =>
+    Math.max(
+      ...upper
+        .filter((s) => s.kind === "area" && s.colour !== shadow)
+        .flatMap(points)
+        .filter((/** @type {any} */ p) => p.y >= from && p.y <= to)
+        .map((/** @type {any} */ p) => Math.abs(p.x - 2.5)),
+    );
+  assert.ok(widest(1.6, 2) > widest(1, 1.1) + 0.05, "wider at the lip than where it starts");
+  assert.ok(upper.filter((s) => s.colour === 0xd7342c).length >= 6, "red kerbs on both sides");
+  assert.ok(upper.some((s) => s.kind === "area" && s.colour === shadow && s.alpha >= 0.8));
+  const posts = upper.filter((s) => s.kind === "line" && s.points[0].x === s.points[1].x);
+  assert.equal(posts.length, 3, "three posts under the lip");
+});
+
 test("the tile picture is 1 by 3 and a track picture draws the road in the gap", () => {
   assert.match(tileSvg("jump", BREAKFAST), /viewBox="0 0 1 3"/);
   assert.match(trackSvg(GAP_ROAD_LAP, BREAKFAST), /class="jump"/);
