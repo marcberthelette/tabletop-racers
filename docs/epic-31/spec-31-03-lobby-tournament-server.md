@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "31"
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 # Spec 31-03: tournament in the lobby, server side
 
-**Status:** Built — 2026-12-25; `make check` is owed to the pull request's CI
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-31]]
 **Pass:** first
 **Deliverable:** backend: the lobby rules (`src/game/lobby.js`) and the server (`server/live.js`)
@@ -67,4 +67,7 @@ Provides, to [[spec-31-04-lobby-tournament-screens]]. **Additive** to the socket
 ## Definition of done
 - [x] Each scenario passes as a test, written first (unit for the rules, server for the socket)
 - [x] `docs/current/` ([[multiplayer]]) describes the messages
-- [ ] `make check` passes
+- [x] `make check` passes
+
+## Status notes
+- Not tried on real phones against the live server; the owner accepted this at the close of [[epic-31]] (2026-12-26).

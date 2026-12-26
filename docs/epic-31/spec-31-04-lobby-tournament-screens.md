@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "31"
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 # Spec 31-04: tournament with friends
 
-**Status:** Built — 2026-12-25; still owed: the scenarios on the iPhone, which CI runs
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-31]]
 **Pass:** first
 **Deliverable:** frontend: the tournament in the friends' room and its results
@@ -55,6 +55,10 @@ Provides: nothing to another spec.
 - **Fits.** Given a 568 by 320 phone and 8 racers, then the standings scroll and Ready, Start and Leave stay reachable.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first, on both phones
+- [x] Each scenario passes as a test, written first, on both phones
 - [x] `docs/current/` ([[multiplayer]]) describes it
 - [x] `make check` passes
+
+## Status notes
+- Not tried on real phones against the live server; the owner accepted this at the close of [[epic-31]] (2026-12-26).
+- The browser tests were written before the screens but first run after them.

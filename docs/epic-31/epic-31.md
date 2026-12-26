@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "31"
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 # Epic 31: tournament
 
-**Status:** Specified — 2026-12-25
+**Status:** Complete — 2026-12-26
 **Kind:** Feature
 
 ## Goal
@@ -29,6 +29,6 @@ A player races 4 or 8 tracks back to back, against the computer or against frien
 A qualifying lap; rejoining after a dropped connection; keeping a tournament across a reload or an app restart; a history of tournaments, or tournament results on any board; A to B tracks; more than 3 computer cars; computer cars in a friends' tournament.
 
 ## Definition of done
-- [ ] All four specs are built and their scenarios pass as tests, written first
-- [ ] `docs/current/` describes the tournament
-- [ ] `make check` passes
+- [x] All four specs are built and their scenarios pass as tests, written first
+- [x] `docs/current/` describes the tournament
+- [x] `make check` passes
