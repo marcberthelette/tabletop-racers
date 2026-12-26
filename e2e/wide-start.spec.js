@@ -191,7 +191,7 @@ test("small phone: nine pieces, the last place empty, all on screen", async ({ p
   await open(page);
   await page.setViewportSize({ width: 568, height: 320 });
   await newTrack(page);
-  await expect(page.locator("#palette [data-piece]")).toHaveCount(11);
+  await expect(page.locator("#palette [data-piece]")).toHaveCount(12);
   for (const button of await page
     .locator("#palette button:visible, .build-side button:visible")
     .all()) {

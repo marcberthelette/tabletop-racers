@@ -320,6 +320,8 @@ function searcher(track, back, used) {
  */
 export function guide(track) {
   if (track.tiles.length === 0) return { state: "empty" };
+  // Step by step does not build split roads (spec 32-13).
+  if (track.tiles.some((t) => t.type === "junction")) return { state: "other" };
   const starts = track.tiles.filter((t) => isStartFinish(t.type));
   if (starts.length !== 1 || track.tiles.some((t) => t.type === "start" || t.type === "finish")) {
     return { state: "other" };

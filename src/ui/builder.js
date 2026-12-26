@@ -44,6 +44,8 @@ import { createSteps, isLoneStart } from "./steps.js";
 const NO_ROOM = "No room to turn";
 const TURN_INSTEAD = "Turn this piece instead";
 const SAME_FLIPPED = "This piece looks the same flipped";
+/** What the Step by step button reads on a track it cannot build (spec 32-13). */
+const NO_STEPS = "Step by step cannot build split roads";
 
 /** How far a finger may move, in CSS pixels, and still be a tap that turns a tile. */
 const TAP_SLOP = 10;
@@ -81,6 +83,7 @@ const LOCKED = {
 const ALWAYS = {
   jump: "A jump is always a waypoint",
   cross: "A cross is always a waypoint",
+  junction: "A junction is always a waypoint",
 };
 
 /** @param {string} id */
@@ -869,6 +872,10 @@ export function createBuilder({
       void publishing.askOwner(at);
     }
     builderEl.inert = true;
+    const split = track.tiles.some((t) => t.type === "junction");
+    const stepsButton = /** @type {HTMLButtonElement} */ (byId("build-steps"));
+    stepsButton.disabled = split;
+    stepsButton.textContent = split ? NO_STEPS : "Step by step";
     document.body.dataset.dialog = "more";
     arm();
   });

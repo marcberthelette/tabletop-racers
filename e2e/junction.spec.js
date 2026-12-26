@@ -5,7 +5,18 @@ import { roadLine } from "../src/game/road.js";
 import { checkTrack } from "../src/game/track.js";
 import { follow } from "../tests/autopilot.js";
 import { SPLIT_LAP } from "../tests/junctions.js";
-import { open, ready, skipCountdown, tap, tapId, tintTo } from "./helpers.js";
+import {
+  drag,
+  open,
+  pick,
+  ready,
+  skipCountdown,
+  tap,
+  tapId,
+  tintTo,
+  toBuilder,
+  touch,
+} from "./helpers.js";
 
 const CODE = String(writeCode(SPLIT_LAP, "laps"));
 // Where a link puts it on the table.
@@ -56,5 +67,63 @@ test("link: a split road races, both first pieces are tinted, and it is kept", a
   await page.reload();
   await ready(page);
   await tap(page, "Race");
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+});
+
+const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
+
+test("build: two junctions placed by hand race, one flips, and step by step is off", async ({
+  page,
+}) => {
+  await open(page);
+  const tiles = SPLIT_LAP.tiles.filter((t) => t.type !== "junction");
+  await page.evaluate((list) => {
+    localStorage.setItem(
+      "tabletop-racers:track:split",
+      JSON.stringify({
+        version: 1,
+        name: "Sticky Toast",
+        mode: "laps",
+        cols: 12,
+        rows: 8,
+        tiles: list,
+      }),
+    );
+  }, tiles);
+  await page.reload();
+  await ready(page);
+  await pick(page, "Sticky Toast");
+  if ((await page.evaluate(() => window.__game.screen())) !== "builder") await toBuilder(page);
+  const palette = page.getByRole("button", { name: "Junction", exact: true });
+  await drag(page, palette, cell(page, 3, 4));
+  await touch(page, cell(page, 3, 4));
+  await drag(page, palette, cell(page, 6, 4));
+  for (let i = 0; i < 3; i++) {
+    // A tap right after another is ignored.
+    await page.waitForTimeout(350);
+    await touch(page, cell(page, 6, 4));
+  }
+  await expect(page.locator("#build-race")).toBeDisabled();
+
+  const side = cell(page, 6, 4).locator("svg g[transform*='scale(-1 1)']");
+  await expect(side).toHaveCount(0);
+  await tap(page, "Flip");
+  await touch(page, cell(page, 6, 4));
+  await expect(side).toHaveCount(1);
+  await tap(page, "Flip");
+  await expect(page.locator("#build-race")).toBeEnabled();
+
+  await tap(page, "Waypoints");
+  await touch(page, cell(page, 3, 4));
+  await expect(page.locator("#problems")).toHaveText("A junction is always a waypoint");
+  await tap(page, "Waypoints");
+
+  await tap(page, "More");
+  const steps = page.locator("#build-steps");
+  await expect(steps).toBeDisabled();
+  await expect(steps).toHaveText("Step by step cannot build split roads");
+  await tapId(page, "#more-close");
+
+  await tapId(page, "#build-race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
 });
