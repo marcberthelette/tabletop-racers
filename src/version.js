@@ -1,8 +1,10 @@
 // Written by scripts/build.mjs; never committed.
 export const VERSION = {
-  "ref": "83a15cc",
-  "built": "2026-12-25T06:20Z",
+  "ref": "dddca65",
+  "built": "2026-12-26T13:17Z",
   "changelog": [
+    "Jumps, crosses and junctions · 2026-12-26",
+    "Tournament · 2026-12-26",
     "Open table and free spills · 2026-12-25",
     "Brake lights and headlight beams · 2026-12-24",
     "Power ups · 2026-12-24",
