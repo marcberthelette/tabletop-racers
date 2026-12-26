@@ -1,6 +1,6 @@
 ---
 type: decisions
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 # Agent decisions
 
@@ -221,3 +221,6 @@ One entry per line: `A-N`, date, what, why, how to undo.
 - A-210 (2026-12-26): a tournament is kept in memory only, on the phone against the computer and on the server for friends; nobody joins late or rejoins, and a racer who left or did not finish scores 0 for that race. Why: rejoining needs a way to prove who a player is, and a late joiner could not win. Undo: a later spec; [[spec-31-03-lobby-tournament-server]] holds the rules.
 - A-211 (2026-12-26): tournament messages are additive: `PROTOCOL` stays 2, `hello` carries `tournaments: 1`, and the host sends one `leg` per track before `tournament`. Why: older games keep working, and a phone's frame holds 1024 bytes. Undo: a breaking protocol change, the owner's to approve.
 - A-212 (2026-12-26): [[epic-31]] closes with neither tournament tried by a person on a real phone, accepted by the owner. Why: the automated tests pass on both emulated phones. Undo: try them and file what shows as bugs.
+- A-213 (2026-12-26): [[epic-32]] is thirteen specs in three steps (jump, cross, junction); only the jump has a server spec, which accepts tracks by code version. Why: later codes then need no server code, so there is nothing to test apart. Undo: add server specs before building.
+- A-214 (2026-12-26): the new pieces take new code versions, `T4` jump, `T5` cross, `T6` junction, and the lobby learns them through the existing `hello.tracks` number, with `PROTOCOL` still 2. Why: old codes and older games keep working. Undo: before anything is published, change the format specs.
+- A-215 (2026-12-26): a split road keeps `checkTrack`'s `path` as the straight-arm way and adds `sides`. Why: code that reads `path` as one connected line stays right. Undo: change [[spec-32-10-junction-format]] before it is built.

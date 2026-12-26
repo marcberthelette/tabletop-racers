@@ -1,6 +1,6 @@
 ---
 type: ideas
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 # Ideas
 
@@ -10,7 +10,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - More worlds and cars (car colours and patterns are epic 13): boats in a bath, a pool table, a sandpit; worlds are already data, but saved tracks would need to remember their world; each world brings its own menu panel (a bar of soap, a sandcastle mould: epic 07).
 - Sharing ghosts and multiple ghosts: a player sets a good time and shares it with a friend; opening the link imports the ghost beside the friend's own. Today a race draws one ghost at most (the leaderboard ghost picked on the pause menu, else your own best); this lets several ghosts run at once, so each needs its own colour and visibility, and no two ghosts share one. A ghost section in Settings sets each ghost's colour and visibility and deletes imported ghosts; your own ghost can be hidden but never deleted. Picking one leaderboard ghost already ships (spec 09-04). Through the server (epic 09, owner answer #1).
 - A UX pass on racing other players' ghosts: today it happens only through the leaderboard (a Race ghost button on each row, named in Race against since epic 19), and it may still not be easy to find or follow; it needs its own design.
-- New tile kinds (wide pieces shipped, [[epic-22]]; a wide start/finish too, [[epic-25]]): cross (two roads crossing), Y split, reverse Y split (two ways joining), jump, ramp up and ramp down (owner, 2026-12-23); also chicanes and more wide pieces. The track check must learn paths that cross and fork; see Levels, ramps and bridges, and Split courses.
+- New tile kinds: ramp up and ramp down, chicanes and more wide pieces (owner, 2026-12-23; the jump, cross and junctions are designed in [[epic-32]], wide pieces shipped in [[epic-22]] and [[epic-25]]); see Levels, ramps and bridges.
 - Mirrored and reversed tracks as options of one track: race any track forward or backward, and mirrored or not, from the menu; one saved track gives four races (forward, backward, mirrored forward, mirrored backward), with best times and later leaderboard kept per option, so a single update to a track is four races for players and no extra work in the editor. Owner's preference (2026-12-17), which replaces answers #12 and #15 of spec 10-03 (one code and one track per variant) once that spec is changed; until then the spec stands. Good: one entry in search and the menu. Bad: the menu needs a choice of option, and the best-time list shows up to four bests per track.
 - Gap to the ghost at each lap: in a multi-lap race, when a lap is completed, show for a moment how many seconds (to a tenth or hundredth) the player is ahead of or behind the ghost, like an F1 timing checkpoint; needs a ghost, so it follows spec 04-01.
 - Level-up choices, like Vampire Survivors: you level up and are offered 3 choices that give an ability or level up one you have; maybe tournament style, picking after every race, or after a lap in single player; the what and where need more thought, to explore once the game has more stuff.
@@ -40,8 +40,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Friends: add and remove friends, and see who has the best time on a track among them (needs the server and holds personal data).
 - Challenge someone: a button under More in the Track Builder that publishes the track, creates a multiplayer lobby on it and gives a link that joins that lobby; today publishing needs Sync on and a best time on the track.
 - Multiplayer room options: the room will need options of its own (dropped from the room mockup of epic 19 for now). The first, the collision choice, shipped ([[epic-23]]); others are not designed.
-- Levels, ramps and bridges (owner, 2026-12-22): a few basic new tiles with height on them while the game stays 2D, ramps up and down and racing under the raised track, as a level system built on the layers of [[epic-21]]; needs more design (see New tile kinds and Split courses, and the surface layer of [[epic-27]]; the track code, track check, computer cars and ghosts all feel it).
-- Split courses: tiles that fork the road into two ways that join again, with a waypoint passed by either (ground work in [[epic-21]]; needs new tiles and a track check that knows forks).
+- Levels, ramps and bridges (owner, 2026-12-22): a few basic new tiles with height on them while the game stays 2D, ramps up and down and racing under the raised track, as a level system built on the layers of [[epic-21]]; needs more design (see New tile kinds, and the surface layer of [[epic-27]]; the track code, track check, computer cars and ghosts all feel it).
 - Overwrite only your own tracks: once saved tracks follow an account across devices, only the track's author may replace it, and another player's copy offers Save as new track only (spec 12-01, replaced by 10-04, did not build it).
 - Merged tracks keep the name of the one saved first (spec 10-03): let the player choose which name a merge keeps, or keep both.
 
@@ -81,7 +80,6 @@ Scored by the agent for the ideas the son had not scored, accepted by the owner,
 | Level-up choices | 6 |
 | Daily race challenge | 6 |
 | Challenge someone | 6 |
-| Split courses | 5 |
 | A UX pass on racing other players' ghosts | 5 |
 | Friends | 5 |
 | Notifications | 5 |
