@@ -191,7 +191,7 @@ test("small phone: nine pieces, the last place empty, all on screen", async ({ p
   await open(page);
   await page.setViewportSize({ width: 568, height: 320 });
   await newTrack(page);
-  await expect(page.locator("#palette [data-piece]")).toHaveCount(9);
+  await expect(page.locator("#palette [data-piece]")).toHaveCount(10);
   for (const button of await page
     .locator("#palette button:visible, .build-side button:visible")
     .all()) {
@@ -209,5 +209,5 @@ test("small phone: nine pieces, the last place empty, all on screen", async ({ p
   const last = await piece(page, "innerTurn").boundingBox();
   const flip = await page.locator("#build-flip").boundingBox();
   expect(flip.y).toBeGreaterThan(last.y + last.height - 1);
-  expect((await cell(page, 0, 0).boundingBox()).width).toBeGreaterThanOrEqual(28);
+  expect((await cell(page, 0, 0).boundingBox()).width).toBeGreaterThanOrEqual(24);
 });

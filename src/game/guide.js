@@ -1,6 +1,6 @@
 // Step by step building (spec 26-02): where the road from the start line ends, and which pieces can
 // go there without trapping the player. Pure.
-import { canFlip, footprint, isStartFinish, ports, sizeOf } from "./pieces.js";
+import { canFlip, footprint, isHalfTurn, isStartFinish, ports, sizeOf } from "./pieces.js";
 import { faces, STEP } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
@@ -32,6 +32,7 @@ const OFFERED = /** @type {const} */ ([
   "widen",
   "outerTurn",
   "innerTurn",
+  "jump",
 ]);
 
 /** @param {Track} track @param {Point} c */
@@ -93,7 +94,7 @@ function movesFor(/** @type {number} */ dir, /** @type {1 | 2} */ width) {
   /** @type {Map<string, Move>} */
   const moves = new Map();
   for (const type of OFFERED) {
-    for (const rotation of type === "wideStraight" ? [0, 90] : [0, 90, 180, 270]) {
+    for (const rotation of isHalfTurn(type) ? [0, 90] : [0, 90, 180, 270]) {
       for (const flip of canFlip(type) ? [false, true] : [false]) {
         /** @type {Tile} */
         const tile = { x: 0, y: 0, type, rotation: /** @type {Tile["rotation"]} */ (rotation) };
@@ -160,9 +161,17 @@ function searcher(track, back) {
     for (let at = 0; at < queue.length; at++) {
       const i = queue[at];
       const x = i % cols;
-      for (const n of [x > 0 ? i - 1 : -1, x < cols - 1 ? i + 1 : -1, i - cols, i + cols]) {
+      const near = [x > 0 ? i - 1 : -1, x < cols - 1 ? i + 1 : -1, i - cols, i + cols];
+      // A jump gets over a taken cell (spec 32-05).
+      for (const [n, over] of [
+        ...near.map((n) => [n, -1]),
+        [x > 1 && taken[i - 1] ? i - 2 : -1, i - 1],
+        [x < cols - 2 && taken[i + 1] ? i + 2 : -1, i + 1],
+        [taken[i - cols] ? i - 2 * cols : -1, i - cols],
+        [taken[i + cols] ? i + 2 * cols : -1, i + cols],
+      ]) {
         if (n < 0 || n >= size || taken[n] || far[n] >= 0) continue;
-        far[n] = far[i] + 1;
+        far[n] = far[i] + (over < 0 ? 1 : 2);
         queue.push(n);
       }
     }

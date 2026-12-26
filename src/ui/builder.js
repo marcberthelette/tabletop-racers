@@ -77,6 +77,8 @@ const LOCKED = {
   last: "A lap needs one waypoint besides the start/finish",
 };
 
+const JUMP_LOCKED = "A jump is always a waypoint";
+
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
@@ -373,7 +375,8 @@ export function createBuilder({
         }
         if (waypointing && tile) {
           cell.dataset.way = isWaypoint(tile) ? "on" : "off";
-          const size = sizeOf(tile);
+          // A jump's flag stands on its first ramp, not over its gap (spec 32-05).
+          const size = tile.type === "jump" ? { cols: 1, rows: 1 } : sizeOf(tile);
           cell.style.setProperty("--w", String(size.cols));
           cell.style.setProperty("--h", String(size.rows));
         } else delete cell.dataset.way;
@@ -662,7 +665,7 @@ export function createBuilder({
     const gone = mine && tileAt(mine.track, x, y);
     if (tile && gone && !isWaypoint(gone) && !isWaypoint(tile)) return why(NOT_ADDED);
     const result = toggleWaypoint(track, mode === "laps" ? "laps" : "aToB", x, y);
-    if (!result.ok) return why(LOCKED[result.reason]);
+    if (!result.ok) return why(tile?.type === "jump" ? JUMP_LOCKED : LOCKED[result.reason]);
     step(result.track);
     render();
   }

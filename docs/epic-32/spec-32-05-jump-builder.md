@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-05: jump in the builder
 
-**Status:** Specified — 2026-12-26
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the builder's screen for the jump, with its offer in step-by-step mode (`src/game/guide.js`)
@@ -42,6 +42,6 @@ Needs: [[spec-32-01-jump-format]] the builder rules; [[spec-32-02-jump-race]] to
 - **Race it.** Given a lap with a jump built by hand, when Test is tapped, then it races.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[builder]] in `docs/current/` describes it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[builder]] in `docs/current/` describes it
+- [x] `make check` passes

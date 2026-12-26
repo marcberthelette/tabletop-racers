@@ -76,7 +76,9 @@ export function turn(track, x, y) {
   if (!tile) return track;
   const round = isHalfTurn(tile.type) ? 180 : 360;
   const rotation = /** @type {Tile["rotation"]} */ ((tile.rotation + 90) % round);
-  const turned = inside(track, { ...tile, rotation });
+  // A jump turns about its gap, the middle of its box (spec 32-05).
+  const about = tile.type === "jump" ? (tile.rotation % 180 === 0 ? 1 : -1) : 0;
+  const turned = inside(track, { ...tile, x: tile.x - about, y: tile.y + about, rotation });
   if (track.tiles.some((t) => t !== tile && overlaps(t, turned))) return track;
   return swapped(track, tile, turned);
 }

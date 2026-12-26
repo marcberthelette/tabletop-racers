@@ -16,6 +16,7 @@ const NAMES = /** @type {Record<string, string>} */ ({
   widen: "Widening",
   outerTurn: "Outer turn",
   innerTurn: "Inner turn",
+  jump: "Jump",
 });
 
 /** A choice as the tests and the buttons know it. @param {import("../game/track.js").Tile} tile */

@@ -1,7 +1,20 @@
-// A jump in the real game (spec 32-04): the flight and keeping its track.
+// A jump in the real game (specs 32-04 and 32-05): the flight, keeping its track and building it.
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
-import { hold, ready, skipCountdown, tap, tapId } from "./helpers.js";
+import { BARE_GAP_LAP } from "../tests/jumps.js";
+import {
+  drag,
+  hold,
+  newTrack,
+  open,
+  pick,
+  ready,
+  skipCountdown,
+  tap,
+  tapId,
+  toBuilder,
+  touch,
+} from "./helpers.js";
 
 /** A lap that drives north from its start straight into a jump. */
 const tiles = [
@@ -64,5 +77,76 @@ test("flight, link and keep: a jump track from a link races, the car bigger in t
   await ready(page);
   expect(await page.evaluate(() => window.__game.code())).toBe(CODE);
   await tap(page, "Race");
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+});
+
+const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
+const line = (page) => page.locator("#problems");
+const palette = (page, name) => page.getByRole("button", { name, exact: true });
+
+/** The middle of a box of cells on the grid. */
+async function over(page, x, y, cols, rows) {
+  const first = await cell(page, x, y).boundingBox();
+  return { x: first.x + (first.width * cols) / 2, y: first.y + (first.height * rows) / 2 };
+}
+
+const dropJump = async (page, x, y) =>
+  drag(page, palette(page, "Jump"), await over(page, x, y, 1, 3));
+
+test("build: a jump is placed, takes a road under it and turns about its gap", async ({ page }) => {
+  await open(page);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await newTrack(page);
+  await dropJump(page, 4, 2);
+  await expect(cell(page, 4, 2)).toHaveAttribute("data-type", "jump");
+  const drawn = await cell(page, 4, 2).locator("svg").first().boundingBox();
+  const size = (await cell(page, 0, 0).boundingBox()).width;
+  expect(drawn.height).toBeCloseTo(size * 3, 0);
+
+  await drag(page, palette(page, "Straight"), cell(page, 4, 3));
+  await expect(cell(page, 4, 3)).toHaveAttribute("data-type", "straight");
+  await expect(cell(page, 4, 2)).toHaveAttribute("data-type", "jump");
+
+  // A tap on a ramp turns the jump level about its gap; the road in the gap stays.
+  await touch(page, cell(page, 4, 2));
+  await expect(cell(page, 3, 3)).toHaveAttribute("data-rotation", "90");
+  await expect(cell(page, 4, 3)).toHaveAttribute("data-type", "straight");
+  // A tap in the gap turns what is there, not the jump.
+  await touch(page, cell(page, 4, 3));
+  await expect(cell(page, 4, 3)).toHaveAttribute("data-rotation", "90");
+  await expect(cell(page, 3, 3)).toHaveAttribute("data-rotation", "90");
+
+  await tap(page, "Flip");
+  await touch(page, cell(page, 5, 3));
+  await expect(line(page)).toHaveText("This piece looks the same flipped");
+});
+
+test("build: a lap with a jump dragged into it races", async ({ page }) => {
+  await open(page);
+  const tiles = BARE_GAP_LAP.tiles.filter((t) => t.type !== "jump");
+  await page.evaluate((list) => {
+    localStorage.setItem(
+      "tabletop-racers:track:hop",
+      JSON.stringify({
+        version: 1,
+        name: "Sticky Toast",
+        mode: "laps",
+        cols: 12,
+        rows: 8,
+        tiles: list,
+      }),
+    );
+  }, tiles);
+  await page.reload();
+  await ready(page);
+  await pick(page, "Sticky Toast");
+  if ((await page.evaluate(() => window.__game.screen())) !== "builder") await toBuilder(page);
+  await dropJump(page, 3, 1);
+  await expect(page.locator("#build-race")).toBeEnabled();
+  await tap(page, "Waypoints");
+  await touch(page, cell(page, 3, 1));
+  await expect(line(page)).toHaveText("A jump is always a waypoint");
+  await tap(page, "Waypoints");
+  await tapId(page, "#build-race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
 });
