@@ -38,6 +38,9 @@ Provides to the game, all additive (`PROTOCOL` stays 2):
 - `a` is passed on only when exactly `1`, as `b` is.
 - [[server]] notes that rolling the server back after a `T4` publish leaves those runs unchecked.
 - The version rule is tested below and at the code's version, tournament legs and late joiners included.
+- `a: 1` is passed on for any room track.
+- `server/live.js` reads `hello.tracks` as today; one version comparison in `lobby.js` serves create, join, pick, suggest and tournament legs.
+- [[server]] notes that the server is updated before the jump game is published.
 
 ## Answered by the owner
 | # | Question | Answer |

@@ -9,7 +9,7 @@ updated: 2026-12-26
 **Status:** Specified — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
-**Deliverable:** the rules for the cross: a road passed twice in the check and the code
+**Deliverable:** the rules for the cross: a road passed twice in the check and the code, with the layer length limits that follow
 **Guarded:** yes: architecture (a new track code version that the server and shared links read)
 
 ## Outcome
@@ -23,7 +23,7 @@ Needs: [[spec-32-01-jump-format]] (code `T4`), [[spec-32-03-jump-server]] (accep
 Provides, additive:
 - **Tile** `{ x, y, type: "cross", rotation: 0 }`, one cell, four narrow ports. No flip.
 - **`checkTrack`**: the road enters one port and leaves by the opposite one. The same tile object is in `path` twice, once per pass, each with its own `links` entry. `linksOf(path, mode)` returns the same links.
-- **`kerbs(tile)`** in `pieces.js`: the road's border lines, four corners for a cross, two lines for every other piece. `onRoad` covers both lanes.
+- **`kerbs(tile)`** in `pieces.js`: the road's border lines, four corners for a cross, two for a straight or curve (a junction, later, has more). `onRoad` covers both lanes.
 - **Waypoints**: a cross is always a waypoint, both passes.
 - **Track code `T5`**, written when the track has a cross: as `T4`, plus `K` = the first pass of a cross. The second pass writes nothing: the walk goes straight through. `MAX_CODE` stays 102.
 
@@ -36,6 +36,14 @@ Provides, additive:
 ## Decided by the agent
 - Narrow road only.
 - A cross cannot be removed as a waypoint.
+- `kerbs` returns `Point[][]` in track coordinates.
+- `borders`, `centre` and `lane` follow the axis the cross is entered by; `ports` pairs opposite ends; `linksOf` takes the exit opposite the entry on each pass.
+- The code reader goes straight through every cross it meets, the closing of a lap included; a used axis or a cross passed once is refused, never thrown.
+- `K` is index 10 of the narrow-road moves; `T4` and older refuse it; rotations 90, 180 and 270 read as 0.
+- `W1` and `S1` count the two passes as two places; an item or "not a waypoint" on either reads as bad, and `readTrack` drops `skip` and `item`. No random boosts either.
+- `MAX_LAYERS` and the `layers` and `surfaces` `maxLength` in `api/openapi.json` (18 and 224), with the server's matching limits, rise to fit crosses' extra places; the lobby's message limit still holds the longest.
+- The "newer version" pattern moves to `T[06-9]`.
+- `turn` leaves a cross unchanged and `toggleWaypoint` answers `locked`.
 
 ## Acceptance scenarios
 - **Figure of eight.** Given an eight-shaped lap with one cross, then it is valid, the cross is twice in `path`, and its `T5` code reads back the same.

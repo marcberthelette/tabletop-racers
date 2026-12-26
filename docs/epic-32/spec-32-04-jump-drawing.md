@@ -38,6 +38,7 @@ Provides: the tile picture used by the builder, the race and the track pictures;
 - A flying car is scaled by `1 + 0.35 × sin(π × air)`; a friend's by a fixed 1.35, as `air` is only true or false. Computer cars are lifted like the player's.
 - In the air a car leaves no tyre marks and shows no headlight beams or flames.
 - The next-tile tint is on the ramps only; table decoration stays out of the gap.
+- Entry version 7 wins over the surface and spot versions (5 and 6).
 
 ## Acceptance scenarios
 - **Flight.** Given a jump race on both emulated phones, when the car takes the ramp fast, then it is drawn larger in the air and normal after.
