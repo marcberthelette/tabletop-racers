@@ -44,6 +44,8 @@ import { createSteps, isLoneStart } from "./steps.js";
 const NO_ROOM = "No room to turn";
 const TURN_INSTEAD = "Turn this piece instead";
 const SAME_FLIPPED = "This piece looks the same flipped";
+/** What the Step by step button reads on a track it cannot build (spec 32-13). */
+const NO_STEPS = "Step by step cannot build split roads";
 
 /** How far a finger may move, in CSS pixels, and still be a tap that turns a tile. */
 const TAP_SLOP = 10;
@@ -75,6 +77,13 @@ const LOCKED = {
   empty: "",
   locked: "The start and finish are always waypoints",
   last: "A lap needs one waypoint besides the start/finish",
+};
+
+/** Why a piece that is always a waypoint stays one. @type {Partial<Record<TileType, string>>} */
+const ALWAYS = {
+  jump: "A jump is always a waypoint",
+  cross: "A cross is always a waypoint",
+  junction: "A junction is always a waypoint",
 };
 
 /** @param {string} id */
@@ -373,7 +382,8 @@ export function createBuilder({
         }
         if (waypointing && tile) {
           cell.dataset.way = isWaypoint(tile) ? "on" : "off";
-          const size = sizeOf(tile);
+          // A jump's flag stands on its first ramp, not over its gap (spec 32-05).
+          const size = tile.type === "jump" ? { cols: 1, rows: 1 } : sizeOf(tile);
           cell.style.setProperty("--w", String(size.cols));
           cell.style.setProperty("--h", String(size.rows));
         } else delete cell.dataset.way;
@@ -570,6 +580,8 @@ export function createBuilder({
     if (!from) {
       if (to) next = place(track, to[0], to[1], piece.type);
     } else if (!moved) {
+      // A cross looks the same turned: a tap leaves it, with no step to undo (spec 32-09).
+      if (from.type === "cross") return end();
       next = turn(track, from.x, from.y);
       refused = next === track;
     } else if (to) next = move(track, from.x, from.y, to[0], to[1]);
@@ -662,7 +674,7 @@ export function createBuilder({
     const gone = mine && tileAt(mine.track, x, y);
     if (tile && gone && !isWaypoint(gone) && !isWaypoint(tile)) return why(NOT_ADDED);
     const result = toggleWaypoint(track, mode === "laps" ? "laps" : "aToB", x, y);
-    if (!result.ok) return why(LOCKED[result.reason]);
+    if (!result.ok) return why((tile && ALWAYS[tile.type]) ?? LOCKED[result.reason]);
     step(result.track);
     render();
   }
@@ -860,6 +872,10 @@ export function createBuilder({
       void publishing.askOwner(at);
     }
     builderEl.inert = true;
+    const split = track.tiles.some((t) => t.type === "junction");
+    const stepsButton = /** @type {HTMLButtonElement} */ (byId("build-steps"));
+    stepsButton.disabled = split;
+    stepsButton.textContent = split ? NO_STEPS : "Step by step";
     document.body.dataset.dialog = "more";
     arm();
   });

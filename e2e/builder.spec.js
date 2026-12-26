@@ -251,7 +251,7 @@ test("newer save: the notice says to reload, offers no Delete, and the entry sta
   await open(page);
   await seed(page, {
     "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN),
-    "tabletop-racers:track:new": entry("Future", "laps", SHORT_LOOP, 7),
+    "tabletop-racers:track:new": entry("Future", "laps", SHORT_LOOP, 10),
   });
   await expect(page.getByText("Saved by a newer version: reload")).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete it" })).toBeHidden();

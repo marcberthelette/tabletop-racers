@@ -7,6 +7,7 @@ import { toLocal } from "./lobby.js";
 import { footprint, isStartFinish } from "./pieces.js";
 import { STEP as SIDES, linksOf } from "./track.js";
 import { STEP as STEP_SECONDS } from "./drive.js";
+import { countPieces, mainPlace } from "./ways.js";
 
 /**
  * The look each member is drawn in (spec 15-03): the one the lobby gave, or the default for none
@@ -40,8 +41,9 @@ export const lightsAt = (startAt, offset) => toLocal(startAt, offset) - LIGHTS_M
 /**
  * A car's position as the server wants it: whole numbers in the ghost's units (hundredths of a
  * tile, heading in thousandths of a turn, scale in hundredths) and the race time in steps, with
- * `b: 1` while it brakes (spec 29-01).
- * @param {{ x: number, y: number, heading: number, scale?: number }} car @param {number} steps
+ * `b: 1` while it brakes (spec 29-01) and `a: 1` while it is in the air (spec 32-02).
+ * @param {{ x: number, y: number, heading: number, scale?: number, air?: number }} car
+ * @param {number} steps
  * @param {boolean} [braking]
  */
 export function positionOf(car, steps, braking = false) {
@@ -53,18 +55,22 @@ export function positionOf(car, steps, braking = false) {
     f: Math.round((car.scale ?? 1) * 100),
     n: steps,
     ...(braking && { b: 1 }),
+    ...((car.air ?? 0) > 0 && { a: 1 }),
   };
 }
 
 /**
  * How far along the track the player is: whole laps plus the tiles up to the next waypoint.
- * @param {{ lap: number, next: number }} state @param {number} tiles the number of tiles in the lap
+ * @param {{ lap: number, next: number, sideNext?: number }} state
+ * @param {number} tiles the number of tiles in the lap
+ * @param {import("./track.js").Side[]} [sides] the track's side ways
  */
-export const progressOf = (state, tiles) => state.lap * tiles + state.next - 1;
+export const progressOf = (state, tiles, sides = []) =>
+  state.lap * tiles + mainPlace(sides, state) - 1;
 
 /**
- * @typedef {{ x: number, y: number, h: number, f: number, n?: number, b?: number }} Pos
- * @typedef {{ at: number, x: number, y: number, h: number, f: number, n: number, b: boolean }} Point
+ * @typedef {{ x: number, y: number, h: number, f: number, n?: number, b?: number, a?: number }} Pos
+ * @typedef {{ at: number, x: number, y: number, h: number, f: number, n: number, b: boolean, a: boolean }} Point
  * `n` is the sender's race time in steps, and `since` in a member the arrival of its last change.
  */
 
@@ -75,24 +81,41 @@ export const progressOf = (state, tiles) => state.lap * tiles + state.next - 1;
  * @param {{ x: number, y: number, type?: string, skip?: boolean }[]} path the tiles of the track in
  *   racing order, those removed as waypoints marked `skip`
  * @param {number} [topSpeed] no car is taken to move faster than this, in tiles per second
+ * @param {import("./track.js").Side[]} [sides] the track's side ways (spec 32-11)
  */
-export function createRemotes(path, topSpeed = Infinity) {
+export function createRemotes(path, topSpeed = Infinity, sides = []) {
   const pieces = /** @type {import("./track.js").Tile[]} */ (path);
-  // Every cell of a piece is the piece's place in the race order.
-  const tiles = new Map(pieces.flatMap((t, i) => footprint(t).map((c) => [`${c.x},${c.y}`, i])));
+  // Every cell of a piece is the piece's places in the race order: one, or a cross's two. A side
+  // way's pieces have places between their split and join.
+  /** @type {Map<string, number[]>} */
+  const places = new Map();
+  const put = (/** @type {import("./track.js").Tile} */ t, /** @type {number} */ i) => {
+    for (const c of footprint(t)) {
+      const key = `${c.x},${c.y}`;
+      places.set(key, [...(places.get(key) ?? []), i]);
+    }
+  };
+  pieces.forEach(put);
+  for (const side of sides) {
+    const gap = (side.join - side.split) / (side.path.length + 1);
+    side.path.forEach((t, k) => put(t, side.split + (k + 1) * gap));
+  }
   // With a waypoint removed, a racer is placed by the waypoints passed, as the player is.
-  const shortcuts = path.some((t) => !isWaypoint(/** @type {import("./track.js").Tile} */ (t)));
+  const shortcuts = [pieces, ...sides.map((s) => s.path)].some((way) =>
+    way.some((t) => !isWaypoint(t)),
+  );
   const first = nextWaypoint(path, 0);
   let waypoints = 0;
   for (let i = first; i < path.length; i = nextWaypoint(path, i)) waypoints++;
   const laps = isStartFinish(pieces[0].type);
-  const [dx, dy] = SIDES[linksOf(pieces, laps ? "laps" : "aToB")[0].out?.dir ?? 0];
+  const links = linksOf(pieces, laps ? "laps" : "aToB");
+  const [dx, dy] = SIDES[links[0].out?.dir ?? 0];
   /**
    * How far past the line a point is, in the direction of the race.
    * @param {{ x: number, y: number }} p
    */
   const along = (p) => (p.x - path[0].x - 0.5) * dx + (p.y - path[0].y - 0.5) * dy;
-  /** @type {Map<string, { slot: number, points: Point[], done: boolean, lap: number, tile: number, next: number, passed: number, since: number }>} */
+  /** @type {Map<string, { slot: number, points: Point[], done: boolean, lap: number, tile: number, next: number, sideNext: number, passed: number, since: number, held?: import("./track.js").Tile }>} */
   const members = new Map();
 
   /** @param {string} id @param {number} [slot] */
@@ -107,6 +130,7 @@ export function createRemotes(path, topSpeed = Infinity) {
         lap: 0,
         tile: 0,
         next: first,
+        sideNext: 0,
         passed: 0,
         since: 0,
       };
@@ -118,7 +142,7 @@ export function createRemotes(path, topSpeed = Infinity) {
   /**
    * Count the waypoints and the line between two positions of a car, so none is jumped over. A
    * missed one is made good at the line: a lap counts with half the waypoints passed.
-   * @param {{ next: number, passed: number, lap: number }} m
+   * @param {{ next: number, sideNext: number, passed: number, lap: number, held?: import("./track.js").Tile }} m
    * @param {{ x: number, y: number }} from @param {{ x: number, y: number }} to in tiles
    */
   function follow(m, from, to) {
@@ -131,39 +155,66 @@ export function createRemotes(path, topSpeed = Infinity) {
       };
       const x = Math.floor(p.x);
       const y = Math.floor(p.y);
-      if (m.next < path.length && tiles.get(`${x},${y}`) === m.next) {
-        m.next = nextWaypoint(path, m.next);
-        m.passed++;
+      const here = places.get(`${x},${y}`) ?? [];
+      const covered = (/** @type {import("./track.js").Tile} */ t) =>
+        footprint(t).some((c) => c.x === x && c.y === y);
+      // A cross counts its next pass only once the car has been off it (spec 32-07).
+      if (m.held && !covered(m.held)) m.held = undefined;
+      const done = countPieces({ path: pieces, links, sides }, m, covered, m.held);
+      if (done) {
+        if (done.tile.type === "cross") m.held = done.tile;
+        // A join reached by the side way credits the main way's waypoints it stands for.
+        for (let i = m.next; i < done.next; i = nextWaypoint(path, i)) m.passed++;
+        m.next = done.next;
+        m.sideNext = done.sideNext;
       }
       const now = along(p);
-      const onLine = tiles.get(`${x},${y}`) === 0;
+      const onLine = here.includes(0);
       if (laps && onLine && before < 0 && now >= 0 && m.passed * 2 >= waypoints) {
         m.lap++;
         m.next = first;
+        m.sideNext = 0;
         m.passed = 0;
       }
       before = now;
     }
   }
-  /** @param {{ lap: number, tile: number, next: number }} m */
-  const reached = (m) => m.lap * path.length + (shortcuts ? m.next - 1 : m.tile);
+  /** @param {{ lap: number, tile: number, next: number, sideNext: number }} m */
+  const reached = (m) => m.lap * path.length + (shortcuts ? mainPlace(sides, m) - 1 : m.tile);
 
   return {
     join,
     /** @param {string} id @param {Pos} pos @param {number} arrived the phone's time in milliseconds */
     add(id, pos, arrived) {
       const m = join(id);
-      const last = m.points.at(-1) ?? pos;
+      // Where it was last on the ground: a car in the air is not placed (spec 32-02).
+      const last = m.points.findLast((p) => !p.a) ?? pos;
       const n = pos.n ?? 0;
       if (n !== m.points.at(-1)?.n) m.since = arrived;
-      m.points.push({ at: arrived, x: pos.x, y: pos.y, h: pos.h, f: pos.f, n, b: pos.b === 1 });
+      m.points.push({
+        at: arrived,
+        x: pos.x,
+        y: pos.y,
+        h: pos.h,
+        f: pos.f,
+        n,
+        b: pos.b === 1,
+        a: pos.a === 1,
+      });
       if (m.points.length > KEEP) m.points.shift();
+      if (pos.a === 1) return;
       if (shortcuts) {
         follow(m, { x: last.x / 100, y: last.y / 100 }, { x: pos.x / 100, y: pos.y / 100 });
         return;
       }
-      const tile = tiles.get(`${Math.floor(pos.x / 100)},${Math.floor(pos.y / 100)}`);
-      if (tile === undefined) return;
+      const here = places.get(`${Math.floor(pos.x / 100)},${Math.floor(pos.y / 100)}`);
+      if (here === undefined) return;
+      // Of a cross's two passes, the one nearer to where the car was, ahead of it if both are.
+      const off = (/** @type {number} */ t) => {
+        const ahead = (t - m.tile + path.length) % path.length;
+        return Math.min(ahead * 2, (path.length - ahead) * 2 + 1);
+      };
+      const tile = here.reduce((best, t) => (off(t) < off(best) ? t : best));
       const move = tile - m.tile;
       if (move < -path.length / 2) m.lap += 1;
       else if (move > path.length / 2) m.lap -= 1;
@@ -188,7 +239,8 @@ export function createRemotes(path, topSpeed = Infinity) {
     /**
      * Where each car is drawn at this time, 150 ms behind, between the two points around it and
      * never past the last one. With each, for collision (spec 23-04), its velocity and whether
-     * it is solid: racing, not falling, heard from and its race clock moving in the last 2 seconds.
+     * it is solid: racing, not falling or in the air, heard from and its race clock moving in the last
+     * 2 seconds.
      * @param {number} now
      */
     cars(now) {
@@ -218,7 +270,10 @@ export function createRemotes(path, topSpeed = Infinity) {
           let vy = seconds > 0 ? (to.y - from.y) / 100 / seconds : 0;
           const speed = Math.hypot(vx, vy);
           if (speed > topSpeed) [vx, vy] = [(vx * topSpeed) / speed, (vy * topSpeed) / speed];
+          // As `braking`, from the earlier of the two points.
+          const air = a.a;
           const solid =
+            !air &&
             !m.done &&
             p.length > 1 &&
             from.f >= 100 &&
@@ -234,6 +289,7 @@ export function createRemotes(path, topSpeed = Infinity) {
             vx,
             vy,
             solid,
+            air,
             slot: m.slot,
             braking,
             // Braking while it moves against its heading: the white lights, not the red.

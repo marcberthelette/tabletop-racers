@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-01: jump format
 
-**Status:** Specified — 2026-12-26
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the rules for what a jump is: shape, track check and track code
@@ -54,6 +54,7 @@ Provides to the other jump specs, in `src/game/`. Additive: every track without 
 - `isWaypoint` is always true for a jump and `toggleWaypoint` answers `locked`; a jump is not added to `isLine`.
 - `turn` wraps at 180 degrees, as for the wide straight.
 - `ports` lists the south port first.
+- Two older tests that called `T4` a newer version now use `T5`.
 - The gap takes any piece, the start/finish or another jump's ramp included.
 
 ## Acceptance scenarios
@@ -65,5 +66,5 @@ Provides to the other jump specs, in `src/game/`. Additive: every track without 
 - **Bad text.** Given a `T4` code with an unknown character or a jump leaving the grid, then a problem comes back.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `make check` passes

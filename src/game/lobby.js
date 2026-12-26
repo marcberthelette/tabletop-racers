@@ -172,11 +172,12 @@ function score(lobby) {
 /** What a member who gave no racer name is called. @param {boolean} spectating */
 const stranger = (spectating) => (spectating ? "Spectator" : "Racer");
 
-/** Whether a member's game reads a wide start track, a `T3` code (spec 25-03). @param {number} tracks */
-const readsWideStart = (tracks) => tracks >= 3;
-
-/** A wide start code, once it has read. @param {string} code */
-const isWideStart = (code) => code.startsWith("T3");
+/**
+ * Whether a member's game reads this code (specs 25-03 and 32-03): every game reads versions 1 and
+ * 2, and `hello.tracks` is the highest version a game reads beyond them.
+ * @param {number} tracks @param {string} code one that has read
+ */
+const readsCode = (tracks, code) => Number(code[1]) <= Math.max(2, tracks);
 
 /**
  * The version of the item set a game must read to race these surfaces, as its `hello.surfaces`
@@ -196,7 +197,7 @@ function itemsLevel({ surfaces }) {
 const allRead = (lobby, held) => {
   const level = itemsLevel(held);
   return (
-    (!isWideStart(held.track) || lobby.members.every((m) => readsWideStart(m.tracks))) &&
+    lobby.members.every((m) => readsCode(m.tracks, held.track)) &&
     lobby.members.every((m) => m.surfaces >= level)
   );
 };
@@ -468,7 +469,7 @@ function create(state, from, m, now, random, { tracks, surfaces, tournaments }, 
   if (locate(state, from)) return say(out, from, { type: "refused", reason: "ignored" });
   const read = readTrack(m.track, m.laps, m.mode, m.layers, m.surfaces);
   if (typeof read === "string") return say(out, from, { type: "refused", reason: read });
-  if ((isWideStart(read.track) && !readsWideStart(tracks)) || surfaces < itemsLevel(read)) {
+  if (!readsCode(tracks, read.track) || surfaces < itemsLevel(read)) {
     return say(out, from, { type: "refused", reason: "bad_track" });
   }
   if (Object.keys(state.lobbies).length >= MAX_LOBBIES) {
@@ -535,7 +536,7 @@ function join(state, from, m, now, random, { tracks, surfaces, tournaments }, ou
   const held = [lobby, ...lobby.items, ...(lobby.tournament?.legs ?? [])];
   if (
     (lobby.tournament && tournaments < 1) ||
-    (!readsWideStart(tracks) && held.some((h) => isWideStart(h.track))) ||
+    held.some((h) => !readsCode(tracks, h.track)) ||
     held.some((h) => surfaces < itemsLevel(h))
   ) {
     return void out.outdated.push(from);
@@ -811,8 +812,8 @@ function position(lobby, member, m, now, out) {
   if (lobby.phase === "room" || member.spectating || member.finished !== null) return;
   if (JSON.stringify(m).length > POSITION_BYTES) return;
   const { x, y, h, f, n } = m;
-  // The brake (spec 29-01) is passed on as 1 or not at all.
-  const brake = m.b === 1 ? { b: 1 } : {};
+  // The brake (spec 29-01) and being in the air (spec 32-03) are passed on as 1 or not at all.
+  const flags = { ...(m.b === 1 && { b: 1 }), ...(m.a === 1 && { a: 1 }) };
   const inside =
     whole(x, -MARGIN, lobby.cols * 100 + MARGIN) &&
     whole(y, -MARGIN, lobby.rows * 100 + MARGIN) &&
@@ -825,7 +826,7 @@ function position(lobby, member, m, now, out) {
   member.rate.push(now);
   for (const other of lobby.members) {
     if (other !== member)
-      say(out, other.key, { type: "pos", id: member.id, x, y, h, f, n, ...brake });
+      say(out, other.key, { type: "pos", id: member.id, x, y, h, f, n, ...flags });
   }
 }
 

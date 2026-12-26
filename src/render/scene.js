@@ -3,7 +3,7 @@
 // The fixed parts are built once when a race or the builder opens and destroyed when the next one
 // opens; each frame only the car and the camera move, so drawing allocates nothing per frame.
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
-import { Application, Container, Graphics, GraphicsContext, Text } from "pixi.js";
+import { Application, Container, Graphics, GraphicsContext, RenderLayer, Text } from "pixi.js";
 import { TILES_HIGH, fit, view } from "../game/camera.js";
 import { OPPONENT_CARS, brakeParts, lampsAt, makeCar, reverseParts } from "../game/cars.js";
 import { OTHERS } from "../game/liverace.js";
@@ -11,7 +11,14 @@ import { POOL } from "../game/marks.js";
 import { strength } from "./flames.js";
 import { borders, isWide, ports, sizeOf } from "../game/pieces.js";
 import { edges, isLine } from "../game/track.js";
-import { loopShapes, pickupShapes, roadShapes, spillsOf, thingShapes } from "./items.js";
+import {
+  jumpShapes,
+  loopShapes,
+  pickupShapes,
+  roadShapes,
+  spillsOf,
+  thingShapes,
+} from "./items.js";
 import { LANE } from "./tiles.js";
 
 /**
@@ -58,6 +65,10 @@ const RIVAL_ALPHA = 0.55;
 /** The other cars of a live race (spec 14-04): see-through at 60%, half of that when dimmed. */
 const REMOTE_ALPHA = 0.6;
 const REMOTE_DIM = 0.5;
+/** How much bigger a car is drawn at the top of a jump's flight (spec 32-04). */
+const LIFT = 0.35;
+/** @param {number} [air] the share of the flight done */
+const lifted = (air = 0) => 1 + LIFT * Math.sin(Math.PI * air);
 /** A racer's name over its car: a size in tiles, drawn large and scaled down, and how high above. */
 const TAG = { size: 0.24, lift: 0.5, longest: 24 };
 /**
@@ -219,6 +230,7 @@ function drawTable(track, world) {
  * @param {Graphics} g @param {import("../game/track.js").Tile} tile @param {World} world
  */
 function drawTile(g, tile, world) {
+  if (tile.type === "jump") return drawShapes(g, jumpShapes(tile, world), 0, 0, 1);
   if (isWide(tile.type)) {
     drawWide(g, tile, world);
     return drawStartLine(g, tile, world);
@@ -233,11 +245,11 @@ function drawTile(g, tile, world) {
     [LANE, road],
   ])) {
     const half = width / 2;
-    if (tile.type === "curve") {
-      // A quarter ring round the corner between the two open edges.
-      const cx = x + (open.includes(1) ? 1 : 0);
-      const cy = y + (open.includes(2) ? 1 : 0);
-      const [a, b] = open.map((d) => Math.atan2(y + MID[d][1] - cy, x + MID[d][0] - cx));
+    /** A quarter ring round the corner between two open edges. @param {number[]} between */
+    const ring = (between) => {
+      const cx = x + (between.includes(1) ? 1 : 0);
+      const cy = y + (between.includes(2) ? 1 : 0);
+      const [a, b] = between.map((d) => Math.atan2(y + MID[d][1] - cy, x + MID[d][0] - cx));
       const back = (((b - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) > Math.PI;
       g.moveTo(cx + (0.5 + half) * Math.cos(a), cy + (0.5 + half) * Math.sin(a))
         .arc(cx, cy, 0.5 + half, a, b, back)
@@ -245,10 +257,20 @@ function drawTile(g, tile, world) {
         .arc(cx, cy, 0.5 - half, b, a, !back)
         .closePath()
         .fill(color);
+    };
+    if (tile.type === "curve") {
+      ring(open);
       continue;
     }
+    let arms = open;
+    if (tile.type === "junction") {
+      // Its side road, from the stem to the side arm, then its straight road.
+      const [stem, straight, side] = ports(tile).map((p) => p.dir);
+      ring([stem, side]);
+      arms = [stem, straight];
+    }
     // From the middle of the tile to each open edge; end pieces get a round end in the middle.
-    for (const d of open) {
+    for (const d of arms) {
       const [ex, ey] = MID[d];
       const [w, h] = d % 2 === 0 ? [width, 0.5] : [0.5, width];
       g.rect(x + (ex + 0.5) / 2 - w / 2, y + (ey + 0.5) / 2 - h / 2, w, h).fill(color);
@@ -339,9 +361,9 @@ function drawWide(g, tile, world) {
  * Draw shapes of items, `FINE` times their size, about (ox, oy) in tiles.
  * @param {Graphics} g @param {import("./items.js").Shape[]} shapes
  */
-function drawShapes(g, shapes, ox = 0, oy = 0) {
+function drawShapes(g, shapes, ox = 0, oy = 0, unit = FINE) {
   const at = (/** @type {{ x: number, y: number }} */ p) =>
-    /** @type {[number, number]} */ ([(p.x - ox) * FINE, (p.y - oy) * FINE]);
+    /** @type {[number, number]} */ ([(p.x - ox) * unit, (p.y - oy) * unit]);
   for (const s of shapes) {
     if (s.kind === "area") {
       g.poly(s.points.flatMap(at)).fill({ color: s.colour, alpha: s.alpha });
@@ -349,12 +371,12 @@ function drawShapes(g, shapes, ox = 0, oy = 0) {
       const [first, ...rest] = s.points;
       g.moveTo(...at(first));
       for (const p of rest) g.lineTo(...at(p));
-      g.stroke({ width: s.width * FINE, color: s.colour, alpha: s.alpha, cap: "round" });
+      g.stroke({ width: s.width * unit, color: s.colour, alpha: s.alpha, cap: "round" });
     } else if (s.kind === "dot") {
-      g.circle(...at(s), s.r * FINE).fill({ color: s.colour, alpha: s.alpha });
+      g.circle(...at(s), s.r * unit).fill({ color: s.colour, alpha: s.alpha });
     } else {
-      g.circle(...at(s), s.r * FINE).stroke({
-        width: s.width * FINE,
+      g.circle(...at(s), s.r * unit).stroke({
+        width: s.width * unit,
         color: s.colour,
         alpha: s.alpha,
       });
@@ -423,8 +445,39 @@ export async function createScene(host) {
     beam.scale.set(scale / FINE);
     beam.alpha = alpha;
   };
-  // The next-tile mark: one square, moved to the tile, given its strength and its colour.
-  let tint = new Graphics();
+  // The next-tile marks: one square each, moved to the tile, given its strength and its colour. A
+  // jump is marked on its ramps alone, so a mark has two squares more, one for each way it lies.
+  // Two marks: on a split road the next tile of each way is marked (spec 32-12).
+  const newMark = () => {
+    const square = new Graphics();
+    return {
+      square,
+      /** @type {Graphics[]} */
+      ramps: [],
+      /** The one shown last: the square, or a jump's. */
+      shown: square,
+    };
+  };
+  let markers = [newMark(), newMark()];
+  /** A mark as the browser tests see it. @param {ReturnType<typeof newMark>} marker */
+  const tintOf = ({ shown }) =>
+    shown.visible
+      ? {
+          x: shown.x,
+          y: shown.y,
+          alpha: shown.alpha,
+          look: shown.tint === DIM ? "dim" : "tint",
+        }
+      : null;
+  // Where a car in the air is drawn: above every car and road.
+  /** @type {RenderLayer | null} */
+  let above = null;
+  /** @param {Container} node @param {number} [air] */
+  const fly = (node, air = 0) => {
+    if (!above) return;
+    if (air > 0) above.attach(node);
+    else if (node.parentRenderLayer) above.detach(node);
+  };
   // The tyre marks: a fixed pool of dashes made when the scene is built, moved and faded as needed.
   /** @type {Graphics[]} */
   let dashes = [];
@@ -481,7 +534,10 @@ export async function createScene(host) {
       pieces.label = "track";
       // An open table has no road: only the start and finish lines, and its cereal.
       road = track.open !== true;
-      for (const tile of track.tiles) (road ? drawTile : drawStartLine)(pieces, tile, world);
+      for (const tile of track.tiles) {
+        // A jump's ramps are drawn on an open table too.
+        (road || tile.type === "jump" ? drawTile : drawStartLine)(pieces, tile, world);
+      }
       // Puddles over road and table, then the lines again, then the speed boost pads: all under
       // the tyre marks and the next-tile mark.
       const puddles = spillsOf(track);
@@ -517,10 +573,24 @@ export async function createScene(host) {
         return g;
       });
       dashesShown = 0;
-      // The tint is a child of the track, so it is drawn above the pieces and below the props.
-      tint = new Graphics().rect(0, 0, 1, 1).fill({ color: 0xffffff });
-      tint.visible = false;
-      pieces.addChild(tint);
+      // The tints are children of the track, so they are drawn above the pieces and below the props.
+      const third = 1 / 3;
+      const jumps = track.tiles.some((t) => t.type === "jump");
+      markers = [newMark(), newMark()];
+      for (const marker of markers) {
+        marker.square.rect(0, 0, 1, 1).fill({ color: 0xffffff });
+        // Upright (1 by 3), then level (3 by 1), each in a box of 1 by 1 scaled to the piece.
+        marker.ramps = jumps
+          ? [
+              new Graphics().rect(0, 0, 1, third).rect(0, 2 * third, 1, third),
+              new Graphics().rect(0, 0, third, 1).rect(2 * third, 0, third, 1),
+            ].map((g) => g.fill({ color: 0xffffff }))
+          : [];
+        for (const g of [marker.square, ...marker.ramps]) {
+          g.visible = false;
+          pieces.addChild(g);
+        }
+      }
       const layer = new Container();
       layer.label = "props";
       const kinds = new Map(world.props.kinds.map((k) => [k.kind, k]));
@@ -676,25 +746,31 @@ export async function createScene(host) {
         under.addChild(...bots.map((b) => b.root));
         stage.addChildAt(under, stage.children.indexOf(flames));
       }
+      above = null;
+      if (track.tiles.some((t) => t.type === "jump")) {
+        above = new RenderLayer();
+        above.label = "air";
+        stage.addChild(above);
+      }
       drawn = null;
     },
 
-    /** @param {{ x: number, y: number, heading: number, scale?: number }} pose where the car is,
+    /** @param {{ x: number, y: number, heading: number, scale?: number, air?: number }} pose where the car is,
      *   and how big: it shrinks as it falls off the table
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [other] where the
      *   ghost is, if there is one
      * @param {{ x: number, y: number, cols: number, rows: number, alpha: number,
-     *   look: "tint" | "dim" } | null} [mark] the
-     *   tile to mark, how strongly, and whether it is tinted or darkened
+     *   look: "tint" | "dim", gap?: boolean }[]} [marks] the
+     *   tiles to mark, at most two, how strongly, and whether tinted or darkened
      * @param {{ marks: ReturnType<typeof import("../game/marks.js").createMarks>, time: number } | null} [trail]
      *   the tyre marks and the race's step count, which fades them
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [board] where the
      *   board ghost is, if one is raced against
      * @param {{ boost: number, time: number, still: boolean } | null} [boost] the car's boost
      *   steps left, the race's step count that flickers it, and whether motion is reduced
-     * @param {{ slot: number, x: number, y: number, heading: number, scale: number, dim: boolean, braking?: boolean, reversing?: boolean }[] | null} [others]
+     * @param {{ slot: number, x: number, y: number, heading: number, scale: number, dim: boolean, braking?: boolean, reversing?: boolean, air?: boolean }[] | null} [others]
      *   the other cars of a live race, by slot
-     * @param {{ x: number, y: number, heading: number, scale: number }[] | null} [computer] the
+     * @param {{ x: number, y: number, heading: number, scale: number, air?: number }[] | null} [computer] the
      *   computer's cars, in start-slot order
      * @param {{ x: number, y: number, cols: number, rows: number } | null} [watch] a spectator's
      *   view: the whole of this box, and no car of one's own
@@ -708,7 +784,7 @@ export async function createScene(host) {
     render(
       pose,
       other = null,
-      mark = null,
+      marks = [],
       trail = null,
       board = null,
       boost = null,
@@ -740,12 +816,7 @@ export async function createScene(host) {
         board?.y ?? 0,
         board?.heading ?? 0,
         board?.scale ?? 0,
-        mark ? 1 : 0,
-        mark?.x ?? 0,
-        mark?.y ?? 0,
-        mark?.alpha ?? 0,
-        mark?.cols ?? 0,
-        mark?.rows ?? 0,
+        marks.length,
         // Marks fading change the picture every step; once they are gone it stays still.
         trail?.marks.fading(trail.time) || dashesShown > 0 ? (trail?.time ?? -2) : -1,
         // The flames change every step while there is a boost, and are off otherwise.
@@ -758,7 +829,9 @@ export async function createScene(host) {
         boostHere?.x ?? -1,
         boostHere?.y ?? -1,
         boostHere?.alpha ?? 0,
+        pose.air ?? 0,
       ];
+      for (const m of marks) now.push(m.x, m.y, m.alpha, m.cols, m.rows, m.gap ? 1 : 0);
       for (const o of others ?? []) {
         now.push(
           o.slot,
@@ -769,11 +842,12 @@ export async function createScene(host) {
           o.dim ? 1 : 0,
           o.braking ? 1 : 0,
           o.reversing ? 1 : 0,
+          o.air ? 1 : 0,
         );
       }
       for (let i = 0; i < bots.length; i++) {
         const c = computer?.[i];
-        now.push(c?.x ?? 0, c?.y ?? 0, c?.heading ?? 0, c?.scale ?? 0);
+        now.push(c?.x ?? 0, c?.y ?? 0, c?.heading ?? 0, c?.scale ?? 0, c?.air ?? 0);
         now.push(brakes?.computer[i] ? 1 : 0, brakes?.back.computer[i] ? 1 : 0);
       }
       if (drawn && now.length === drawn.length && now.every((v, i) => v === drawn?.[i])) return;
@@ -789,20 +863,31 @@ export async function createScene(host) {
       car.root.scale.set(scale);
       car.root.visible = scale > 0 && !watch;
       car.lights.show(brakes?.car ?? false, brakes?.back.car ?? false);
-      aim(beams.car, watch ? null : pose);
+      // In the air the car grows over a shadow that stays on the ground, and has no beams.
+      const air = pose.air ?? 0;
+      car.body.scale.set(lifted(air) / FINE);
+      car.lights.root.scale.set(lifted(air));
+      fly(car.root, air);
+      aim(beams.car, watch || air > 0 ? null : pose);
       pickup.visible = boostHere !== null;
       if (boostHere) {
         pickup.position.set(boostHere.x, boostHere.y);
         pickup.rotation = boostHere.heading;
         pickup.alpha = boostHere.alpha;
       }
-      tint.visible = mark !== null;
-      if (mark) {
-        tint.position.set(mark.x, mark.y);
-        tint.scale.set(mark.cols, mark.rows);
-        tint.alpha = mark.alpha;
-        tint.tint = mark.look === "dim" ? DIM : TINT;
-      }
+      markers.forEach((marker, i) => {
+        marker.shown.visible = false;
+        const mark = marks[i];
+        if (!mark) return;
+        const ramp = mark.gap ? marker.ramps[mark.cols > mark.rows ? 1 : 0] : undefined;
+        const shown = ramp ?? marker.square;
+        marker.shown = shown;
+        shown.visible = true;
+        shown.position.set(mark.x, mark.y);
+        shown.scale.set(mark.cols, mark.rows);
+        shown.alpha = mark.alpha;
+        shown.tint = mark.look === "dim" ? DIM : TINT;
+      });
       if (trail) {
         dashesShown = 0;
         for (let i = 0; i < POOL; i++) {
@@ -827,7 +912,7 @@ export async function createScene(host) {
         rival.root.rotation = board.heading;
         rival.root.scale.set(board.scale);
       }
-      flames.visible = lit && scale > 0 && !watch;
+      flames.visible = lit && scale > 0 && !watch && air === 0;
       if (lit) {
         flames.position.set(pose.x, pose.y);
         flames.rotation = pose.heading;
@@ -851,10 +936,12 @@ export async function createScene(host) {
         r.body.visible = r.tag.visible = o.scale > 0;
         r.body.position.set(o.x, o.y);
         r.body.rotation = o.heading;
-        r.body.scale.set(o.scale);
+        // Only that it is in the air is known of a friend's car: the flight's top.
+        r.body.scale.set(o.scale * (o.air ? lifted(0.5) : 1));
+        fly(r.body, o.air ? 1 : 0);
         r.body.alpha = o.dim ? REMOTE_DIM : 1;
         r.lights.show(o.braking ?? false, o.reversing ?? false);
-        aim(beams.remotes[o.slot], o, r.body.alpha);
+        if (!o.air) aim(beams.remotes[o.slot], o, r.body.alpha);
         r.tag.position.set(o.x, o.y - TAG.lift * zoom);
         r.tag.alpha = o.dim ? REMOTE_DIM : 1;
         r.tag.scale.set((nameScale * zoom) / FINE);
@@ -874,7 +961,11 @@ export async function createScene(host) {
         const c = computer?.[i];
         b.root.visible = !!c && c.scale > 0;
         b.lights.show(brakes?.computer[i] ?? false, brakes?.back.computer[i] ?? false);
-        aim(beams.bots[i], c);
+        const up = c?.air ?? 0;
+        aim(beams.bots[i], up > 0 ? null : c);
+        b.body.scale.set(lifted(up) / FINE);
+        b.lights.root.scale.set(lifted(up));
+        fly(b.root, up);
         if (!c) continue;
         b.root.position.set(c.x, c.y);
         b.root.scale.set(c.scale);
@@ -993,9 +1084,10 @@ export async function createScene(host) {
           y: flames.y,
           heading: flames.rotation,
         },
-        tint: tint.visible
-          ? { x: tint.x, y: tint.y, alpha: tint.alpha, look: tint.tint === DIM ? "dim" : "tint" }
-          : null,
+        tint: tintOf(markers[0]),
+        tints: markers.map(tintOf).filter((t) => t !== null),
+        /** How much bigger the player's car is drawn: 1 on the ground. */
+        lift: car.body.scale.x * FINE,
         objects: count(app.stage),
         tableColour,
         floorColour,

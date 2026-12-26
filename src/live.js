@@ -31,7 +31,7 @@ const ROUNDS = 4;
  *   setTournament: (races: number, laps?: number, order?: string) => void,
  *   start: () => void,
  *   leave: () => void,
- *   sendPosition: (pos: { x: number, y: number, h: number, f: number, n: number, b?: number }) => void,
+ *   sendPosition: (pos: { x: number, y: number, h: number, f: number, n: number, b?: number, a?: number }) => void,
  *   finish: (steps: number) => void,
  *   close: () => void,
  *   retime: () => void,
@@ -181,9 +181,9 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     setTournament: (races, laps, order) => send({ type: "tournament", races, laps, order }),
     start: () => send({ type: "start" }),
     leave: () => send({ type: "leave" }),
-    /** @param {{ x: number, y: number, h: number, f: number, n: number, b?: number }} pos */
-    sendPosition: ({ x, y, h, f, n, b }) =>
-      send({ type: "pos", x, y, h, f, n, ...(b === 1 && { b }) }),
+    /** @param {{ x: number, y: number, h: number, f: number, n: number, b?: number, a?: number }} pos */
+    sendPosition: ({ x, y, h, f, n, b, a }) =>
+      send({ type: "pos", x, y, h, f, n, ...(b === 1 && { b }), ...(a === 1 && { a }) }),
     /** @param {number} steps */
     finish: (steps) => send({ type: "finish", steps }),
     /** Measure the clock again, for a `start` that comes while the offset is not known; tells `ready` when done. */
@@ -205,10 +205,10 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     },
   };
 
-  // `tracks: 3`: this game reads wide start track codes (spec 25-03); `surfaces: 3`: it reads a
+  // `tracks: 5`: the highest track code version this game reads (specs 25-03, 32-03, 32-06 and 32-12); `surfaces: 3`: it reads a
   // track's surfaces and speed boosts (specs 27-08 and 28-02), open tables, random boosts and
   // spots (spec 30-07). `tournaments: 1`: it reads tournaments (spec 31-04).
-  const hello = { type: "hello", protocol: PROTOCOL, tracks: 3, surfaces: 3, tournaments: 1 };
+  const hello = { type: "hello", protocol: PROTOCOL, tracks: 6, surfaces: 3, tournaments: 1 };
   socket.addEventListener("open", () => send(hello));
   socket.addEventListener("message", (/** @type {MessageEvent} */ event) => {
     /** @type {any} */

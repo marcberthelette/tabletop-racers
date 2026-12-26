@@ -1,6 +1,6 @@
 // Where a world's props go: on empty cells only, never on the road and never off the table (its
 // edge is the grid's), and the same for the same tiles every time. Pure: the chance comes from a seed.
-import { footprint } from "./pieces.js";
+import { footprint, jumpParts } from "./pieces.js";
 import { mulberry32 } from "./rng.js";
 
 /** @typedef {import("./track.js").Track} Track */
@@ -36,7 +36,11 @@ export function placeProps(track, world) {
   const props = [];
 
   // Each prop is kept inside an empty cell.
-  const filled = new Set(track.tiles.flatMap(footprint).map((c) => c.y * track.cols + c.x));
+  // A jump's gap stays clear: a car must see what it flies over (spec 32-04).
+  const gaps = track.tiles.filter((t) => t.type === "jump").map((t) => jumpParts(t).gap);
+  const filled = new Set(
+    [...track.tiles.flatMap(footprint), ...gaps].map((c) => c.y * track.cols + c.x),
+  );
   const empty = [];
   for (let i = 0; i < track.cols * track.rows; i++) if (!filled.has(i)) empty.push(i);
   for (let i = empty.length - 1; i > 0; i--) {

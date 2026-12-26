@@ -7,10 +7,13 @@ import { checkRun } from "../../src/game/check.js";
 import { createRecorder } from "../../src/game/ghost.js";
 import { createRemotes } from "../../src/game/liverace.js";
 import { createOpponents } from "../../src/game/opponents.js";
-import { createRace, hud, nextTile } from "../../src/game/race.js";
+import { createRace, hud, nextTiles } from "../../src/game/race.js";
 import { checkTrack } from "../../src/game/track.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
 import { autopilot, waypoints } from "../autopilot.js";
+
+/** The first piece awaited, or null: there is one outside a split road. @param {any} r */
+const nextTile = (r) => nextTiles(r)[0] ?? null;
 
 /** @typedef {ReturnType<typeof createRace>} Race */
 

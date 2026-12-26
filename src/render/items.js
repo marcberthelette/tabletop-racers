@@ -4,8 +4,9 @@
 // glossy streaks, milk round splashes, juice drops and crumbs many dots. A speed boost is yellow
 // arrows pointing the way of the race.
 import { CUP_RADIUS, LOOP_RADIUS, roadPoint } from "../game/objects.js";
+import { jumpParts } from "../game/pieces.js";
 import { SPOT_TYPES } from "../game/spots.js";
-import { checkTrack, linksOf } from "../game/track.js";
+import { checkTrack, placesOf } from "../game/track.js";
 
 /**
  * @typedef {{ x: number, y: number }} Point
@@ -150,13 +151,14 @@ export function boostShapes(tile, from) {
  */
 export function roadShapes(track, mode) {
   const check = track.tiles.some((t) => t.item === "boost") ? checkTrack(track, mode) : null;
-  const links = check?.ok ? linksOf(check.path, mode) : [];
+  // A pad on a side way has that way's ends.
+  const links = new Map(check?.ok ? placesOf(check) : []);
   return track.tiles.flatMap((tile) =>
     tile.item === "boost"
       ? [
           {
             item: /** @type {string} */ (tile.item),
-            shapes: boostShapes(tile, check?.ok ? links[check.path.indexOf(tile)].in : null),
+            shapes: boostShapes(tile, links.get(tile)?.in ?? null),
           },
         ]
       : [],
@@ -229,3 +231,58 @@ export function loopShapes(/** @type {number} */ x, /** @type {number} */ y) {
 /** The shapes of a cup or a loop. @param {import("../game/objects.js").Thing} thing */
 export const thingShapes = (thing) =>
   (thing.kind === "cup" ? cupShapes : loopShapes)(thing.x, thing.y);
+
+/** Half the road's width, and half the width of a ramp's lip, in tiles. */
+const HALF_ROAD = 0.25;
+const HALF_LIP = 0.32;
+
+/**
+ * A jump's two ramps (spec 32-04): road with raised edges, a wedge that widens to a lighter lip at
+ * the gap, two chevrons pointing over it and the seam where it joins the next piece. The gap is
+ * left clear for whatever lies there.
+ * @param {import("../game/track.js").Tile} tile a jump
+ * @param {import("../game/worlds.js").World} world
+ * @returns {Shape[]}
+ */
+export function jumpShapes(tile, world) {
+  const { road, edge, line, shadow } = world.colours;
+  const { ramps, gap } = jumpParts(tile);
+  return ramps.flatMap((ramp) => {
+    // `a` along the way to the gap, `b` across, from the middle of the ramp's cell.
+    const [dx, dy] = [Math.sign(gap.x - ramp.x), Math.sign(gap.y - ramp.y)];
+    const at = (/** @type {number} */ a, /** @type {number} */ b) => ({
+      x: ramp.x + 0.5 + dx * a - dy * b,
+      y: ramp.y + 0.5 + dy * a + dx * b,
+    });
+    /** @param {number} half @param {number} colour @returns {Shape} */
+    const band = (half, colour) => ({
+      kind: "area",
+      points: [at(-0.5, -half), at(0.5, -half), at(0.5, half), at(-0.5, half)],
+      colour,
+      alpha: 1,
+    });
+    /** @param {Point[]} list @param {number} width @param {number} colour @returns {Shape} */
+    const stroke = (list, width, colour, alpha = 1) => ({
+      kind: "line",
+      points: list,
+      width,
+      colour,
+      alpha,
+    });
+    return [
+      band(HALF_ROAD + world.track.edge, edge),
+      band(HALF_ROAD, road),
+      {
+        kind: /** @type {const} */ ("area"),
+        points: [at(-0.3, -HALF_ROAD), at(0.5, -HALF_LIP), at(0.5, HALF_LIP), at(-0.3, HALF_ROAD)],
+        colour: shadow,
+        alpha: 0.18,
+      },
+      stroke([at(0.45, -HALF_LIP + 0.03), at(0.45, HALF_LIP - 0.03)], 0.08, edge),
+      ...[-0.05, 0.22].map((a) =>
+        stroke([at(a - 0.12, -0.14), at(a, 0), at(a - 0.12, 0.14)], 0.06, line, 0.9),
+      ),
+      stroke([at(-0.5, -HALF_ROAD), at(-0.5, HALF_ROAD)], 0.015, shadow, 0.35),
+    ];
+  });
+}

@@ -207,8 +207,17 @@ export const SURFACE_FORMAT = 5;
  * A track with spots, an open table or random boosts (spec 30-05): an older game would drop them.
  */
 export const SPOT_FORMAT = 6;
+/** A track with a jump (spec 32-04): a game without the piece keeps it as a newer one's. */
+export const JUMP_FORMAT = 7;
+/** A track with a cross (spec 32-08), as for the jump. */
+export const CROSS_FORMAT = 8;
+/** A track with a junction (spec 32-12), as for the jump. */
+export const JUNCTION_FORMAT = 9;
 /** @param {Track} track */
 const formatOf = (track) => {
+  if (track.tiles.some((t) => t.type === "junction")) return JUNCTION_FORMAT;
+  if (track.tiles.some((t) => t.type === "cross")) return CROSS_FORMAT;
+  if (track.tiles.some((t) => t.type === "jump")) return JUMP_FORMAT;
   if (Object.keys(extrasOf(track)).length > 0) return SPOT_FORMAT;
   if (track.tiles.some((t) => t.item)) return SURFACE_FORMAT;
   if (track.tiles.some((t) => t.type === "wideStartFinish")) return WIDE_START_FORMAT;
@@ -259,7 +268,7 @@ function readEntry(text) {
     return broken;
   }
   if (typeof data !== "object" || data === null) return broken;
-  if (typeof data.version === "number" && data.version > SPOT_FORMAT) return { kind: "newer" };
+  if (typeof data.version === "number" && data.version > JUNCTION_FORMAT) return { kind: "newer" };
   // Any text of 1 to 31 characters reads, a typed name an older version saved included: it is
   // renamed at load (`renameOld`), never refused here.
   const name = typeof data.name === "string" ? data.name.trim() : "";
@@ -269,9 +278,16 @@ function readEntry(text) {
     typeof data.pub === "string" || data.pub === null
       ? { pub: /** @type {string | null} */ (data.pub) }
       : {};
-  const current = [FORMAT, WIDE_FORMAT, WIDE_START_FORMAT, SURFACE_FORMAT, SPOT_FORMAT].includes(
-    /** @type {number} */ (data.version),
-  );
+  const current = [
+    FORMAT,
+    WIDE_FORMAT,
+    WIDE_START_FORMAT,
+    SURFACE_FORMAT,
+    SPOT_FORMAT,
+    JUMP_FORMAT,
+    CROSS_FORMAT,
+    JUNCTION_FORMAT,
+  ].includes(/** @type {number} */ (data.version));
   if (current && typeof data.code === "string") {
     const { cols, rows, x, y } = data;
     const read = [cols, rows, x, y].every(Number.isInteger)
@@ -283,7 +299,9 @@ function readEntry(text) {
     const text = typeof data.layers === "string" ? data.layers : "";
     let layers = readLayers(read.track, read.mode, data.layers ?? "");
     if (!layers.ok && layers.reason === "newer") return { kind: "newer" };
-    if (data.version >= SURFACE_FORMAT || surfacesOf(text) !== "") {
+    // A version 7 entry is for its jump, with surfaces or without.
+    const surfaced = data.version >= SURFACE_FORMAT && data.version <= SPOT_FORMAT;
+    if (surfaced || surfacesOf(text) !== "") {
       if (!layers.ok && layers.reason !== "retired") {
         layers = readLayers(read.track, read.mode, surfacesOf(text));
       }

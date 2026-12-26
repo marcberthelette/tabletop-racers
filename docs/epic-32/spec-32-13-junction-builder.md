@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-13: junction in the builder
 
-**Status:** Specified — 2026-12-26
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the builder's screen for the junction
@@ -39,6 +39,6 @@ Needs: [[spec-32-10-junction-format]] (`canFlip`), [[spec-32-11-junction-race]] 
 - **Step mode.** Given a track with a junction, then step by step is disabled and says why.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[builder]] in `docs/current/` describes it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[builder]] in `docs/current/` describes it
+- [x] `make check` passes
