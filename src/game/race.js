@@ -40,6 +40,9 @@ export const GONE_STEPS = 30;
  */
 const covers = (tile, x, y) => footprint(tile).some((c) => c.x === x && c.y === y);
 
+/** The tile when it is a cross, else null. @param {import("./track.js").Tile} tile */
+const crossOf = (tile) => (tile.type === "cross" ? tile : null);
+
 /**
  * Where the car comes back after a fall: the middle of the lane on the last waypoint passed (the
  * start when none), facing along it towards the next tile. Off the finish tile before the line, it is the tile before. Shared
@@ -110,6 +113,8 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
   // Off the line's tile since the race started or the line was last crossed: a wobble on the
   // start line is not a missed tile.
   let away = false;
+  /** The cross whose pass was counted last, until the car is off it (spec 32-07). @type {import("./track.js").Tile | null} */
+  let held = null;
   // Behind the line on the grid: the first crossing is the start, not a missed tile.
   let fromGrid = grid !== null && /** @type {number} */ (place) > 0;
 
@@ -133,6 +138,7 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
     const place = respawnPose(path, mode, state.next);
     state.next = place.next;
     const tile = path[previousWaypoint(path, place.next)];
+    held = crossOf(tile);
     Object.assign(state.car, {
       x: place.x,
       y: place.y,
@@ -242,7 +248,9 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
   function progress(before, landed) {
     const x = Math.floor(state.car.x);
     const y = Math.floor(state.car.y);
-    if (state.next <= last && counts(state.next, x, y, landed)) {
+    if (held && !covers(held, x, y)) held = null;
+    if (state.next <= last && path[state.next] !== held && counts(state.next, x, y, landed)) {
+      held = crossOf(path[state.next]);
       state.next = nextWaypoint(path, state.next);
     }
     const onLine = covers(line, x, y);

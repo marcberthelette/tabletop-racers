@@ -83,12 +83,13 @@ export function checkRun({ track, mode, laps, time, samples }) {
   };
   const first = nextWaypoint(path, 0);
   // There are possible states, each the next waypoint to pass and the laps done, and a point that is
-  // close to an edge splits one into two.
-  /** @typedef {{ next: number, laps: number }} Progress */
+  // close to an edge splits one into two. `held` is a cross whose pass was just counted, which
+  // counts no other until the car may be off it (spec 32-07).
+  /** @typedef {{ next: number, laps: number, held?: import("./track.js").Tile }} Progress */
   /** @type {Map<number, Progress>} */
   let states = new Map([[first, { next: first, laps: 0 }]]);
   const keyed = (/** @type {Progress[]} */ list) =>
-    new Map(list.map((p) => [p.next + p.laps * 1000, p]));
+    new Map(list.map((p) => [p.next + p.laps * 1000 + (p.held ? 1_000_000 : 0), p]));
   let before = along(x(0), y(0));
   /**
    * Count the car at this point. A lap counts when the car goes from behind the line to past it
@@ -99,10 +100,11 @@ export function checkRun({ track, mode, laps, time, samples }) {
     const now = along(px, py);
     /** @type {Progress[]} */
     const found = [];
-    for (const { next, laps: done } of states.values()) {
+    for (const { next, laps: done, held: was } of states.values()) {
       /** @type {number[]} */
       let options = [next];
-      if (next <= last) {
+      const held = was && inside(was, px, py, -MARGIN) ? was : undefined;
+      if (next <= last && path[next] !== held) {
         const after = nextWaypoint(path, next);
         const tile = path[next];
         if (tile.type === "jump") {
@@ -112,11 +114,12 @@ export function checkRun({ track, mode, laps, time, samples }) {
         else if (inside(tile, px, py, MARGIN)) options = [next, after];
       }
       for (const nx of options) {
+        const passed = nx !== next && path[next].type === "cross" ? path[next] : held;
         const sure = nx > last && inside(line, px, py, -MARGIN) && before < -MARGIN && now > MARGIN;
         const maybe =
           nx > last && inside(line, px, py, MARGIN) && before <= MARGIN && now >= -MARGIN;
-        if (!sure || inGap(line, px, py)) found.push({ next: nx, laps: done });
-        if (maybe) found.push({ next: first, laps: done + 1 });
+        if (!sure || inGap(line, px, py)) found.push({ next: nx, laps: done, held: passed });
+        if (maybe) found.push({ next: first, laps: done + 1, held: passed });
       }
     }
     states = keyed(found);

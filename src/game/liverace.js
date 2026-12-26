@@ -80,8 +80,15 @@ export const progressOf = (state, tiles) => state.lap * tiles + state.next - 1;
  */
 export function createRemotes(path, topSpeed = Infinity) {
   const pieces = /** @type {import("./track.js").Tile[]} */ (path);
-  // Every cell of a piece is the piece's place in the race order.
-  const tiles = new Map(pieces.flatMap((t, i) => footprint(t).map((c) => [`${c.x},${c.y}`, i])));
+  // Every cell of a piece is the piece's places in the race order: one, or a cross's two.
+  /** @type {Map<string, number[]>} */
+  const places = new Map();
+  pieces.forEach((t, i) => {
+    for (const c of footprint(t)) {
+      const key = `${c.x},${c.y}`;
+      places.set(key, [...(places.get(key) ?? []), i]);
+    }
+  });
   // With a waypoint removed, a racer is placed by the waypoints passed, as the player is.
   const shortcuts = path.some((t) => !isWaypoint(/** @type {import("./track.js").Tile} */ (t)));
   const first = nextWaypoint(path, 0);
@@ -94,7 +101,7 @@ export function createRemotes(path, topSpeed = Infinity) {
    * @param {{ x: number, y: number }} p
    */
   const along = (p) => (p.x - path[0].x - 0.5) * dx + (p.y - path[0].y - 0.5) * dy;
-  /** @type {Map<string, { slot: number, points: Point[], done: boolean, lap: number, tile: number, next: number, passed: number, since: number }>} */
+  /** @type {Map<string, { slot: number, points: Point[], done: boolean, lap: number, tile: number, next: number, passed: number, since: number, held?: number }>} */
   const members = new Map();
 
   /** @param {string} id @param {number} [slot] */
@@ -120,7 +127,7 @@ export function createRemotes(path, topSpeed = Infinity) {
   /**
    * Count the waypoints and the line between two positions of a car, so none is jumped over. A
    * missed one is made good at the line: a lap counts with half the waypoints passed.
-   * @param {{ next: number, passed: number, lap: number }} m
+   * @param {{ next: number, passed: number, lap: number, held?: number }} m
    * @param {{ x: number, y: number }} from @param {{ x: number, y: number }} to in tiles
    */
   function follow(m, from, to) {
@@ -133,12 +140,17 @@ export function createRemotes(path, topSpeed = Infinity) {
       };
       const x = Math.floor(p.x);
       const y = Math.floor(p.y);
-      if (m.next < path.length && tiles.get(`${x},${y}`) === m.next) {
+      const here = places.get(`${x},${y}`) ?? [];
+      // A cross counts its next pass only once the car has been off it (spec 32-07).
+      if (m.held !== undefined && !here.includes(m.held)) m.held = undefined;
+      const held = m.held !== undefined && pieces[m.held] === pieces[m.next];
+      if (m.next < path.length && !held && here.includes(m.next)) {
+        if (pieces[m.next].type === "cross") m.held = m.next;
         m.next = nextWaypoint(path, m.next);
         m.passed++;
       }
       const now = along(p);
-      const onLine = tiles.get(`${x},${y}`) === 0;
+      const onLine = here.includes(0);
       if (laps && onLine && before < 0 && now >= 0 && m.passed * 2 >= waypoints) {
         m.lap++;
         m.next = first;
@@ -175,8 +187,14 @@ export function createRemotes(path, topSpeed = Infinity) {
         follow(m, { x: last.x / 100, y: last.y / 100 }, { x: pos.x / 100, y: pos.y / 100 });
         return;
       }
-      const tile = tiles.get(`${Math.floor(pos.x / 100)},${Math.floor(pos.y / 100)}`);
-      if (tile === undefined) return;
+      const here = places.get(`${Math.floor(pos.x / 100)},${Math.floor(pos.y / 100)}`);
+      if (here === undefined) return;
+      // Of a cross's two passes, the one nearer to where the car was, ahead of it if both are.
+      const off = (/** @type {number} */ t) => {
+        const ahead = (t - m.tile + path.length) % path.length;
+        return Math.min(ahead * 2, (path.length - ahead) * 2 + 1);
+      };
+      const tile = here.reduce((best, t) => (off(t) < off(best) ? t : best));
       const move = tile - m.tile;
       if (move < -path.length / 2) m.lap += 1;
       else if (move > path.length / 2) m.lap -= 1;
