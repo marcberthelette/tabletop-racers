@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Built
 epic: "32"
 updated: 2026-12-26
 ---
 # Epic 32: jumps, crosses and junctions
 
-**Status:** Specified — 2026-12-26
+**Status:** Built — 2026-12-26; the full check run is still to pass
 **Kind:** Feature
 
 ## Goal
@@ -54,6 +54,6 @@ The cross and junction steps have no server spec: [[spec-32-03-jump-server]] mak
 Ramps up and down, raised road and bridges, chicanes, wide versions of the new pieces, the new pieces in Generate or the built-in tracks, routes that do not join again, a split inside a split.
 
 ## Definition of done
-- [ ] All thirteen specs are built and their scenarios pass as tests, written first
-- [ ] `docs/current/` describes the pieces
+- [x] All thirteen specs are built and their scenarios pass as tests, written first
+- [x] `docs/current/` describes the pieces
 - [ ] `make check` passes
