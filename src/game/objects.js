@@ -6,7 +6,7 @@
 // make the same moves, and where everything starts comes from the track alone.
 import { BOUNCE, circles } from "./collision.js";
 import { STEP, offTable } from "./drive.js";
-import { borders, centre, footprint, isBend, lane, spaced } from "./pieces.js";
+import { borders, centre, footprint, isBend, jumpParts, lane, spaced } from "./pieces.js";
 import { FALL_STEPS } from "./race.js";
 import { isLine } from "./track.js";
 
@@ -102,14 +102,32 @@ export function onLine(track, mode, x, y) {
   );
 }
 
+/** The point a share of the way along a straight border. */
+const at = (/** @type {{ x: number, y: number }[]} */ side, /** @type {number} */ share) => {
+  const [a, b] = [side[0], side[side.length - 1]];
+  return { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share };
+};
+
 /** The loops along both borders of every piece, none where two pieces join. @param {Track} track */
 function edgeLoops(track) {
   /** @type {Thing[]} */
   const loops = [];
   for (const tile of track.tiles) {
     const gap = isBend(tile.type) ? BEND_GAP : BORDER_GAP;
+    // A jump's loops follow its ramps: none along the gap, so a road through it stays open.
+    const hole = tile.type === "jump" ? jumpParts(tile).gap : null;
+    const along = tile.rotation % 180 === 0 ? "y" : "x";
     for (const side of borders(tile)) {
-      for (const { x, y } of [...spaced(side, gap), side[side.length - 1]]) {
+      const points = hole
+        ? [0, 1, 2].flatMap((k) => (k === 1 ? [] : [at(side, k / 3), at(side, (k + 1) / 3)]))
+        : [...spaced(side, gap), side[side.length - 1]];
+      for (const { x, y } of points) {
+        if (
+          hole &&
+          (along === "y" ? y : x) > hole[along] &&
+          (along === "y" ? y : x) < hole[along] + 1
+        )
+          continue;
         if (loops.some((l) => Math.hypot(l.x - x, l.y - y) < BORDER_APART)) continue;
         loops.push({ kind: "cereal", x, y });
       }

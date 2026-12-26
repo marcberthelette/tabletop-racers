@@ -2495,7 +2495,7 @@ addEventListener("blur", keys.releaseKeys);
 let ghostPose = null;
 /** @type {ReturnType<typeof poseAt>} */
 let rivalPose = null;
-/** @type {{ x: number, y: number, cols: number, rows: number, alpha: number, look: "tint" | "dim" } | null} */
+/** @type {{ x: number, y: number, cols: number, rows: number, alpha: number, look: "tint" | "dim", gap?: boolean } | null} */
 let tinted = null;
 let last = 0;
 let owed = 0;
@@ -2547,6 +2547,8 @@ const frame = (now) => {
     ...sizeOf(/** @type {import("./game/track.js").Tile} */ (tile)),
     alpha: Math.abs(settings.nextTile) / 100,
     look: settings.nextTile < 0 ? "dim" : "tint",
+    // A jump is marked on its ramps alone.
+    gap: /** @type {import("./game/track.js").Tile} */ (tile).type === "jump",
   };
   computerBrakes();
   // The finish burst falls until its last piece is down, drawn apart from the scene.

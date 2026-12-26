@@ -8,7 +8,7 @@ import { createObjects } from "../game/objects.js";
 import { borders, isWide, sizeOf, spaced } from "../game/pieces.js";
 import { isLine } from "../game/track.js";
 import { SPOT_TYPES } from "../game/spots.js";
-import { roadShapes, spillsOf, thingShapes } from "./items.js";
+import { jumpShapes, roadShapes, spillsOf, thingShapes } from "./items.js";
 
 /** The road's width, in tiles. */
 export const LANE = 0.5;
@@ -83,6 +83,10 @@ function startLine(tile) {
   ];
 }
 
+/** A jump's ramps, in the track's coordinates. @param {import("../game/track.js").Tile} tile @param {import("../game/worlds.js").World} world */
+const jumpPaths = (tile, world) =>
+  `<g class="jump">${jumpShapes(tile, world).map(shapeSvg).join("")}</g>`;
+
 /**
  * A piece unturned, in a box of its columns by rows.
  * @param {import("../game/track.js").TileType} type
@@ -91,9 +95,13 @@ function startLine(tile) {
  */
 export function tileSvg(type, world, flip = false) {
   const { cols, rows } = sizeOf({ type, rotation: 0 });
-  const paths = isWide(type)
-    ? widePaths({ x: 0, y: 0, type, rotation: 0, flip }, world)
-    : tilePaths(type, world);
+  const unturned = { x: 0, y: 0, type, rotation: /** @type {const} */ (0), flip };
+  const paths =
+    type === "jump"
+      ? jumpPaths(unturned, world)
+      : isWide(type)
+        ? widePaths(unturned, world)
+        : tilePaths(type, world);
   return `<svg viewBox="0 0 ${cols} ${rows}" aria-hidden="true">${paths}</svg>`;
 }
 
@@ -217,6 +225,7 @@ function lineSvg(tile, world) {
  */
 function courseSvg(track, world) {
   const d = track.tiles
+    .filter((t) => t.type !== "jump")
     .flatMap(borders)
     // A few points are enough to run the dots along a border.
     .map((side) => [...spaced(side, 0.15), side[side.length - 1]])
@@ -251,12 +260,18 @@ function cropOf(track) {
  */
 export function trackSvg(track, world, mode = "laps") {
   const open = track.open === true;
+  // A jump's ramps are drawn on an open table too.
   const tiles = open
-    ? [courseSvg(track, world)]
+    ? [
+        courseSvg(track, world),
+        ...track.tiles.filter((t) => t.type === "jump").map((t) => jumpPaths(t, world)),
+      ]
     : track.tiles.map((t) =>
-        isWide(t.type)
-          ? widePaths(t, world)
-          : `<g transform="translate(${t.x} ${t.y}) rotate(${t.rotation} .5 .5)">${tilePaths(t.type, world)}</g>`,
+        t.type === "jump"
+          ? jumpPaths(t, world)
+          : isWide(t.type)
+            ? widePaths(t, world)
+            : `<g transform="translate(${t.x} ${t.y}) rotate(${t.rotation} .5 .5)">${tilePaths(t.type, world)}</g>`,
       );
   const spills = spillsGroup(track);
   const lines = open || spills ? track.tiles.map((t) => lineSvg(t, world)).join("") : "";

@@ -25,3 +25,6 @@ What the game looks like today. The rules: [[spec-02-05-breakfast-table]].
 - **Open table** ([[spec-30-04-drawing]]): no dark road pieces, only the oak top, the chequered line, the next-tile mark and cereal lining the course. A track picture shows the course as two rows of small dots, and its crop widens to include every spot on the table. The builder's grid keeps the road pieces, shows the spots and leaves out the border cereal.
 - **Random boosts** ([[spec-30-04-drawing]]): the boost arrows, small, pointing the way of the race, over the spills and under the cars. In its last 1.5 s it blinks every 10 steps; with the system's reduced motion it fades instead.
 - A speed boost ([[spec-28-03-speed-boost-screens]]) is two yellow arrows with a dark edge in the middle of its piece, pointing the way of the race along the road (upright when there is no race direction and on its palette button); they do not move.
+
+## Jumps
+- Each ramp is a wedge with a lighter lip and two chevrons towards the gap, drawn the same by the race, the builder and the track pictures (`jumpShapes` in `src/render/items.js`), on an open table too ([[spec-32-04-jump-drawing]]). The gap is see-through: a road in it is drawn whole, and no decoration lies there. An open table's cereal follows the ramps and leaves the gap clear. The next-tile mark covers the ramps only.
