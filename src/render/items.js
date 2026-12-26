@@ -6,7 +6,7 @@
 import { CUP_RADIUS, LOOP_RADIUS, roadPoint } from "../game/objects.js";
 import { jumpParts } from "../game/pieces.js";
 import { SPOT_TYPES } from "../game/spots.js";
-import { checkTrack, linksOf } from "../game/track.js";
+import { checkTrack, placesOf } from "../game/track.js";
 
 /**
  * @typedef {{ x: number, y: number }} Point
@@ -151,13 +151,14 @@ export function boostShapes(tile, from) {
  */
 export function roadShapes(track, mode) {
   const check = track.tiles.some((t) => t.item === "boost") ? checkTrack(track, mode) : null;
-  const links = check?.ok ? linksOf(check.path, mode) : [];
+  // A pad on a side way has that way's ends.
+  const links = new Map(check?.ok ? placesOf(check) : []);
   return track.tiles.flatMap((tile) =>
     tile.item === "boost"
       ? [
           {
             item: /** @type {string} */ (tile.item),
-            shapes: boostShapes(tile, check?.ok ? links[check.path.indexOf(tile)].in : null),
+            shapes: boostShapes(tile, links.get(tile)?.in ?? null),
           },
         ]
       : [],

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-11: junction racing
 
-**Status:** Specified — 2026-12-26
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the race rules, computer cars and run check over split roads
@@ -55,5 +55,5 @@ Provides:
 - **Standings.** Given a friend driving the side way, then their place keeps advancing.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `make check` passes

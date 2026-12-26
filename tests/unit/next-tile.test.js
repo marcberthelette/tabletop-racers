@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
-import { COUNTDOWN, createRace, nextTile } from "../../src/game/race.js";
+import { COUNTDOWN, createRace, nextTiles } from "../../src/game/race.js";
 import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
 import { autopilot, waypoints } from "../autopilot.js";
+
+/** The first piece awaited, or null: there is one outside a split road. @param {any} r */
+const nextTile = (r) => nextTiles(r)[0] ?? null;
 
 const NONE = { left: false, right: false, gas: false, brake: false };
 /** @param {import("../../src/game/track.js").Track} track @param {"laps" | "aToB"} mode @param {number} [laps] */

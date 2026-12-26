@@ -6,6 +6,8 @@ import { GRID_PLACES } from "./grid.js";
 import { CUP_RADIUS, onLine } from "./objects.js";
 import { jumpParts } from "./pieces.js";
 import { createRace } from "./race.js";
+import { checkTrack } from "./track.js";
+import { mainPlace, sideRoute, sideRoutePlace } from "./ways.js";
 import { CUTS, roadLine } from "./road.js";
 import { mulberry32 } from "./rng.js";
 import { BREAKFAST } from "./worlds.js";
@@ -132,17 +134,27 @@ export function createOpponents({
   };
   const setup = { track: road, mode, laps, car, world, assist: true };
   // Made even for no opponents, so a track that cannot be raced always throws.
-  const { path } = createRace(setup);
-  const { line, starts } = roadLine(path, mode);
+  const { path, sides } = createRace(setup);
   const cups = (track.spots ?? []).filter(
     (s) => s.type === "cup" && !onLine(track, mode, s.x, s.y),
   );
-  passCups(line, cups, car.width, mode === "laps");
+  /** A way round for a computer car: its pieces and the middle of its road. */
+  const routeOf = (
+    /** @type {typeof path} */ pieces,
+    /** @type {import("./track.js").Link[]} */ links,
+  ) => {
+    const found = roadLine(pieces, mode, links);
+    passCups(found.line, cups, car.width, mode === "laps");
+    return { path: pieces, ...found };
+  };
+  const checked = /** @type {Extract<ReturnType<typeof checkTrack>, { ok: true }>} */ (
+    checkTrack(road, mode)
+  );
+  const main = routeOf(path, checked.links);
+  // By every side way (spec 32-11), with the places the main way has.
+  const other = sides.length ? sideRoute(checked) : null;
+  const aside = other && routeOf(other.path, other.links);
   const { speed, bend: cornering, ahead, wobble } = LEVELS[level];
-
-  /** A point `by` places on from `i`, round the loop or stopping at the end. @param {number} i @param {number} by */
-  const on = (i, by) =>
-    mode === "laps" ? line[(i + by) % line.length] : line[Math.min(i + by, line.length - 1)];
 
   const drivers = Array.from({ length: count }, (_, slot) => {
     const place = grid
@@ -166,12 +178,26 @@ export function createOpponents({
     /** @type {Controls} */
     const controls = { left: false, right: false, gas: false, brake: false };
 
+    /** The way round this lap, the car's slot and lap taken in turns, and the piece waited for. */
+    function route() {
+      const by = aside && (slot + state.lap) % 2 ? aside : main;
+      return { ...by, next: by === main ? state.next : sideRoutePlace(sides, state) };
+    }
+
+    /**
+     * A point `by` places on from `i`, round the loop or stopping at the end.
+     * @param {typeof main.line} line @param {number} i @param {number} by
+     */
+    const on = (line, i, by) =>
+      mode === "laps" ? line[(i + by) % line.length] : line[Math.min(i + by, line.length - 1)];
+
     /** The point of the road nearest the car, looked for around the tile it is on its way to. */
     function nearest() {
+      const { path, line, starts, next } = route();
       const n = path.length;
       let best = 0;
       let close = Infinity;
-      for (let t = state.next - 2; t <= state.next; t++) {
+      for (let t = next - 2; t <= next; t++) {
         if (mode !== "laps" && (t < 0 || t >= n)) continue;
         const at = (t + n) % n;
         for (let i = starts[at]; i < starts[at + 1]; i++) {
@@ -188,18 +214,19 @@ export function createOpponents({
      * @param {number} here
      */
     function steerFor(here) {
+      const { path, line, starts, next } = route();
       const n = path.length;
-      const t = mode === "laps" ? state.next % n : Math.min(state.next, n - 1);
+      const t = mode === "laps" ? next % n : Math.min(next, n - 1);
       const by = Math.round(ahead * CUTS);
       // Waiting for the line, it drives on past the middle, to cross it.
-      const last = Math.floor((starts[t] + starts[t + 1]) / 2) + (state.next < n ? PAST : by);
+      const last = Math.floor((starts[t] + starts[t + 1]) / 2) + (next < n ? PAST : by);
       // How far on from `here` that is, round the loop; behind it counts as below zero.
       let room = last - here;
       if (mode === "laps") {
         room = ((room % line.length) + line.length) % line.length;
         if (room > line.length / 2) room -= line.length;
       }
-      return room < by ? line[(here + room + line.length) % line.length] : on(here, by);
+      return room < by ? line[(here + room + line.length) % line.length] : on(line, here, by);
     }
 
     function drive() {
@@ -210,7 +237,8 @@ export function createOpponents({
       const want = Math.atan2(aim.x - body.x, body.y - aim.y) + sway;
       const turn = Math.atan2(Math.sin(want - body.heading), Math.cos(want - body.heading));
       let bend = false;
-      for (let i = 0; i <= BEFORE_BEND * CUTS; i++) bend ||= on(here, i).curve;
+      const { line } = route();
+      for (let i = 0; i <= BEFORE_BEND * CUTS; i++) bend ||= on(line, here, i).curve;
       const pace = bend ? cornering * share : top;
       controls.left = turn < -DEAD;
       controls.right = turn > DEAD;
@@ -226,11 +254,16 @@ export function createOpponents({
 
     /** How far round a car still racing is: laps, then tiles, then how near the next one. */
     function progress() {
-      const tile =
-        path[mode === "laps" ? state.next % path.length : Math.min(state.next, path.length - 1)];
+      const by = route();
+      const n = by.path.length;
+      const tile = by.path[mode === "laps" ? by.next % n : Math.min(by.next, n - 1)];
       // A jump is measured to its gap, the middle of the piece.
       const to = tile.type === "jump" ? jumpParts(tile).gap : tile;
-      return [state.lap, state.next, -Math.hypot(to.x + 0.5 - body.x, to.y + 0.5 - body.y)];
+      return [
+        state.lap,
+        mainPlace(sides, state),
+        -Math.hypot(to.x + 0.5 - body.x, to.y + 0.5 - body.y),
+      ];
     }
 
     return { state, controls, step, progress, push: race.push, boost: race.boost };

@@ -18,13 +18,13 @@ const MID = [
 /**
  * The middle of the road from the start tile to the end, point by point.
  * @param {import("./track.js").Tile[]} path @param {import("./track.js").Mode} mode
+ * @param {import("./track.js").Link[]} [links] the ends the road takes, given for a side way
  */
-export function roadLine(path, mode) {
+export function roadLine(path, mode, links = linksOf(path, mode)) {
   /** @type {Point[]} */
   const line = [];
   /** Where each piece's points start. @type {number[]} */
   const starts = [];
-  const links = linksOf(path, mode);
   path.forEach((tile, i) => {
     starts.push(line.length);
     const { in: into, out } = links[i];

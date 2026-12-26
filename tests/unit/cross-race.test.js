@@ -7,9 +7,12 @@ import { createRecorder } from "../../src/game/ghost.js";
 import { freeLap, gridPose } from "../../src/game/grid.js";
 import { createRemotes, positionOf, progressOf } from "../../src/game/liverace.js";
 import { OPPONENT_LEVELS, createOpponents } from "../../src/game/opponents.js";
-import { createRace, nextTile } from "../../src/game/race.js";
+import { createRace, nextTiles } from "../../src/game/race.js";
 import { autopilot, waypoints } from "../autopilot.js";
 import { EIGHT, eightFrom } from "../crosses.js";
+
+/** The first piece awaited, or null: there is one outside a split road. @param {any} r */
+const nextTile = (r) => nextTiles(r)[0] ?? null;
 
 const car = CARS[0];
 const COAST = { left: false, right: false, gas: false, brake: false };

@@ -3,6 +3,7 @@
 import { STEP, createDrive, offTable, startPose } from "./drive.js";
 import { gridPose } from "./grid.js";
 import { nextWaypoint, previousWaypoint } from "./layers.js";
+import { countPieces, sideAt } from "./ways.js";
 import { footprint, halfway, isWide, lane } from "./pieces.js";
 import { STEP as DIRECTIONS, checkTrack, linksOf } from "./track.js";
 
@@ -28,6 +29,8 @@ export const GONE_STEPS = 30;
  * @property {number} lap laps counted so far
  * @property {number} next index in the path of the next waypoint, or the path's length once all
  *   have counted
+ * @property {number} sideNext between a split and its join, the same on the side way (spec 32-11)
+ * @property {0 | 1} way of the last waypoint counted: 0 the main way, 1 a side way
  * @property {number[]} lapTimes steps each counted lap took
  * @property {number} missedUntil time until which "Missed a tile" shows
  * @property {number} fall steps since the car fell off the table; 0 when it is on it
@@ -56,18 +59,25 @@ export function respawnPose(path, mode, next) {
   const n = mode === "aToB" && next > last ? last : next;
   const i = previousWaypoint(path, n);
   const pieces = /** @type {import("./track.js").Tile[]} */ (path);
-  const tile = pieces[i];
-  const link = linksOf(pieces, mode)[i];
+  return { ...poseOn(pieces[i], linksOf(pieces, mode)[i]), next: n };
+}
+
+/**
+ * The middle of the lane on a piece, facing the way the road takes through it.
+ * @param {import("./track.js").Tile} tile @param {import("./track.js").Link} link
+ * @returns {{ x: number, y: number, heading: number }}
+ */
+function poseOn(tile, link) {
   if (tile.type === "jump") {
     // It counted, so it was landed: on the far ramp, facing on.
     const out = /** @type {import("./pieces.js").Port} */ (link.out);
     const [dx, dy] = DIRECTIONS[out.dir];
     const [cell] = out.cells;
-    return { x: cell.x + 0.5, y: cell.y + 0.5, heading: Math.atan2(dx, -dy), next: n };
+    return { x: cell.x + 0.5, y: cell.y + 0.5, heading: Math.atan2(dx, -dy) };
   }
   if (isWide(tile.type)) {
     const { point, heading } = halfway(lane(tile, link.in));
-    return { ...point, heading, next: n };
+    return { ...point, heading };
   }
   const step = (/** @type {number} */ d) => ({ x: DIRECTIONS[d][0], y: DIRECTIONS[d][1] });
   const out = step(link.out?.dir ?? 0);
@@ -79,7 +89,7 @@ export function respawnPose(path, mode, next) {
     x += (out.x - into.x) / 2 + ((into.x - out.x) * Math.SQRT1_2) / 2;
     y += (out.y - into.y) / 2 + ((into.y - out.y) * Math.SQRT1_2) / 2;
   }
-  return { x, y, heading: Math.atan2(into.x + out.x, -(into.y + out.y)), next: n };
+  return { x, y, heading: Math.atan2(into.x + out.x, -(into.y + out.y)) };
 }
 
 /**
@@ -91,7 +101,7 @@ export function respawnPose(path, mode, next) {
 export function createRace({ track, mode, laps, car, world, place, assist }) {
   const check = checkTrack(track, mode);
   if (!check.ok) throw new Error("This track cannot be raced");
-  const { path, links } = check;
+  const { path, links, sides } = check;
   const last = path.length - 1;
   const grid = mode === "laps" && place !== undefined ? gridPose(path, place) : null;
   const drive = createDrive({
@@ -127,6 +137,8 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
     laps: mode === "laps" ? laps : 1,
     lap: 0,
     next: nextWaypoint(path, 0),
+    sideNext: 0,
+    way: 0,
     lapTimes: [],
     missedUntil: 0,
     fall: 0,
@@ -135,9 +147,20 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
 
   // Where the car comes back after a fall: see `respawnPose`.
   function respawn() {
-    const place = respawnPose(path, mode, state.next);
-    state.next = place.next;
-    const tile = path[previousWaypoint(path, place.next)];
+    // On the way of the last waypoint counted (spec 32-11).
+    const side = state.way === 1 ? sideAt(sides, state.next) : undefined;
+    let tile;
+    let place;
+    if (side) {
+      const i = previousWaypoint(side.path, state.sideNext);
+      tile = side.path[i];
+      place = poseOn(tile, side.links[i]);
+    } else {
+      const main = respawnPose(path, mode, state.next);
+      state.next = main.next;
+      tile = path[previousWaypoint(path, main.next)];
+      place = main;
+    }
     held = crossOf(tile);
     Object.assign(state.car, {
       x: place.x,
@@ -229,13 +252,14 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
   }
 
   /**
-   * Whether the car on this cell has done the piece at `i`. A jump counts only when a flight lands
-   * on its far ramp, the one the race leaves it by.
-   * @param {number} i @param {number} x @param {number} y @param {boolean} landed
+   * Whether the car on this cell has done a piece. A jump counts only when a flight lands on its
+   * far ramp, the one the race leaves it by.
+   * @param {import("./track.js").Tile} tile @param {import("./track.js").Link} link
+   * @param {number} x @param {number} y @param {boolean} landed
    */
-  function counts(i, x, y, landed) {
-    if (path[i].type !== "jump") return covers(path[i], x, y);
-    const [far] = /** @type {import("./pieces.js").Port} */ (links[i].out).cells;
+  function counts(tile, link, x, y, landed) {
+    if (tile.type !== "jump") return covers(tile, x, y);
+    const [far] = /** @type {import("./pieces.js").Port} */ (link.out).cells;
     return landed && far.x === x && far.y === y;
   }
 
@@ -249,9 +273,12 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
     const x = Math.floor(state.car.x);
     const y = Math.floor(state.car.y);
     if (held && !covers(held, x, y)) held = null;
-    if (state.next <= last && path[state.next] !== held && counts(state.next, x, y, landed)) {
-      held = crossOf(path[state.next]);
-      state.next = nextWaypoint(path, state.next);
+    // `check` was found good above.
+    const road = /** @type {Extract<typeof check, { ok: true }>} */ (check);
+    const done = countPieces(road, state, (t, link) => counts(t, link, x, y, landed), held);
+    if (done) {
+      held = crossOf(done.tile) ?? held;
+      Object.assign(state, { next: done.next, sideNext: done.sideNext, way: done.way });
     }
     const onLine = covers(line, x, y);
     if (!onLine) away = true;
@@ -261,6 +288,8 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
       state.lapTimes.push(state.time - lapStart);
       lapStart = state.time;
       state.next = nextWaypoint(path, 0);
+      state.sideNext = 0;
+      state.way = 0;
       if (state.lap === state.laps) state.phase = "finished";
     } else if (away && !fromGrid) {
       state.missedUntil = state.time + MISSED_FOR;
@@ -270,20 +299,28 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
     return state.lap === state.laps;
   }
 
-  return { mode, path, state, step, push, boost };
+  return { mode, path, sides, state, step, push, boost };
 }
 
 /**
- * The tile the race is waiting for next, to be tinted: the next one in race order, and once every
- * other tile is counted the one with the line. A tile that was missed stays until it is passed.
- * None while the car is falling or the race is over.
- * @param {{ mode: import("./track.js").Mode, path: { x: number, y: number }[], state: RaceState }} race
- * @returns {{ x: number, y: number } | null}
+ * The pieces the race is waiting for next, to be tinted: the next one in race order, and once
+ * every other piece is counted the one with the line. A piece that was missed stays until it is
+ * passed. Between a split and its join it is the next of each way, until one way is passed: then
+ * the join. None while the car is falling or the race is over.
+ * @param {{ mode: import("./track.js").Mode, path: { x: number, y: number }[],
+ *   sides?: import("./track.js").Side[], state: RaceState }} race
+ * @returns {{ x: number, y: number }[]}
  */
-export function nextTile({ mode, path, state }) {
-  if (state.phase === "finished" || state.car.falling) return null;
-  if (state.next < path.length) return path[state.next];
-  return mode === "laps" ? path[0] : path[path.length - 1];
+export function nextTiles({ mode, path, sides = [], state }) {
+  if (state.phase === "finished" || state.car.falling) return [];
+  if (state.next >= path.length) return [mode === "laps" ? path[0] : path[path.length - 1]];
+  const side = sideAt(sides, state.next);
+  if (!side) return [path[state.next]];
+  if (state.sideNext >= side.path.length) return [path[side.join]];
+  if (state.next === side.join) return [path[side.join]];
+  const [main, other] = [path[state.next], side.path[state.sideNext]];
+  // A cross both ways pass is one piece.
+  return main === other ? [main] : [main, other];
 }
 
 /**

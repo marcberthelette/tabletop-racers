@@ -299,7 +299,7 @@ export function createLiveRace(deps) {
       contact: collision && place >= 0 ? { hits, skid } : null,
     });
     const race = /** @type {NonNullable<ReturnType<typeof deps.getRace>>} */ (deps.getRace());
-    live.remotes = createRemotes(race.path, deps.topSpeed());
+    live.remotes = createRemotes(race.path, deps.topSpeed(), race.sides);
     // Drawn in the order they joined: the order of `start` is only the grid's.
     const others = members.map((m) => m.id).filter((id) => live?.ids.has(id));
     others.forEach((id, slot) => live?.remotes?.join(id, slot));
@@ -357,7 +357,7 @@ export function createLiveRace(deps) {
       const race = deps.getRace();
       if (!live || !race || !live.remotes) return null;
       if (!live.go && !live.pending && Date.now() >= live.holdUntil) live.go = true;
-      const place = placeOf(progressOf(race.state, race.path.length), live.remotes);
+      const place = placeOf(progressOf(race.state, race.path.length, race.sides), live.remotes);
       const watch = live.watching ? live.box : null;
       return { go: live.go, others: live.remotes.cars(now), watch, ...place };
     },

@@ -22,7 +22,7 @@ import { createObjects } from "./game/objects.js";
 import { createPickups, shownAlpha } from "./game/pickups.js";
 import { createOpponents, finishPlace } from "./game/opponents.js";
 import { sizeOf } from "./game/pieces.js";
-import { createRace, formatTime, hud, nextTile } from "./game/race.js";
+import { createRace, formatTime, hud, nextTiles } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { readLink } from "./game/link.js";
 import {
@@ -2539,7 +2539,7 @@ const frame = (now) => {
   rivalPose = shows === "board" && rival && going !== null ? poseAt(rival, going) : null;
   // The next tile the race waits for, tinted (above 0) or darkened (below it) as strongly as the
   // player chose; 0 is off.
-  const tile = race && settings.nextTile !== 0 ? nextTile(race) : null;
+  const [tile] = race && settings.nextTile !== 0 ? nextTiles(race) : [];
   // The mark covers every cell of the piece.
   tinted = tile && {
     x: tile.x,
