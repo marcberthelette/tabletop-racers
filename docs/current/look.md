@@ -31,3 +31,6 @@ What the game looks like today. The rules: [[spec-02-05-breakfast-table]].
 
 ## Crosses
 [[spec-32-08-cross-drawing]]: one cell where two narrow roads meet flat, both raised edges drawn under both roads, so no kerb lies across either, with the joint seam at each of the four sides and no line on it. The next-tile mark tints or dims the whole cell when the cross is next. On an open table the lining cereal and the picture's course dots follow its four corners and leave both roads clear.
+
+## Junctions
+[[spec-32-12-junction-drawing]]: one cell where a side road leaves a straight one, drawn as the two roads joined, mirrored when flipped, with no line or arrow, since the same piece splits or joins. The raised edges run round the outline of the two, with a seam at each of the three open sides. On an open table the lining cereal and course dots follow that outline and leave both roads clear.

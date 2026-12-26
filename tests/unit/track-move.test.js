@@ -341,7 +341,7 @@ test("a broken version 2 entry is unreadable: a bad code, or a layout that does 
   store.items.set(`${P}track:b`, JSON.stringify({ ...entry, x: 10 }));
   store.items.set(`${P}track:c`, JSON.stringify({ ...entry, mode: "aToB" }));
   store.items.set(`${P}track:d`, JSON.stringify(entry));
-  store.items.set(`${P}track:e`, JSON.stringify({ ...entry, version: 9 }));
+  store.items.set(`${P}track:e`, JSON.stringify({ ...entry, version: 10 }));
   const { tracks, broken, newer } = tab(store).list();
   assert.deepEqual(
     tracks.map((t) => t.id),

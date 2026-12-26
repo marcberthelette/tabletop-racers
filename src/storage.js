@@ -211,8 +211,11 @@ export const SPOT_FORMAT = 6;
 export const JUMP_FORMAT = 7;
 /** A track with a cross (spec 32-08), as for the jump. */
 export const CROSS_FORMAT = 8;
+/** A track with a junction (spec 32-12), as for the jump. */
+export const JUNCTION_FORMAT = 9;
 /** @param {Track} track */
 const formatOf = (track) => {
+  if (track.tiles.some((t) => t.type === "junction")) return JUNCTION_FORMAT;
   if (track.tiles.some((t) => t.type === "cross")) return CROSS_FORMAT;
   if (track.tiles.some((t) => t.type === "jump")) return JUMP_FORMAT;
   if (Object.keys(extrasOf(track)).length > 0) return SPOT_FORMAT;
@@ -265,7 +268,7 @@ function readEntry(text) {
     return broken;
   }
   if (typeof data !== "object" || data === null) return broken;
-  if (typeof data.version === "number" && data.version > CROSS_FORMAT) return { kind: "newer" };
+  if (typeof data.version === "number" && data.version > JUNCTION_FORMAT) return { kind: "newer" };
   // Any text of 1 to 31 characters reads, a typed name an older version saved included: it is
   // renamed at load (`renameOld`), never refused here.
   const name = typeof data.name === "string" ? data.name.trim() : "";
@@ -283,6 +286,7 @@ function readEntry(text) {
     SPOT_FORMAT,
     JUMP_FORMAT,
     CROSS_FORMAT,
+    JUNCTION_FORMAT,
   ].includes(/** @type {number} */ (data.version));
   if (current && typeof data.code === "string") {
     const { cols, rows, x, y } = data;

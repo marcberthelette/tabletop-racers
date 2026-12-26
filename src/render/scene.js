@@ -245,11 +245,11 @@ function drawTile(g, tile, world) {
     [LANE, road],
   ])) {
     const half = width / 2;
-    if (tile.type === "curve") {
-      // A quarter ring round the corner between the two open edges.
-      const cx = x + (open.includes(1) ? 1 : 0);
-      const cy = y + (open.includes(2) ? 1 : 0);
-      const [a, b] = open.map((d) => Math.atan2(y + MID[d][1] - cy, x + MID[d][0] - cx));
+    /** A quarter ring round the corner between two open edges. @param {number[]} between */
+    const ring = (between) => {
+      const cx = x + (between.includes(1) ? 1 : 0);
+      const cy = y + (between.includes(2) ? 1 : 0);
+      const [a, b] = between.map((d) => Math.atan2(y + MID[d][1] - cy, x + MID[d][0] - cx));
       const back = (((b - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) > Math.PI;
       g.moveTo(cx + (0.5 + half) * Math.cos(a), cy + (0.5 + half) * Math.sin(a))
         .arc(cx, cy, 0.5 + half, a, b, back)
@@ -257,10 +257,20 @@ function drawTile(g, tile, world) {
         .arc(cx, cy, 0.5 - half, b, a, !back)
         .closePath()
         .fill(color);
+    };
+    if (tile.type === "curve") {
+      ring(open);
       continue;
     }
+    let arms = open;
+    if (tile.type === "junction") {
+      // Its side road, from the stem to the side arm, then its straight road.
+      const [stem, straight, side] = ports(tile).map((p) => p.dir);
+      ring([stem, side]);
+      arms = [stem, straight];
+    }
     // From the middle of the tile to each open edge; end pieces get a round end in the middle.
-    for (const d of open) {
+    for (const d of arms) {
       const [ex, ey] = MID[d];
       const [w, h] = d % 2 === 0 ? [width, 0.5] : [0.5, width];
       g.rect(x + (ex + 0.5) / 2 - w / 2, y + (ey + 0.5) / 2 - h / 2, w, h).fill(color);
@@ -435,13 +445,30 @@ export async function createScene(host) {
     beam.scale.set(scale / FINE);
     beam.alpha = alpha;
   };
-  // The next-tile mark: one square, moved to the tile, given its strength and its colour. A jump
-  // is marked on its ramps alone, so it has a mark of two squares for each way it lies.
-  let tint = new Graphics();
-  /** @type {Graphics[]} */
-  let ramps = [];
-  /** The mark shown last: the square, or a jump's. */
-  let marked = tint;
+  // The next-tile marks: one square each, moved to the tile, given its strength and its colour. A
+  // jump is marked on its ramps alone, so a mark has two squares more, one for each way it lies.
+  // Two marks: on a split road the next tile of each way is marked (spec 32-12).
+  const newMark = () => {
+    const square = new Graphics();
+    return {
+      square,
+      /** @type {Graphics[]} */
+      ramps: [],
+      /** The one shown last: the square, or a jump's. */
+      shown: square,
+    };
+  };
+  let markers = [newMark(), newMark()];
+  /** A mark as the browser tests see it. @param {ReturnType<typeof newMark>} marker */
+  const tintOf = ({ shown }) =>
+    shown.visible
+      ? {
+          x: shown.x,
+          y: shown.y,
+          alpha: shown.alpha,
+          look: shown.tint === DIM ? "dim" : "tint",
+        }
+      : null;
   // Where a car in the air is drawn: above every car and road.
   /** @type {RenderLayer | null} */
   let above = null;
@@ -546,24 +573,24 @@ export async function createScene(host) {
         return g;
       });
       dashesShown = 0;
-      // The tint is a child of the track, so it is drawn above the pieces and below the props.
-      tint = new Graphics().rect(0, 0, 1, 1).fill({ color: 0xffffff });
-      tint.visible = false;
-      pieces.addChild(tint);
-      marked = tint;
+      // The tints are children of the track, so they are drawn above the pieces and below the props.
       const third = 1 / 3;
-      // Upright (1 by 3), then level (3 by 1), each in a box of 1 by 1 scaled to the piece.
-      ramps = track.tiles.some((t) => t.type === "jump")
-        ? [
-            new Graphics().rect(0, 0, 1, third).rect(0, 2 * third, 1, third),
-            new Graphics().rect(0, 0, third, 1).rect(2 * third, 0, third, 1),
-          ].map((g) => {
-            g.fill({ color: 0xffffff });
-            g.visible = false;
-            pieces.addChild(g);
-            return g;
-          })
-        : [];
+      const jumps = track.tiles.some((t) => t.type === "jump");
+      markers = [newMark(), newMark()];
+      for (const marker of markers) {
+        marker.square.rect(0, 0, 1, 1).fill({ color: 0xffffff });
+        // Upright (1 by 3), then level (3 by 1), each in a box of 1 by 1 scaled to the piece.
+        marker.ramps = jumps
+          ? [
+              new Graphics().rect(0, 0, 1, third).rect(0, 2 * third, 1, third),
+              new Graphics().rect(0, 0, third, 1).rect(2 * third, 0, third, 1),
+            ].map((g) => g.fill({ color: 0xffffff }))
+          : [];
+        for (const g of [marker.square, ...marker.ramps]) {
+          g.visible = false;
+          pieces.addChild(g);
+        }
+      }
       const layer = new Container();
       layer.label = "props";
       const kinds = new Map(world.props.kinds.map((k) => [k.kind, k]));
@@ -720,7 +747,7 @@ export async function createScene(host) {
         stage.addChildAt(under, stage.children.indexOf(flames));
       }
       above = null;
-      if (ramps.length) {
+      if (track.tiles.some((t) => t.type === "jump")) {
         above = new RenderLayer();
         above.label = "air";
         stage.addChild(above);
@@ -733,8 +760,8 @@ export async function createScene(host) {
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [other] where the
      *   ghost is, if there is one
      * @param {{ x: number, y: number, cols: number, rows: number, alpha: number,
-     *   look: "tint" | "dim", gap?: boolean } | null} [mark] the
-     *   tile to mark, how strongly, and whether it is tinted or darkened
+     *   look: "tint" | "dim", gap?: boolean }[]} [marks] the
+     *   tiles to mark, at most two, how strongly, and whether tinted or darkened
      * @param {{ marks: ReturnType<typeof import("../game/marks.js").createMarks>, time: number } | null} [trail]
      *   the tyre marks and the race's step count, which fades them
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [board] where the
@@ -757,7 +784,7 @@ export async function createScene(host) {
     render(
       pose,
       other = null,
-      mark = null,
+      marks = [],
       trail = null,
       board = null,
       boost = null,
@@ -789,12 +816,7 @@ export async function createScene(host) {
         board?.y ?? 0,
         board?.heading ?? 0,
         board?.scale ?? 0,
-        mark ? 1 : 0,
-        mark?.x ?? 0,
-        mark?.y ?? 0,
-        mark?.alpha ?? 0,
-        mark?.cols ?? 0,
-        mark?.rows ?? 0,
+        marks.length,
         // Marks fading change the picture every step; once they are gone it stays still.
         trail?.marks.fading(trail.time) || dashesShown > 0 ? (trail?.time ?? -2) : -1,
         // The flames change every step while there is a boost, and are off otherwise.
@@ -808,8 +830,8 @@ export async function createScene(host) {
         boostHere?.y ?? -1,
         boostHere?.alpha ?? 0,
         pose.air ?? 0,
-        mark?.gap ? 1 : 0,
       ];
+      for (const m of marks) now.push(m.x, m.y, m.alpha, m.cols, m.rows, m.gap ? 1 : 0);
       for (const o of others ?? []) {
         now.push(
           o.slot,
@@ -853,15 +875,19 @@ export async function createScene(host) {
         pickup.rotation = boostHere.heading;
         pickup.alpha = boostHere.alpha;
       }
-      marked.visible = false;
-      if (mark) {
-        marked = mark.gap ? (ramps[mark.cols > mark.rows ? 1 : 0] ?? tint) : tint;
-        marked.visible = true;
-        marked.position.set(mark.x, mark.y);
-        marked.scale.set(mark.cols, mark.rows);
-        marked.alpha = mark.alpha;
-        marked.tint = mark.look === "dim" ? DIM : TINT;
-      }
+      markers.forEach((marker, i) => {
+        marker.shown.visible = false;
+        const mark = marks[i];
+        if (!mark) return;
+        const ramp = mark.gap ? marker.ramps[mark.cols > mark.rows ? 1 : 0] : undefined;
+        const shown = ramp ?? marker.square;
+        marker.shown = shown;
+        shown.visible = true;
+        shown.position.set(mark.x, mark.y);
+        shown.scale.set(mark.cols, mark.rows);
+        shown.alpha = mark.alpha;
+        shown.tint = mark.look === "dim" ? DIM : TINT;
+      });
       if (trail) {
         dashesShown = 0;
         for (let i = 0; i < POOL; i++) {
@@ -1058,14 +1084,8 @@ export async function createScene(host) {
           y: flames.y,
           heading: flames.rotation,
         },
-        tint: marked.visible
-          ? {
-              x: marked.x,
-              y: marked.y,
-              alpha: marked.alpha,
-              look: marked.tint === DIM ? "dim" : "tint",
-            }
-          : null,
+        tint: tintOf(markers[0]),
+        tints: markers.map(tintOf).filter((t) => t !== null),
         /** How much bigger the player's car is drawn: 1 on the ground. */
         lift: car.body.scale.x * FINE,
         objects: count(app.stage),

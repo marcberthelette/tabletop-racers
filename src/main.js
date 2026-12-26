@@ -2495,8 +2495,8 @@ addEventListener("blur", keys.releaseKeys);
 let ghostPose = null;
 /** @type {ReturnType<typeof poseAt>} */
 let rivalPose = null;
-/** @type {{ x: number, y: number, cols: number, rows: number, alpha: number, look: "tint" | "dim", gap?: boolean } | null} */
-let tinted = null;
+/** The marks of the pieces awaited next: two on a split road. @type {{ x: number, y: number, cols: number, rows: number, alpha: number, look: "tint" | "dim", gap?: boolean }[]} */
+let tinted = [];
 let last = 0;
 let owed = 0;
 let frames = 0;
@@ -2539,17 +2539,20 @@ const frame = (now) => {
   rivalPose = shows === "board" && rival && going !== null ? poseAt(rival, going) : null;
   // The next tile the race waits for, tinted (above 0) or darkened (below it) as strongly as the
   // player chose; 0 is off.
-  const [tile] = race && settings.nextTile !== 0 ? nextTiles(race) : [];
-  // The mark covers every cell of the piece.
-  tinted = tile && {
-    x: tile.x,
-    y: tile.y,
-    ...sizeOf(/** @type {import("./game/track.js").Tile} */ (tile)),
-    alpha: Math.abs(settings.nextTile) / 100,
-    look: settings.nextTile < 0 ? "dim" : "tint",
-    // A jump is marked on its ramps alone.
-    gap: /** @type {import("./game/track.js").Tile} */ (tile).type === "jump",
-  };
+  const awaited = race && settings.nextTile !== 0 ? nextTiles(race) : [];
+  tinted = awaited.map((found) => {
+    const tile = /** @type {import("./game/track.js").Tile} */ (found);
+    // The mark covers every cell of the piece.
+    return {
+      x: tile.x,
+      y: tile.y,
+      ...sizeOf(tile),
+      alpha: Math.abs(settings.nextTile) / 100,
+      look: /** @type {"tint" | "dim"} */ (settings.nextTile < 0 ? "dim" : "tint"),
+      // A jump is marked on its ramps alone.
+      gap: tile.type === "jump",
+    };
+  });
   computerBrakes();
   // The finish burst falls until its last piece is down, drawn apart from the scene.
   if (burst !== null) {
@@ -2614,7 +2617,8 @@ if (params.has("test")) {
         boost: race?.state.car.boost ?? 0,
         marks: race ? marks.count(race.state.time) : 0,
       }),
-      nextTile: () => (tinted ? { x: tinted.x, y: tinted.y } : null),
+      nextTile: () => (tinted[0] ? { x: tinted[0].x, y: tinted[0].y } : null),
+      nextTiles: () => tinted.map((t) => ({ x: t.x, y: t.y })),
       /** Generate with a fixed seed, as a tap does with a new one. @param {number} seed */
       generate: (seed) => builder.generate(seed >>> 0),
       /** One recorded step, as the game takes it. @param {import("./game/drive.js").Controls | null} input */

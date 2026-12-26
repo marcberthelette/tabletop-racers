@@ -28,23 +28,29 @@ const ROADS = {
   finish: "M.5 .5V1",
   // Both roads in one path: both edges lie under both roads (spec 32-08).
   cross: "M.5 0V1M0 .5H1",
+  // A straight road with its side road, mirrored when flipped (spec 32-12).
+  junction: "M.5 0V1M.5 1A.5 .5 0 0 1 1 .5",
 };
 
 /**
  * A tile's road, unturned, in a 1 by 1 square.
  * @param {import("../game/track.js").TileType} type
  * @param {import("../game/worlds.js").World} world
+ * @param {boolean} [flip] mirrored, which shows on a junction
  */
-function tilePaths(type, world) {
+function tilePaths(type, world, flip = false) {
   const { road, edge, line } = world.colours;
   const cap = type === "start" || type === "finish" ? "round" : "butt";
   const path = (/** @type {number} */ colour, /** @type {number} */ width) =>
     `<path d="${ROADS[type]}" fill="none" stroke="${css(colour)}" stroke-width="${width}" stroke-linecap="${cap}"/>`;
   const mark =
-    type === "straight" || type === "curve" || type === "cross"
+    type === "straight" || type === "curve" || type === "cross" || type === "junction"
       ? ""
       : `<path d="M.25 .5H.75" stroke="${css(line)}" stroke-width=".06"/>`;
-  return `${path(edge, LANE + 2 * world.track.edge)}${path(road, LANE)}${mark}`;
+  const paths = `${path(edge, LANE + 2 * world.track.edge)}${path(road, LANE)}${mark}`;
+  return flip && type === "junction"
+    ? `<g transform="translate(1 0) scale(-1 1)">${paths}</g>`
+    : paths;
 }
 
 /**
@@ -103,7 +109,7 @@ export function tileSvg(type, world, flip = false) {
       ? jumpPaths(unturned, world)
       : isWide(type)
         ? widePaths(unturned, world)
-        : tilePaths(type, world);
+        : tilePaths(type, world, flip);
   return `<svg viewBox="0 0 ${cols} ${rows}" aria-hidden="true">${paths}</svg>`;
 }
 
@@ -273,7 +279,7 @@ export function trackSvg(track, world, mode = "laps") {
           ? jumpPaths(t, world)
           : isWide(t.type)
             ? widePaths(t, world)
-            : `<g transform="translate(${t.x} ${t.y}) rotate(${t.rotation} .5 .5)">${tilePaths(t.type, world)}</g>`,
+            : `<g transform="translate(${t.x} ${t.y}) rotate(${t.rotation} .5 .5)">${tilePaths(t.type, world, t.flip)}</g>`,
       );
   const spills = spillsGroup(track);
   const lines = open || spills ? track.tiles.map((t) => lineSvg(t, world)).join("") : "";

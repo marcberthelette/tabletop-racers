@@ -66,7 +66,9 @@ const ROTATIONS = [0, 90, 180, 270];
  * @returns {number[]}
  */
 export function edges(tile) {
-  return EDGES[tile.type].map((d) => (d + tile.rotation / 90) % 4);
+  // A flipped junction has its side arm on the other side.
+  const mirror = tile.type === "junction" && tile.flip === true;
+  return EDGES[tile.type].map((d) => ((mirror ? (4 - d) % 4 : d) + tile.rotation / 90) % 4);
 }
 
 /** @param {Tile} tile */
