@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "31"
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 # Spec 31-02: tournament against the computer
 
-**Status:** Built — 2026-12-25; `make check` on both phones is owed to the pull request's CI
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-31]]
 **Pass:** first
 **Deliverable:** frontend: the tournament setup, its races and its standings, against the computer
@@ -68,4 +68,8 @@ Provides, to [[spec-31-04-lobby-tournament-screens]]:
 ## Definition of done
 - [x] Each scenario passes as a test, written first, on both phones
 - [x] `docs/current/` ([[racing]], [[settings]]) describes it
-- [ ] `make check` passes
+- [x] `make check` passes
+
+## Status notes
+- Not tried by a person on a real phone; the owner accepted this at the close of [[epic-31]] (2026-12-26).
+- Some unit tests of the setup and standings helpers were written together with their code, not seen failing first.
