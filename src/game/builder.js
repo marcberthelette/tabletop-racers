@@ -1,7 +1,7 @@
 // Editing a tile track. Pure: every edit returns a new track.
 import { isLine, isWaypoint, surfacesOf, trackId, writeLayers } from "./layers.js";
 import { onLine, roadPoint } from "./objects.js";
-import { canFlip, footprint, isStartFinish, sizeOf } from "./pieces.js";
+import { canFlip, footprint, isHalfTurn, isStartFinish, sizeOf } from "./pieces.js";
 import { MAX_SPOTS, SPOT_TYPES, cleanSpots } from "./spots.js";
 import { MAX_COLS, MAX_ROWS, checkTrack, linksOf } from "./track.js";
 
@@ -74,7 +74,7 @@ const swapped = (track, from, to) =>
 export function turn(track, x, y) {
   const tile = tileAt(track, x, y);
   if (!tile) return track;
-  const round = tile.type === "wideStraight" ? 180 : 360;
+  const round = isHalfTurn(tile.type) ? 180 : 360;
   const rotation = /** @type {Tile["rotation"]} */ ((tile.rotation + 90) % round);
   const turned = inside(track, { ...tile, rotation });
   if (track.tiles.some((t) => t !== tile && overlaps(t, turned))) return track;
@@ -146,7 +146,7 @@ export const sameEdit = (a, b) => {
 export function toggleWaypoint(track, mode, x, y) {
   const tile = tileAt(track, x, y);
   if (!tile) return { ok: false, reason: "empty" };
-  if (isLine(tile)) return { ok: false, reason: "locked" };
+  if (isLine(tile) || tile.type === "jump") return { ok: false, reason: "locked" };
   const { skip, ...kept } = tile;
   const next = skip ? kept : { ...kept, skip: true };
   const tiles = track.tiles.map((t) => (t === tile ? next : t));

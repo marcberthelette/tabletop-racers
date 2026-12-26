@@ -1,7 +1,7 @@
 // The tile track: which pieces connect, whether a track can be raced, and the order of its tiles.
 // Pure rules: no browser, clock or chance.
 import { isItem, isRetired } from "./items.js";
-import { canFlip, footprint, isPiece, isStartFinish, ports } from "./pieces.js";
+import { canFlip, footprint, isHalfTurn, isPiece, isStartFinish, ports } from "./pieces.js";
 import { extrasOf } from "./spots.js";
 
 export const MAX_COLS = 12;
@@ -10,7 +10,7 @@ export const VERSION = 1;
 
 /**
  * @typedef {"straight" | "curve" | "startFinish" | "start" | "finish" | "wideStraight" |
- *   "wideCurve" | "widen" | "outerTurn" | "innerTurn" | "wideStartFinish"} TileType
+ *   "wideCurve" | "widen" | "outerTurn" | "innerTurn" | "wideStartFinish" | "jump"} TileType
  * @typedef {0 | 90 | 180 | 270} Rotation
  * @typedef {{ x: number, y: number, type: TileType, rotation: Rotation, flip?: boolean,
  *   skip?: boolean, item?: import("./items.js").Item }} Tile
@@ -194,6 +194,9 @@ export function checkTrack(track, mode) {
  */
 export const isLine = (type) => isStartFinish(type) || type === "start" || type === "finish";
 
+/** Whether an item can lie on a piece: not on a line piece, and not on a jump. @param {TileType} type */
+export const holdsItem = (type) => !isLine(type) && type !== "jump";
+
 /**
  * @param {Track} track
  * @returns {string}
@@ -210,8 +213,8 @@ export function writeTrack(track) {
       type,
       rotation,
       ...(flip === true && { flip }),
-      ...(skip === true && { skip }),
-      ...(isItem(item) && !isLine(type) && { item }),
+      ...(skip === true && type !== "jump" && { skip }),
+      ...(isItem(item) && holdsItem(type) && { item }),
     })),
   });
 }
@@ -278,13 +281,13 @@ export function readTrack(text) {
       problems.push({ cell, message: "This piece cannot be flipped" });
       continue;
     }
-    // A wide straight looks the same turned half round: one way to hold it.
-    const rotation = t.type === "wideStraight" ? t.rotation % 180 : t.rotation;
+    // A wide straight and a jump look the same turned half round: one way to hold them.
+    const rotation = isHalfTurn(t.type) ? t.rotation % 180 : t.rotation;
     /** @type {Tile} */
     const tile = { x: t.x, y: t.y, type: t.type, rotation };
     if (t.flip === true) tile.flip = true;
-    if (t.skip === true) tile.skip = true;
-    if (isItem(t.item) && !isLine(t.type)) tile.item = t.item;
+    if (t.skip === true && t.type !== "jump") tile.skip = true;
+    if (isItem(t.item) && holdsItem(t.type)) tile.item = t.item;
     if (isRetired(t.item)) retired = true;
     const cells = footprint(tile);
     if (cells.some((c) => c.x >= data.cols || c.y >= data.rows)) {

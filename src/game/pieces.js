@@ -92,6 +92,13 @@ const SHAPES = {
     ports: [port(S, [0, 0], [1, 0]), port(N, [0, 0], [1, 0])],
     borders: [line(0.25, 1, 0.25, 0), line(1.75, 1, 1.75, 0)],
   },
+  // A ramp, a gap and a ramp (spec 32-01): the piece is the two ramps, its ports their far sides.
+  jump: {
+    cols: 1,
+    rows: 3,
+    ports: [port(S, [0, 2]), port(N, [0, 0])],
+    borders: [line(0.25, 3, 0.25, 0), line(0.75, 3, 0.75, 0)],
+  },
   // The start/finish on the wide road (spec 25-01): the north port first, as on the narrow one.
   wideStartFinish: {
     cols: 2,
@@ -134,6 +141,8 @@ export const isPiece = (type) => Object.hasOwn(SHAPES, type);
 export const isStartFinish = (type) => type === "startFinish" || type === "wideStartFinish";
 /** Whether the piece has a mirror image of its own. @param {TileType} type */
 export const canFlip = (type) => SHAPES[type].flips === true;
+/** Whether a piece looks the same turned half round. @param {string} type */
+export const isHalfTurn = (type) => type === "wideStraight" || type === "jump";
 /** @param {TileType} type whether it is one of the pieces bigger than a cell */
 export const isWide = (type) => SHAPES[type].cols > 1;
 
@@ -145,13 +154,32 @@ export function sizeOf({ type, rotation }) {
   return rotation % 180 === 0 ? { cols, rows } : { cols: rows, rows: cols };
 }
 
-/** The cells a piece covers, row by row. @param {Tile} tile @returns {Point[]} */
-export function footprint(tile) {
+/** Every cell of the piece's box, row by row. @param {Tile} tile @returns {Point[]} */
+function boxCells(tile) {
   const { cols, rows } = sizeOf(tile);
   return Array.from({ length: cols * rows }, (_, i) => ({
     x: tile.x + (i % cols),
     y: tile.y + Math.floor(i / cols),
   }));
+}
+
+/**
+ * The cells a piece covers, row by row. A jump's gap, the middle of its box, is not one of them.
+ * @param {Tile} tile @returns {Point[]}
+ */
+export function footprint(tile) {
+  const cells = boxCells(tile);
+  return tile.type === "jump" ? [cells[0], cells[2]] : cells;
+}
+
+/**
+ * The cells of a jump in track coordinates: its two ramps, the north one first (the west one when
+ * turned), and the gap between them.
+ * @param {Tile} tile a jump
+ */
+export function jumpParts(tile) {
+  const [first, gap, last] = boxCells(tile);
+  return { ramps: /** @type {[Point, Point]} */ ([first, last]), gap };
 }
 
 /**

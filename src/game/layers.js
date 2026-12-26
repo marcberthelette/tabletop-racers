@@ -14,7 +14,7 @@
 import { readCode, writeCode } from "./code.js";
 import { ITEMS, isItem } from "./items.js";
 import { MAX_SPOTS, SPOT_TYPES, cleanSpots, spotIndex } from "./spots.js";
-import { MAX_COLS, MAX_ROWS, checkTrack, isLine as isLineType } from "./track.js";
+import { MAX_COLS, MAX_ROWS, checkTrack, holdsItem, isLine as isLineType } from "./track.js";
 
 /**
  * @typedef {import("./track.js").Track} Track
@@ -104,10 +104,10 @@ export const withTrackId = (message) => {
 export const isSurfaced = (id) => surfacesOf(id) !== "";
 
 /**
- * Whether a tile must be passed. The start/finish, start and finish pieces always are.
+ * Whether a tile must be passed. The start/finish, start and finish pieces and a jump always are.
  * @param {Tile} tile
  */
-export const isWaypoint = (tile) => !tile.skip || isLine(tile);
+export const isWaypoint = (tile) => !tile.skip || isLine(tile) || tile.type === "jump";
 
 /**
  * The place of the first waypoint after `i` in the race order, or the path's length.
@@ -146,7 +146,7 @@ function waypointSection(path, mode) {
 function surfaceSection(path) {
   const body = path
     .slice(1)
-    .map((t) => B[isItem(t.item) && !isLine(t) ? ITEMS.indexOf(t.item) + 1 : 0])
+    .map((t) => B[isItem(t.item) && holdsItem(t.type) ? ITEMS.indexOf(t.item) + 1 : 0])
     .join("")
     .replace(/A+$/, "");
   return body === "" ? "" : `S1${body}`;
@@ -238,7 +238,7 @@ export function readTrackId(id, at) {
   const code = dot < 0 ? id : id.slice(0, dot);
   const surfaces = dot < 0 ? "" : id.slice(dot + 1);
   const read = readCode(code, at);
-  if (!read.ok) return /^T[04-9]/.test(code) ? { ok: false, reason: "newer" } : bad;
+  if (!read.ok) return /^T[05-9]/.test(code) ? { ok: false, reason: "newer" } : bad;
   if (dot >= 0 && (surfaces === "" || surfaces.startsWith("W1"))) return bad;
   const marked = readLayers(read.track, read.mode, surfaces);
   if (marked.ok) return { ok: true, mode: read.mode, track: marked.track };
@@ -301,7 +301,7 @@ export function readLayers(track, mode, text) {
     if (value === 0) continue;
     if (value > ITEMS.length) return newer;
     const tile = path[i + 1];
-    if (!tile || isLine(tile)) return bad;
+    if (!tile || !holdsItem(tile.type)) return bad;
     if (isItem(ITEMS[value - 1])) items.set(tile, ITEMS[value - 1]);
     else retired = true;
   }
