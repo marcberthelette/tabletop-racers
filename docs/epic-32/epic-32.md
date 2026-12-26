@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Built
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Epic 32: jumps, crosses and junctions
 
-**Status:** Built — 2026-12-26; the full check run is still to pass
+**Status:** Complete — 2026-12-26
 **Kind:** Feature
 
 ## Goal
@@ -56,4 +56,4 @@ Ramps up and down, raised road and bridges, chicanes, wide versions of the new p
 ## Definition of done
 - [x] All thirteen specs are built and their scenarios pass as tests, written first
 - [x] `docs/current/` describes the pieces
-- [ ] `make check` passes
+- [x] `make check` passes

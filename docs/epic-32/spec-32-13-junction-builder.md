@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-13: junction in the builder
 
-**Status:** Built — 2026-12-26; the full check run is still to pass
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the builder's screen for the junction
@@ -41,4 +41,4 @@ Needs: [[spec-32-10-junction-format]] (`canFlip`), [[spec-32-11-junction-race]] 
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] [[builder]] in `docs/current/` describes it
-- [ ] `make check` passes
+- [x] `make check` passes
