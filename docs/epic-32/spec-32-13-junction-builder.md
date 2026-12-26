@@ -19,7 +19,7 @@ A player places, turns and flips junctions and builds a track with two ways.
 Step-by-step building of split roads.
 
 ## Contract
-Needs: [[spec-32-10-junction-format]], [[spec-32-12-junction-drawing]]. Provides: None.
+Needs: [[spec-32-10-junction-format]] (`canFlip`), [[spec-32-11-junction-race]] to race it, [[spec-32-12-junction-drawing]] (`tileSvg("junction", world, flip)`). Provides: None.
 
 ## Business rules
 - Tap turns and Flip mirrors, as for other pieces.
@@ -28,6 +28,10 @@ Needs: [[spec-32-10-junction-format]], [[spec-32-12-junction-drawing]]. Provides
 
 ## Decided by the agent
 - The palette button is named "Junction".
+- A waypoint tap says "A junction is always a waypoint".
+- The button takes the next place in the third palette column; the choice-count tests go from 11 to 12.
+- The disabled "Step by step" shows "Step by step cannot build split roads"; `guide` answers "other" for a grid with a junction, so an Undo that brings one back ends the mode.
+- Narrow road only; a junction drags, moves and is removed like any one-cell piece.
 
 ## Acceptance scenarios
 - **Build two ways.** Given two junctions and two roads placed by hand, then Test races the track.
