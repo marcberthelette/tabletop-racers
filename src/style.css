@@ -644,7 +644,7 @@ body[data-fade="finish"] #finish {
    header and no action bar, so the grid gets the full height (spec 19-04). */
 #builder {
   --cell: min(
-    calc((100vw - 280px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 12),
+    calc((100vw - 264px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 12),
     calc((100dvh - 58px) / 8)
   );
 
@@ -653,8 +653,9 @@ body[data-fade="finish"] #finish {
   display: none;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 4px calc(env(safe-area-inset-right) + 8px) 4px calc(env(safe-area-inset-left) + 8px);
+  /* Narrow, so three palette columns leave an iPhone's cells their size (spec 07-03). */
+  gap: 4px;
+  padding: 4px calc(env(safe-area-inset-right) + 4px) 4px calc(env(safe-area-inset-left) + 4px);
   background: var(--panel-bg);
   color: var(--panel-text);
 }
