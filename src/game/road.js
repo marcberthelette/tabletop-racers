@@ -30,7 +30,8 @@ export function roadLine(path, mode) {
     const { in: into, out } = links[i];
     const curve = isBend(tile.type);
     if (isWide(tile.type) || tile.type === "jump") {
-      for (const p of spaced(lane(tile, into), 1 / CUTS)) line.push({ ...p, tile: i, curve });
+      for (const p of spaced(lane(tile, into, links[i].out), 1 / CUTS))
+        line.push({ ...p, tile: i, curve });
       return;
     }
     const from = into ? MID[into.dir] : [0.5, 0.5];

@@ -1,6 +1,6 @@
 // Driving one car on a tile track: arcade handling on a fixed clock. Pure rules: no browser,
 // clock or chance, so the same inputs always give the same drive.
-import { borders, footprint, isWide, jumpParts, sizeOf } from "./pieces.js";
+import { borders, footprint, isWide, jumpParts, ports, sizeOf } from "./pieces.js";
 import { SPOT_TYPES } from "./spots.js";
 import { STEP as STEP_OF, checkTrack, edges } from "./track.js";
 import { BREAKFAST } from "./worlds.js";
@@ -124,14 +124,24 @@ export function onRoad(track, x, y) {
   if (outline) return within(outline, x, y);
   const u = x - tx;
   const v = y - ty;
-  const open = edges(tile);
-  if (tile.type === "curve") {
-    // The lane is a quarter circle round the corner between the two open edges.
-    const cx = open.includes(1) ? 1 : 0;
-    const cy = open.includes(2) ? 1 : 0;
-    return Math.abs(Math.hypot(u - cx, v - cy) - 0.5) <= LANE;
+  if (tile.type === "junction") {
+    // Its straight road and its side road, each as a piece of its own would be.
+    const [stem, straight, side] = ports(tile).map((p) => p.dir);
+    return arms([stem, straight], u, v) || bend([stem, side], u, v);
   }
-  // Otherwise a lane from the middle of the tile to each open edge.
+  const open = edges(tile);
+  return tile.type === "curve" ? bend(open, u, v) : arms(open, u, v);
+}
+
+/** A quarter circle round the corner between two open edges. */
+function bend(/** @type {number[]} */ open, /** @type {number} */ u, /** @type {number} */ v) {
+  const cx = open.includes(1) ? 1 : 0;
+  const cy = open.includes(2) ? 1 : 0;
+  return Math.abs(Math.hypot(u - cx, v - cy) - 0.5) <= LANE;
+}
+
+/** A lane from the middle of the tile to each open edge. */
+function arms(/** @type {number[]} */ open, /** @type {number} */ u, /** @type {number} */ v) {
   return open.some((d) => {
     const [ex, ey] = MID[d];
     const t = Math.max(0, Math.min(1, ((u - 0.5) * (ex - 0.5) + (v - 0.5) * (ey - 0.5)) / 0.25));

@@ -108,6 +108,15 @@ const SHAPES = {
     ports: [port(S, [0, 0]), port(N, [0, 0]), port(W, [0, 0]), port(E, [0, 0])],
     borders: [line(0.25, 1, 0.25, 0), line(0.75, 1, 0.75, 0)],
   },
+  // A straight road with a side road off it (spec 32-10): the stem south, the straight arm north
+  // and the side arm east. Its borders are the straight's; `borders` takes the curve for the side.
+  junction: {
+    cols: 1,
+    rows: 1,
+    flips: true,
+    ports: [port(S, [0, 0]), port(N, [0, 0]), port(E, [0, 0])],
+    borders: [line(0.25, 1, 0.25, 0), line(0.75, 1, 0.75, 0)],
+  },
   // The start/finish on the wide road (spec 25-01): the north port first, as on the narrow one.
   wideStartFinish: {
     cols: 2,
@@ -232,20 +241,33 @@ export function ports(tile) {
 const along4 = (tile, from) =>
   tile.type === "cross" && from && from.dir % 2 === 1 ? { ...tile, rotation: 90 } : tile;
 
+/** The borders of a junction's side road, from its stem to its side arm: a curve's. */
+const SIDE_ROAD = [arc(1, 0.75), arc(1, 0.25)];
+
+/** Whether a road through a junction takes its side arm. @param {Tile} tile @param {(Port | null | undefined)[]} used */
+const bends = (tile, used) =>
+  tile.type === "junction" && used.some((p) => p?.dir === ports(tile)[2].dir);
+
 /**
  * The road's two borders in track coordinates: left, then right. A cross has those of the road it
- * is entered by. @param {Tile} piece @param {Port | null} [from]
+ * is entered by, a junction those of the road between the ends it is entered and left by, the
+ * straight one when neither is its side arm. @param {Tile} piece @param {Port | null} [from]
+ * @param {Port | null} [to]
  */
-export function borders(piece, from) {
+export function borders(piece, from, to) {
   const tile = along4(piece, from);
-  const [left, right] = SHAPES[tile.type].borders.map((list) => list.map((p) => set(tile, p)));
+  const shape = bends(tile, [from, to]) ? SIDE_ROAD : SHAPES[tile.type].borders;
+  const [left, right] = shape.map((list) => list.map((p) => set(tile, p)));
   // A mirror image swaps the sides.
   return /** @type {[Point[], Point[]]} */ (tile.flip ? [right, left] : [left, right]);
 }
 
-/** The middle of the road, from one end to the other. @param {Tile} tile @param {Port | null} [from] @returns {Point[]} */
-export function centre(tile, from) {
-  const [left, right] = borders(tile, from);
+/**
+ * The middle of the road, from one end to the other.
+ * @param {Tile} tile @param {Port | null} [from] @param {Port | null} [to] @returns {Point[]}
+ */
+export function centre(tile, from, to) {
+  const [left, right] = borders(tile, from, to);
   return left.map((p, i) => ({ x: (p.x + right[i].x) / 2, y: (p.y + right[i].y) / 2 }));
 }
 
@@ -273,11 +295,24 @@ const CORNERS = [
   ],
 ];
 
+/** A junction's right-hand edge: up the straight road until the side road's outer curve. */
+const FORK = [
+  ...line(0.75, 0, 0.75, 1 - Math.SQRT1_2),
+  ...Array.from({ length: CUTS }, (_, i) => {
+    const from = Math.atan2(-Math.SQRT1_2, -0.25);
+    const a = from + ((-Math.PI / 2 - from) * (i + 1)) / CUTS;
+    return { x: 1 + Math.cos(a) * 0.75, y: 1 + Math.sin(a) * 0.75 };
+  }),
+];
+/** The outline of a junction's two roads, unturned. */
+const JUNCTION = [line(0.25, 1, 0.25, 0), FORK, SIDE_ROAD[1]];
+
 /**
- * The lines that bound a piece's road, in track coordinates: the two borders, or the four corners
- * of a cross. @param {Tile} tile @returns {Point[][]}
+ * The lines that bound a piece's road, in track coordinates: the two borders, the four corners of
+ * a cross, or the outline of a junction's two roads. @param {Tile} tile @returns {Point[][]}
  */
 export function kerbs(tile) {
+  if (tile.type === "junction") return JUNCTION.map((list) => list.map((p) => set(tile, p)));
   if (tile.type !== "cross") return borders(tile);
   return CORNERS.map(([a, b, c]) =>
     [...line(a[0], a[1], b[0], b[1]), ...line(b[0], b[1], c[0], c[1]).slice(1)].map((p) =>
@@ -331,9 +366,10 @@ export function halfway(list) {
 /**
  * The middle of the road as it is driven, from the end it is entered by. A start or finish piece
  * always runs from its middle to its end. @param {Tile} piece @param {Port | null} from
+ * @param {Port | null} [to] the end it is left by, which picks a junction's road
  */
-export function lane(piece, from) {
+export function lane(piece, from, to) {
   const tile = along4(piece, from);
-  const list = centre(tile);
+  const list = centre(tile, from, to);
   return !from || from.dir === (2 + tile.rotation / 90) % 4 ? list : list.reverse();
 }

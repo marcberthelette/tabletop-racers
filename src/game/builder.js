@@ -3,7 +3,7 @@ import { isLine, isWaypoint, surfacesOf, trackId, writeLayers } from "./layers.j
 import { onLine, roadPoint } from "./objects.js";
 import { canFlip, footprint, isHalfTurn, isStartFinish, sizeOf } from "./pieces.js";
 import { MAX_SPOTS, SPOT_TYPES, cleanSpots } from "./spots.js";
-import { MAX_COLS, MAX_ROWS, alwaysPassed, checkTrack, linksOf } from "./track.js";
+import { MAX_COLS, MAX_ROWS, alwaysPassed, checkTrack, placesOf } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
 /** @typedef {import("./track.js").Tile} Tile */
@@ -202,12 +202,11 @@ export function spotAt(track, x, y) {
 function padAt(track, mode, x, y) {
   const check = checkTrack(track, mode);
   if (!check.ok) return undefined;
-  const links = linksOf(check.path, mode);
-  return check.path.find((tile, i) => {
+  return placesOf(check).find(([tile, link]) => {
     if (tile.item !== "boost") return false;
-    const middle = roadPoint(tile, links[i].in, 0.5, 0);
+    const middle = roadPoint(tile, link.in, 0.5, 0);
     return Math.hypot(middle.x - x, middle.y - y) < TAP_REACH;
-  });
+  })?.[0];
 }
 
 /**

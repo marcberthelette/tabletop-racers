@@ -21,6 +21,7 @@ import {
   alwaysPassed,
   holdsItem,
   isLine as isLineType,
+  waysOf,
 } from "./track.js";
 
 /**
@@ -114,8 +115,8 @@ export const withTrackId = (message) => {
 export const isSurfaced = (id) => surfacesOf(id) !== "";
 
 /**
- * Whether a tile must be passed. The start/finish, start and finish pieces, a jump and a cross
- * always are.
+ * Whether a tile must be passed. The start/finish, start and finish pieces, a jump, a cross and a
+ * junction always are.
  * @param {Tile} tile
  */
 export const isWaypoint = (tile) => !tile.skip || isLine(tile) || alwaysPassed(tile.type);
@@ -140,10 +141,15 @@ export function previousWaypoint(path, n) {
   return i;
 }
 
-/** @param {Tile[]} path the race order @param {Mode} mode */
-function waypointSection(path, mode) {
+/**
+ * @param {Tile[]} path every place: the race order, then each side way
+ * @param {Mode} mode @param {number} main the places of the main way
+ */
+function waypointSection(path, mode, main) {
   const gone = path.slice(1).map((t) => !isWaypoint(t));
-  if (!gone.includes(true) || (mode === "laps" && !gone.includes(false))) return "";
+  // A lap keeps a waypoint on its main way.
+  const none = mode === "laps" && !gone.slice(0, main - 1).includes(false);
+  if (!gone.includes(true) || none) return "";
   let body = "";
   for (let i = 0; i <= gone.lastIndexOf(true); i += 6) {
     let n = 0;
@@ -217,9 +223,10 @@ function readSpots(body, first) {
 export function writeLayers(track, mode) {
   const check = checkTrack(track, mode);
   if (!check.ok) return null;
+  const places = waysOf(check).flat();
   const sections = [
-    waypointSection(check.path, mode),
-    surfaceSection(check.path),
+    waypointSection(places, mode, check.path.length),
+    surfaceSection(places),
     optionSection(track),
     spotSection(track, check.path[0]),
   ];
@@ -249,7 +256,7 @@ export function readTrackId(id, at) {
   const code = dot < 0 ? id : id.slice(0, dot);
   const surfaces = dot < 0 ? "" : id.slice(dot + 1);
   const read = readCode(code, at);
-  if (!read.ok) return /^T[06-9]/.test(code) ? { ok: false, reason: "newer" } : bad;
+  if (!read.ok) return /^T[07-9]/.test(code) ? { ok: false, reason: "newer" } : bad;
   if (dot >= 0 && (surfaces === "" || surfaces.startsWith("W1"))) return bad;
   const marked = readLayers(read.track, read.mode, surfaces);
   if (marked.ok) return { ok: true, mode: read.mode, track: marked.track };
@@ -297,7 +304,7 @@ export function readLayers(track, mode, text) {
   // One spelling: the sections in order, no empty tail, nothing past the end of the track.
   if (kinds.some((k, i) => i > 0 && KINDS.indexOf(k) < KINDS.indexOf(kinds[i - 1]))) return bad;
   if (sections.some((s) => s.endsWith("A"))) return bad;
-  const { path } = check;
+  const path = waysOf(check).flat();
   const waypoints = waypointsOf(text).slice(2);
   for (let i = 0; i < waypoints.length * 6; i++) {
     if (!(B.indexOf(waypoints[Math.floor(i / 6)]) & (32 >> (i % 6)))) continue;
@@ -305,7 +312,7 @@ export function readLayers(track, mode, text) {
     if (!tile || isWaypoint({ ...tile, skip: true })) return bad;
     gone.add(tile);
   }
-  if (mode === "laps" && gone.size === path.length - 1) return bad;
+  if (mode === "laps" && check.path.slice(1).every((t) => gone.has(t))) return bad;
   let retired = false;
   for (const [i, c] of [...section(text, "S").slice(2)].entries()) {
     const value = B.indexOf(c);

@@ -24,8 +24,13 @@
 //
 // Format, version 5 (spec 32-06), for a track with a cross: as version 4, and one move more, K, the
 // first pass of a cross. The second writes nothing: the road goes straight through.
+//
+// Format, version 6 (spec 32-10), for a track with a junction: as version 5, and six moves more,
+// L to Q: a junction as a split, as a join entered by its straight arm and as a join entered by
+// its side arm, each unflipped then flipped. A split is followed by its straight way, the join,
+// then its side way until that reaches the join's other arm; then the road goes on from the join.
 import { footprint, isWide, ports } from "./pieces.js";
-import { MAX_COLS, MAX_ROWS, checkTrack, edges } from "./track.js";
+import { MAX_COLS, MAX_ROWS, checkTrack, edges, faces } from "./track.js";
 
 /**
  * @typedef {import("./track.js").Track} Track
@@ -57,6 +62,8 @@ const LEFT = 1;
 const RIGHT = 2;
 /** @type {Rotation[]} */
 const ROTATIONS = [0, 90, 180, 270];
+/** The number of the first junction move, L: split, straight join, side join, each then flipped. */
+const JUNCTION = 11;
 
 /**
  * What a character of a version 2 code stands for, by the width of the road it is driven from, in
@@ -116,33 +123,49 @@ const turnOf = (from, to) => (to === from ? STRAIGHT : to === (from + 3) % 4 ? L
 export function writeCode(track, mode) {
   const check = checkTrack(track, mode);
   if (!check.ok) return null;
-  const { path, links } = check;
+  const { path, links, sides } = check;
   const box = boxOf(track);
-  const jumps = path.some((t) => t.type === "jump");
-  const crosses = path.some((t) => t.type === "cross");
-  if (jumps || crosses || path.some((t) => isWide(t.type))) {
+  const places = [path, ...sides.map((s) => s.path)].flat();
+  const has = (/** @type {Tile["type"]} */ type) => places.some((t) => t.type === type);
+  const jumps = has("jump");
+  const crosses = has("cross");
+  const splits = sides.length > 0;
+  if (jumps || crosses || splits || places.some((t) => isWide(t.type))) {
     let route = "";
     const end = mode === "laps" ? path.length : path.length - 1;
-    const written = new Set();
+    // In the order of the code: each side way after its join.
+    /** @type {{ tile: Tile, link: import("./track.js").Link }[]} */
+    const order = [];
     for (let i = 1; i < end; i++) {
+      order.push({ tile: path[i], link: links[i] });
+      const side = sides.find((s) => s.join === i);
+      side?.path.forEach((tile, k) => order.push({ tile, link: side.links[k] }));
+    }
+    const written = new Set();
+    for (const { tile, link } of order) {
       // A cross's second pass writes nothing.
-      if (written.has(path[i])) continue;
-      written.add(path[i]);
-      const { in: from, out: to } = /** @type {{ in: Port, out: Port }} */ (links[i]);
+      if (written.has(tile)) continue;
+      written.add(tile);
+      const { in: from, out: to } = /** @type {{ in: Port, out: Port }} */ (link);
+      const flip = tile.flip === true;
+      if (tile.type === "junction") {
+        const role = ports(tile).findIndex((p) => p.dir === from.dir);
+        route += B[JUNCTION + role * 2 + (flip ? 1 : 0)];
+        continue;
+      }
       const turn = turnOf((from.dir + 2) % 4, to.dir);
-      const flip = path[i].flip === true;
       route +=
         B[
           MOVES[from.width].findIndex(
-            ([type, mirrored, t]) => type === path[i].type && mirrored === flip && t === turn,
+            ([type, mirrored, t]) => type === tile.type && mirrored === flip && t === turn,
           )
         ];
     }
     const wide = path[0].type === "wideStartFinish";
     return (
-      (crosses ? "T5" : jumps ? "T4" : wide ? "T3" : "T2") +
+      (splits ? "T6" : crosses ? "T5" : jumps ? "T4" : wide ? "T3" : "T2") +
       B[
-        ((jumps || crosses) && wide ? 8 : 0) +
+        ((jumps || crosses || splits) && wide ? 8 : 0) +
           MODES.indexOf(mode) * 4 +
           /** @type {Port} */ (links[0].out).dir
       ] +
@@ -209,7 +232,7 @@ export function readCode(text, at) {
     return fail("This is not a track code");
   }
   if (!text.startsWith("T")) return fail("This is not a track code");
-  if (!["1", "2", "3", "4", "5"].includes(text[1])) {
+  if (!["1", "2", "3", "4", "5", "6"].includes(text[1])) {
     return fail("This track code is from another version of the game");
   }
   if (text[1] === "1" && text.length > MAX_T1) return fail("This is not a track code");
@@ -292,7 +315,7 @@ export function readCode(text, at) {
 }
 
 /**
- * The pieces of a version 2 to 5 route, in the box's own coordinates.
+ * The pieces of a version 2 to 6 route, in the box's own coordinates.
  * @param {number[]} n the code's numbers, from the third character
  * @param {number} version
  * @returns {{ mode: Mode, cols: number, rows: number, tiles: Tile[] } | { message: string }}
@@ -342,11 +365,12 @@ function walk(n, version) {
   };
 
   /**
-   * Set a piece against the end of the road, entered by its end `entry`.
+   * Set a piece against the end of the road, a junction entered by its end number `role`.
    * @param {Tile["type"]} type @param {boolean} flip @param {number | null} turn
+   * @param {number} [role]
    * @returns {string | null} what is wrong, or null
    */
-  const add = (type, flip, turn) => {
+  const add = (type, flip, turn, role = 0) => {
     const crossing = across();
     if (crossing) return crossing;
     const heading = end.dir;
@@ -356,6 +380,7 @@ function walk(n, version) {
       const own = ports(tile);
       for (const [i, port] of own.entries()) {
         if (port.dir !== (heading + 2) % 4 || port.width !== end.width) continue;
+        if (type === "junction" && i !== role) continue;
         // A cross is left straight on, whichever of its four ends the road came in by.
         const onward = () => (type === "cross" ? heading : own[1 - i].dir);
         if (turn !== null && turnOf(heading, onward()) !== turn) continue;
@@ -373,7 +398,8 @@ function walk(n, version) {
           end = { dir: heading, cells: [{ x: tile.x, y: tile.y }], width: 1 };
           return null;
         }
-        const out = ports(tile)[1 - i];
+        // A junction is left by its straight arm from the stem, and by its stem from an arm.
+        const out = ports(tile)[type === "junction" ? (i === 0 ? 1 : 0) : 1 - i];
         if (out) end = out;
         return null;
       }
@@ -381,12 +407,51 @@ function walk(n, version) {
     return "This is not a track code";
   };
 
+  /** @type {Tile | null} the split whose join is still to come */
+  let split = null;
+  /** @type {{ arm: Port, on: Port } | null} the arm a side way is making for, and where the road goes on */
+  let side = null;
+
+  /** Whether the side way has reached its join: the road then goes on from there. */
+  const joined = () => {
+    if (!side) return null;
+    const wrong = across();
+    if (wrong || !faces(end, side.arm)) return wrong;
+    end = side.on;
+    side = null;
+    return null;
+  };
+
+  /** @param {number} code @returns {string | null} what is wrong, or null */
+  const read = (code) => {
+    const junction = end.width === 1 ? code - JUNCTION : -1;
+    if (junction < 0 || junction >= 6) {
+      const move = MOVES[end.width][code];
+      return move ? add(...move) || joined() : bad.message;
+    }
+    const role = Math.floor(junction / 2);
+    // A split inside a split, or a join with none, is no track.
+    if (side || (role === 0) === (split !== null)) return bad.message;
+    const wrong = add("junction", junction % 2 === 1, null, role);
+    if (wrong) return wrong;
+    const tile = /** @type {Tile} */ (tiles.at(-1));
+    if (role === 0) {
+      split = tile;
+      return null;
+    }
+    side = { arm: ports(tile)[role === 1 ? 2 : 1], on: end };
+    end = ports(/** @type {Tile} */ (split))[2];
+    split = null;
+    // A side way with no piece is no way.
+    const empty = faces(end, side.arm);
+    return empty ? bad.message : null;
+  };
+
   for (const code of n.slice(HEADER - 2)) {
-    const move = MOVES[end.width][code];
-    if (!move) return bad;
-    const wrong = add(...move);
+    const wrong = read(code);
     if (wrong) return { message: wrong };
   }
+  if (split || side) return bad;
   if (mode === "aToB") {
     const wrong = add("finish", false, null);
     if (wrong) return { message: wrong };

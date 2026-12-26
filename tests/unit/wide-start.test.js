@@ -117,7 +117,7 @@ test("wide start: it is always a waypoint", () => {
   assert.ok(isWaypoint({ ...at(0, 2, "wideStartFinish"), skip: true }));
 });
 
-test("wide start: a bad T3 code is a problem, and a T6 link is a newer one", () => {
+test("wide start: a bad T3 code is a problem, and a T7 link is a newer one", () => {
   const code = writeCode(loop(0), "laps") ?? "";
   // Kind 4 is A to B.
   assert.equal(problem("T3E" + code.slice(3)), "This is not a track code");
@@ -125,5 +125,5 @@ test("wide start: a bad T3 code is a problem, and a T6 link is a newer one", () 
   assert.equal(problem(code + "A".repeat(100)), "This is not a track code");
   assert.equal(readLink(`#t=${code}`)?.ok, true);
   assert.deepEqual(readLink(`#t=T3${"A".repeat(8)}`), { ok: false, reason: "bad" });
-  assert.deepEqual(readLink(`#t=T6${code.slice(2)}`), { ok: false, reason: "newer" });
+  assert.deepEqual(readLink(`#t=T7${code.slice(2)}`), { ok: false, reason: "newer" });
 });

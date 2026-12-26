@@ -11,7 +11,7 @@ export const VERSION = 1;
 /**
  * @typedef {"straight" | "curve" | "startFinish" | "start" | "finish" | "wideStraight" |
  *   "wideCurve" | "widen" | "outerTurn" | "innerTurn" | "wideStartFinish" | "jump" |
- *   "cross"} TileType
+ *   "cross" | "junction"} TileType
  * @typedef {0 | 90 | 180 | 270} Rotation
  * @typedef {{ x: number, y: number, type: TileType, rotation: Rotation, flip?: boolean,
  *   skip?: boolean, item?: import("./items.js").Item }} Tile
@@ -26,7 +26,12 @@ export const VERSION = 1;
  * @typedef {{ cell: { x: number, y: number } | null, message: string }} Problem
  * @typedef {import("./pieces.js").Port} Port
  * @typedef {{ in: Port | null, out: Port | null }} Link the ends a piece is entered and left by
- * @typedef {{ ok: true, path: Tile[], links: Link[] } | { ok: false, problems: Problem[] }} Check
+ * @typedef {{ split: number, join: number, path: Tile[], links: Link[], out: Port, in: Port }} Side
+ *   the other way from a split to its join: `split` and `join` are places in the main path, `path`
+ *   the pieces between them by the side arm, `out` the split's side end and `in` the join's end
+ *   the way arrives by
+ * @typedef {{ ok: true, path: Tile[], links: Link[], sides: Side[] } |
+ *   { ok: false, problems: Problem[] }} Check
  */
 
 // Directions clockwise from north; x grows east, y grows south.
@@ -51,6 +56,7 @@ const EDGES = /** @type {Record<TileType, number[]>} */ ({
   // Each ramp of a jump is road like a straight's (spec 32-02).
   jump: [N, S],
   cross: [N, E, S, W],
+  junction: [N, E, S],
 });
 const ROTATIONS = [0, 90, 180, 270];
 
@@ -76,10 +82,26 @@ export const faces = (a, b) =>
 
 /**
  * The ends a road entered by `into` can leave a piece by: the opposite one of a cross, which is
- * not turned from, else any. @param {Tile} tile @param {Port[]} ends @param {Port | null} into
+ * not turned from; of a junction, the straight arm from the stem and the stem from an arm; else
+ * any. @param {Tile} tile @param {Port[]} ends the piece's `ports` @param {Port | null} into
  */
-const ways = (tile, ends, into) =>
-  tile.type === "cross" && into ? ends.filter((p) => p.dir === (into.dir + 2) % 4) : ends;
+const ways = (tile, ends, into) => {
+  if (!into) return ends;
+  if (tile.type === "junction") return [ends[into.dir === ends[0].dir ? 1 : 0]];
+  return tile.type === "cross" ? ends.filter((p) => p.dir === (into.dir + 2) % 4) : ends;
+};
+
+/**
+ * Every piece of a checked track with the ends the road takes through it: the main way, then each
+ * side way. @param {{ path: Tile[], links: Link[], sides: Side[] }} check @returns {[Tile, Link][]}
+ */
+export const placesOf = (check) =>
+  [check, ...check.sides].flatMap((way) =>
+    way.path.map((tile, i) => /** @type {[Tile, Link]} */ ([tile, way.links[i]])),
+  );
+
+/** The ways of a checked track: the main one, then each side way. @param {{ path: Tile[], sides: Side[] }} check */
+export const waysOf = (check) => [check.path, ...check.sides.map((s) => s.path)];
 
 /**
  * The ends each piece of a path is entered and left by, as `checkTrack` gives them, for a caller
@@ -100,6 +122,12 @@ export function linksOf(path, mode) {
   }
   return links;
 }
+
+/** What is wrong with a split road (spec 32-10). */
+const NOT_JOINED = "These two roads do not join again";
+const NESTED = "A split cannot be inside another split";
+const BETWEEN = "The start line cannot be between a split and its join";
+const BARE_WAY = "Both ways need at least one piece";
 
 /**
  * Check a track for a mode: the tiles in race order from the start tile, or every problem found.
@@ -171,34 +199,89 @@ export function checkTrack(track, mode) {
   if (problems.length > 0) return { ok: false, problems };
 
   // Every tile is connected on all its ends, so following them from the start tile walks
-  // the whole track: back to the start/finish for laps, on to the finish for A to B.
+  // the whole track: back to the start/finish for laps, on to the finish for A to B. A split is
+  // followed by its straight arm, the main way, and its side way walked once the join is met.
   const start = /** @type {Tile} */ (track.tiles.find((t) => isFirst(t.type)));
   const path = [start];
   let out = /** @type {Port} */ (shapes.get(start)?.[0]);
   /** @type {Link[]} */
   const links = [{ in: null, out }];
+  /** @type {Side[]} */
+  const sides = [];
+  /** @type {{ tile: Tile, at: number } | null} the split whose join is still to come */
+  let split = null;
+  /** @param {Tile} tile @param {string} message @returns {Check} */
+  const stop = (tile, message) => ({ ok: false, problems: [{ cell: cellOf(tile), message }] });
   for (;;) {
     const next = /** @type {{ tile: Tile, port: Port }} */ (joint(out));
-    if (next.tile === start) {
-      links[0].in = next.port;
+    const { tile, port } = next;
+    if (tile === start) {
+      if (split) return stop(split.tile, BETWEEN);
+      links[0].in = port;
       break;
     }
-    path.push(next.tile);
-    if (next.tile.type === "finish") {
-      links.push({ in: next.port, out: null });
+    // A road that never comes back round goes on for ever: no track is this long.
+    if (path.length > 2 * track.tiles.length) return stop(tile, NOT_JOINED);
+    const ends = /** @type {Port[]} */ (shapes.get(tile));
+    if (tile.type === "junction") {
+      if (port.dir === ends[0].dir) {
+        if (split) return stop(tile, NESTED);
+        split = { tile, at: path.length };
+      } else {
+        if (!split) return stop(tile, BETWEEN);
+        if (path.length === split.at + 1) return stop(split.tile, BARE_WAY);
+        const found = sideWay(split.tile, tile, port);
+        if (typeof found === "string") return stop(split.tile, found);
+        if ("nested" in found) return stop(found.nested, NESTED);
+        sides.push({ split: split.at, join: path.length, ...found });
+        split = null;
+      }
+    }
+    path.push(tile);
+    if (tile.type === "finish") {
+      if (split) return stop(split.tile, BETWEEN);
+      links.push({ in: port, out: null });
       break;
     }
-    const ends = ways(next.tile, /** @type {Port[]} */ (shapes.get(next.tile)), next.port);
-    out = /** @type {Port} */ (ends.find((p) => p !== next.port));
-    links.push({ in: next.port, out });
+    out = /** @type {Port} */ (ways(tile, ends, port).find((p) => p !== port));
+    links.push({ in: port, out });
   }
 
-  const onPath = new Set(path);
+  /**
+   * The way from a split's side arm to the other arm of its join, or what is wrong with it.
+   * @param {Tile} from @param {Tile} join @param {Port} entered the arm the main way comes in by
+   * @returns {string | { nested: Tile } | Pick<Side, "path" | "links" | "out" | "in">}
+   */
+  function sideWay(from, join, entered) {
+    const side = /** @type {Port} */ (shapes.get(from)?.[2]);
+    let out = side;
+    /** @type {Tile[]} */
+    const way = [];
+    /** @type {Link[]} */
+    const taken = [];
+    for (;;) {
+      const { tile, port } = /** @type {{ tile: Tile, port: Port }} */ (joint(out));
+      const ends = /** @type {Port[]} */ (shapes.get(tile));
+      if (tile === join) {
+        if (port.dir === ends[0].dir || port.dir === entered.dir) return NOT_JOINED;
+        if (way.length === 0) return BARE_WAY;
+        return { path: way, links: taken, out: side, in: port };
+      }
+      if (tile.type === "junction" && port.dir === ends[0].dir) return { nested: tile };
+      if (tile.type === "junction" || isLine(tile.type)) return NOT_JOINED;
+      if (way.length > 2 * track.tiles.length) return NOT_JOINED;
+      out = /** @type {Port} */ (ways(tile, ends, port).find((p) => p !== port));
+      way.push(tile);
+      taken.push({ in: port, out });
+    }
+  }
+
+  const onPath = new Set([...path, ...sides.flatMap((s) => s.path)]);
   for (const t of track.tiles) {
     if (!onPath.has(t))
       problems.push({ cell: cellOf(t), message: "This piece is not on the track" });
   }
-  return problems.length > 0 ? { ok: false, problems } : { ok: true, path, links };
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, path, links, sides };
 }
 
 /**
@@ -207,11 +290,11 @@ export function checkTrack(track, mode) {
  */
 export const isLine = (type) => isStartFinish(type) || type === "start" || type === "finish";
 
-/** Whether an item can lie on a piece: not on a line piece, a jump or a cross. @param {TileType} type */
-export const holdsItem = (type) => !isLine(type) && type !== "jump" && type !== "cross";
+/** Whether an item can lie on a piece: not on a line piece, a jump, a cross or a junction. @param {TileType} type */
+export const holdsItem = (type) => !isLine(type) && !alwaysPassed(type);
 
-/** Whether a piece is a waypoint whatever its tile says: a jump or a cross. @param {TileType} type */
-export const alwaysPassed = (type) => type === "jump" || type === "cross";
+/** Whether a piece is a waypoint whatever its tile says: a jump, a cross or a junction. @param {TileType} type */
+export const alwaysPassed = (type) => type === "jump" || type === "cross" || type === "junction";
 
 /**
  * @param {Track} track

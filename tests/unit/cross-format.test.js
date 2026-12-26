@@ -178,9 +178,9 @@ test("both lanes of a cross are road, its corners kerbs, and its middle follows 
   assert.ok(east[0].x < east[east.length - 1].x, "from the west end");
 });
 
-test("newer: a T6 code or link is of a newer game, and this one reads T5", () => {
-  assert.deepEqual(readLink(`#t=T6${CODE.slice(2)}`), { ok: false, reason: "newer" });
-  assert.deepEqual(readTrackId(`T6${CODE.slice(2)}`), { ok: false, reason: "newer" });
+test("newer: a T7 code or link is of a newer game, and this one reads T6", () => {
+  assert.deepEqual(readLink(`#t=T7${CODE.slice(2)}`), { ok: false, reason: "newer" });
+  assert.deepEqual(readTrackId(`T7${CODE.slice(2)}`), { ok: false, reason: "newer" });
   const link = readLink(`#t=${CODE}`);
   assert.ok(link?.ok);
 });
