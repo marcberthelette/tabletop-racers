@@ -73,13 +73,15 @@ test("choices: a narrow end in open space gets the straight and both ways of eve
   const found = open(start(5, 3));
   assert.deepEqual(found.end, { dir: 1, cells: [{ x: 5, y: 3 }], width: 1 });
   assert.deepEqual(found.next, [{ x: 6, y: 3 }]);
-  assert.equal(found.choices.length, 9);
+  assert.equal(found.choices.length, 11);
   const types = found.choices.map((c) => c.tile.type).sort();
   assert.deepEqual(types, [
+    "cross",
     "curve",
     "curve",
     "innerTurn",
     "innerTurn",
+    "jump",
     "outerTurn",
     "outerTurn",
     "straight",
@@ -88,7 +90,7 @@ test("choices: a narrow end in open space gets the straight and both ways of eve
   ]);
   const ways = found.choices.map((c) => said(found, c));
   assert.ok(ways.includes("curve left") && ways.includes("curve right"));
-  assert.equal(new Set(found.choices.map((c) => JSON.stringify(c.tile))).size, 9);
+  assert.equal(new Set(found.choices.map((c) => JSON.stringify(c.tile))).size, 11);
 });
 
 test("wide end: wide pieces and narrowing pieces are offered", () => {

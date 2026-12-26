@@ -151,7 +151,7 @@ test("a link to an A to B track says the type is not available yet", async ({ pa
 });
 
 test("a code of a newer version says to reload", async ({ page }) => {
-  await openAt(page, `#t=T4${CODE.slice(2)}`);
+  await openAt(page, `#t=T7${CODE.slice(2)}`);
   await expect(question(page)).toHaveText("This link needs a newer version of the game: reload");
 });
 

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-12: junction drawing
 
-**Status:** Specified — 2026-12-26
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the game's screens: drawing junctions and keeping their tracks
@@ -38,6 +38,6 @@ Needs: [[spec-32-10-junction-format]] `T6`, `kerbs`; [[spec-32-11-junction-race]
 - **Open table.** Given a junction, then both roads are clear of lining loops.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[racing]], [[tracks]] and [[look]] in `docs/current/` describe it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[racing]], [[tracks]] and [[look]] in `docs/current/` describe it
+- [x] `make check` passes

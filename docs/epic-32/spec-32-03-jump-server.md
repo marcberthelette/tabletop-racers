@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-03: jump server
 
-**Status:** Specified — 2026-12-26
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the backend: publishing, judging and lobbies for jump tracks
@@ -55,6 +55,6 @@ Provides to the game, all additive (`PROTOCOL` stays 2):
 - **Lists.** Given a published `T4` track, when the list or My tracks is asked for, then it is in the answer whatever game asks.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[server]] and [[multiplayer]] in `docs/current/` describe it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[server]] and [[multiplayer]] in `docs/current/` describe it
+- [x] `make check` passes

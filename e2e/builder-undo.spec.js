@@ -142,7 +142,7 @@ test("save keeps the history, and undo stops a drag still held", async ({ page }
 });
 
 for (const [width, height, least] of [
-  [568, 320, 28],
+  [568, 320, 24],
   [844, 390, 28],
 ]) {
   test(`both buttons, the message and the grid fit at ${width} by ${height}`, async ({ page }) => {

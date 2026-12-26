@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-06: cross format
 
-**Status:** Specified — 2026-12-26
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the rules for the cross: a road passed twice in the check and the code, with the layer length limits that follow
@@ -52,5 +52,5 @@ Provides, additive:
 - **Publish.** Given a `T5` code, when published to the server, then it is listed; a member with `tracks: 4` cannot be in a room with it.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `make check` passes

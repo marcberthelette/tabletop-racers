@@ -5,10 +5,10 @@
 import { boxOf } from "../game/code.js";
 import { TOY_CAR } from "../game/cars.js";
 import { createObjects } from "../game/objects.js";
-import { borders, isWide, sizeOf, spaced } from "../game/pieces.js";
+import { borders, isWide, kerbs, sizeOf, spaced } from "../game/pieces.js";
 import { isLine } from "../game/track.js";
 import { SPOT_TYPES } from "../game/spots.js";
-import { roadShapes, spillsOf, thingShapes } from "./items.js";
+import { jumpShapes, roadShapes, spillsOf, thingShapes } from "./items.js";
 
 /** The road's width, in tiles. */
 export const LANE = 0.5;
@@ -17,7 +17,7 @@ export const LANE = 0.5;
 export const css = (colour) => `#${colour.toString(16).padStart(6, "0")}`;
 
 /**
- * The roads of the five pieces of one cell; the bigger ones are drawn from their borders.
+ * The roads of the pieces of one cell; the bigger ones are drawn from their borders.
  * @type {Partial<Record<import("../game/track.js").TileType, string>>}
  */
 const ROADS = {
@@ -26,23 +26,31 @@ const ROADS = {
   startFinish: "M.5 0V1",
   start: "M.5 0V.5",
   finish: "M.5 .5V1",
+  // Both roads in one path: both edges lie under both roads (spec 32-08).
+  cross: "M.5 0V1M0 .5H1",
+  // A straight road with its side road, mirrored when flipped (spec 32-12).
+  junction: "M.5 0V1M.5 1A.5 .5 0 0 1 1 .5",
 };
 
 /**
  * A tile's road, unturned, in a 1 by 1 square.
  * @param {import("../game/track.js").TileType} type
  * @param {import("../game/worlds.js").World} world
+ * @param {boolean} [flip] mirrored, which shows on a junction
  */
-function tilePaths(type, world) {
+function tilePaths(type, world, flip = false) {
   const { road, edge, line } = world.colours;
   const cap = type === "start" || type === "finish" ? "round" : "butt";
   const path = (/** @type {number} */ colour, /** @type {number} */ width) =>
     `<path d="${ROADS[type]}" fill="none" stroke="${css(colour)}" stroke-width="${width}" stroke-linecap="${cap}"/>`;
   const mark =
-    type === "straight" || type === "curve"
+    type === "straight" || type === "curve" || type === "cross" || type === "junction"
       ? ""
       : `<path d="M.25 .5H.75" stroke="${css(line)}" stroke-width=".06"/>`;
-  return `${path(edge, LANE + 2 * world.track.edge)}${path(road, LANE)}${mark}`;
+  const paths = `${path(edge, LANE + 2 * world.track.edge)}${path(road, LANE)}${mark}`;
+  return flip && type === "junction"
+    ? `<g transform="translate(1 0) scale(-1 1)">${paths}</g>`
+    : paths;
 }
 
 /**
@@ -83,6 +91,10 @@ function startLine(tile) {
   ];
 }
 
+/** A jump's ramps, in the track's coordinates. @param {import("../game/track.js").Tile} tile @param {import("../game/worlds.js").World} world */
+const jumpPaths = (tile, world) =>
+  `<g class="jump">${jumpShapes(tile, world).map(shapeSvg).join("")}</g>`;
+
 /**
  * A piece unturned, in a box of its columns by rows.
  * @param {import("../game/track.js").TileType} type
@@ -91,9 +103,13 @@ function startLine(tile) {
  */
 export function tileSvg(type, world, flip = false) {
   const { cols, rows } = sizeOf({ type, rotation: 0 });
-  const paths = isWide(type)
-    ? widePaths({ x: 0, y: 0, type, rotation: 0, flip }, world)
-    : tilePaths(type, world);
+  const unturned = { x: 0, y: 0, type, rotation: /** @type {const} */ (0), flip };
+  const paths =
+    type === "jump"
+      ? jumpPaths(unturned, world)
+      : isWide(type)
+        ? widePaths(unturned, world)
+        : tilePaths(type, world, flip);
   return `<svg viewBox="0 0 ${cols} ${rows}" aria-hidden="true">${paths}</svg>`;
 }
 
@@ -217,7 +233,8 @@ function lineSvg(tile, world) {
  */
 function courseSvg(track, world) {
   const d = track.tiles
-    .flatMap(borders)
+    .filter((t) => t.type !== "jump")
+    .flatMap(kerbs)
     // A few points are enough to run the dots along a border.
     .map((side) => [...spaced(side, 0.15), side[side.length - 1]])
     .map((side) => `M${side.map((p) => `${+p.x.toFixed(2)} ${+p.y.toFixed(2)}`).join("L")}`)
@@ -251,12 +268,18 @@ function cropOf(track) {
  */
 export function trackSvg(track, world, mode = "laps") {
   const open = track.open === true;
+  // A jump's ramps are drawn on an open table too.
   const tiles = open
-    ? [courseSvg(track, world)]
+    ? [
+        courseSvg(track, world),
+        ...track.tiles.filter((t) => t.type === "jump").map((t) => jumpPaths(t, world)),
+      ]
     : track.tiles.map((t) =>
-        isWide(t.type)
-          ? widePaths(t, world)
-          : `<g transform="translate(${t.x} ${t.y}) rotate(${t.rotation} .5 .5)">${tilePaths(t.type, world)}</g>`,
+        t.type === "jump"
+          ? jumpPaths(t, world)
+          : isWide(t.type)
+            ? widePaths(t, world)
+            : `<g transform="translate(${t.x} ${t.y}) rotate(${t.rotation} .5 .5)">${tilePaths(t.type, world, t.flip)}</g>`,
       );
   const spills = spillsGroup(track);
   const lines = open || spills ? track.tiles.map((t) => lineSvg(t, world)).join("") : "";

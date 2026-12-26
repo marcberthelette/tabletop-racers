@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-07: cross racing
 
-**Status:** Specified — 2026-12-26
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the race rules, computer cars and run check through a cross
@@ -43,5 +43,5 @@ Needs: [[spec-32-06-cross-format]] the doubled `path` and `links`. Provides: `cr
 - **Standings.** Given a friend's positions on an eight, then their laps and place are right on both passes.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `make check` passes

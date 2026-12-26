@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-08: cross drawing
 
-**Status:** Specified — 2026-12-26
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the game's screens: drawing the cross and keeping cross tracks
@@ -40,6 +40,6 @@ None
 - **Tint and open table.** Given the cross is next, then it is tinted; on an open table both roads are clear of loops.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[tracks]] and [[look]] in `docs/current/` describe it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[tracks]] and [[look]] in `docs/current/` describe it
+- [x] `make check` passes

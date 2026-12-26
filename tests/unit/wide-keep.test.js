@@ -65,10 +65,10 @@ test("an unfinished wide track is version 3 too, and one of old pieces stays ver
   assert.equal(entry(old).version, 2);
 });
 
-test("a version 7 entry is kept, reported as newer and never deleted", () => {
+test("a version 10 entry is kept, reported as newer and never deleted", () => {
   const store = memory();
   const key = "tabletop-racers:track:n1";
-  store.setItem(key, JSON.stringify({ version: 7, name: "Sticky Toast", mode: "laps" }));
+  store.setItem(key, JSON.stringify({ version: 10, name: "Sticky Toast", mode: "laps" }));
   const tracks = tab(store);
   assert.equal(tracks.list().newer, 1);
   assert.equal(tracks.remove("n1"), false);

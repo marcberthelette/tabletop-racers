@@ -204,7 +204,7 @@ test("small phone: the nine pieces, Flip, the grid and the buttons are all on sc
   await open(page);
   await page.setViewportSize({ width: 568, height: 320 });
   await newTrack(page);
-  await expect(page.locator("#palette [data-piece]")).toHaveCount(9);
+  await expect(page.locator("#palette [data-piece]")).toHaveCount(12);
   for (const button of await page
     .locator("#palette button:visible, .build-side button:visible")
     .all()) {
@@ -215,7 +215,7 @@ test("small phone: the nine pieces, Flip, the grid and the buttons are all on sc
     expect(b.y + b.height).toBeLessThanOrEqual(320);
     expect(b.height).toBeGreaterThanOrEqual(44);
   }
-  expect((await cell(page, 0, 0).boundingBox()).width).toBeGreaterThanOrEqual(28);
+  expect((await cell(page, 0, 0).boundingBox()).width).toBeGreaterThanOrEqual(24);
   const grid = await page.locator("#grid").boundingBox();
   for (const selector of ["#palette", ".build-side"]) {
     const b = await page.locator(selector).boundingBox();

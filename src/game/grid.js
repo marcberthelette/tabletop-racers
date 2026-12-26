@@ -55,7 +55,8 @@ export function gridPose(path, place) {
 export function freeLap(path, place) {
   const pieces = /** @type {import("./track.js").Tile[]} */ (path);
   const { x, y } = gridPose(path, place);
-  const stands = pieces.findIndex((tile) =>
+  // On a cross, the later of its two passes: the one nearer the line.
+  const stands = pieces.findLastIndex((tile) =>
     footprint(tile).some((c) => c.x === Math.floor(x) && c.y === Math.floor(y)),
   );
   // On the start tile nothing lies between the car and the line.

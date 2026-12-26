@@ -10,8 +10,9 @@
 // people (`make reset-player`).
 import { EVERY, FIELDS } from "./ghost.js";
 import { nextWaypoint } from "./layers.js";
-import { sizeOf } from "./pieces.js";
-import { STEP, checkTrack } from "./track.js";
+import { footprint, jumpParts, sizeOf } from "./pieces.js";
+import { STEP, checkTrack, placesOf } from "./track.js";
+import { countPieces, sideAt } from "./ways.js";
 
 /** Half a rounding step, in tiles: positions are kept to 0.01. */
 const HALF = 0.005;
@@ -36,7 +37,7 @@ export function checkRun({ track, mode, laps, time, samples }) {
   }
   const result = checkTrack(track, mode);
   if (!result.ok) return refuse("tiles");
-  const { path, links } = result;
+  const { path, links, sides } = result;
   const last = path.length - 1;
   const target = mode === "laps" ? laps : 1;
 
@@ -60,14 +61,46 @@ export function checkRun({ track, mode, laps, time, samples }) {
     const { cols, rows } = sizeOf(tile);
     return px >= tile.x - m && px < tile.x + cols + m && py >= tile.y - m && py < tile.y + rows + m;
   };
+  // A flight cannot be seen in a ghost (spec 32-02): the far ramp may have been landed on or not,
+  // and whatever lies in a gap may have been driven or flown over, so both are held.
+  const gaps = track.tiles
+    .filter((t) => t.type === "jump")
+    .map((t) => ({ ...jumpParts(t).gap, type: /** @type {const} */ ("straight"), rotation: 0 }));
+  /** @type {Map<import("./track.js").Tile, import("./track.js").Tile[]>} the gaps a piece lies in */
+  const under = new Map(
+    [...placesOf(result).map(([tile]) => tile), line].map((tile) => [
+      tile,
+      /** @type {import("./track.js").Tile[]} */ (gaps).filter((gap) =>
+        footprint(tile).some((c) => c.x === gap.x && c.y === gap.y),
+      ),
+    ]),
+  );
+  const inGap = (/** @type {import("./track.js").Tile} */ tile, px = 0, py = 0) =>
+    under.get(tile)?.some((gap) => inside(gap, px, py, MARGIN)) === true;
+  /**
+   * Whether the car at this point has done a piece: surely, maybe or not.
+   * @param {import("./track.js").Tile} tile @param {import("./track.js").Link} link
+   * @returns {"sure" | "maybe" | "no"}
+   */
+  const done = (tile, link, px = 0, py = 0) => {
+    if (tile.type === "jump") {
+      const [cell] = /** @type {import("./pieces.js").Port} */ (link.out).cells;
+      return inside({ ...cell, type: "straight", rotation: 0 }, px, py, MARGIN) ? "maybe" : "no";
+    }
+    if (inGap(tile, px, py)) return "maybe";
+    if (inside(tile, px, py, -MARGIN)) return "sure";
+    return inside(tile, px, py, MARGIN) ? "maybe" : "no";
+  };
   const first = nextWaypoint(path, 0);
-  // There are possible states, each the next waypoint to pass and the laps done, and a point that is
-  // close to an edge splits one into two.
-  /** @typedef {{ next: number, laps: number }} Progress */
-  /** @type {Map<number, Progress>} */
-  let states = new Map([[first, { next: first, laps: 0 }]]);
+  // There are possible states, each the next waypoint to pass on the main way and on a side way
+  // (spec 32-11) and the laps done, and a point that is close to an edge splits one into two. `held`
+  // is a cross whose pass was just counted, which counts no other until the car may be off it
+  // (spec 32-07).
+  /** @typedef {{ next: number, sideNext: number, laps: number, held?: import("./track.js").Tile }} Progress */
+  /** @type {Map<string, Progress>} */
+  let states = new Map([["", { next: first, sideNext: 0, laps: 0 }]]);
   const keyed = (/** @type {Progress[]} */ list) =>
-    new Map(list.map((p) => [p.next + p.laps * 1000, p]));
+    new Map(list.map((p) => [`${p.next},${p.sideNext},${p.laps},${p.held ? 1 : 0}`, p]));
   let before = along(x(0), y(0));
   /**
    * Count the car at this point. A lap counts when the car goes from behind the line to past it
@@ -78,20 +111,36 @@ export function checkRun({ track, mode, laps, time, samples }) {
     const now = along(px, py);
     /** @type {Progress[]} */
     const found = [];
-    for (const { next, laps: done } of states.values()) {
-      /** @type {number[]} */
-      let options = [next];
-      if (next <= last) {
-        const after = nextWaypoint(path, next);
-        if (inside(path[next], px, py, -MARGIN)) options = [after];
-        else if (inside(path[next], px, py, MARGIN)) options = [next, after];
-      }
-      for (const nx of options) {
-        const sure = nx > last && inside(line, px, py, -MARGIN) && before < -MARGIN && now > MARGIN;
+    for (const state of states.values()) {
+      const was = state.held;
+      const held = was && inside(was, px, py, -MARGIN) ? was : undefined;
+      // The pieces that may count here; each that only may is tried both ways.
+      const side = sideAt(sides, state.next);
+      /** @type {import("./track.js").Tile[]} */
+      const open = [];
+      /** @type {Set<import("./track.js").Tile>} */
+      const sure = new Set();
+      countPieces(result, state, (tile, link) => {
+        const verdict = done(tile, link, px, py);
+        if (verdict === "sure") sure.add(tile);
+        if (verdict === "maybe") open.push(tile);
+        return false;
+      });
+      for (let pick = 0; pick < 1 << open.length; pick++) {
+        const taken = (/** @type {import("./track.js").Tile} */ tile) =>
+          sure.has(tile) || (pick & (1 << open.indexOf(tile))) > 0;
+        const counted = countPieces(result, state, taken, held);
+        const next = counted?.next ?? state.next;
+        const sideNext = counted?.sideNext ?? (side ? state.sideNext : 0);
+        const passed = counted?.tile.type === "cross" ? counted.tile : held;
+        const crossed =
+          next > last && inside(line, px, py, -MARGIN) && before < -MARGIN && now > MARGIN;
         const maybe =
-          nx > last && inside(line, px, py, MARGIN) && before <= MARGIN && now >= -MARGIN;
-        if (!sure) found.push({ next: nx, laps: done });
-        if (maybe) found.push({ next: first, laps: done + 1 });
+          next > last && inside(line, px, py, MARGIN) && before <= MARGIN && now >= -MARGIN;
+        if (!crossed || inGap(line, px, py)) {
+          found.push({ next, sideNext, laps: state.laps, held: passed });
+        }
+        if (maybe) found.push({ next: first, sideNext: 0, laps: state.laps + 1, held: passed });
       }
     }
     states = keyed(found);

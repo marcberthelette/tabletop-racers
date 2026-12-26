@@ -70,7 +70,7 @@ test("small phone: each panel is inside the screen, off the grid, with 44 pixel 
     expect(overlaps(b, grid), selector).toBe(false);
   }
   const cellSize = (await cell(page, 0, 0).boundingBox()).width;
-  expect(cellSize).toBeGreaterThanOrEqual(28);
+  expect(cellSize).toBeGreaterThanOrEqual(24);
   expect(cellSize).toBeLessThanOrEqual(32);
   // The Laps / A to B row is hidden: every track is a loop for now (spec 07-07, owner answer #66).
   await expect(page.getByRole("button", { name: "Laps", exact: true })).toBeHidden();

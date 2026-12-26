@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "32"
 updated: 2026-12-26
 ---
 # Spec 32-04: jump drawing
 
-**Status:** Specified — 2026-12-26
+**Status:** Complete — 2026-12-26
 **Epic:** [[epic-32]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the game's screens: drawing the jump and the flight, and keeping jump tracks
@@ -47,6 +47,6 @@ Provides: the tile picture used by the builder, the race and the track pictures;
 - **Link.** Given a `T4` link, when opened, then the track loads.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[racing]], [[tracks]] and [[look]] in `docs/current/` describe it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[racing]], [[tracks]] and [[look]] in `docs/current/` describe it
+- [x] `make check` passes
