@@ -209,8 +209,11 @@ export const SURFACE_FORMAT = 5;
 export const SPOT_FORMAT = 6;
 /** A track with a jump (spec 32-04): a game without the piece keeps it as a newer one's. */
 export const JUMP_FORMAT = 7;
+/** A track with a cross (spec 32-08), as for the jump. */
+export const CROSS_FORMAT = 8;
 /** @param {Track} track */
 const formatOf = (track) => {
+  if (track.tiles.some((t) => t.type === "cross")) return CROSS_FORMAT;
   if (track.tiles.some((t) => t.type === "jump")) return JUMP_FORMAT;
   if (Object.keys(extrasOf(track)).length > 0) return SPOT_FORMAT;
   if (track.tiles.some((t) => t.item)) return SURFACE_FORMAT;
@@ -262,7 +265,7 @@ function readEntry(text) {
     return broken;
   }
   if (typeof data !== "object" || data === null) return broken;
-  if (typeof data.version === "number" && data.version > JUMP_FORMAT) return { kind: "newer" };
+  if (typeof data.version === "number" && data.version > CROSS_FORMAT) return { kind: "newer" };
   // Any text of 1 to 31 characters reads, a typed name an older version saved included: it is
   // renamed at load (`renameOld`), never refused here.
   const name = typeof data.name === "string" ? data.name.trim() : "";
@@ -279,6 +282,7 @@ function readEntry(text) {
     SURFACE_FORMAT,
     SPOT_FORMAT,
     JUMP_FORMAT,
+    CROSS_FORMAT,
   ].includes(/** @type {number} */ (data.version));
   if (current && typeof data.code === "string") {
     const { cols, rows, x, y } = data;
@@ -292,7 +296,7 @@ function readEntry(text) {
     let layers = readLayers(read.track, read.mode, data.layers ?? "");
     if (!layers.ok && layers.reason === "newer") return { kind: "newer" };
     // A version 7 entry is for its jump, with surfaces or without.
-    const surfaced = data.version >= SURFACE_FORMAT && data.version !== JUMP_FORMAT;
+    const surfaced = data.version >= SURFACE_FORMAT && data.version <= SPOT_FORMAT;
     if (surfaced || surfacesOf(text) !== "") {
       if (!layers.ok && layers.reason !== "retired") {
         layers = readLayers(read.track, read.mode, surfacesOf(text));

@@ -5,7 +5,7 @@
 import { boxOf } from "../game/code.js";
 import { TOY_CAR } from "../game/cars.js";
 import { createObjects } from "../game/objects.js";
-import { borders, isWide, sizeOf, spaced } from "../game/pieces.js";
+import { borders, isWide, kerbs, sizeOf, spaced } from "../game/pieces.js";
 import { isLine } from "../game/track.js";
 import { SPOT_TYPES } from "../game/spots.js";
 import { jumpShapes, roadShapes, spillsOf, thingShapes } from "./items.js";
@@ -17,7 +17,7 @@ export const LANE = 0.5;
 export const css = (colour) => `#${colour.toString(16).padStart(6, "0")}`;
 
 /**
- * The roads of the five pieces of one cell; the bigger ones are drawn from their borders.
+ * The roads of the pieces of one cell; the bigger ones are drawn from their borders.
  * @type {Partial<Record<import("../game/track.js").TileType, string>>}
  */
 const ROADS = {
@@ -26,6 +26,8 @@ const ROADS = {
   startFinish: "M.5 0V1",
   start: "M.5 0V.5",
   finish: "M.5 .5V1",
+  // Both roads in one path: both edges lie under both roads (spec 32-08).
+  cross: "M.5 0V1M0 .5H1",
 };
 
 /**
@@ -39,7 +41,7 @@ function tilePaths(type, world) {
   const path = (/** @type {number} */ colour, /** @type {number} */ width) =>
     `<path d="${ROADS[type]}" fill="none" stroke="${css(colour)}" stroke-width="${width}" stroke-linecap="${cap}"/>`;
   const mark =
-    type === "straight" || type === "curve"
+    type === "straight" || type === "curve" || type === "cross"
       ? ""
       : `<path d="M.25 .5H.75" stroke="${css(line)}" stroke-width=".06"/>`;
   return `${path(edge, LANE + 2 * world.track.edge)}${path(road, LANE)}${mark}`;
@@ -226,7 +228,7 @@ function lineSvg(tile, world) {
 function courseSvg(track, world) {
   const d = track.tiles
     .filter((t) => t.type !== "jump")
-    .flatMap((t) => borders(t))
+    .flatMap(kerbs)
     // A few points are enough to run the dots along a border.
     .map((side) => [...spaced(side, 0.15), side[side.length - 1]])
     .map((side) => `M${side.map((p) => `${+p.x.toFixed(2)} ${+p.y.toFixed(2)}`).join("L")}`)

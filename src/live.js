@@ -205,10 +205,10 @@ export function connect(url, { Socket = WebSocket, now = Date.now } = {}) {
     },
   };
 
-  // `tracks: 4`: the highest track code version this game reads (specs 25-03 and 32-03); `surfaces: 3`: it reads a
+  // `tracks: 5`: the highest track code version this game reads (specs 25-03, 32-03 and 32-06); `surfaces: 3`: it reads a
   // track's surfaces and speed boosts (specs 27-08 and 28-02), open tables, random boosts and
   // spots (spec 30-07). `tournaments: 1`: it reads tournaments (spec 31-04).
-  const hello = { type: "hello", protocol: PROTOCOL, tracks: 4, surfaces: 3, tournaments: 1 };
+  const hello = { type: "hello", protocol: PROTOCOL, tracks: 5, surfaces: 3, tournaments: 1 };
   socket.addEventListener("open", () => send(hello));
   socket.addEventListener("message", (/** @type {MessageEvent} */ event) => {
     /** @type {any} */

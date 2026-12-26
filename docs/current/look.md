@@ -28,3 +28,6 @@ What the game looks like today. The rules: [[spec-02-05-breakfast-table]].
 
 ## Jumps
 - Each ramp is a wedge with a lighter lip and two chevrons towards the gap, drawn the same by the race, the builder and the track pictures (`jumpShapes` in `src/render/items.js`), on an open table too ([[spec-32-04-jump-drawing]]). The gap is see-through: a road in it is drawn whole, and no decoration lies there. An open table's cereal follows the ramps and leaves the gap clear. The next-tile mark covers the ramps only.
+
+## Crosses
+[[spec-32-08-cross-drawing]]: one cell where two narrow roads meet flat, both raised edges drawn under both roads, so no kerb lies across either, with the joint seam at each of the four sides and no line on it. The next-tile mark tints or dims the whole cell when the cross is next. On an open table the lining cereal and the picture's course dots follow its four corners and leave both roads clear.

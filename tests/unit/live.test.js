@@ -59,7 +59,7 @@ function greeted(offset = 500) {
   const world = start();
   world.socket.open();
   assert.deepEqual(world.socket.messages, [
-    { type: "hello", protocol: 2, tracks: 4, surfaces: 3, tournaments: 1 },
+    { type: "hello", protocol: 2, tracks: 5, surfaces: 3, tournaments: 1 },
   ]);
   world.socket.say({ type: "hello", protocol: 2 });
   for (let i = 0; i < 3; i++) {

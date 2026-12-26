@@ -79,3 +79,18 @@ test("lobby: a game that reads tracks 4 cannot be in a room with a cross track",
   late.send({ type: "join", code: crossing, name: "Slow Owl", spectate: true });
   assert.equal(await late.closed, 4000);
 });
+
+test("lobby: two games that read tracks 5 start a race on a cross track", async (t) => {
+  const s = await real(t);
+  const host = await open(t, s.base, 5);
+  host.send({ type: "create", name: "Goofy Taco", track: CODE, laps: 1, mode: "laps" });
+  const { code } = await host.until("state");
+  const guest = await open(t, s.base, 5);
+  guest.send({ type: "join", code, name: "Slow Owl" });
+  assert.equal((await guest.until("state")).track, CODE);
+  guest.send({ type: "ready", ready: true });
+  await host.until("state");
+  await host.until("state");
+  host.send({ type: "start" });
+  await guest.until("start");
+});

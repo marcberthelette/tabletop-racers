@@ -6,7 +6,7 @@
 // make the same moves, and where everything starts comes from the track alone.
 import { BOUNCE, circles } from "./collision.js";
 import { STEP, offTable } from "./drive.js";
-import { borders, centre, footprint, isBend, jumpParts, lane, spaced } from "./pieces.js";
+import { borders, centre, footprint, isBend, jumpParts, kerbs, lane, spaced } from "./pieces.js";
 import { FALL_STEPS } from "./race.js";
 import { isLine } from "./track.js";
 
@@ -117,7 +117,7 @@ function edgeLoops(track) {
     // A jump's loops follow its ramps: none along the gap, so a road through it stays open.
     const hole = tile.type === "jump" ? jumpParts(tile).gap : null;
     const along = tile.rotation % 180 === 0 ? "y" : "x";
-    for (const side of borders(tile)) {
+    for (const side of kerbs(tile)) {
       const points = hole
         ? [0, 1, 2].flatMap((k) => (k === 1 ? [] : [at(side, k / 3), at(side, (k + 1) / 3)]))
         : [...spaced(side, gap), side[side.length - 1]];
