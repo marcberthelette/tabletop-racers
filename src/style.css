@@ -371,6 +371,7 @@ body[data-dialog="save"] #save-dialog,
 body[data-dialog="confirm"] #confirm,
 body[data-dialog="more"] #more,
 body[data-dialog="generate"] #generate,
+body[data-dialog="obstacles"] #obstacles,
 body[data-dialog="against"] #against,
 body[data-dialog="settings"] #settings,
 body[data-dialog="version"] #whatsnew,
@@ -1028,11 +1029,13 @@ body:is(
 }
 
 /* The choices behind Generate (spec 25-07): a small card like More. */
-#generate {
+#generate,
+#obstacles {
   background: var(--dim);
 }
 
-#generate-card {
+#generate-card,
+#obstacles-card {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1043,12 +1046,18 @@ body:is(
   padding: 12px;
 }
 
-#generate-card .row {
+#generate-card .row,
+#obstacles-card .row {
   display: flex;
   gap: 6px;
 }
 
-#generate-card button {
+#generate-card button:disabled {
+  opacity: 0.35;
+}
+
+#generate-card button,
+#obstacles-card button {
   flex: 1;
   min-width: 44px;
   min-height: 44px;

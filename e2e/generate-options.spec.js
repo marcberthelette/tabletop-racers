@@ -35,7 +35,7 @@ test("first time: Medium and Both are picked, and the panel fits a small phone",
   await page.setViewportSize({ width: 568, height: 320 });
   await tap(page, "Generate");
   await expect(panel(page)).toBeVisible();
-  expect(await picked(page)).toEqual(["Medium", "Both"]);
+  expect(await picked(page)).toEqual(["Medium", "Both", "Yes"]);
   for (const button of await page.locator("#generate button").all()) {
     const b = await button.boundingBox();
     expect(b.y).toBeGreaterThanOrEqual(0);
@@ -63,7 +63,7 @@ test("generate: Small and Wide gives a small all-wide lap, remembered after a re
   await toHome(page);
   await openBuilder(page);
   await tap(page, "Generate");
-  expect(await picked(page)).toEqual(["Small", "Wide"]);
+  expect(await picked(page)).toEqual(["Small", "Wide", "Yes"]);
 });
 
 test("close: the button, a tap outside and Esc leave the grid and the choices as they were", async ({
@@ -88,7 +88,7 @@ test("close: the button, a tap outside and Esc leave the grid and the choices as
     await expect(page.locator("#grid [data-type]")).toHaveCount(0);
   }
   await tap(page, "Generate");
-  expect(await picked(page)).toEqual(["Medium", "Both"]);
+  expect(await picked(page)).toEqual(["Medium", "Both", "Yes"]);
 });
 
 test("edited grid: the panel's Generate asks before replacing, and keeps the choice", async ({
@@ -105,5 +105,43 @@ test("edited grid: the panel's Generate asks before replacing, and keeps the cho
   await expect(page.locator("#grid [data-type]")).toHaveCount(1);
   await page.waitForTimeout(350);
   await tap(page, "Generate");
-  expect(await picked(page)).toEqual(["Medium", "Skinny"]);
+  expect(await picked(page)).toEqual(["Medium", "Skinny", "Yes"]);
+});
+
+test("extras: Yes by default, a jump, cross or junction comes with the track", async ({ page }) => {
+  await emptyBuilder(page);
+  await tap(page, "Generate");
+  expect(await picked(page)).toContain("Yes");
+  await tapId(page, "#generate-go");
+  const found = await tiles(page);
+  expect(found.some((t) => ["jump", "cross", "junction"].includes(t.type))).toBe(true);
+  await expect(page.locator("#build-race")).toBeEnabled();
+});
+
+test("extras: No gives a plain track and is remembered after a reload", async ({ page }) => {
+  await emptyBuilder(page);
+  await tap(page, "Generate");
+  await tapId(page, '#generate [data-extras="no"]');
+  await tapId(page, "#generate-go");
+  const found = await tiles(page);
+  expect(found.some((t) => ["jump", "cross", "junction"].includes(t.type))).toBe(false);
+  await page.reload();
+  await ready(page);
+  await toHome(page);
+  await openBuilder(page);
+  await tap(page, "Generate");
+  expect(await picked(page)).toContain("No");
+});
+
+test("extras: with Wide picked the row is dimmed and reads Narrow road only", async ({ page }) => {
+  await emptyBuilder(page);
+  await tap(page, "Generate");
+  await expect(page.locator("#generate-extras")).toHaveText("Extras");
+  await tapId(page, '#generate [data-road="wide"]');
+  await expect(page.locator("#generate-extras")).toHaveText("Narrow road only");
+  for (const b of await page.locator("#generate [data-extras]").all()) {
+    await expect(b).toBeDisabled();
+  }
+  await tapId(page, '#generate [data-road="both"]');
+  await expect(page.locator("#generate [data-extras='yes']")).toBeEnabled();
 });
