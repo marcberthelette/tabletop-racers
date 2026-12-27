@@ -313,7 +313,7 @@ export async function saveAs(page, name) {
 export const bowl = (i) => `${BREAKFAST_NAMES.prefixes[i]} Bowl`;
 
 const current = (page) => page.evaluate(() => window.__game.screen());
-const unguarded = (page) => page.waitForFunction(() => !window.__game.guarded());
+export const unguarded = (page) => page.waitForFunction(() => !window.__game.guarded());
 
 /** Answer the renamed-tracks notice that an old saved name brings, and go on to the Race screen. */
 export async function pastNotice(page) {

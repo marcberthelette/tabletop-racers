@@ -428,8 +428,14 @@
         </div>
       </div>
       <div class="build-side card">
-        <button type="button" id="build-menu"><span aria-hidden="true">← </span>Back</button>
-        <button type="button" id="build-open">Open</button>
+        <div class="pair">
+          <button type="button" id="build-menu"><span aria-hidden="true">← </span>Back</button>
+          <button type="button" id="build-open">Open</button>
+        </div>
+        <div class="modes" role="group" aria-label="Table">
+          <button type="button" data-table="road" aria-pressed="true">Road</button>
+          <button type="button" data-table="open" aria-pressed="false">Table</button>
+        </div>
         <div class="modes" role="group" aria-label="Mode" hidden>
           <button type="button" data-mode="laps">Laps</button>
           <button type="button" data-mode="aToB">A to B</button>
@@ -539,9 +545,32 @@
             <button type="button" data-road="both">Both</button>
           </div>
         </div>
+        <div class="choice" role="group" aria-label="Extras">
+          <span aria-hidden="true" id="generate-extras">Extras</span>
+          <div class="row">
+            <button type="button" data-extras="yes">Yes</button>
+            <button type="button" data-extras="no">No</button>
+          </div>
+        </div>
         <div class="row">
           <button type="button" id="generate-close">Close</button>
           <button type="button" id="generate-go" class="main">Generate</button>
+        </div>
+      </div>
+    </section>
+    <section id="obstacles" class="screen">
+      <div id="obstacles-card" class="card" role="dialog" aria-label="Generate obstacles">
+        <div class="choice" role="group" aria-label="Amount">
+          <span aria-hidden="true">Amount</span>
+          <div class="row">
+            <button type="button" data-amount="few">Few</button>
+            <button type="button" data-amount="some">Some</button>
+            <button type="button" data-amount="many">Many</button>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" id="obstacles-close">Close</button>
+          <button type="button" id="obstacles-go" class="main">Generate</button>
         </div>
       </div>
     </section>
@@ -550,7 +579,6 @@
         <button type="button" id="build-new">New track</button>
         <button type="button" id="build-steps">Step by step</button>
         <div id="more-switches">
-          <button type="button" id="build-open-table" aria-pressed="false">Open table</button>
           <button type="button" id="build-boosts" aria-pressed="false">Random boosts</button>
         </div>
         <button type="button" id="build-share" hidden>Share</button>

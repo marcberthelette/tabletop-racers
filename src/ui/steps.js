@@ -47,7 +47,7 @@ export function createSteps({ palette, grid, cells, world, car, onPick }) {
   let buttons = [];
 
   /** @param {Choice} choice @param {import("../game/pieces.js").Port} end */
-  function button(choice, end) {
+  function button(choice, end, /** @type {boolean} */ open) {
     const { tile } = choice;
     // A cross goes straight on; any other piece by its other end.
     const out = tile.type === "cross" ? end : ports(tile).find((p) => p.dir !== (end.dir + 2) % 4);
@@ -56,7 +56,7 @@ export function createSteps({ palette, grid, cells, world, car, onPick }) {
     b.type = "button";
     b.dataset.choice = keyOf(tile);
     b.setAttribute("aria-label", `${NAMES[tile.type]} ${way}`);
-    b.innerHTML = tileSvg(tile.type, world, tile.flip);
+    b.innerHTML = tileSvg(tile.type, world, tile.flip, open ? "piece" : null);
     /** @type {SVGElement} */ (b.firstElementChild).style.transform = `rotate(${tile.rotation}deg)`;
     b.addEventListener("pointerdown", () => onPick(choice));
     return b;
@@ -76,7 +76,7 @@ export function createSteps({ palette, grid, cells, world, car, onPick }) {
       marker.hidden = on?.found.state !== "open";
       if (!on || on.found.state !== "open") return;
       const { end, next, choices } = on.found;
-      buttons = choices.map((c) => button(c, end));
+      buttons = choices.map((c) => button(c, end, on.track.open === true));
       done.before(...buttons);
       for (const { x, y } of next) {
         const cell = cells[y]?.[x];

@@ -23,13 +23,14 @@ import {
 import { canFlip, footprint, isBend, sizeOf } from "../game/pieces.js";
 import { isWaypoint, trackId, waypointsOf, writeLayers } from "../game/layers.js";
 import { generateLap } from "../game/generate.js";
+import { generateSpots } from "../game/obstacles.js";
 import { extrasOf } from "../game/spots.js";
 import { guide, placeStart, turnStart } from "../game/guide.js";
 import { emptyHistory, record, redo, undo } from "../game/history.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
 import { checkTrack } from "../game/track.js";
 import { onTap as onButton } from "../input/tap.js";
-import { itemIconSvg, pieceItemsSvg, spotsSvg, tileSvg } from "../render/tiles.js";
+import { courseLayerSvg, itemIconSvg, pieceItemsSvg, spotsSvg, tileSvg } from "../render/tiles.js";
 import { ask, tell } from "./dialog.js";
 import { createSteps, isLoneStart } from "./steps.js";
 
@@ -39,6 +40,7 @@ import { createSteps, isLoneStart } from "./steps.js";
  * @typedef {import("../game/track.js").TileType} TileType
  * @typedef {import("../game/track.js").Tile} Tile
  * @typedef {import("../storage.js").SavedTrack} SavedTrack
+ * @typedef {{ length: import("../game/generate.js").Length, road: import("../game/generate.js").Road, extras: boolean }} GenerateChoices
  */
 
 const NO_ROOM = "No room to turn";
@@ -110,15 +112,17 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   isPublished: (code: string) => boolean,
  *   random: () => number,
  *   car: () => import("../game/worlds.js").Part[],
- *   choices: () => { length: import("../game/generate.js").Length, road: import("../game/generate.js").Road },
- *   onChoose: (picked: { length: import("../game/generate.js").Length, road: import("../game/generate.js").Road }) => void,
+ *   choices: () => GenerateChoices,
+ *   onChoose: (picked: GenerateChoices) => void,
+ *   amount: () => import("../game/obstacles.js").Amount,
+ *   onAmount: (amount: import("../game/obstacles.js").Amount) => void,
  *   guarded: () => boolean,
  *   arm: () => void,
  * }} options `removeWaypoints` sends a published track's removals and answers whether the server
  *   took them and what went wrong, or null; `onOpen` picks another track, told the one on the grid; `publishing` publishes and
  *   renames a saved track; `onLoad` hears each saved track put on the grid; `guarded` and `arm` are the tap guard. `bestText` says a code's best time ("best 0:38.20 · 3 laps"), or null for none;
  *   `hasTimes` whether a code has a best time at any laps, `isPublished` whether it is on the
- *   server's boards; `car` is the player's car, drawn while building step by step; `random` draws a track name; `choices` is what Generate is asked for and `onChoose` keeps it
+ *   server's boards; `car` is the player's car, drawn while building step by step; `random` draws a track name; `choices` is what Generate is asked for and `onChoose` keeps it, `amount` and `onAmount` the same for Generate obstacles
  */
 export function createBuilder({
   tracks,
@@ -142,6 +146,8 @@ export function createBuilder({
   car,
   choices,
   onChoose,
+  amount,
+  onAmount,
   guarded,
   arm,
 }) {
@@ -167,6 +173,7 @@ export function createBuilder({
   const itemButtons = /** @type {HTMLButtonElement[]} */ ([
     ...document.querySelectorAll("#palette [data-item]"),
   ]);
+  const generateButton = byId("build-generate");
   const undoButton = /** @type {HTMLButtonElement} */ (byId("build-undo"));
   const redoButton = /** @type {HTMLButtonElement} */ (byId("build-redo"));
   const ghost = byId("ghost");
@@ -186,7 +193,9 @@ export function createBuilder({
   const publishButton = byId("build-publish");
   const publishAsButton = byId("build-publish-as");
   const renameButton = byId("build-rename");
-  const openButton = byId("build-open-table");
+  const tableButtons = /** @type {HTMLElement[]} */ ([
+    ...document.querySelectorAll("#builder [data-table]"),
+  ]);
   const boostsButton = byId("build-boosts");
   const namePicker = byId("name-picker");
   const randomButton = byId("name-random");
@@ -203,6 +212,24 @@ export function createBuilder({
       cell.dataset.y = String(y);
       grid.append(cell);
       cells[y].push(cell);
+    }
+  }
+
+  // An open table's cereal, in one layer under the spots (spec 33-01).
+  const courseLayer = document.createElement("div");
+  courseLayer.id = "course-layer";
+  grid.append(courseLayer);
+  let courseShown = "";
+  /** How a piece is drawn outside the grid's cells, by the table of the track on it. */
+  const tableOf = (/** @type {"piece" | "grid"} */ as = "piece") => (track.open ? as : null);
+  /** Which table the palette is drawn for. */
+  let paletteTable = "";
+  function drawPalette() {
+    const table = tableOf();
+    if (paletteTable === String(table)) return;
+    paletteTable = String(table);
+    for (const piece of pieces) {
+      piece.innerHTML = tileSvg(/** @type {TileType} */ (piece.dataset.piece), world, false, table);
     }
   }
 
@@ -240,6 +267,8 @@ export function createBuilder({
 
   /** The tiles Generate last put on the grid, to tell whether the player has changed them. @type {Track | null} */
   let generated = null;
+  /** The obstacles Generate obstacles last laid, to tell whether the player has changed them. */
+  let laid = "";
 
   const bare = () => sameEdit(emptyTrack(), track);
   const dirty = () => (saved ? saved.mode !== mode || !sameEdit(saved.track, track) : !bare());
@@ -318,6 +347,7 @@ export function createBuilder({
     surfacing &&= check.ok && !stepping;
     surfaceButton.hidden = !check.ok || stepping;
     surfaceButton.setAttribute("aria-pressed", String(surfacing));
+    generateButton.textContent = surfacing ? "Generate obstacles" : "Generate";
     for (const b of itemButtons) {
       b.hidden = !surfacing;
       b.setAttribute("aria-pressed", String(b.dataset.item === pick));
@@ -352,12 +382,16 @@ export function createBuilder({
         // A piece is drawn from its top-left cell, over the others it covers.
         const covering = tileAt(track, x, y);
         const tile = covering?.x === x && covering.y === y ? covering : undefined;
-        const shown = tile ? `${tile.type} ${tile.rotation} ${tile.flip === true}` : "";
+        const shown = tile
+          ? `${tile.type} ${tile.rotation} ${tile.flip === true} ${track.open === true}`
+          : "";
         // In the track's coordinates: a cup's side follows the way the race runs.
         const items = tile ? pieceItemsSvg(track, mode, tile) : "";
         if ((cell.dataset.shown ?? "") !== shown + items) {
           cell.dataset.shown = shown + items;
-          cell.innerHTML = tile ? tileSvg(tile.type, world, tile.flip) + items : "";
+          cell.innerHTML = tile
+            ? tileSvg(tile.type, world, tile.flip, tableOf("grid")) + items
+            : "";
           if (tile?.item) cell.dataset.item = tile.item;
           else delete cell.dataset.item;
           if (tile) {
@@ -395,6 +429,9 @@ export function createBuilder({
         else delete cell.dataset.problem;
       }
     }
+    const course = track.open ? courseLayerSvg(track) : "";
+    if (course !== courseShown) courseLayer.innerHTML = courseShown = course;
+    drawPalette();
     showSpots(spotsOf(track));
     const messages = [...new Set(problemList.map((p) => p.message))];
     problems.textContent = on
@@ -409,7 +446,10 @@ export function createBuilder({
     for (const b of modeButtons) {
       b.setAttribute("aria-pressed", String(/** @type {HTMLElement} */ (b).dataset.mode === mode));
     }
-    openButton.setAttribute("aria-pressed", String(track.open === true));
+    for (const b of tableButtons) {
+      const on = (b.dataset.table === "open") === (track.open === true);
+      b.setAttribute("aria-pressed", String(on));
+    }
     boostsButton.setAttribute("aria-pressed", String(track.boosts === true));
     if (pending) note(pending);
     pending = "";
@@ -438,11 +478,11 @@ export function createBuilder({
   const showGhost = (e) => {
     if (!gesture) return;
     const { piece } = gesture;
-    const shown = `${piece.type} ${piece.flip === true}`;
+    const shown = `${piece.type} ${piece.flip === true} ${track.open === true}`;
     if (ghost.dataset.shown !== shown) {
       ghost.dataset.shown = shown;
       ghost.dataset.type = piece.type;
-      ghost.innerHTML = tileSvg(piece.type, world, piece.flip);
+      ghost.innerHTML = tileSvg(piece.type, world, piece.flip, tableOf());
       const flat = sizeOf({ type: piece.type, rotation: 0 });
       ghost.style.width = `calc(var(--cell) * ${flat.cols})`;
       ghost.style.height = `calc(var(--cell) * ${flat.rows})`;
@@ -516,10 +556,6 @@ export function createBuilder({
   }
 
   for (const piece of document.querySelectorAll("#palette [data-piece]")) {
-    piece.innerHTML = tileSvg(
-      /** @type {TileType} */ (/** @type {HTMLElement} */ (piece).dataset.piece),
-      world,
-    );
     piece.addEventListener("pointerdown", (event) => {
       const e = /** @type {PointerEvent} */ (event);
       const type = /** @type {TileType} */ (/** @type {HTMLElement} */ (piece).dataset.piece);
@@ -769,6 +805,15 @@ export function createBuilder({
       render();
     });
   }
+  for (const b of tableButtons) {
+    b.addEventListener("pointerdown", () => {
+      const on = b.dataset.table === "open";
+      if (document.body.dataset.dialog || on === (track.open === true)) return;
+      end();
+      step(setOption(track, "open", on));
+      render();
+    });
+  }
   /**
    * Fill the grid with a random lap track. Tiles the player placed are replaced only after asking.
    * @param {number} [seed] a whole 32-bit number; a new one for every tap unless a test gives it
@@ -785,6 +830,21 @@ export function createBuilder({
     const random32 = seed ?? crypto.getRandomValues(new Uint32Array(1))[0];
     generated = generateLap(random32, track, choices());
     step(generated, "laps");
+    render();
+  }
+  /**
+   * Replace the obstacles with random ones (spec 33-04). Any the player placed or changed are
+   * replaced only after asking.
+   * @param {number} [seed] a whole 32-bit number; a new one for every tap unless a test gives it
+   */
+  async function scatter(seed) {
+    const untouched = !track.spots || JSON.stringify(track.spots) === laid;
+    if (!untouched && !(await ask("Replace the obstacles?", "Replace", "Keep editing"))) return;
+    const random32 = seed ?? crypto.getRandomValues(new Uint32Array(1))[0];
+    const next = generateSpots(random32, track, amount());
+    if (next === track) return;
+    laid = JSON.stringify(next.spots);
+    step(next);
     render();
   }
   /** Undo or Redo: a drag still held is let go. @param {typeof undo} go */
@@ -809,6 +869,10 @@ export function createBuilder({
   const roadButtons = /** @type {HTMLElement[]} */ ([
     ...document.querySelectorAll("#generate [data-road]"),
   ]);
+  const extraButtons = /** @type {HTMLButtonElement[]} */ ([
+    ...document.querySelectorAll("#generate [data-extras]"),
+  ]);
+  const extrasLabel = byId("generate-extras");
   let picks = choices();
   const showPicks = () => {
     for (const b of lengthButtons) {
@@ -817,13 +881,32 @@ export function createBuilder({
     for (const b of roadButtons) {
       b.setAttribute("aria-pressed", String(b.dataset.road === picks.road));
     }
+    // The wide road has no extras (spec 33-02).
+    const narrow = picks.road !== "wide";
+    extrasLabel.textContent = narrow ? "Extras" : "Narrow road only";
+    for (const b of extraButtons) {
+      b.disabled = !narrow;
+      b.setAttribute("aria-pressed", String((b.dataset.extras === "yes") === picks.extras));
+    }
+  };
+  // While obstacles are edited the button is theirs, with a panel of its own (spec 33-04).
+  const amountButtons = /** @type {HTMLElement[]} */ ([
+    ...document.querySelectorAll("#obstacles [data-amount]"),
+  ]);
+  let amountPick = amount();
+  const showAmount = () => {
+    for (const b of amountButtons) {
+      b.setAttribute("aria-pressed", String(b.dataset.amount === amountPick));
+    }
   };
   onTap("build-generate", () => {
     if (document.body.dataset.dialog) return;
     picks = choices();
     showPicks();
+    amountPick = amount();
+    showAmount();
     builderEl.inert = true;
-    document.body.dataset.dialog = "generate";
+    document.body.dataset.dialog = surfacing ? "obstacles" : "generate";
     arm();
   });
   const closePanel = () => {
@@ -831,15 +914,22 @@ export function createBuilder({
     builderEl.inert = false;
     arm();
   };
-  /** A button of the panel. @param {HTMLElement} button @param {() => void} fn */
-  const onPanel = (button, fn) =>
+  /** A button of a panel. @param {HTMLElement} button @param {() => void} fn */
+  const onPanel = (button, fn, panel = "generate") =>
     onButton(button, () => {
-      if (!guarded() && document.body.dataset.dialog === "generate") fn();
+      if (!guarded() && document.body.dataset.dialog === panel) fn();
     });
   for (const b of [...lengthButtons, ...roadButtons]) {
     onPanel(b, () => {
       const { length = picks.length, road = picks.road } = b.dataset;
-      picks = /** @type {typeof picks} */ ({ length, road });
+      picks = /** @type {typeof picks} */ ({ ...picks, length, road });
+      showPicks();
+    });
+  }
+  for (const b of extraButtons) {
+    onPanel(b, () => {
+      if (b.disabled) return;
+      picks = { ...picks, extras: b.dataset.extras === "yes" };
       showPicks();
     });
   }
@@ -849,10 +939,32 @@ export function createBuilder({
     onChoose(picks);
     void generate();
   });
-  // A tap outside the card closes it.
-  byId("generate").addEventListener("pointerdown", (event) => {
-    if (event.target === event.currentTarget && !guarded()) closePanel();
-  });
+  for (const b of amountButtons) {
+    onPanel(
+      b,
+      () => {
+        amountPick = /** @type {typeof amountPick} */ (b.dataset.amount);
+        showAmount();
+      },
+      "obstacles",
+    );
+  }
+  onPanel(byId("obstacles-close"), closePanel, "obstacles");
+  onPanel(
+    byId("obstacles-go"),
+    () => {
+      closePanel();
+      onAmount(amountPick);
+      void scatter();
+    },
+    "obstacles",
+  );
+  // A tap outside a card closes it.
+  for (const panel of ["generate", "obstacles"]) {
+    byId(panel).addEventListener("pointerdown", (event) => {
+      if (event.target === event.currentTarget && !guarded()) closePanel();
+    });
+  }
 
   /** What More offers for the track as it is: only a saved one is published. */
   const offer = () => {
@@ -895,18 +1007,13 @@ export function createBuilder({
       void action();
     });
   onMore("more-close", () => {});
-  for (const [button, option] of /** @type {const} */ ([
-    [openButton, "open"],
-    [boostsButton, "boosts"],
-  ])) {
-    onButton(button, () => {
-      if (guarded() || document.body.dataset.dialog !== "more") return;
-      step(setOption(track, option, !track[option]));
-      render();
-      offer();
-      arm();
-    });
-  }
+  onButton(boostsButton, () => {
+    if (guarded() || document.body.dataset.dialog !== "more") return;
+    step(setOption(track, "boosts", !track.boosts));
+    render();
+    offer();
+    arm();
+  });
   onMore("build-share", async () => {
     const code = trackId(track, mode);
     if (code === null) return;
@@ -1238,6 +1345,7 @@ export function createBuilder({
       track = entry?.track ?? emptyTrack();
       saved = entry ? { mode, track } : null;
       generated = null;
+      laid = "";
       history = emptyHistory();
       waypointing = false;
       flipping = false;
@@ -1249,6 +1357,7 @@ export function createBuilder({
       if (id !== undefined) onLoad(id);
     },
     generate,
+    generateSpots: scatter,
     /** Say something in the line under the grid. */
     note,
     /** The stored name may have changed: a published one was seen. */

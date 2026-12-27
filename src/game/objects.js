@@ -60,12 +60,10 @@ const FARTHEST = 0.9;
  */
 
 /**
- * A point of a piece's road: `far` of the way along it as it is driven, moved `across` the road's
- * width to the right of its middle.
+ * A piece's road as a function of a point on it, worked out once for many points.
  * @param {Tile} tile @param {import("./pieces.js").Port | null} from the end it is entered by
- * @param {number} far 0 to 1 @param {number} across
  */
-export function roadPoint(tile, from, far, across) {
+export function roadLine(tile, from) {
   const middle = lane(tile, from);
   const [left, right] = borders(tile);
   // The borders run as `centre` does; the lane may run the other way.
@@ -78,15 +76,28 @@ export function roadPoint(tile, from, far, across) {
     const [a, b] = [middle[i - 1], middle[i]];
     lengths.push(lengths[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
   }
-  const at = lengths[lengths.length - 1] * far;
-  let i = 1;
-  while (i < middle.length - 1 && lengths[i] < at) i++;
-  const [a, b] = [middle[i - 1], middle[i]];
-  const size = lengths[i] - lengths[i - 1] || 1;
-  const t = (at - lengths[i - 1]) / size;
-  const [fx, fy] = [(b.x - a.x) / size, (b.y - a.y) / size];
-  const out = across * (widths[i - 1] + (widths[i] - widths[i - 1]) * t);
-  return { x: a.x + (b.x - a.x) * t - fy * out, y: a.y + (b.y - a.y) * t + fx * out };
+  /** @param {number} far 0 to 1 @param {number} across */
+  return (far, across) => {
+    const at = lengths[lengths.length - 1] * far;
+    let i = 1;
+    while (i < middle.length - 1 && lengths[i] < at) i++;
+    const [a, b] = [middle[i - 1], middle[i]];
+    const size = lengths[i] - lengths[i - 1] || 1;
+    const t = (at - lengths[i - 1]) / size;
+    const [fx, fy] = [(b.x - a.x) / size, (b.y - a.y) / size];
+    const out = across * (widths[i - 1] + (widths[i] - widths[i - 1]) * t);
+    return { x: a.x + (b.x - a.x) * t - fy * out, y: a.y + (b.y - a.y) * t + fx * out };
+  };
+}
+
+/**
+ * A point of a piece's road: `far` of the way along it as it is driven, moved `across` the road's
+ * width to the right of its middle.
+ * @param {Tile} tile @param {import("./pieces.js").Port | null} from the end it is entered by
+ * @param {number} far 0 to 1 @param {number} across
+ */
+export function roadPoint(tile, from, far, across) {
+  return roadLine(tile, from)(far, across);
 }
 
 /**
@@ -109,7 +120,7 @@ const at = (/** @type {{ x: number, y: number }[]} */ side, /** @type {number} *
 };
 
 /** The loops along both borders of every piece, none where two pieces join. @param {Track} track */
-function edgeLoops(track) {
+export function edgeLoops(track) {
   /** @type {Thing[]} */
   const loops = [];
   for (const tile of track.tiles) {

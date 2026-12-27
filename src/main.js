@@ -912,10 +912,19 @@ const builder = createBuilder({
   isPublished: (code) => published.published(code),
   random: nameRandom,
   car: () => currentCar().parts,
-  choices: () => ({ length: settings.genLength ?? "medium", road: settings.genRoad ?? "both" }),
-  onChoose: ({ length, road }) => {
-    settings = { ...settings, genLength: length, genRoad: road };
-    saved.set({ genLength: length, genRoad: road });
+  choices: () => ({
+    length: settings.genLength ?? "medium",
+    road: settings.genRoad ?? "both",
+    extras: settings.genExtras ?? true,
+  }),
+  onChoose: ({ length, road, extras }) => {
+    settings = { ...settings, genLength: length, genRoad: road, genExtras: extras };
+    saved.set({ genLength: length, genRoad: road, genExtras: extras });
+  },
+  amount: () => settings.genAmount ?? "some",
+  onAmount: (amount) => {
+    settings = { ...settings, genAmount: amount };
+    saved.set({ genAmount: amount });
   },
   guarded: () => guarded(),
   arm: () => (guardUntil = performance.now() + TAP_GUARD),
@@ -2390,7 +2399,7 @@ const keyDown = (event) => {
     }
   }
   const panel = document.body.dataset.dialog;
-  if (panel === "more" || panel === "generate") {
+  if (panel === "more" || panel === "generate" || panel === "obstacles") {
     if (escape) {
       event.preventDefault();
       if (!event.repeat && !guarded()) press($(`#${panel}-close`));
@@ -2621,6 +2630,8 @@ if (params.has("test")) {
       nextTiles: () => tinted.map((t) => ({ x: t.x, y: t.y })),
       /** Generate with a fixed seed, as a tap does with a new one. @param {number} seed */
       generate: (seed) => builder.generate(seed >>> 0),
+      /** Generate obstacles with a fixed seed, past its panel. @param {number} seed */
+      generateSpots: (seed) => builder.generateSpots(seed >>> 0),
       /** One recorded step, as the game takes it. @param {import("./game/drive.js").Controls | null} input */
       step: (input) => advance(input ?? { left: false, right: false, gas: false, brake: false }),
       scene: () => ({ ...scene.info(), confetti: confetti.shown() }),

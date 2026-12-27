@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "33"
 updated: 2026-12-27
 ---
 # Spec 33-02: jumps, crosses and junctions in Generate
 
-**Status:** Specified — 2026-12-27
+**Status:** Complete — 2026-12-27
 **Epic:** [[epic-33]]
 **Pass:** later: changes the shipped Generate
 **Deliverable:** the generator rules, with the panel's Extras row
@@ -46,6 +46,8 @@ The settings entry `tabletop-racers:settings` gains `genExtras` (boolean; missin
 - The main way's length is measured from the check's `path`.
 - The shape rules (a quarter curves, at least 6 by 4 cells, the wide share on Both) apply to the plain loop, before extras are added.
 - The speed test for Extras No stays as it is.
+- The kinds wanted are drawn once for a seed and held out for over 400 tries before another kind may stand in, so jumps are not crowded out.
+- A cross comes from the loop's own shape, two faces touching at a corner; a side way is at most 10 cells.
 
 ## Acceptance scenarios
 - **Plain.** Given Extras No, when generated with a seed, then the track is the one that seed gives today.
@@ -56,6 +58,6 @@ The settings entry `tabletop-racers:settings` gains `genExtras` (boolean; missin
 - **Remembered.** Given Extras No, when the page reloads, then the panel shows it.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[builder]] and [[settings]] in `docs/current/` describe it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[builder]] and [[settings]] in `docs/current/` describe it
+- [x] `make check` passes

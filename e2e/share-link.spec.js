@@ -266,7 +266,7 @@ test("round trip: a track built and shared is raced from its link on a phone wit
 }) => {
   await openAt(page);
   await newTrack(page);
-  const built = generateLap(11, emptyTrack());
+  const built = generateLap(11, emptyTrack(), { extras: true });
   const code = String(writeCode(built, "laps"));
   await page.evaluate(() => {
     window.sharedWith = null;

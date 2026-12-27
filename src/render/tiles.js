@@ -4,7 +4,7 @@
 
 import { boxOf } from "../game/code.js";
 import { TOY_CAR } from "../game/cars.js";
-import { createObjects } from "../game/objects.js";
+import { createObjects, edgeLoops } from "../game/objects.js";
 import { borders, isWide, kerbs, sizeOf, spaced } from "../game/pieces.js";
 import { isLine } from "../game/track.js";
 import { SPOT_TYPES } from "../game/spots.js";
@@ -96,21 +96,54 @@ const jumpPaths = (tile, world) =>
   `<g class="jump">${jumpShapes(tile, world).map(shapeSvg).join("")}</g>`;
 
 /**
- * A piece unturned, in a box of its columns by rows.
+ * A piece unturned, in a box of its columns by rows. `table` draws it as an open table has it
+ * (spec 33-01), with no road: `"piece"` with its own cereal, `"grid"` without, where one layer
+ * lays the cereal of the whole course.
  * @param {import("../game/track.js").TileType} type
  * @param {import("../game/worlds.js").World} world
  * @param {boolean} [flip] mirrored left to right
+ * @param {"piece" | "grid" | null} [table]
  */
-export function tileSvg(type, world, flip = false) {
+export function tileSvg(type, world, flip = false, table = null) {
   const { cols, rows } = sizeOf({ type, rotation: 0 });
   const unturned = { x: 0, y: 0, type, rotation: /** @type {const} */ (0), flip };
   const paths =
     type === "jump"
       ? jumpPaths(unturned, world)
-      : isWide(type)
-        ? widePaths(unturned, world)
-        : tilePaths(type, world, flip);
-  return `<svg viewBox="0 0 ${cols} ${rows}" aria-hidden="true">${paths}</svg>`;
+      : table
+        ? lineSvg(unturned, world)
+        : isWide(type)
+          ? widePaths(unturned, world)
+          : tilePaths(type, world, flip);
+  const cereal = table === "piece" ? loopsGroup({ cols, rows, tiles: [unturned] }) : "";
+  return `<svg viewBox="0 0 ${cols} ${rows}" aria-hidden="true">${paths}${cereal}</svg>`;
+}
+
+/** How much larger than the race's a loop is drawn in the builder, to show in a 24 pixel cell. */
+const LOOP_SHOWN = 2.4;
+
+/** A loop's ring, larger. @param {import("./items.js").Shape} shape */
+const larger = (shape) =>
+  shape.kind === "ring"
+    ? { ...shape, r: shape.r * LOOP_SHOWN, width: shape.width * LOOP_SHOWN }
+    : shape;
+
+/** The cereal along an open table's course. @param {import("../game/track.js").Track} track */
+const loopsGroup = (track) =>
+  group(
+    "cereal",
+    edgeLoops(track)
+      .flatMap((loop) => thingShapes(loop))
+      .map(larger),
+  );
+
+/**
+ * The course of an open table as one layer over the builder's grid, its loops where the race puts
+ * them.
+ * @param {import("../game/track.js").Track} track
+ */
+export function courseLayerSvg(track) {
+  return `<svg class="course" viewBox="0 0 ${track.cols} ${track.rows}" preserveAspectRatio="none" aria-hidden="true">${loopsGroup(track)}</svg>`;
 }
 
 /** @param {import("./items.js").Shape} s */

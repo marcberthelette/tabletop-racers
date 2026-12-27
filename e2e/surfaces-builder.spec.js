@@ -165,14 +165,13 @@ test("a tap on a boost pad's arrows takes the pad off", async ({ page }) => {
 test("switches: Open table is turned on, saved and loaded open", async ({ page }) => {
   await kept(page);
   await build(page);
+  await tap(page, "Table");
+  await expect(button(page, "Table")).toHaveAttribute("aria-pressed", "true");
   await tap(page, "More");
-  await guarded(page);
-  await tapId(page, "#build-open-table");
-  await expect(page.locator("#build-open-table")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#more")).toBeVisible();
   await guarded(page);
   await tapId(page, "#build-boosts");
   await expect(page.locator("#build-boosts")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#more")).toBeVisible();
   await guarded(page);
   await tap(page, "Close");
   await openSave(page);
@@ -181,8 +180,8 @@ test("switches: Open table is turned on, saved and loaded open", async ({ page }
   await page.reload();
   await ready(page);
   await build(page);
+  await expect(button(page, "Table")).toHaveAttribute("aria-pressed", "true");
   await tap(page, "More");
-  await expect(page.locator("#build-open-table")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#build-boosts")).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -218,7 +217,7 @@ test("save new: both tracks are listed and only the old one keeps its best", asy
   expect(writeCode(LOOP, "laps")).not.toBeNull();
 });
 
-test("small phone: the palette and both switches are on screen, 44 pixels", async ({ page }) => {
+test("small phone: the palette and the switch are on screen, 44 pixels", async ({ page }) => {
   await surfaces(page);
   await page.setViewportSize({ width: 568, height: 320 });
   const { width, height } = page.viewportSize();
@@ -245,7 +244,7 @@ test("small phone: the palette and both switches are on screen, 44 pixels", asyn
     await inside(button(page, name), name);
   }
   await tap(page, "More");
-  for (const name of ["Open table", "Random boosts"]) await inside(button(page, name), name);
+  await inside(button(page, "Random boosts"), "Random boosts");
 });
 
 test("test drive: the race has the spots on the grid", async ({ page }) => {

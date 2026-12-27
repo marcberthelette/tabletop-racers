@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "33"
 updated: 2026-12-27
 ---
 # Spec 33-04: Generate obstacles
 
-**Status:** Specified — 2026-12-27
+**Status:** Complete — 2026-12-27
 **Epic:** [[epic-33]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: the button, its panel and the remembered amount
@@ -49,6 +49,6 @@ Under `?test`, `window.__game.generateSpots(seed)` skips the panel and uses the 
 - **Remembered.** Given Many, when the page reloads, then the panel shows Many.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[builder]] and [[settings]] in `docs/current/` describe it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[builder]] and [[settings]] in `docs/current/` describe it
+- [x] `make check` passes
