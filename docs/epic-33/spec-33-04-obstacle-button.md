@@ -12,6 +12,9 @@ updated: 2026-12-27
 **Deliverable:** frontend: the button, its panel and the remembered amount
 **Guarded:** no
 
+## Status notes
+Not tried by a person on a real phone: the Generate obstacles button and panel. Accepted by the owner when the epic closed, 2026-12-27.
+
 ## Outcome
 While editing obstacles, one button fills the track with random obstacles, a few, some or many.
 
