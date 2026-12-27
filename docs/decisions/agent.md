@@ -1,6 +1,6 @@
 ---
 type: decisions
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 # Agent decisions
 
@@ -226,3 +226,5 @@ One entry per line: `A-N`, date, what, why, how to undo.
 - A-215 (2026-12-26): a split road keeps `checkTrack`'s `path` as the straight-arm way and adds `sides`. Why: code that reads `path` as one connected line stays right. Undo: change [[spec-32-10-junction-format]] before it is built.
 - A-216 (2026-12-26): the counting of a split road's two ways is one function, `countPieces` in `src/game/ways.js`, used by the race, the run check and the live standings; computer cars drive one of two whole routes, the main way or every side way. Why: the three must agree, and one choice a lap needs only two routes. Undo: inline it in each, or choose a route per split.
 - A-217 (2026-12-26): step by step's search budget is 500 steps a piece, down from 1500. Why: jumps let dead ends run to the budget, and `guide` broke its 100 ms test on the CI machine (159 ms). Cost: a piece whose only loop takes a long search is not offered. Undo: raise `STEPS` in `src/game/guide.js` and make the search prune jumps better.
+- A-218 (2026-12-27): [[epic-33]] is four specs: open table view, generator extras, obstacle generator, obstacle button; the Extras row stays with its rules. Why: it is one row and one setting, too small to deliver apart. Undo: split [[spec-33-02-generator-extras]] before it is built.
+- A-219 (2026-12-27): `generateLap` leaves `extras` off unless asked, so a tournament's random tracks stay plain and a seed gives the same plain track as before. Why: the owner asked for the builder. Undo: pass `extras: true` from `src/main.js`.
