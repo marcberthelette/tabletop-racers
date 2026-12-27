@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: In progress
 epic: "33"
 updated: 2026-12-27
 ---
 # Epic 33: better builder
 
-**Status:** Specified — 2026-12-27
+**Status:** In progress — 2026-12-27
 **Kind:** Feature
 
 ## Goal

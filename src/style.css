@@ -854,7 +854,9 @@ body[data-screen="builder"] #builder {
 }
 
 /* A piece's own cereal lies on its borders, which may be the edge of its picture (spec 33-01). */
-#builder svg,
+#palette [data-piece] svg,
+#palette [data-choice] svg,
+#grid .cell svg,
 #ghost svg {
   overflow: visible;
 }

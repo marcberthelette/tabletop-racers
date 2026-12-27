@@ -91,8 +91,9 @@ export function generateSpots(seed, track, amount) {
 
   /** Every half tile near the road. @type {{ x: number, y: number, middle: number }[]} */
   const points = [];
-  for (let y = 0; y <= track.rows; y += 0.5) {
-    for (let x = 0; x <= track.cols; x += 0.5) {
+  // Off the rim, where half of a spot would be off the table.
+  for (let y = 0.5; y < track.rows; y += 0.5) {
+    for (let x = 0.5; x < track.cols; x += 0.5) {
       if (!road.some((p) => Math.hypot(p.x - x, p.y - y) <= REACH)) continue;
       const middle = Math.min(...narrow.map((p) => Math.hypot(p.x - x, p.y - y)));
       points.push({ x, y, middle });
