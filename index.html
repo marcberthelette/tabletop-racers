@@ -428,8 +428,14 @@
         </div>
       </div>
       <div class="build-side card">
-        <button type="button" id="build-menu"><span aria-hidden="true">← </span>Back</button>
-        <button type="button" id="build-open">Open</button>
+        <div class="pair">
+          <button type="button" id="build-menu"><span aria-hidden="true">← </span>Back</button>
+          <button type="button" id="build-open">Open</button>
+        </div>
+        <div class="modes" role="group" aria-label="Table">
+          <button type="button" data-table="road" aria-pressed="true">Road</button>
+          <button type="button" data-table="open" aria-pressed="false">Table</button>
+        </div>
         <div class="modes" role="group" aria-label="Mode" hidden>
           <button type="button" data-mode="laps">Laps</button>
           <button type="button" data-mode="aToB">A to B</button>
@@ -550,7 +556,6 @@
         <button type="button" id="build-new">New track</button>
         <button type="button" id="build-steps">Step by step</button>
         <div id="more-switches">
-          <button type="button" id="build-open-table" aria-pressed="false">Open table</button>
           <button type="button" id="build-boosts" aria-pressed="false">Random boosts</button>
         </div>
         <button type="button" id="build-share" hidden>Share</button>

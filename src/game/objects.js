@@ -109,7 +109,7 @@ const at = (/** @type {{ x: number, y: number }[]} */ side, /** @type {number} *
 };
 
 /** The loops along both borders of every piece, none where two pieces join. @param {Track} track */
-function edgeLoops(track) {
+export function edgeLoops(track) {
   /** @type {Thing[]} */
   const loops = [];
   for (const tile of track.tiles) {

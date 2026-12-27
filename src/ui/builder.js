@@ -29,7 +29,7 @@ import { emptyHistory, record, redo, undo } from "../game/history.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
 import { checkTrack } from "../game/track.js";
 import { onTap as onButton } from "../input/tap.js";
-import { itemIconSvg, pieceItemsSvg, spotsSvg, tileSvg } from "../render/tiles.js";
+import { courseLayerSvg, itemIconSvg, pieceItemsSvg, spotsSvg, tileSvg } from "../render/tiles.js";
 import { ask, tell } from "./dialog.js";
 import { createSteps, isLoneStart } from "./steps.js";
 
@@ -186,7 +186,9 @@ export function createBuilder({
   const publishButton = byId("build-publish");
   const publishAsButton = byId("build-publish-as");
   const renameButton = byId("build-rename");
-  const openButton = byId("build-open-table");
+  const tableButtons = /** @type {HTMLElement[]} */ ([
+    ...document.querySelectorAll("#builder [data-table]"),
+  ]);
   const boostsButton = byId("build-boosts");
   const namePicker = byId("name-picker");
   const randomButton = byId("name-random");
@@ -203,6 +205,24 @@ export function createBuilder({
       cell.dataset.y = String(y);
       grid.append(cell);
       cells[y].push(cell);
+    }
+  }
+
+  // An open table's cereal, in one layer under the spots (spec 33-01).
+  const courseLayer = document.createElement("div");
+  courseLayer.id = "course-layer";
+  grid.append(courseLayer);
+  let courseShown = "";
+  /** How a piece is drawn outside the grid's cells, by the table of the track on it. */
+  const tableOf = (/** @type {"piece" | "grid"} */ as = "piece") => (track.open ? as : null);
+  /** Which table the palette is drawn for. */
+  let paletteTable = "";
+  function drawPalette() {
+    const table = tableOf();
+    if (paletteTable === String(table)) return;
+    paletteTable = String(table);
+    for (const piece of pieces) {
+      piece.innerHTML = tileSvg(/** @type {TileType} */ (piece.dataset.piece), world, false, table);
     }
   }
 
@@ -352,12 +372,16 @@ export function createBuilder({
         // A piece is drawn from its top-left cell, over the others it covers.
         const covering = tileAt(track, x, y);
         const tile = covering?.x === x && covering.y === y ? covering : undefined;
-        const shown = tile ? `${tile.type} ${tile.rotation} ${tile.flip === true}` : "";
+        const shown = tile
+          ? `${tile.type} ${tile.rotation} ${tile.flip === true} ${track.open === true}`
+          : "";
         // In the track's coordinates: a cup's side follows the way the race runs.
         const items = tile ? pieceItemsSvg(track, mode, tile) : "";
         if ((cell.dataset.shown ?? "") !== shown + items) {
           cell.dataset.shown = shown + items;
-          cell.innerHTML = tile ? tileSvg(tile.type, world, tile.flip) + items : "";
+          cell.innerHTML = tile
+            ? tileSvg(tile.type, world, tile.flip, tableOf("grid")) + items
+            : "";
           if (tile?.item) cell.dataset.item = tile.item;
           else delete cell.dataset.item;
           if (tile) {
@@ -395,6 +419,9 @@ export function createBuilder({
         else delete cell.dataset.problem;
       }
     }
+    const course = track.open ? courseLayerSvg(track) : "";
+    if (course !== courseShown) courseLayer.innerHTML = courseShown = course;
+    drawPalette();
     showSpots(spotsOf(track));
     const messages = [...new Set(problemList.map((p) => p.message))];
     problems.textContent = on
@@ -409,7 +436,10 @@ export function createBuilder({
     for (const b of modeButtons) {
       b.setAttribute("aria-pressed", String(/** @type {HTMLElement} */ (b).dataset.mode === mode));
     }
-    openButton.setAttribute("aria-pressed", String(track.open === true));
+    for (const b of tableButtons) {
+      const on = (b.dataset.table === "open") === (track.open === true);
+      b.setAttribute("aria-pressed", String(on));
+    }
     boostsButton.setAttribute("aria-pressed", String(track.boosts === true));
     if (pending) note(pending);
     pending = "";
@@ -438,11 +468,11 @@ export function createBuilder({
   const showGhost = (e) => {
     if (!gesture) return;
     const { piece } = gesture;
-    const shown = `${piece.type} ${piece.flip === true}`;
+    const shown = `${piece.type} ${piece.flip === true} ${track.open === true}`;
     if (ghost.dataset.shown !== shown) {
       ghost.dataset.shown = shown;
       ghost.dataset.type = piece.type;
-      ghost.innerHTML = tileSvg(piece.type, world, piece.flip);
+      ghost.innerHTML = tileSvg(piece.type, world, piece.flip, tableOf());
       const flat = sizeOf({ type: piece.type, rotation: 0 });
       ghost.style.width = `calc(var(--cell) * ${flat.cols})`;
       ghost.style.height = `calc(var(--cell) * ${flat.rows})`;
@@ -516,10 +546,6 @@ export function createBuilder({
   }
 
   for (const piece of document.querySelectorAll("#palette [data-piece]")) {
-    piece.innerHTML = tileSvg(
-      /** @type {TileType} */ (/** @type {HTMLElement} */ (piece).dataset.piece),
-      world,
-    );
     piece.addEventListener("pointerdown", (event) => {
       const e = /** @type {PointerEvent} */ (event);
       const type = /** @type {TileType} */ (/** @type {HTMLElement} */ (piece).dataset.piece);
@@ -769,6 +795,15 @@ export function createBuilder({
       render();
     });
   }
+  for (const b of tableButtons) {
+    b.addEventListener("pointerdown", () => {
+      const on = b.dataset.table === "open";
+      if (document.body.dataset.dialog || on === (track.open === true)) return;
+      end();
+      step(setOption(track, "open", on));
+      render();
+    });
+  }
   /**
    * Fill the grid with a random lap track. Tiles the player placed are replaced only after asking.
    * @param {number} [seed] a whole 32-bit number; a new one for every tap unless a test gives it
@@ -895,18 +930,13 @@ export function createBuilder({
       void action();
     });
   onMore("more-close", () => {});
-  for (const [button, option] of /** @type {const} */ ([
-    [openButton, "open"],
-    [boostsButton, "boosts"],
-  ])) {
-    onButton(button, () => {
-      if (guarded() || document.body.dataset.dialog !== "more") return;
-      step(setOption(track, option, !track[option]));
-      render();
-      offer();
-      arm();
-    });
-  }
+  onButton(boostsButton, () => {
+    if (guarded() || document.body.dataset.dialog !== "more") return;
+    step(setOption(track, "boosts", !track.boosts));
+    render();
+    offer();
+    arm();
+  });
   onMore("build-share", async () => {
     const code = trackId(track, mode);
     if (code === null) return;

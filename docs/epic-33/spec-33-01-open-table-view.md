@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "33"
 updated: 2026-12-27
 ---
 # Spec 33-01: the open table in the builder
 
-**Status:** Specified — 2026-12-27
+**Status:** Complete — 2026-12-27
 **Epic:** [[epic-33]]
 **Pass:** later: changes the shipped builder
 **Deliverable:** frontend: the Road / Table switch and the builder's open table drawing
@@ -43,6 +43,7 @@ Provides: [[spec-33-02-generator-extras]] and [[spec-33-04-obstacle-button]] rel
 - The grid's loops are one layer over the table, under the spots; a palette, dragged or offered piece draws the loops of a one-piece track.
 - The control works during step by step too. The palette and every cached picture are redrawn when it changes.
 - Back and Open share a row, and the right column keeps its width.
+- The builder draws each ring 2.4 times the race's size, in the same place, to show in a 24 pixel cell.
 
 ## Acceptance scenarios
 - **Switch.** Given a lap on the grid, when Table is tapped, then no piece shows road, each shows cereal, and Race stays enabled.
@@ -52,6 +53,6 @@ Provides: [[spec-33-02-generator-extras]] and [[spec-33-04-obstacle-button]] rel
 - **Small screen.** Given 568 by 320, then every button is on the screen and at least 44 pixels.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[builder]] and [[look]] in `docs/current/` describe it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[builder]] and [[look]] in `docs/current/` describe it
+- [x] `make check` passes
