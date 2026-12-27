@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "33"
 updated: 2026-12-27
 ---
 # Spec 33-03: obstacle generator
 
-**Status:** Specified — 2026-12-27
+**Status:** Complete — 2026-12-27
 **Epic:** [[epic-33]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the rules that place obstacles on a track
@@ -43,6 +43,8 @@ Provides to [[spec-33-04-obstacle-button]], pure, in `src/game/`: `generateSpots
 - "Raced as a lap" means `checkTrack(track, "laps").ok`.
 - The road's length counts every piece of every way, a cross twice.
 - A cup or heap centre is at least 0.25 tiles from the middle of every narrow road; narrow is judged by the road's width at the nearest point.
+- A spot lies on a half tile, so beside a narrow straight a cup is half a tile from its middle, where a car running wide hits it.
+- A track that cannot be raced is judged by the lap check alone; five seeds are tried for a set that differs.
 
 ## Acceptance scenarios
 - **Fair.** Given the built-in tracks and 200 generated ones with extras, for each amount and several seeds, then every rule above holds and the track is still valid.
@@ -52,6 +54,6 @@ Provides to [[spec-33-04-obstacle-button]], pure, in `src/game/`: `generateSpots
 - **Broken track.** Given a road with a loose end, then the track is unchanged.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] [[tracks]] in `docs/current/` describes it
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] [[tracks]] in `docs/current/` describes it
+- [x] `make check` passes
