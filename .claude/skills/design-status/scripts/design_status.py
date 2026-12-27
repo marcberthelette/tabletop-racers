@@ -5,8 +5,8 @@
 
 Unfinished is what `/design-epic` and `/design-review` would pick up: an epic still `Planned`, a spec
 named in an epic's build order that has no file, a spec drafted (`Planned` or `Specified`) that no issue or
-pull request mentions yet, and a `design/` branch, which is a review left halfway. Epic 00 is a fixed
-bucket and is skipped.
+pull request mentions yet, and a `design/` branch, which is a review left halfway: `design/spec-…` for one spec, `design/epic-NN` for a whole design.
+Epic 00 is a fixed bucket and is skipped.
 
 To stay quiet, a drafted spec is listed only if it was updated as recently as the newest finished spec
 (`Built` or `Complete`); older ones are only counted, because their status is probably stale. Without
@@ -76,7 +76,7 @@ def main() -> None:
 
     branches = set()
     for ref in (run(root, "git", "branch", "-a", "--format=%(refname:short)") or "").split():
-        match = re.search(r"(?:^|/)design/(spec-.+)$", ref)
+        match = re.search(r"(?:^|/)design/((?:spec|epic)-.+)$", ref)
         if match:
             branches.add(match.group(1))
 
@@ -102,7 +102,8 @@ def main() -> None:
         done = [updated_of(p) for p in specs.values() if status_of(p) in ("Built", "Complete")]
         newest, older = max(done, default=""), 0
         for name, path in sorted(specs.items()):
-            if name in branches or status_of(path) not in ("Planned", "Specified") or mentioned(name, issues):
+            epic_branch = path.parent.name in branches
+            if epic_branch or name in branches or status_of(path) not in ("Planned", "Specified") or mentioned(name, issues):
                 continue
             if updated_of(path) < newest:
                 older += 1

@@ -27,7 +27,7 @@ docs/shared/                       agent rules, this page, the docs check
 `**Status:**` is the record, and the `status` property equals its first word(s): `Planned` (purpose known, no detailed scope), `Specified` (ready to build), `In progress`, `Built` (merged, something still owed, named after ` — `), `Complete` (every item checked, or deferred to a named epic; an epic only by `/close-epic`), `Superseded` (names the replacement), `Dropped` (says why). The line is at most 120 characters; the rest goes under `## Status notes`. A `Complete` spec has no unchecked box: check it, or strike it through with a reason.
 
 ## Epic header
-`**Status:**` and `**Kind:**` (`Feature`, `Operations`, `Review`, `Verification`, `Hardening`), optionally `**Milestone:** N`.
+`**Status:**` and `**Kind:**` (`Feature`, `Operations`, `Review`, `Verification`, `Hardening`), optionally `**Milestone:** N` and `**Epic review:**` (`pending`, which holds `ready` until `/review-epic`, or `done <date>`). `## Specs` links the specs in build order.
 
 ## Decisions
 One line each in `docs/decisions/`: `O-N` (owner) or `A-N` (agent), date, the decision; agent entries say why and how to undo. A replaced entry stays and the new one says `(replaces A-N)`.

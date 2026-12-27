@@ -1,10 +1,10 @@
 # Context: the `security-concerns` skill
 
-Not a spec in any project's epic system — this skill is standalone and portable across repos. This file exists so a future update to `SKILL.md` (in this repo, in a template repo, or wherever it ends up living) starts from the same understanding it was designed with, rather than re-deriving intent from the instructions file alone.
+Not a spec in any project's epic system — this skill is standalone and portable across repos. This file exists so a future update to `SKILL.md` starts from the same understanding it was designed with, rather than re-deriving intent from the instructions file alone.
 
 ## Origin
 
-Built 2026-09-05 during canopy-platform work, in a conversation that also touched threat-vector categories in general (account hijacking vs. XSS vs. CSRF vs. supply chain) and the difference between this skill and the built-in `/security-review` skill. Not canopy-platform-specific by design — the owner's stated intent from the start was "I will not save the spec for this in canopy-platform, it'll move to my template repo and live in my home."
+Built 2026-09-05 during work on one of the owner's applications, in a conversation that also touched threat-vector categories in general (account hijacking vs. XSS vs. CSRF vs. supply chain) and the difference between this skill and the built-in `/security-review` skill. The owner's intent from the start was that it live in the project template and name no particular product.
 
 ## Goal
 
@@ -24,8 +24,8 @@ A standing, project-level document — not a one-off report — that answers one
 - **Ignores dev/local-only workarounds, but not the underlying concern.** E.g. a project might run HTTP-only in dev/lab for convenience — that specific instance doesn't belong in this doc, but "does this app enforce HTTPS/CSRF/CORS correctly once public" still does, since that's the real, permanent concern the workaround is temporarily sidestepping.
 - **Rerun-safe by design.** The skill reads its own prior output first and treats it as the starting point, carrying forward past coverage judgments and the owner's own annotations (e.g. "accepted, won't fix," "deferred to epic-04") unless something genuinely changed. It should never feel like starting over on every run — that would make it too expensive to run habitually before every milestone close, which defeats the purpose.
 - **Interactive, not fire-and-forget.** For anything uncovered/partial/newly-changed, the skill asks the owner directly during the run rather than just producing a draft with TODOs. The owner's disposition on an unresolved item is itself part of the record — "I know about this and I'm choosing not to fix it yet" is a valid, trackable outcome, not a failure state.
-- **Output matches the project's existing ops-manual visual style** (in canopy-platform: `OPERATIONS.html`'s CSS/token system, nav-tab structure, badge conventions) so the two documents read as one family rather than a bolted-on report with different visual language. Reused conventions when reusable, e.g. `badge ok`/`warn`/`bad` for the same covered/partial/uncovered meaning `OPERATIONS.html` already uses.
+- **Output matches the project's existing ops-manual visual style, if it has one**, so the two documents read as one family rather than a bolted-on report. Reuse its conventions where possible, such as its covered/partial/uncovered badges.
 
 ## Naming
 
-Slash command: `/security-concerns`. Output filename convention: `security_concerns.html`, placed next to whatever the project's own product-overview doc lives next to (in canopy-platform: `docs/canopy_overview.md`) — matching that doc's own naming convention (snake_case here) rather than forcing a fixed name across projects.
+Slash command: `/security-concerns`. Output file: `docs/security_concerns.html` in the project (snake_case).

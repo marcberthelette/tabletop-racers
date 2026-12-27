@@ -3,7 +3,7 @@
 
   work_issue_status.py [--repo-root PATH]
 
-Sorted the way `/work-issue` picks with no number: bugs first, then features, lowest number first.
+Sorted the way `/work-issue` picks with no number: bugs first, then tweaks, then features, lowest number first.
 `next` marks the one it would take (it does not look at file overlap with open pull requests, nor at a `blocked` earlier issue of the same epic).
 """
 
@@ -54,7 +54,7 @@ def main() -> None:
 
     def key(issue: dict) -> tuple:
         names = {l["name"] for l in issue["labels"]}
-        return ("bug" not in names, issue["number"])
+        return ("bug" not in names, "tweak" not in names, issue["number"])
 
     rows, picked = [], False
     for issue in sorted(issues, key=key):
@@ -73,7 +73,7 @@ def main() -> None:
             state = "not started"
         if "blocked" in names:
             state = "blocked"
-        kind = "bug" if "bug" in names else "feature" if "feature" in names else "-"
+        kind = next((k for k in ("bug", "tweak", "feature") if k in names), "-")
         eligible = ("ready" in names and state == "not started" and kind != "-" and size != "big")
         note = ""
         if eligible and not picked:
