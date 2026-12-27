@@ -38,11 +38,14 @@ The settings entry `tabletop-racers:settings` gains `genExtras` (boolean; missin
 ## Decided by the agent
 - A track gets one or two kinds of extra, drawn by the seed, at most one of each.
 - A jump always has at least one straight cell of road before each ramp.
-- No extra is forced: a kind that cannot be fitted gives way to another. A jump fits any straight run, so there is always one.
+- A kind that cannot be fitted gives way to another; a shape that fits none is drawn again.
 - With Wide picked, the Extras row is dimmed and reads "Narrow road only".
 - A generated split turns step by step off, as any junction does today.
 - The tournament's random tracks stay plain.
 - Built-in tracks do not change.
+- The main way's length is measured from the check's `path`.
+- The shape rules (a quarter curves, at least 6 by 4 cells, the wide share on Both) apply to the plain loop, before extras are added.
+- The speed test for Extras No stays as it is.
 
 ## Acceptance scenarios
 - **Plain.** Given Extras No, when generated with a seed, then the track is the one that seed gives today.

@@ -19,7 +19,7 @@ While editing obstacles, one button fills the track with random obstacles, a few
 Generating track and obstacles in one tap; choosing which kinds; boost pads.
 
 ## Contract
-Needs: [[spec-33-03-obstacle-generator]] gives `generateSpots(seed, track, amount)`.
+Needs: [[spec-33-03-obstacle-generator]] gives `generateSpots(seed, track, amount)`; [[spec-33-01-open-table-view]] draws the grid on either table.
 The settings entry `tabletop-racers:settings` gains `genAmount` (`few`, `some`, `many`; missing or unknown reads as `some`).
 Under `?test`, `window.__game.generateSpots(seed)` skips the panel and uses the saved amount.
 
@@ -35,6 +35,11 @@ Under `?test`, `window.__game.generateSpots(seed)` skips the panel and uses the 
 - The panel works as the track's Generate panel does, tap guard included.
 - The amount is remembered when the panel's Generate is tapped.
 - The result can be edited by tapping and dragging like any obstacle.
+- Deleting or moving a generated spot counts as a change by hand, and so does an Undo to an earlier set.
+- The track's Generate still asks before replacing tiles when there are spots to lose.
+- `__game.generateSpots(seed)` skips only the panel: the replace question still applies.
+- An unchanged answer records no undo step.
+- The longer label wraps to two lines if needed.
 
 ## Acceptance scenarios
 - **Button.** Given obstacle editing on, then the button reads Generate obstacles; off, it reads Generate.

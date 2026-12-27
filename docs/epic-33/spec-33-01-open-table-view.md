@@ -39,6 +39,10 @@ Provides: [[spec-33-02-generator-extras]] and [[spec-33-04-obstacle-button]] rel
 - The builder draws cereal rings like the race, not the small dots of the track pictures.
 - It works while editing obstacles and waypoints too.
 - New track starts on Road, as today.
+- `src/game/objects.js` exports its `edgeLoops(track)`, in track coordinates.
+- The grid's loops are one layer over the table, under the spots; a palette, dragged or offered piece draws the loops of a one-piece track.
+- The control works during step by step too. The palette and every cached picture are redrawn when it changes.
+- Back and Open share a row, and the right column keeps its width.
 
 ## Acceptance scenarios
 - **Switch.** Given a lap on the grid, when Table is tapped, then no piece shows road, each shows cereal, and Race stays enabled.
