@@ -12,6 +12,9 @@ updated: 2026-12-27
 **Deliverable:** the rules that place obstacles on a track
 **Guarded:** no
 
+## Status notes
+Not tried by a person on a real phone: whether few, some and many obstacles race fairly and are fun. Accepted by the owner when the epic closed, 2026-12-27.
+
 ## Outcome
 Given a track and an amount, the rules lay obstacles on and beside its course, leaving it fair to race.
 

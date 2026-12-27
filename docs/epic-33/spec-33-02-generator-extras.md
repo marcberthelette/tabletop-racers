@@ -12,6 +12,9 @@ updated: 2026-12-27
 **Deliverable:** the generator rules, with the panel's Extras row
 **Guarded:** no
 
+## Status notes
+Not tried by a person on a real phone: racing generated tracks with jumps, crosses and split roads. Accepted by the owner when the epic closed, 2026-12-27.
+
 ## Outcome
 Generate gives laps with jumps, crosses and split roads, on road or on open table, unless the player picks Extras: No.
 

@@ -12,6 +12,9 @@ updated: 2026-12-27
 **Deliverable:** frontend: the Road / Table switch and the builder's open table drawing
 **Guarded:** no
 
+## Status notes
+Not tried by a person on a real phone: telling the pieces of an open table apart by their rings. Accepted by the owner when the epic closed, 2026-12-27.
+
 ## Outcome
 The player switches between road and open table on the builder screen, and every piece, in the palette and on the grid, changes to match.
 

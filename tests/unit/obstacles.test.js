@@ -14,7 +14,7 @@ import { TRACKS } from "../../src/game/tracks.js";
 /** @typedef {import("../../src/game/track.js").Track} Track */
 const AMOUNTS = /** @type {const} */ (["few", "some", "many"]);
 const laps = TRACKS.filter((t) => t.mode === "laps").map((t) => t.track);
-const made = Array.from({ length: 72 }, (_, i) =>
+const made = Array.from({ length: 200 }, (_, i) =>
   generateLap(i + 1, emptyTrack(), {
     length: /** @type {const} */ (["small", "medium", "long"])[i % 3],
     road: /** @type {const} */ (["skinny", "both", "wide"])[(i >> 2) % 3],
@@ -75,8 +75,11 @@ function fair(/** @type {Track} */ track, /** @type {string} */ where) {
 
 test("fair: every rule holds on built-in tracks and generated ones, and the track stays valid", () => {
   for (const [i, track] of ALL.entries()) {
-    for (const amount of AMOUNTS) {
-      const out = generateSpots(i + 1, track, amount);
+    for (const [amount, seed] of AMOUNTS.flatMap((a) => [
+      [a, i + 1],
+      [a, i + 1001],
+    ])) {
+      const out = generateSpots(/** @type {number} */ (seed), track, /** @type {any} */ (amount));
       fair(out, `track ${i} ${amount}`);
       assert.ok(checkTrack(out, "laps").ok);
       assert.ok(trackId(out, "laps"), `track ${i}: has an id`);
