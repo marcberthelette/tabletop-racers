@@ -1,6 +1,6 @@
 ---
 name: security-concerns
-description: Read the platform's overview and every epic's decisions/specs, derive high-level public-facing attack-vector concerns by tech-stack category, cross-reference each against what's actually decided/built to judge coverage, ask the user for a disposition on anything uncovered, and write/update docs/security_concerns.html. Manual invocation only — run with /security-concerns.
+description: Read the project's overview and every epic's decisions/specs, derive high-level public-facing attack-vector concerns by tech-stack category, cross-reference each against what's actually decided/built to judge coverage, ask the user for a disposition on anything uncovered, and write/update docs/security_concerns.html. Manual invocation only — run with /security-concerns.
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 **Manual invocation only.** Never triggers automatically — only via `/security-concerns`.
 
-This is a standing awareness document, not a vulnerability scanner. It answers "for a stack shaped like this (language/framework/datastore choices), what are the known categories of attack a public-facing deployment has to reckon with, and has this platform actually thought about each one" — not "does dependency X have CVE-Y." Framework/library version-specific CVE and static-code analysis are a different tool's job; don't attempt either here.
+This is a standing awareness document, not a vulnerability scanner. It answers "for a stack shaped like this (language/framework/datastore choices), what are the known categories of attack a public-facing deployment has to reckon with, and has this project actually thought about each one" — not "does dependency X have CVE-Y." Framework/library version-specific CVE and static-code analysis are a different tool's job; don't attempt either here.
 
 This skill does real reasoning at almost every step — judging whether a concern is actually relevant to this stack, judging whether a decision genuinely covers it, judging whether an uncovered concern is a live risk right now versus theoretical. None of that is deterministic. Where you're unsure, say so in the output rather than picking the confident-sounding answer.
 
@@ -20,8 +20,8 @@ If no prior document exists, this is a first run — every concern is new.
 
 ## 1. Read the source material
 
-- `docs/product_overview.md`, in full — product shape, what's actually public-facing (vs. internal/dev-only), the maturity ladder, ingestion model.
-- `docs/autoincluded/CODING_STANDARDS.md` — confirms the real tech stack (languages, frameworks, ORM, etc.) rather than assuming.
+- `docs/product_overview.md`, in full — product shape, what's actually public-facing (vs. internal/dev-only), how mature it is, where its data comes from.
+- `docs/autoincluded/CODING_STANDARDS.md`, `docs/current/` and the dependency manifests (`pyproject.toml`, `package.json`, `go.mod`) — confirm the real tech stack rather than assuming.
 - Every `docs/epic-*/epic-*.md` — **all epics, regardless of status** (Done, Planned, not yet started). A not-yet-built epic's stated scope still tells you about attack surface that's coming, and this document is meant to be ahead of the curve, not reactive to only what's shipped.
 - `docs/decisions/`, every `docs/epic-*/decisions.md` and every `docs/epic-*/spec-*.md` — read fully when cross-referencing coverage in §3, not just grepped for keywords. A decision can cover a concern without using the concern's name.
 
@@ -29,20 +29,20 @@ If no prior document exists, this is a first run — every concern is new.
 
 For each concern you list, it must be:
 - **High-level and stack-shaped, not CVE-shaped.** "This is a Python/FastAPI backend with a Vue frontend, Postgres, Redis, and a multi-tenant org model — here is the category of attack a stack shaped like that has to consider," not a specific package/version finding.
-- **Relevant to a publicly-exposed deployment.** Ignore anything that only matters because of the current dev/lab setup's specific workarounds (an SSH tunnel, a self-signed LAN cert, `CANOPY_COOKIE_SECURE=false` for local HTTP) — those are known, temporary, and already tracked elsewhere (`OPERATIONS.html`'s Environments section). If a concern would still matter once the app is genuinely public, it belongs here even if the current lab setup happens to sidestep it for now (e.g. HTTPS enforcement, CORS correctness, and CSRF protection are all still real concerns for the eventual public deployment, even though today's lab workaround happens to avoid triggering them).
+- **Relevant to a publicly-exposed deployment.** Ignore anything that only matters because of a workaround of the current dev or lab setup (an SSH tunnel, a self-signed certificate, insecure cookies for local HTTP): those are known and temporary. If a concern would still matter once the app is genuinely public, it belongs here even if the current setup happens to sidestep it (HTTPS enforcement, CORS correctness and CSRF protection are still real concerns for the eventual public deployment).
 - **Not operational hygiene the owner is obviously already responsible for.** Never list "an admin/default password hasn't been changed yet," "don't share your credentials," or any other finding whose entire content is a person needing to do an obvious, already-understood operational step. These aren't architecture/design gaps — they're todo items, not attack-vector categories, and listing them insults the reader's intelligence. If the same area also has a real architectural gap (e.g. a service with no authentication mechanism *at all*, not merely an unchanged default), keep that part and drop only the credential-hygiene framing.
 - **Check whether an "external attacker" framing actually applies before using it.** A malicious-PR or external-contributor concern only makes sense for a repo real strangers can actually submit code to. Check the project's own stated repo-visibility model (public vs. permanently private, solo vs. team) before listing anything shaped like "an untrusted contributor could..." — a permanently-private, solo-developer repo has no such pathway, and the concern either doesn't apply or needs to be re-framed around what's actually possible (e.g. dependency-confusion via public package registries still applies regardless of who can open a PR; a malicious-PR-specific framing doesn't).
 
-Organize concerns into categories matching the **actual** tech stack you found in step 1 — don't force a fixed template. Expect something like: Frontend (Vue/SPA-shaped: XSS, CSRF, supply-chain/dependency compromise, client-side secret exposure), Backend (FastAPI/Python-shaped: injection via the ORM, broken auth/authz, SSRF, insecure deserialization, rate limiting, multi-tenant org-scoping leakage), PostgreSQL (access control, encryption at rest, backup exposure), Redis (unauthenticated access, cache poisoning), Blob storage/Azurite (bucket/container misconfiguration, signed-URL misuse), Auth/WorkOS (session/cookie security, OAuth redirect validation, deprovisioning lag), Monitoring (Grafana/Prometheus/Loki dashboard exposure, sensitive data in logs), Host/Infra (SSH, disk encryption, secrets-at-rest), and a **General/cross-cutting** category for whole-system concerns that don't belong to one tech (DDoS, supply-chain compromise of the deploy pipeline itself, TLS/cert management, backup/restore, incident response readiness).
+Organize concerns into categories matching the **actual** tech stack you found in step 1 — don't force a fixed template, and leave out a category the project has nothing of. Examples: Frontend (XSS, CSRF, dependency compromise, secrets exposed to the client), Backend (injection, broken authentication or authorization, SSRF, insecure deserialization, rate limiting, leakage between tenants), Database (access control, encryption at rest, backup exposure), Cache or queue (unauthenticated access, poisoning), File or blob storage (public buckets, signed-URL misuse), Sign-in (session and cookie security, OAuth redirect validation, deprovisioning lag), Monitoring (exposed dashboards, sensitive data in logs), Host and infrastructure (SSH, disk encryption, secrets at rest), and a **General** category for whole-system concerns that belong to no one technology (DDoS, compromise of the deploy pipeline, TLS certificates, backup and restore, incident response).
 
 ## 3. Judge coverage (fold two)
 
 For every concern from §2, search the epic decisions/specs from §1 and classify:
-- **Covered** — a decision or spec explicitly addresses it. Cite exactly which one (`spec-01-02`, `docs/epic-00/decisions.md`'s WorkOS entry, etc.) in the row's notes.
+- **Covered** — a decision or spec explicitly addresses it. Cite exactly which one (`spec-01-02`, entry `A-12` in `docs/decisions/agent.md`, etc.) in the row's notes.
 - **Partially covered** — addressed for part of the concern but with a known gap (e.g. CORS is correctly configurable but has no safe default, or rate limiting exists on one endpoint but not others). State the gap plainly.
 - **Uncovered** — no decision or spec touches it at all.
 
-A special case of uncovered, worth its own label rather than blending into the rest: a concern belonging to infrastructure that's **provisioned but not yet actually used for anything** (e.g. Redis stood up ahead of any caching logic, a blob-storage container with nothing wired to it). Don't present these as open gaps needing a fresh decision each run — securing something nothing depends on yet is premature work, not risk reduction. Classify as **Deferred**, with the note stating plainly that it becomes an explicit acceptance criterion of whichever future epic actually builds the feature that uses it, not a vague "revisit later." Once that owner disposition is given once for a piece of unused infrastructure, carry it forward on every rerun without re-asking — it only needs re-litigating if the infrastructure actually starts being used.
+A special case of uncovered, worth its own label rather than blending into the rest: a concern belonging to infrastructure that's **provisioned but not yet used for anything** (a cache stood up ahead of any caching logic, a storage container with nothing wired to it). Don't present these as open gaps needing a fresh decision each run — securing something nothing depends on yet is premature work, not risk reduction. Classify as **Deferred**, with the note stating plainly that it becomes an explicit acceptance criterion of whichever future epic actually builds the feature that uses it, not a vague "revisit later." Once that owner disposition is given once for a piece of unused infrastructure, carry it forward on every rerun without re-asking — it only needs re-litigating if the infrastructure actually starts being used.
 
 ## 4. Determine real current risk
 
@@ -54,7 +54,7 @@ For every concern that is uncovered, partially covered, or newly changed since t
 
 ## 6. Write `docs/security_concerns.html`
 
-Match `OPERATIONS.html`'s visual system exactly — same CSS custom properties, same nav-tab structure, same table/badge conventions (`badge ok`/`warn`/`bad` for covered/partial/uncovered) — so the two documents read as one family. Structure:
+If the project already has an HTML operations document (such as `OPERATIONS.html`), match its visual system — same CSS custom properties, navigation and badge styles — so the two read as one family. Otherwise write one self-contained page with inline CSS, a nav tab per section and three badges (`ok`, `warn`, `bad` for covered, partial, uncovered). Structure:
 - A nav tab per category from §2, plus a tab for the **Known Risks** summary from §4 (put this one first in the nav — it's the highest-signal section).
 - Each category tab: a table of concerns with columns for the concern itself, coverage badge, and notes (citation + owner note combined, clearly distinguishing "why covered" from "the owner's own comment").
 - The Known Risks tab: just the concerns flagged as live risk in §4, in plain language, no re-explanation of the whole methodology.
@@ -63,7 +63,7 @@ Match `OPERATIONS.html`'s visual system exactly — same CSS custom properties, 
 ## 7. Cross-link it
 
 - `docs/product_overview.md`: add one short reference to `security_concerns.html` near the top (a "See also" line, not a new section) — only if it's not already linked from a prior run.
-- `OPERATIONS.html`: add a link to `docs/security_concerns.html` (relative path) somewhere sensible — the nav bar or the Known Gaps section — only if not already linked.
+- The HTML operations document, if there is one: add a link to `docs/security_concerns.html` (relative path) in its nav bar or known-gaps section — only if not already linked.
 
 ## 8. Report back
 
