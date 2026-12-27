@@ -1,7 +1,7 @@
 // Obstacles laid at random on and beside a track's course (spec 33-03): spills, crumbs, cereal
 // heaps and cups, leaving the start clear, the ramps of a jump free and a narrow road passable.
 // Pure: the seed comes in as an argument.
-import { roadPoint } from "./objects.js";
+import { roadLine } from "./objects.js";
 import { below, shuffled } from "./extras.js";
 import { footprint, jumpParts } from "./pieces.js";
 import { mulberry32 } from "./rng.js";
@@ -42,9 +42,10 @@ function sampled(check) {
   let lap = 0;
   for (const [index, [tile, link]] of placesOf(check).entries()) {
     let last = null;
+    const line = roadLine(tile, link.in);
     for (let i = 0; i <= STEPS; i++) {
-      const here = roadPoint(tile, link.in, i / STEPS, 0);
-      const side = roadPoint(tile, link.in, i / STEPS, 0.5);
+      const here = line(i / STEPS, 0);
+      const side = line(i / STEPS, 0.5);
       if (last) length += Math.hypot(here.x - last.x, here.y - last.y);
       last = here;
       // A jump's road flies over its gap: what lies there is another piece's.
@@ -59,6 +60,32 @@ function sampled(check) {
 /** How far a point is from a cell's square. @param {number} x @param {number} y @param {{ x: number, y: number }} c */
 const fromCell = (x, y, c) =>
   Math.hypot(Math.max(c.x - x, 0, x - c.x - 1), Math.max(c.y - y, 0, y - c.y - 1));
+
+/**
+ * Every half tile within reach of the road, off the rim, where half of a spot would be off the
+ * table, with how far it is from the middle of a narrow road. Each sample looks only around itself.
+ * @param {Track} track @param {Sample[]} road
+ */
+function nearRoad(track, road) {
+  const across = 2 * track.cols + 1;
+  /** @type {({ x: number, y: number, middle: number } | undefined)[]} */
+  const found = new Array(across * (2 * track.rows + 1));
+  const around = 2 * REACH;
+  for (const p of road) {
+    const narrow = p.half * 2 < NARROW;
+    for (let j = Math.ceil(2 * p.y) - around; j <= 2 * p.y + around; j++) {
+      for (let i = Math.ceil(2 * p.x) - around; i <= 2 * p.x + around; i++) {
+        if (i < 1 || j < 1 || i >= 2 * track.cols || j >= 2 * track.rows) continue;
+        const [x, y] = [i / 2, j / 2];
+        const far = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+        if (far > REACH * REACH) continue;
+        const point = (found[j * across + i] ??= { x, y, middle: Infinity });
+        if (narrow) point.middle = Math.min(point.middle, Math.sqrt(far));
+      }
+    }
+  }
+  return found.filter((p) => p !== undefined);
+}
 
 /**
  * The track with its spots replaced by new ones, `amount` of them for its length. A track that
@@ -87,21 +114,11 @@ export function generateSpots(seed, track, amount) {
   const near = main.filter(
     (p) => (p.at > own && p.at <= own + AFTER) || (p.at > lap - BEFORE && p.at > own),
   );
-  const narrow = road.filter((p) => p.half * 2 < NARROW);
 
-  /** Every half tile near the road. @type {{ x: number, y: number, middle: number }[]} */
-  const points = [];
-  // Off the rim, where half of a spot would be off the table.
-  for (let y = 0.5; y < track.rows; y += 0.5) {
-    for (let x = 0.5; x < track.cols; x += 0.5) {
-      if (!road.some((p) => Math.hypot(p.x - x, p.y - y) <= REACH)) continue;
-      const middle = Math.min(...narrow.map((p) => Math.hypot(p.x - x, p.y - y)));
-      points.push({ x, y, middle });
-    }
-  }
+  const points = nearRoad(track, road);
 
   /** Whether a type may lie on a point. @param {typeof SPOT_TYPES[number]} type @param {typeof points[number]} point */
-  const fits = (type, point) => {
+  const clear = (type, point) => {
     const solid = type.kind === "cup" || type.kind === "cereal";
     if (solid && point.middle < PASSABLE) return false;
     return type.circles.every(([dx, dy, r]) => {
@@ -109,9 +126,18 @@ export function generateSpots(seed, track, amount) {
       const y = point.y + dy;
       return (
         squares.every((c) => fromCell(x, y, c) >= r) &&
-        near.every((p) => Math.hypot(p.x - x, p.y - y) >= r + p.half)
+        near.every((p) => (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) >= (r + p.half) ** 2)
       );
     });
+  };
+  /** What `clear` said, asked once: nothing placed changes it. @type {Map<string, Map<object, boolean>>} */
+  const said = new Map(SPOT_TYPES.map((t) => [t.type, new Map()]));
+  /** @param {typeof SPOT_TYPES[number]} type @param {typeof points[number]} point */
+  const fits = (type, point) => {
+    const known = /** @type {Map<object, boolean>} */ (said.get(type.type));
+    let answer = known.get(point);
+    if (answer === undefined) known.set(point, (answer = clear(type, point)));
+    return answer;
   };
 
   const kinds = [...new Set(SPOT_TYPES.map((t) => t.kind))];
