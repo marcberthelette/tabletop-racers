@@ -183,3 +183,21 @@ test("one version loads: every module and the page's script carry the same v", a
   expect(versions.size).toBe(1);
   expect([...versions][0]).toMatch(/^[A-Za-z0-9-]+$/);
 });
+
+test("a newer version makes the ? glow and say so", async ({ page }) => {
+  await live(page, NEWER);
+  await open(page);
+  await toHome(page);
+  const q = page.locator("#home-version");
+  await expect(q).toHaveAccessibleName("What's new: update available");
+  expect(await q.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+});
+
+test("no newer version: the ? does not glow", async ({ page }) => {
+  await live(page, "fail");
+  await open(page);
+  await toHome(page);
+  const q = page.locator("#home-version");
+  await expect(q).toHaveAccessibleName("What's new");
+  expect(await q.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
+});

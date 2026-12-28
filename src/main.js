@@ -1969,15 +1969,24 @@ const closeSettings = () => {
   guardUntil = performance.now() + TAP_GUARD;
   void openLink();
 };
-// "What's new": from the "?" in Settings; Back and Esc return to Settings. The live check only runs
-// on the real address (a local server would always say Latest), and under ?test for the tests.
+// "What's new": from the "?" beside Account and Settings; Back and Esc return to that screen. The live
+// check only runs on the real address (a local server would always say Latest), and under ?test.
 const LIVE_HOST = "tabletop-racers.marcberthelette.com";
 const canCheck = location.hostname === LIVE_HOST || params.has("test");
 const whatsNew = createWhatsNew({ canCheck, onBack: () => closeVersion() });
 const updateNotice = createUpdateNotice({ canCheck });
 updateNotice.show("menu");
+/** The dialogs with a "?": Back returns to the one it was opened from, or to the menu under none. */
+const VERSION_FROM = [undefined, "settings", "account", "lobby"];
 const openVersion = () => {
-  if (document.body.dataset.dialog !== "settings") return;
+  const from = document.body.dataset.dialog;
+  if (!VERSION_FROM.includes(from)) return;
+  if (!from) {
+    lobbyScreen.drop();
+    keys.releaseAll();
+    for (const el of behind()) /** @type {HTMLElement} */ (el).inert = true;
+  }
+  $("#whatsnew").dataset.from = from ?? "";
   document.body.dataset.dialog = "version";
   whatsNew.show();
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -1986,11 +1995,17 @@ const openVersion = () => {
 const closeVersion = () => {
   if (document.body.dataset.dialog !== "version") return;
   whatsNew.hide();
-  document.body.dataset.dialog = "settings";
+  const from = $("#whatsnew").dataset.from;
+  if (from) document.body.dataset.dialog = from;
+  else {
+    delete document.body.dataset.dialog;
+    for (const el of behind()) /** @type {HTMLElement} */ (el).inert = false;
+    keys.releaseAll();
+    void openLink();
+  }
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
 };
-onTap($("#open-version"), openVersion);
 
 // The Car screen (spec 13-03): from the "Car" row on the Account screen, since the look is kept with
 // the account; each tap keeps the look, Back and Esc return to Account. A look chosen applies from the next scene shown.
@@ -2063,6 +2078,9 @@ const accountScreen = createAccountScreen({
 const unguarded = (action) => () => {
   if (!guarded()) action();
 };
+for (const icon of document.querySelectorAll(".open-version")) {
+  onTap(/** @type {HTMLElement} */ (icon), unguarded(openVersion));
+}
 onTap($("#open-settings"), () => openSettings("menu"));
 onTap(
   $("#open-account"),
@@ -2222,10 +2240,10 @@ const lobbyScreen = createLobbyScreen({
     closePicker();
     closeTournament();
     dismissQuestion();
+    closeVersion();
     accountScreen.dismiss();
     closeCar();
     closeAccount();
-    closeVersion();
     closeSettings();
   },
   show: () => {

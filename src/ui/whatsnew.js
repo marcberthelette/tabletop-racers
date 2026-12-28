@@ -60,8 +60,12 @@ export function createWhatsNew({ canCheck, onBack }) {
   const liveRow = byId("version-live");
   const answer = byId("version-answer");
   const reload = byId("version-reload");
-  const tip = byId("version-tip");
-  const opener = byId("open-version");
+  /** Each "?" and the tooltip right after it. */
+  const openers = [...document.querySelectorAll(".open-version")].map((opener) => [
+    /** @type {HTMLElement} */ (opener),
+    /** @type {HTMLElement} */ (opener.nextElementSibling),
+  ]);
+  const hideTips = () => openers.forEach(([, tip]) => (tip.hidden = true));
   const list = byId("changelog");
 
   line.textContent = `Version ${VERSION.ref} · built ${builtText(VERSION.built)}`;
@@ -85,7 +89,8 @@ export function createWhatsNew({ canCheck, onBack }) {
 
   /** The tooltip's check: one at a time, its answer kept for the session. @type {Promise<string | null> | null} */
   let tipCheck = null;
-  const showTip = async () => {
+  /** @param {HTMLElement} tip */
+  const showTip = async (tip) => {
     if (!canCheck) {
       tip.textContent = VERSION.ref;
     } else {
@@ -98,15 +103,17 @@ export function createWhatsNew({ canCheck, onBack }) {
     }
     tip.hidden = false;
   };
-  opener.addEventListener("pointerenter", (event) => {
-    if (event.pointerType === "mouse") void showTip();
-  });
-  opener.addEventListener("pointerleave", () => (tip.hidden = true));
-  opener.addEventListener("blur", () => (tip.hidden = true));
+  for (const [opener, tip] of openers) {
+    opener.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse") void showTip(tip);
+    });
+    opener.addEventListener("pointerleave", () => (tip.hidden = true));
+    opener.addEventListener("blur", () => (tip.hidden = true));
+  }
 
   return {
     show() {
-      tip.hidden = true;
+      hideTips();
       liveRow.hidden = true;
       reload.hidden = true;
       if (!canCheck) return;

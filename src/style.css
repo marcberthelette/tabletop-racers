@@ -1488,6 +1488,7 @@ body[data-dialog="confirm"] #paused-card {
 }
 
 #settings[data-from="pause"] :is(#open-version, #settings-account),
+#account[data-from="panel"] #account-version,
 #account[data-from="panel"] #account-settings {
   display: none;
 }
@@ -1547,24 +1548,30 @@ body[data-dialog="confirm"] #paused-card {
   color: var(--btn-icon);
 }
 
-.screen.full #open-version {
-  padding: 0 12px;
-  font-size: 16px;
+.screen.full button.open-version {
   font-weight: 700;
 }
 
-#version-tip {
-  position: absolute;
-  top: 100%;
-  right: 60px;
-  z-index: 3;
-  padding: 6px 10px;
-  border: 1px solid var(--panel-border);
-  border-radius: 8px;
-  background: var(--panel-bg);
-  box-shadow: var(--panel-shadow);
-  font-size: 14px;
-  white-space: nowrap;
+/* A newer version is live: the "?" is filled and glows. */
+body[data-update] .screen.full button.open-version {
+  --update-glow: #ffd166;
+
+  border-color: var(--update-glow);
+  background: var(--update-glow);
+  box-shadow: 0 0 10px 3px var(--update-glow);
+  animation: update-glow 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes update-glow {
+  to {
+    box-shadow: 0 0 3px 1px var(--update-glow);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-update] .screen.full button.open-version {
+    animation: none;
+  }
 }
 
 #version-line,
@@ -1581,7 +1588,6 @@ body[data-dialog="confirm"] #paused-card {
 }
 
 #version-live[hidden],
-#version-tip[hidden],
 #version-reload[hidden] {
   display: none;
 }
