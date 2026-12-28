@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, tap } from "./helpers.js";
+import { open, tap, toHome, toRace } from "./helpers.js";
 
 // Spec 08-01: a "?" in Settings opens "What's new": the running build and whether it is the live one.
 
@@ -41,11 +41,11 @@ test("a PC pointer resting on the ? shows the ref without a click", async ({ pag
   const { ref } = await running(page);
   await live(page, { ref: "abcdef1", built: "2026-12-13T10:00Z" });
   await tap(page, "Settings");
-  await expect(page.locator("#version-tip")).toBeHidden();
+  await expect(page.locator("#open-version + .tip")).toBeHidden();
   await page.locator("#open-version").hover();
-  await expect(page.locator("#version-tip")).toBeVisible();
-  await expect(page.locator("#version-tip")).toContainText(ref.split(" ")[0]);
-  await expect(page.locator("#version-tip")).toContainText("abcdef1");
+  await expect(page.locator("#open-version + .tip")).toBeVisible();
+  await expect(page.locator("#open-version + .tip")).toContainText(ref.split(" ")[0]);
+  await expect(page.locator("#open-version + .tip")).toContainText("abcdef1");
 });
 
 test("Latest: the live version.json holds the same ref", async ({ page }) => {
@@ -160,4 +160,69 @@ test("the ? is at least 44 by 44 pixels and reachable with Tab", async ({ page }
   }
   await expect(page.locator("#open-version")).toBeFocused();
   await expect(page.locator("#open-version")).toHaveAccessibleName("What's new");
+});
+
+const boxOf = (page, id) => page.locator(id).boundingBox();
+const settle = (page) => page.waitForFunction(() => !window.__game.guarded());
+
+/** The "?" sits left of its neighbour, is a full touch target, and opens What's new and back. */
+async function helpButton(page, id, neighbour) {
+  const q = page.locator(id);
+  await expect(q).toHaveText("?");
+  await expect(q).toHaveAccessibleName("What's new");
+  const [help, next] = await Promise.all([boxOf(page, id), boxOf(page, neighbour)]);
+  expect(help.x + help.width).toBeLessThanOrEqual(next.x);
+  expect(help.width).toBeGreaterThanOrEqual(44);
+  expect(help.height).toBeGreaterThanOrEqual(44);
+  const panel = page.getByRole("heading", { name: "What's new" });
+  for (const back of [
+    () => page.locator("#whatsnew-back").click(),
+    () => page.keyboard.press("Escape"),
+  ]) {
+    await settle(page);
+    await q.click();
+    await expect(panel).toBeVisible();
+    await settle(page);
+    await back();
+    await expect(panel).toBeHidden();
+    await expect(q).toBeVisible();
+  }
+}
+
+test("a ? left of Account on the main menu, Race, Settings and Account screens", async ({
+  page,
+}) => {
+  await open(page);
+  await live(page, "fail");
+  await toHome(page);
+  await helpButton(page, "#home-version", "#home-account");
+  await settle(page);
+  await page.locator("#home-account").click();
+  await helpButton(page, "#account-version", "#account-settings");
+  await settle(page);
+  await page.locator("#account-settings").click();
+  await helpButton(page, "#open-version", "#settings-account");
+  await settle(page);
+  await page.locator("#settings-back").click();
+  await toRace(page);
+  await helpButton(page, "#menu-version", "#open-account");
+});
+
+test("a ? left of Account on the Multiplayer screen", async ({ page }) => {
+  await open(page);
+  await live(page, "fail");
+  await toHome(page);
+  await settle(page);
+  await page.locator("#multiplayer").click();
+  await helpButton(page, "#lobby-entry-version", "#lobby-entry-account");
+});
+
+test("a PC pointer resting on the main menu's ? shows the ref", async ({ page }) => {
+  await open(page);
+  const { ref } = await running(page);
+  await live(page, { ref: "abcdef1", built: "2026-12-13T10:00Z" });
+  await toHome(page);
+  await page.locator("#home-version").hover();
+  await expect(page.locator("#home-version + .tip")).toContainText(ref.split(" ")[0]);
+  await expect(page.locator("#home-version + .tip")).toContainText("abcdef1");
 });

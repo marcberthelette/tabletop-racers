@@ -1,5 +1,5 @@
-// "New version available · Update" on the menu and the finish card (spec 08-02). The check is the
-// one of the What's new panel: a GET of version.json on the game's own address, nothing else.
+// "New version available · Update" on the menu and the finish card (spec 08-02), and a glow on every
+// "?" button. The check is the one of the What's new panel: a GET of version.json on the game's own address, nothing else.
 import { onTap } from "../input/tap.js";
 import { VERSION } from "../version.js";
 import { compare, fetchLiveRef } from "./whatsnew.js";
@@ -39,6 +39,14 @@ export function createUpdateNotice({ canCheck }) {
   /** @param {string | null} live */
   const newer = (live) => compare(VERSION.ref, live) === "newer";
 
+  /** Every "?" glows, and says why, while a newer version is live. @param {boolean} on */
+  const glow = (on) => {
+    document.body.toggleAttribute("data-update", on);
+    for (const button of document.querySelectorAll(".open-version")) {
+      button.setAttribute("aria-label", on ? "What's new: update available" : "What's new");
+    }
+  };
+
   return {
     /**
      * Ask (or reuse a young answer), then show the line on this screen if a newer version is live.
@@ -58,6 +66,7 @@ export function createUpdateNotice({ canCheck }) {
       const live = await fetchLiveRef();
       if (mine !== ticket) return false;
       last = { at: Date.now(), live };
+      glow(newer(live));
       line.hidden = !newer(live);
       return !line.hidden;
     },
