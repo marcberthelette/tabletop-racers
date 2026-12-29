@@ -32,6 +32,10 @@ The manual builder's flag and droplet mode buttons become buttons that open thes
 None
 
 ## Decided by the agent
+- Obstacles keeps the Amount panel; both screens have a message line for refusals.
+- Waypoints asks who a published track's author is, as the flag does today, and drops an answer that comes after leaving.
+- The grid and its touch handling are shared with the manual builder. Waypoints shows spots and ignores taps on them; Obstacles shows no flags.
+- A large table's cells are at least 20 pixels at 568 by 320.
 - The owner's "navigation" editor is the waypoint editor, and its button reads Waypoints.
 
 ## Acceptance scenarios

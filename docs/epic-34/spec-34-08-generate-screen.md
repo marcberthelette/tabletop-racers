@@ -7,6 +7,7 @@ updated: 2026-12-29
 # Spec 34-08: the Generate screen
 
 **Status:** Specified — 2026-12-29
+**Reviewed:** 2026-12-29 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: a screen like the Race screen, for generating
@@ -19,7 +20,7 @@ Generate, on the builder menu and the manual builder, opens a screen with a larg
 Saving or racing from this screen; new generator choices.
 
 ## Contract
-Needs: `generateLap` and `lengthsFor` of [[spec-34-03-tile-rules]], `piecesOff()` and `openTiles()` of [[spec-34-07-tiles-screen]], `openWaypoints()` and `openObstacles()` of [[spec-34-06-layer-editors]], the track of [[spec-34-04-builder-menu]].
+Needs: `tableSize` of [[spec-34-01-table-size-format]], `openManualBuilder()` of [[spec-34-04-builder-menu]], `generateLap` (called with road `both` and extras) and `lengthsFor` of [[spec-34-03-tile-rules]], `piecesOff()` and `openTiles()` of [[spec-34-07-tiles-screen]], `openWaypoints()` and `openObstacles()` of [[spec-34-06-layer-editors]], the track of [[spec-34-04-builder-menu]].
 Provides `openGenerate()`, on `#builder-tools` and `#manual-tools`. The Generate panel with Road and Extras goes.
 
 ## Business rules
@@ -38,6 +39,9 @@ Provides `openGenerate()`, on `#builder-tools` and `#manual-tools`. The Generate
 | Does the manual builder also have Generate? | Yes, on both it and the menu |
 
 ## Decided by the agent
+- Opening the screen generates nothing; only its own Generate does.
+- The view is the whole table, unfinished tracks included, with problems and messages under it. Esc acts as Back.
+- A length is kept when tapped; on Small a kept Long shows as Medium and stays Long for bigger tables.
 - The screen has no Race, Save or Undo: they are one Back away.
 - Table size and Road / Table are set on the builder menu, not here.
 

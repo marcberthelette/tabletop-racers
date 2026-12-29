@@ -7,6 +7,7 @@ updated: 2026-12-29
 # Spec 34-01: table sizes
 
 **Status:** Specified — 2026-12-29
+**Reviewed:** 2026-12-29 · Model: Sonnet · Effort: high · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
 **Deliverable:** rules and drawing: a track has a table size, kept, raced and shared
@@ -52,6 +53,10 @@ Provides to [[spec-34-02-table-size-server]]: the reader above, `hello.tracks` 7
 | What is "table size"? | A real table that is raced on, kept with the track; today's is Medium |
 
 ## Decided by the agent
+- `readCode` alone accepts a bare `T7` on Large; the shared size step refuses it, runs before spots are read, and publish runs it even with no `surfaces`.
+- `readLayers` accepts the size bits and never resizes. At publish a bare `T7` answers `bad code`, size bits that do not suit the code `bad layers`.
+- `T7` leaves the "newer version" patterns of `readTrackId` and `src/game/link.js`; the 12 by 8 check in `src/storage.js` moves to the new limits.
+- A grid outside `TABLES` writes no size bit. Until [[spec-34-03-tile-rules]], Generate lays a Medium lap.
 - Small is 8 by 6 and Large is 16 by 10; Medium is today's table. Large stops at 16 wide because a spot's offset is written in one character.
 - The size is part of the track's identity, written beside "open table".
 - A box bigger than Medium takes a new code version so that an older game says it needs an update.
