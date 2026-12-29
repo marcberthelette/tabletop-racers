@@ -20,7 +20,7 @@ Waypoints and Obstacles are buttons on the builder menu and the manual builder, 
 New obstacle kinds; any change to what waypoints or obstacles do.
 
 ## Contract
-Needs: the track, history, Back and the `#builder-tools` and `#manual-tools` rows of [[spec-34-04-builder-menu]].
+Needs: the grid, `src/ui/grid.js`, of [[spec-34-05-manual-builder]]; the track, history, Back and the `#builder-tools` and `#manual-tools` rows of [[spec-34-04-builder-menu]].
 Provides: `openWaypoints()`, `openObstacles()`, also used by [[spec-34-08-generate-screen]].
 The manual builder's flag and droplet mode buttons become buttons that open these screens.
 
@@ -34,6 +34,7 @@ The manual builder's flag and droplet mode buttons become buttons that open thes
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | Undo reaches a track that cannot be raced: what then? | Stay, tools off, say why; Redo and Back still work |
+| 2 | Epic review: who provides the shared grid? | [[spec-34-05-manual-builder]]; this spec reuses it |
 
 ## Decided by the agent
 - Back, Undo and Redo cancel a held drag; Esc acts as Back, or closes an open panel; reopening a screen adds no second listeners.

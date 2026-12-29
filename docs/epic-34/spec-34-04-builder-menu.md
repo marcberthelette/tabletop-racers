@@ -21,7 +21,7 @@ The other screens' own buttons: Tiles ([[spec-34-07-tiles-screen]]), Waypoints a
 
 ## Contract
 Needs: `TABLES`, `tableSize`, `resize` of [[spec-34-01-table-size-format]].
-Provides: `openBuilderMenu()` and `openManualBuilder()`; one track in edit, shared by every builder screen, in `src/ui/edit.js`: `current()` gives `{ track, mode, savedId, name, unsaved, canUndo, canRedo, generated, obstacles }` (the last two are what Generate and Generate obstacles laid); `apply(track, mode?, laid?)` is one undo step, `laid` being `{ generated }` or `{ obstacles }`, and answers whether it removed a cup or cereal from the start; `open(entry)` loads a track and sets what unsaved is compared with; `undo()`, `redo()`, `clearHistory()`, and `onChange(listener)`; a button row `#builder-tools` on the menu and `#manual-tools` on the manual builder, that the later specs add to. On every other builder screen Back returns to the screen that opened it; the manual builder's Back always returns to the menu. Manual builder opens today's builder screen, which loses Back-to-main-menu, Open, Road / Table, Save and More and keeps Generate, Generate obstacles, Flip, waypoints and surfaces until [[spec-34-06-layer-editors]] and [[spec-34-08-generate-screen]].
+Provides: `tableSvg(track)` in `src/render/tiles.js`, the picture of the whole table with the track, spots and open-table cereal on it, for any size and unfinished tracks too, reused by [[spec-34-08-generate-screen]]; `openBuilderMenu()` and `openManualBuilder()`; one track in edit, shared by every builder screen, in `src/ui/edit.js`: `current()` gives `{ track, mode, savedId, name, unsaved, canUndo, canRedo, generated, obstacles }` (the last two are what Generate and Generate obstacles laid); `apply(track, mode?, laid?)` is one undo step, `laid` being `{ generated }` or `{ obstacles }`, and answers whether it removed a cup or cereal from the start; `open(entry)` loads a track and sets what unsaved is compared with; `undo()`, `redo()`, `clearHistory()`, and `onChange(listener)`; a button row `#builder-tools` on the menu and `#manual-tools` on the manual builder, that the later specs add to. On every other builder screen Back returns to the screen that opened it; the manual builder's Back always returns to the menu. Manual builder opens today's builder screen, which loses Back-to-main-menu, Open, Road / Table, Save and More and keeps Generate, Generate obstacles, Flip, waypoints and surfaces until [[spec-34-06-layer-editors]] and [[spec-34-08-generate-screen]].
 
 ## Business rules
 - The menu shows a picture of the whole table with the track on it, drawn with the same pieces as the Race screen and not cropped to them.
@@ -49,6 +49,7 @@ Provides: `openBuilderMenu()` and `openManualBuilder()`; one track in edit, shar
 | Does the manual builder also have Waypoints, Obstacles and Generate? | Yes, on both it and the menu |
 | Is the menu's picture the whole table or cropped to the track? | The whole table |
 | Does "Clear the grid" keep this track's size? | Yes |
+| Epic review: who builds the picture of the whole table? | This spec; the Generate screen reuses it |
 
 ## Decided by the agent
 - Tapping the menu's picture does nothing; it shows spots and the open table's cereal.

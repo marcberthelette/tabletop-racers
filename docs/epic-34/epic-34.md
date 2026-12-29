@@ -7,7 +7,7 @@ updated: 2026-12-29
 # Epic 34: builder menu
 
 **Status:** Planned — 2026-12-29
-**Epic review:** pending
+**Epic review:** done 2026-12-29
 **Kind:** Feature
 
 ## Goal
@@ -35,6 +35,10 @@ The request: the builder is too crowded. The main menu's builder opens a builder
 | 5 | What does turning a tile off do? | Gone from the builder and Generate, tracks keep it; it can be turned on again |
 | 6 | Where do Open, Save, More and Race go? | The builder menu |
 | 7 | Does the manual builder also have Waypoints, Obstacles and Generate? | Yes, on both it and the menu |
+
+## Epic review
+- Overlap: [[spec-34-04-builder-menu]] builds the picture of the whole table and [[spec-34-08-generate-screen]] reuses it.
+- Mismatch: [[spec-34-05-manual-builder]] provides the grid and [[spec-34-06-layer-editors]] reuses it.
 
 ## Out of scope
 New pieces or obstacle kinds; other table shapes; table size for built-in or tournament tracks.
