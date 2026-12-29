@@ -13,21 +13,21 @@ updated: 2026-12-29
 **Guarded:** no
 
 ## Outcome
-Generate on the builder menu opens a screen with a large view of the track, a Length choice and a Generate button, and buttons to Tiles, Manual builder, Waypoints and Obstacles.
+Generate, on the builder menu and the manual builder, opens a screen with a large view of the track, a Length choice and a Generate button, and buttons to Tiles, Manual builder, Waypoints and Obstacles.
 
 ## Out of scope
 Saving or racing from this screen; new generator choices.
 
 ## Contract
 Needs: `generateLap` and `lengthsFor` of [[spec-34-03-tile-rules]], `piecesOff()` and `openTiles()` of [[spec-34-07-tiles-screen]], `openWaypoints()` and `openObstacles()` of [[spec-34-06-layer-editors]], the track of [[spec-34-04-builder-menu]].
-The Generate panel with Road and Extras goes.
+Provides `openGenerate()`, on `#builder-tools` and `#manual-tools`. The Generate panel with Road and Extras goes.
 
 ## Business rules
 - Generate makes a lap on the chosen table and draws it in the same screen.
 - It asks "Replace the tiles on the grid?" in the same cases as today, is one undo step, and keeps the switches and drops the spots as today.
 - Length offers Small, Medium, Long; a length the table does not offer is dimmed, and the longest offered is used.
 - The length chosen is kept; a stored road or extras choice is ignored.
-- Back returns to the builder menu; Tiles, Waypoints and Obstacles return here; Manual builder's Back returns to the builder menu.
+- Back returns to the screen that opened it; Tiles, Waypoints and Obstacles return here; Manual builder's Back returns to the builder menu.
 - Waypoints and Obstacles are dimmed while there is no raceable track.
 - Everything is on screen at 568 by 320.
 
@@ -35,6 +35,7 @@ The Generate panel with Road and Extras goes.
 | Question | Answer |
 | --- | --- |
 | Road and Extras? | Removed; the Tiles screen decides |
+| Does the manual builder also have Generate? | Yes, on both it and the menu |
 
 ## Decided by the agent
 - The screen has no Race, Save or Undo: they are one Back away.

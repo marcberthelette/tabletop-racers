@@ -13,15 +13,15 @@ updated: 2026-12-29
 **Guarded:** no
 
 ## Outcome
-Waypoints and Obstacles are buttons on the builder menu, each opening its own screen with only its tools.
+Waypoints and Obstacles are buttons on the builder menu and the manual builder, each opening its own screen with only its tools.
 
 ## Out of scope
 New obstacle kinds; any change to what waypoints or obstacles do.
 
 ## Contract
-Needs: the track, history, Back and button row of [[spec-34-04-builder-menu]].
+Needs: the track, history, Back and the `#builder-tools` and `#manual-tools` rows of [[spec-34-04-builder-menu]].
 Provides: `openWaypoints()`, `openObstacles()`, also used by [[spec-34-08-generate-screen]].
-The manual builder loses the flag and droplet buttons.
+The manual builder's flag and droplet mode buttons become buttons that open these screens.
 
 ## Business rules
 - Both buttons are dimmed while the track cannot be raced.

@@ -22,7 +22,7 @@ Turning tiles off ([[spec-34-07-tiles-screen]]); new pieces.
 Needs: the track, history and Back of [[spec-34-04-builder-menu]].
 Adds the Step by step button to this screen; it leaves More.
 Provides: the palette reads the set of pieces that are on (all, until [[spec-34-07-tiles-screen]]).
-The screen keeps the grid, the palette, Back, Undo, Redo, Flip, Step by step, Race and the line of problems, and its Generate, waypoint and surfaces buttons until [[spec-34-06-layer-editors]] and [[spec-34-08-generate-screen]] move them.
+The screen keeps the grid, the palette, Back, Undo, Redo, Flip, Step by step, Race and the line of problems, and buttons to Waypoints, Obstacles and Generate (today's until [[spec-34-06-layer-editors]] and [[spec-34-08-generate-screen]] turn them into buttons that open those screens).
 
 ## Business rules
 - The palette shows 8 pieces, or 6 where 8 do not fit with 44 pixel buttons, then "...". With no more on than it can show, there is no "...".

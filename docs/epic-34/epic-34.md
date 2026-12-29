@@ -33,6 +33,7 @@ The request: the builder is too crowded. The main menu's builder opens a builder
 | 4 | Road and Extras in Generate? | Removed; Tiles decides |
 | 5 | What does turning a tile off do? | Gone from the builder and Generate, tracks keep it; it can be turned on again |
 | 6 | Where do Open, Save, More and Race go? | The builder menu |
+| 7 | Does the manual builder also have Waypoints, Obstacles and Generate? | Yes, on both it and the menu |
 
 ## Out of scope
 New pieces or obstacle kinds; other table shapes; table size for built-in or tournament tracks.
