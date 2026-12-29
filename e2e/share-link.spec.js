@@ -5,7 +5,18 @@ import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
 import { BREAKFAST_NAMES, readTrackName } from "../src/game/track-names.js";
 import { A_TO_B, SHORT_LOOP } from "../src/game/tracks.js";
-import { hold, loops, newTrack, tap, tapId, ready, toBuilder, toRace } from "./helpers.js";
+import {
+  hold,
+  loops,
+  newTrack,
+  tap,
+  tapId,
+  ready,
+  toBuilder,
+  toRace,
+  builderLine,
+  leaveBuilder,
+} from "./helpers.js";
 
 const [TRACK, OTHER] = loops(2);
 const CODE = String(writeCode(TRACK, "laps"));
@@ -26,9 +37,6 @@ async function share(page) {
   await expect(page.locator("#build-share")).toBeVisible();
   await tap(page, "Share");
 }
-const builderLine = (/** @type {import("@playwright/test").Page} */ page) =>
-  page.locator("#problems");
-
 /** The saved tracks, as stored. @param {import("@playwright/test").Page} page */
 const stored = (page) =>
   page.evaluate((prefix) => {
@@ -151,7 +159,7 @@ test("a link to an A to B track says the type is not available yet", async ({ pa
 });
 
 test("a code of a newer version says to reload", async ({ page }) => {
-  await openAt(page, `#t=T7${CODE.slice(2)}`);
+  await openAt(page, `#t=T8${CODE.slice(2)}`);
   await expect(question(page)).toHaveText("This link needs a newer version of the game: reload");
 });
 
@@ -298,6 +306,6 @@ test("a link that arrives in the builder waits for the menu", async ({ page }) =
   await page.evaluate((hash) => (location.hash = hash), `#t=${writeCode(OTHER, "laps")}`);
   await page.waitForTimeout(300);
   await expect(question(page)).toBeHidden();
-  await tap(page, "Back");
+  await leaveBuilder(page);
   await expect(question(page)).toHaveText(/^Add .+\?$/);
 });

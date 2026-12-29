@@ -238,3 +238,5 @@ One entry per line: `A-N`, date, what, why, how to undo.
 - A-227 (2026-12-29): the table size is bits 4 and 8 of `O1`, and a box bigger than Medium takes code version `T7`; the lobby uses `hello.tracks` 7 and `hello.surfaces` 4. Why: additive; old tracks keep their ids and old games ask for an update. Undo: change the format spec before anything is published.
 - A-228 (2026-12-29): wide-road-only generation goes, as the narrow pieces cannot be turned off; Long is not offered on Small. Undo: allow turning off the narrow pieces in [[spec-34-03-tile-rules]].
 
+- A-229 (2026-12-29): [[epic-34]] is built on the session's `claude/` branch with one pull request, the five screen specs (34-04 to 34-08) in one commit. Why: the owner asked for one pull request, the session pushes to its own branch (as A-220), and the screens replace one module together. Undo: nothing to undo once merged.
+- A-230 (2026-12-29): a grid that is none of the three tables counts as Medium, in Generate, spots and the builder. Why: built-in tracks keep smaller grids of their own. Undo: give the built-in tracks Medium grids in `src/game/tracks.js`.

@@ -31,7 +31,8 @@ const without = (track, place) => ({
   tiles: track.tiles.map((t) => (t === path(track)[place] ? { ...t, skip: true } : t)),
 });
 const cell = (page, t) => page.locator(`#grid [data-x="${t.x}"][data-y="${t.y}"]`);
-const line = (page) => page.locator("#problems");
+/** The line of the builder screen that is up. */
+const line = (page) => page.locator("#problems, #menu-problems").filter({ visible: true });
 const question = (page) => page.locator("#confirm-text");
 const layersOf = (page) =>
   page.evaluate(
@@ -166,6 +167,7 @@ test("the author removes a published waypoint for everyone, keeps the times and 
   expect(await layersOf(page)).toBe(writeLayers(without(MINE, 2), "laps"));
   expect(await page.evaluate((k) => localStorage.getItem(k), best)).toBe("900");
 
+  await tapId(page, "#menu-waypoints");
   await page.waitForTimeout(400);
   await press(page, cell(page, tiles[2]));
   await expect(line(page)).toHaveText("A removed waypoint cannot be added back");

@@ -365,12 +365,15 @@ body[data-screen="home"] #home,
 body[data-screen="menu"] #menu,
 body[data-screen="finish"] #finish,
 body[data-screen="tour"] #tour,
+body[data-screen="builder-menu"] #builder-menu,
+body[data-screen="generate"] #generate,
+body[data-screen="tiles"] #tiles,
 body[data-dialog="tournament"] #tournament,
 body[data-paused] #paused,
 body[data-dialog="save"] #save-dialog,
 body[data-dialog="confirm"] #confirm,
 body[data-dialog="more"] #more,
-body[data-dialog="generate"] #generate,
+body[data-dialog="pieces"] #pieces,
 body[data-dialog="obstacles"] #obstacles,
 body[data-dialog="against"] #against,
 body[data-dialog="settings"] #settings,
@@ -641,12 +644,15 @@ body[data-fade="finish"] #finish {
   -webkit-user-select: text;
 }
 
-/* The builder: the whole 12 by 8 grid, sized to fit beside the palette and the buttons. It has no
-   header and no action bar, so the grid gets the full height (spec 19-04). */
+/* The builder's grid screens: the whole table, sized to fit beside the palette and the buttons.
+   They have no header and no action bar, so the grid gets the full height (spec 19-04). */
 #builder {
+  /* The track's table, set by the grid. */
+  --cols: 12;
+  --rows: 8;
   --cell: min(
-    calc((100vw - 264px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 12),
-    calc((100dvh - 58px) / 8)
+    calc((100vw - 220px - env(safe-area-inset-left) - env(safe-area-inset-right)) / var(--cols)),
+    calc((100dvh - 58px) / var(--rows))
   );
 
   position: fixed;
@@ -672,7 +678,8 @@ body[data-screen="builder"] #builder {
 }
 
 #palette,
-.build-side {
+.build-side,
+.tool-column {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -680,25 +687,196 @@ body[data-screen="builder"] #builder {
   border-radius: calc(var(--panel-radius) / 2);
 }
 
-/* Laps and A to B: one joined row, each half at least 44 pixels wide (spec 07-03). */
+/* One joined row of choices (spec 07-03). */
 .modes {
   display: flex;
 }
 
-#builder .build-side .modes button {
-  width: 50%;
+.screen.full .modes button {
+  flex: 1;
   min-width: 44px;
   padding: 0;
-  font-size: 13px;
+  border-radius: 0;
+  font-size: 14px;
 }
 
-#builder .build-side .modes button:first-child {
+.screen.full .modes button + button {
+  margin-left: -2px;
+}
+
+.screen.full .modes button:first-child {
   border-radius: 22px 0 0 22px;
 }
 
-#builder .build-side .modes button:last-child {
-  margin-left: -2px;
+.screen.full .modes button:last-child {
   border-radius: 0 22px 22px 0;
+}
+
+.screen.full .modes button:disabled {
+  opacity: 0.35;
+}
+
+.modes[hidden] {
+  display: none;
+}
+
+/* The menu (spec 34-04) and Generate (spec 34-08): the table on one side, the choices on the other. */
+.builder-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+  padding: 8px;
+}
+
+.builder-view,
+.builder-controls {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.builder-controls {
+  overflow-y: auto;
+}
+
+.table-view {
+  flex: 1;
+  min-height: 0;
+}
+
+.table-view svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.under-view {
+  display: flex;
+  gap: 4px;
+  height: 44px;
+  flex: none;
+}
+
+.screen.full .under-view button {
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  font-size: 24px;
+}
+
+.screen.full .under-view button:disabled,
+.screen.full .tools button:disabled,
+.screen.full .full-bar button:disabled {
+  opacity: 0.35;
+}
+
+/* Messages wrap in a line of fixed height, so nothing moves under a finger. */
+#menu-problems,
+#generate-problems {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 14px;
+}
+
+#generate-problems {
+  flex: none;
+  height: 28px;
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.screen.full .tools button {
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 14px;
+}
+
+/* Generate's four buttons, two by two. */
+#generate .tools {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Every piece, to switch off and on (spec 34-07). */
+#tiles-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  grid-auto-rows: min-content;
+  gap: 6px;
+}
+
+#tiles-list button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--table);
+  font-size: 12px;
+}
+
+#tiles-list svg {
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+}
+
+#tiles-list button[aria-pressed="false"] {
+  opacity: 0.4;
+}
+
+.screen.full #tiles-list button[aria-pressed="true"] {
+  border-color: var(--panel-accent);
+  background: var(--table);
+  color: var(--panel-text);
+}
+
+.screen.full #tiles-list button[aria-disabled="true"] {
+  opacity: 1;
+}
+
+/* The panel behind "..." (spec 34-05). */
+#pieces {
+  background: var(--dim);
+}
+
+#pieces-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+}
+
+#pieces-list {
+  display: grid;
+  grid-template-columns: repeat(6, 48px);
+  gap: 8px;
+}
+
+#pieces-list button {
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  background: var(--table);
+}
+
+#pieces-list svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
 /* On the panels the buttons are the panel's: outlined in its border colour, the chosen one filled. */
@@ -718,38 +896,39 @@ body[data-screen="builder"] #builder {
   color: #fff;
 }
 
-/* The pieces in three columns, with Flip and Waypoints under them (specs 22-05, 32-05). No
-   padding: the grid's cells stay 24 pixels on a short phone. */
+/* The pieces in two columns, so the grid has the room (spec 34-05). */
 #builder #palette {
   display: grid;
-  grid-template-columns: repeat(3, 44px);
+  grid-template-columns: repeat(2, 44px);
   grid-auto-rows: 44px;
+  align-content: center;
   gap: 4px;
   padding: 0;
 }
 
 #builder #palette button {
   width: 44px;
+  min-width: 44px;
   height: 44px;
+  min-height: 44px;
   padding: 4px;
   border-radius: 8px;
   background: var(--table);
 }
 
-/* The Waypoints (spec 21-08) and Flip (spec 22-05) buttons, under the pieces; they rest while
-   either is on. */
-#builder :is(#build-surfaces, #build-waypoints, #build-flip) {
+#builder #build-flip,
+#builder #build-pieces {
   font-size: 24px;
 }
 
-#builder :is(#build-surfaces, #build-waypoints, #build-flip)[aria-pressed="true"],
+#builder #build-flip[aria-pressed="true"],
 #builder #palette [data-item][aria-pressed="true"] {
   background: var(--panel-accent);
 }
 
-/* The surfaces button takes the next place after the pieces; Flip and Waypoints have the row after. */
-#build-flip {
-  grid-column: 1;
+/* The waypoint screen has no palette; its room stays, so the grid does not move. */
+#builder[data-tool="waypoints"] #palette {
+  visibility: hidden;
 }
 
 /* Step by step (spec 26-03): the offered pieces and Done take the palette's place. */
@@ -817,21 +996,21 @@ body[data-screen="builder"] #builder {
 #builder .build-side button {
   width: 96px;
   min-height: 44px;
-  padding: 0 8px;
-  font-size: 16px;
+  padding: 0 4px;
+  font-size: 14px;
 }
 
-/* Back and Open share a row, so the Road / Table control fits a short phone (spec 33-01). */
-.build-side .pair {
-  display: flex;
-  gap: 4px;
+#builder .build-side button:disabled {
+  opacity: 0.35;
 }
 
-#builder .build-side .pair button {
-  width: 46px;
-  min-width: 44px;
+.build-side [hidden],
+.tool-column [hidden] {
+  display: none;
+}
+
+.build-side .tool-column {
   padding: 0;
-  font-size: 13px;
 }
 
 #builder svg {
@@ -885,8 +1064,8 @@ body[data-screen="builder"] #builder {
 #grid {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(12, var(--cell));
-  grid-template-rows: repeat(8, var(--cell));
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-template-rows: repeat(var(--rows), var(--cell));
   background: var(--table);
   outline: 4px solid var(--rim);
 }
@@ -928,7 +1107,7 @@ body[data-screen="builder"] #builder {
 .under-grid {
   display: flex;
   gap: 4px;
-  width: calc(var(--cell) * 12);
+  width: calc(var(--cell) * var(--cols));
   height: 44px;
 }
 
@@ -967,7 +1146,7 @@ body:is(
     [data-dialog="create"],
     [data-dialog="picker"]
   )
-  #builder {
+  :is(#builder, #builder-menu, #generate, #tiles) {
   display: none;
 }
 
@@ -1031,12 +1210,10 @@ body:is(
 }
 
 /* The choices behind Generate (spec 25-07): a small card like More. */
-#generate,
 #obstacles {
   background: var(--dim);
 }
 
-#generate-card,
 #obstacles-card {
   display: flex;
   flex-direction: column;
@@ -1048,17 +1225,15 @@ body:is(
   padding: 12px;
 }
 
-#generate-card .row,
 #obstacles-card .row {
   display: flex;
   gap: 6px;
 }
 
-#generate-card button:disabled {
+#obstacles-card button:disabled {
   opacity: 0.35;
 }
 
-#generate-card button,
 #obstacles-card button {
   flex: 1;
   min-width: 44px;

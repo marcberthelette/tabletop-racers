@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "34"
 updated: 2026-12-29
 ---
 # Spec 34-01: table sizes
 
-**Status:** Specified — 2026-12-29
+**Status:** Built — `make check` on the iPhone browser is still owed; CI runs it
 **Reviewed:** 2026-12-29 · Model: Sonnet · Effort: high · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
@@ -62,6 +62,7 @@ Provides to [[spec-34-02-table-size-server]]: the reader above, `hello.tracks` 7
 - A box bigger than Medium takes a new code version so that an older game says it needs an update.
 - `tableSize` of a grid that is not in `TABLES` gives no name.
 - `generateLap` and `server/check.js` use Medium or the track's table where they use `MAX_COLS` and `MAX_ROWS` as the table today, so seeds and old run checks do not change.
+- A grid that is none of the three tables (a built-in track's smaller one) counts as Medium.
 
 ## Acceptance scenarios
 - **Unchanged.** Given each built-in and a saved track from before, then their codes and ids are the same.
@@ -71,6 +72,6 @@ Provides to [[spec-34-02-table-size-server]]: the reader above, `hello.tracks` 7
 - **Edge.** Given a Small track, when the car passes the edge of the 8 by 6 table, then it falls.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says how it works now
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` says how it works now
 - [ ] `make check` passes

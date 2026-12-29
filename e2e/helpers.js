@@ -78,8 +78,16 @@ export async function open(page, orientation = "landscape") {
   return problems;
 }
 
+/** The builder's buttons that only its menu has. */
+const ON_MENU = ["Open", "Save", "More"];
+/** Whether this screen is up, with no panel over it. */
+const onScreen = (page, name) =>
+  page.evaluate((name) => window.__game?.screen() === name && !document.body.dataset.dialog, name);
+
 /** Tap an on-screen button: the game reacts on pointerdown. */
 export async function tap(page, name) {
+  // Open, Save and More are on the builder menu (spec 34-04): from the grid, go Back first.
+  if (ON_MENU.includes(name) && (await onScreen(page, "builder"))) await toBuilderMenu(page);
   // The Race screen's button names its choice ("Race, Short loop, 3 laps"), beside "Race against".
   const label = name === "Race" ? /^Race($|,)/ : name;
   // A player taps once a screen has settled; the game ignores taps for a moment after one changes.
@@ -119,19 +127,45 @@ export async function sure(page) {
     .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
 }
 
-/** From the main menu, open the builder: it has the last track opened or saved there (spec 19-04). */
-export async function openBuilder(page) {
+/** From a builder screen, go Back to the builder menu (spec 34-04). */
+export async function toBuilderMenu(page) {
+  while (["builder", "generate", "tiles"].includes(await current(page))) {
+    const back = { builder: "#tool-back", generate: "#generate-back", tiles: "#tiles-back" };
+    await tapId(page, back[await current(page)]);
+  }
   await unguarded(page);
-  await tap(page, "Track Builder");
-  await expect.poll(() => current(page)).toBe("builder");
 }
 
-/** In the builder, open a built-in or saved track by its name with Open. */
+/** From the builder menu, open the manual builder. */
+export async function toManual(page) {
+  if ((await current(page)) !== "builder-menu") return;
+  await tapId(page, "#build-manual");
+  await expect.poll(() => current(page)).toBe("builder");
+  await unguarded(page);
+}
+
+/** From the main menu, open the builder's menu: it has the last track opened or saved there. */
+export async function openBuilderMenu(page) {
+  await unguarded(page);
+  await tap(page, "Track Builder");
+  await expect.poll(() => current(page)).toBe("builder-menu");
+  await unguarded(page);
+}
+
+/** From the main menu, open the builder on its grid. */
+export async function openBuilder(page) {
+  await openBuilderMenu(page);
+  await toManual(page);
+}
+
+/** In the builder, open a built-in or saved track by its name with Open, on the grid. */
 export async function openInBuilder(page, name) {
+  await toBuilderMenu(page);
   await tap(page, "Open");
   await expect(page.locator("#picker")).toBeVisible();
   await pickCard(page, name);
   await unguarded(page);
+  await toManual(page);
 }
 
 /**
@@ -151,10 +185,11 @@ export async function toBuilder(page) {
 /** Open the builder on an empty grid: Track Builder, then More and New track. */
 export async function newTrack(page) {
   await toHome(page);
-  await openBuilder(page);
+  await openBuilderMenu(page);
   await tap(page, "More");
   await tap(page, "New track");
   await unguarded(page);
+  await toManual(page);
 }
 
 /** The names of Button size, smallest first, and each one's value. */
@@ -250,6 +285,8 @@ async function point(target) {
  * The game never relies on pointer capture, so these synthetic touches behave like real ones.
  */
 export async function drag(page, from, to) {
+  // The grid is the manual builder's (spec 34-04).
+  if (await onScreen(page, "builder-menu")) await toManual(page);
   const a = await point(from);
   const b = await point(to);
   // A finger, like a tap, waits for a screen to settle.
@@ -294,6 +331,7 @@ export async function pickName(page, name) {
 
 /** In the builder, open the Save card and give it a name; the card stays open. */
 export async function openSave(page, name) {
+  await toBuilderMenu(page);
   await tap(page, "Save");
   await expect(page.locator("#save-dialog")).toBeVisible();
   if (name) await pickName(page, name);
@@ -307,6 +345,7 @@ export async function saveAs(page, name) {
   await openSave(page, name);
   await confirmSave(page);
   await expect(page.locator("#save-dialog")).toBeHidden();
+  await toManual(page);
 }
 
 /** A list name for the i-th of many saved tracks, such as "Sticky Bowl": every one differs. */
@@ -337,4 +376,41 @@ export async function toHome(page) {
   await tapId(page, "#race-back");
   await expect.poll(() => current(page)).toBe("home");
   await unguarded(page);
+}
+
+/** Leave the builder for the main menu, by way of its menu; it may ask about unsaved changes. */
+export async function leaveBuilder(page) {
+  await toBuilderMenu(page);
+  await tapId(page, "#build-menu");
+}
+
+/**
+ * From a builder screen, Generate on its own screen (spec 34-08), answering yes when it asks, and
+ * come back to the manual builder.
+ */
+export async function generateHere(page, { replace = false } = {}) {
+  await toBuilderMenu(page);
+  await tapId(page, "#menu-generate");
+  await tapId(page, "#generate-go");
+  if (replace) await tapId(page, "#confirm-ok");
+  await tapId(page, "#generate-back");
+  await toManual(page);
+}
+
+/** On the manual builder, bring a piece into the palette from behind "..." (spec 34-05). */
+export async function inPalette(page, type) {
+  if (await page.locator(`#palette [data-piece="${type}"]`).isVisible()) return;
+  await tapId(page, "#build-pieces");
+  await tapId(page, `#pieces [data-pick="${type}"]`);
+  await unguarded(page);
+}
+
+/** The message line of the builder screen that is up: the grid's or the menu's. */
+export const builderLine = (page) =>
+  page.locator("#problems, #menu-problems").filter({ visible: true });
+
+/** Road or Table is chosen on the builder menu (spec 34-04). */
+export async function pickTable(page, table) {
+  await toBuilderMenu(page);
+  await tapId(page, `[data-table="${table}"]`);
 }

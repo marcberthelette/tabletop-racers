@@ -13,6 +13,7 @@ import {
   pick,
   newTrack,
   toBuilder,
+  leaveBuilder,
 } from "./helpers.js";
 
 const scene = (page) => page.evaluate(() => window.__game.scene());
@@ -160,7 +161,7 @@ test("a still screen is not drawn again; a moving car is drawn every frame", asy
   await newTrack(page);
   await expect(page.locator("#grid")).toBeVisible();
   await still(page);
-  await tap(page, "Back");
+  await leaveBuilder(page);
   await race(page);
   await still(page);
 

@@ -530,15 +530,15 @@ function lapOf(seed, { length, road, extras, grids, off }) {
  */
 export function generateLap(seed, current, choice = {}) {
   const { length = "medium", road = "both", extras = false, off = new Set() } = choice;
-  const size = tableSize(current);
-  if (!size) throw new Error(`no table is ${current.cols} by ${current.rows}`);
+  // A built-in track's own smaller grid counts as Medium.
+  const size = tableSize(current) ?? "medium";
   const offered = lengthsFor(size);
   const wide = road !== "skinny" && !JOINER_TYPES.every((t) => off.has(t));
   const asked = {
     length: offered.includes(length) ? length : offered[offered.length - 1],
     road: wide ? road : /** @type {const} */ ("skinny"),
     extras: extras && road !== "wide",
-    grids: gridsOf(current),
+    grids: gridsOf(emptyTrack(size)),
     off,
   };
   const plain = asked.road === "skinny" && !asked.extras;

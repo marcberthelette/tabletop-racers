@@ -18,6 +18,7 @@ const NAMES = /** @type {Record<string, string>} */ ({
   innerTurn: "Inner turn",
   jump: "Jump",
   cross: "Cross",
+  junction: "Junction",
 });
 
 /** A choice as the tests and the buttons know it. @param {import("../game/track.js").Tile} tile */
@@ -29,16 +30,13 @@ export const isLoneStart = (track) =>
 
 /**
  * @param {{
- *   palette: HTMLElement, grid: HTMLElement, cells: HTMLElement[][],
+ *   palette: HTMLElement, grid: HTMLElement, cells: () => HTMLElement[][],
  *   world: import("../game/worlds.js").World,
  *   car: () => import("../game/worlds.js").Part[],
  *   onPick: (choice: Choice) => void,
  * }} options
  */
 export function createSteps({ palette, grid, cells, world, car, onPick }) {
-  const usual = /** @type {HTMLElement[]} */ ([
-    ...palette.querySelectorAll("[data-piece], #build-flip"),
-  ]);
   const done = /** @type {HTMLElement} */ (palette.querySelector("#build-done"));
   const marker = document.createElement("div");
   marker.id = "step-car";
@@ -64,22 +62,21 @@ export function createSteps({ palette, grid, cells, world, car, onPick }) {
 
   return {
     /**
-     * Draw the mode, or with null put the builder's own palette back.
+     * Draw the mode, or with null take it away: the screen puts its own palette back.
      * @param {{ track: Track, found: Extract<Guide, { state: "empty" | "open" }> } | null} on
      */
     show(on) {
-      for (const el of usual) el.hidden = on !== null;
       done.hidden = on === null;
       for (const b of buttons) b.remove();
       buttons = [];
-      for (const row of cells) for (const cell of row) delete cell.dataset.next;
+      for (const row of cells()) for (const cell of row) delete cell.dataset.next;
       marker.hidden = on?.found.state !== "open";
       if (!on || on.found.state !== "open") return;
       const { end, next, choices } = on.found;
       buttons = choices.map((c) => button(c, end, on.track.open === true));
       done.before(...buttons);
       for (const { x, y } of next) {
-        const cell = cells[y]?.[x];
+        const cell = cells()[y]?.[x];
         if (cell) cell.dataset.next = "";
       }
       const x = end.cells.reduce((sum, c) => sum + c.x, 0) / end.cells.length;

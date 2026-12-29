@@ -1,6 +1,7 @@
 // Wires the game to the browser: the menu, the builder, the race on its fixed clock, the controls,
 // pausing and saving.
 import { findBuilt } from "./game/builder.js";
+import { readOff, readOrder } from "./game/palette.js";
 import { RACE_BUTTON, makeCar } from "./game/cars.js";
 import { boxOf, writeCode } from "./game/code.js";
 import { makeBurst } from "./game/confetti.js";
@@ -59,6 +60,7 @@ import {
   isSyncing,
 } from "./storage.js";
 import { createBuilder } from "./ui/builder.js";
+import { shutBuilder } from "./ui/dialog.js";
 import { createGhostCheck } from "./ghost-check.js";
 import { createPicker } from "./ui/picker.js";
 import { createRenamedNotice } from "./ui/renamed.js";
@@ -216,7 +218,7 @@ const stopConfetti = () => {
   confetti.draw(null, null);
 };
 /** `home` is the main menu (spec 19-03), `menu` the Race screen.
- * @param {"home" | "menu" | "builder" | "race" | "finish" | "tour"} name */
+ * @param {"home" | "menu" | "builder-menu" | "builder" | "generate" | "tiles" | "race" | "finish" | "tour"} name */
 const screen = (name) => {
   document.body.dataset.screen = name;
   // Leaving the Race screen cancels the record's one-second wait.
@@ -848,11 +850,22 @@ const openLink = async () => {
 };
 addEventListener("hashchange", () => void openLink());
 
+/** Change settings and keep them. @param {Partial<import("./storage.js").Settings>} patch */
+const keep = (patch) => {
+  settings = { ...settings, ...patch };
+  saved.set(patch);
+};
+
 // The builder.
+/** The builder's screen a test drive started from. @type {ReturnType<typeof builder.screen>} */
+let testDrive = "builder-menu";
 const builder = createBuilder({
   tracks,
   world,
-  onRace: (track, mode) =>
+  show: (name) => screen(name),
+  onTable: (track) => showTrack(track, false),
+  onRace: (track, mode) => {
+    testDrive = builder.screen();
     start({
       track,
       mode,
@@ -864,7 +877,8 @@ const builder = createBuilder({
       board: null,
       code: null,
       fromBuilder: true,
-    }),
+    });
+  },
   // The Race screen shows the track just saved, if it is finished, when it comes back.
   onSaved: (id) => {
     const saved = tracks.list().tracks.find((t) => t.id === id);
@@ -912,24 +926,23 @@ const builder = createBuilder({
   isPublished: (code) => published.published(code),
   random: nameRandom,
   car: () => currentCar().parts,
-  choices: () => ({
-    length: settings.genLength ?? "medium",
-    road: settings.genRoad ?? "both",
-    extras: settings.genExtras ?? true,
-  }),
-  onChoose: ({ length, road, extras }) => {
-    settings = { ...settings, genLength: length, genRoad: road, genExtras: extras };
-    saved.set({ genLength: length, genRoad: road, genExtras: extras });
-  },
+  length: () => settings.genLength ?? "medium",
+  onLength: (genLength) => keep({ genLength }),
+  size: () => settings.table ?? "medium",
+  onSize: (table) => keep({ table }),
+  off: () => readOff(settings.off),
+  onOff: (off) => keep({ off }),
+  recent: () => readOrder(settings.recent),
+  onRecent: (recent) => keep({ recent }),
   amount: () => settings.genAmount ?? "some",
-  onAmount: (amount) => {
-    settings = { ...settings, genAmount: amount };
-    saved.set({ genAmount: amount });
-  },
+  onAmount: (genAmount) => keep({ genAmount }),
   guarded: () => guarded(),
   arm: () => (guardUntil = performance.now() + TAP_GUARD),
 });
 const NEWER = "A newer version is available: delete this copy, then open the track again to get it";
+/** The screens of the builder. */
+const BUILDER_SCREENS = ["builder-menu", "builder", "generate", "tiles"];
+const inBuilder = () => BUILDER_SCREENS.includes(document.body.dataset.screen ?? "");
 /**
  * The builder put a saved track on the grid: a published one of mine is checked against the server
  * (spec 20-06). A late answer changes nothing once the grid was touched or another track opened.
@@ -945,11 +958,11 @@ const loaded = async (id) => {
   const t = tracks.list().tracks.find((o) => o.id === id);
   const now = builder.shown();
   if (!row || !t?.pub || now.id !== id || now.edits !== before) return;
-  if (document.body.dataset.screen !== "builder" || document.body.dataset.dialog) return;
+  if (!inBuilder() || document.body.dataset.dialog) return;
   if (row.code === t.pub) {
     // Waypoints the answer brought are put on an untouched grid.
     const entry = writeLayers(t.track, t.mode) === cut || now.changed ? null : builtEntry({ id });
-    if (entry) build(entry);
+    if (entry) builder.redraw(entry);
     return;
   }
   // The newest layout saved beside an older copy: the older one stays.
@@ -963,7 +976,7 @@ const loaded = async (id) => {
   tracks.adopt(row.code, row.name, id);
   myTracks.forget();
   const entry = builtEntry({ id });
-  if (entry) build(entry);
+  if (entry) builder.redraw(entry);
   builder.note("Updated to the latest version");
 };
 /** The builder opens here next time, after a reload too. @param {import("./game/builder.js").BuiltRef | undefined} built */
@@ -977,11 +990,10 @@ const rememberBuilt = (built) => {
  */
 const build = (entry) => {
   rememberBuilt(entry?.id ? { id: entry.id } : entry?.code ? { code: entry.code } : undefined);
-  builder.open(entry);
   updateNotice.cancel();
+  builder.open(entry);
   // Behind the builder: the table and the track, never props (owner answer #1 of spec 02-05).
-  showTrack(entry?.track ?? emptyTrack(), false);
-  screen("builder");
+  showTrack(entry?.track ?? emptyTrack(settings.table), false);
 };
 /** The last raced track, when the phone has it: what a lobby is created with. */
 const lastOwn = () => loopWhere((c) => c.code === lastRaced().code);
@@ -1303,7 +1315,7 @@ const leave = () => {
   else if (setup?.fromBuilder) {
     race = null;
     setPaused(false);
-    screen("builder");
+    screen(testDrive);
   } else if (document.body.dataset.screen === "finish" && setup?.code) {
     // The Race screen shows the track and laps just raced (spec 19-07).
     openRace({
@@ -1567,7 +1579,7 @@ const {
   opened: () => {
     keys.releaseAll();
     $("#menu").inert = true;
-    $("#builder").inert = true;
+    shutBuilder(true);
     $("#lobby").inert = true;
     $("#tournament").inert = true;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -1576,7 +1588,7 @@ const {
   closed: () => {
     $("#tournament").inert = false;
     $("#lobby").inert = false;
-    $("#builder").inert = false;
+    shutBuilder(false);
     // Over the lobby room, the room comes back and the menus stay shut.
     if (tourSetup.isOpen()) {
       document.body.dataset.dialog = "tournament";
@@ -1914,7 +1926,7 @@ addEventListener(
       guarded() &&
       event.target instanceof Element &&
       event.target.closest(
-        "#home, #menu, #builder, #more, #confirm, #paused, #settings, #finish, #whatsnew, #car, #account, #login, #create, #board, #against, #tournament, #tour",
+        "#home, #menu, .builder-screen, #more, #pieces, #obstacles, #save-dialog, #confirm, #paused, #settings, #finish, #whatsnew, #car, #account, #login, #create, #board, #against, #tournament, #tour",
       )
     ) {
       event.stopPropagation();
@@ -1944,7 +1956,7 @@ const backTo = (from) => {
   else delete document.body.dataset.dialog;
 };
 /** What Settings covers: unreachable with Tab while it shows. */
-const behind = () => document.querySelectorAll("#home, #menu, #builder, #paused, #lobby");
+const behind = () => document.querySelectorAll("#home, #menu, .builder-screen, #paused, #lobby");
 /**
  * @param {"menu" | "pause" | "room"} [from] Settings from the pause menu has Back only; from the
  * lobby room, Back returns to the room.
@@ -2046,7 +2058,7 @@ onTap($("#open-car"), openCar);
 const openAccount = (from, note) => {
   keys.releaseAll();
   for (const el of document.querySelectorAll(
-    "#settings, #finish, #home, #menu, #builder, #paused, #lobby",
+    "#settings, #finish, #home, #menu, .builder-screen, #paused, #lobby",
   )) {
     /** @type {HTMLElement} */ (el).inert = true;
   }
@@ -2059,7 +2071,7 @@ const closeAccount = () => {
   if (document.body.dataset.dialog !== "account") return;
   backTo($("#account").dataset.from);
   for (const el of document.querySelectorAll(
-    "#settings, #finish, #home, #menu, #builder, #paused, #lobby",
+    "#settings, #finish, #home, #menu, .builder-screen, #paused, #lobby",
   )) {
     /** @type {HTMLElement} */ (el).inert = false;
   }
@@ -2359,9 +2371,23 @@ const keyDown = (event) => {
   }
   const where = document.body.dataset.screen;
   if (event.key === "Tab") clicked = null;
-  // The builder takes no keys of its own; Esc works on what opens over it.
+  // The builder takes no keys of its own: Esc is Back there, and works on what opens over it.
   const over = document.body.dataset.dialog;
-  if (where === "builder" && (!over || over === "save" || over === "confirm")) return;
+  if (inBuilder() && !over) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      // The menu's Back asks before changes are lost.
+      const back = /** @type {Record<string, string>} */ ({
+        "builder-menu": "#build-menu",
+        builder: "#tool-back",
+        generate: "#generate-back",
+        tiles: "#tiles-back",
+      })[/** @type {string} */ (where)];
+      if (!event.repeat && !guarded()) press($(back));
+    }
+    return;
+  }
+  if (inBuilder() && (over === "save" || over === "confirm")) return;
   // While "Turn your phone" shows no key acts, but a driving key is still noted as held, as the
   // buttons are, so a control held through the pause stays held.
   const away = portrait();
@@ -2417,7 +2443,7 @@ const keyDown = (event) => {
     }
   }
   const panel = document.body.dataset.dialog;
-  if (panel === "more" || panel === "generate" || panel === "obstacles") {
+  if (panel === "more" || panel === "pieces" || panel === "obstacles") {
     if (escape) {
       event.preventDefault();
       if (!event.repeat && !guarded()) press($(`#${panel}-close`));

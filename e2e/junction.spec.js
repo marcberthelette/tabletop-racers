@@ -16,6 +16,7 @@ import {
   tintTo,
   toBuilder,
   touch,
+  inPalette,
 } from "./helpers.js";
 
 const CODE = String(writeCode(SPLIT_LAP, "laps"));
@@ -94,6 +95,7 @@ test("build: two junctions placed by hand race, one flips, and step by step is o
   await ready(page);
   await pick(page, "Sticky Toast");
   if ((await page.evaluate(() => window.__game.screen())) !== "builder") await toBuilder(page);
+  await inPalette(page, "junction");
   const palette = page.getByRole("button", { name: "Junction", exact: true });
   await drag(page, palette, cell(page, 3, 4));
   await touch(page, cell(page, 3, 4));
@@ -103,7 +105,7 @@ test("build: two junctions placed by hand race, one flips, and step by step is o
     await page.waitForTimeout(350);
     await touch(page, cell(page, 6, 4));
   }
-  await expect(page.locator("#build-race")).toBeDisabled();
+  await expect(page.locator("#manual-race")).toBeDisabled();
 
   const side = cell(page, 6, 4).locator("svg g[transform*='scale(-1 1)']");
   await expect(side).toHaveCount(0);
@@ -111,12 +113,12 @@ test("build: two junctions placed by hand race, one flips, and step by step is o
   await touch(page, cell(page, 6, 4));
   await expect(side).toHaveCount(1);
   await tap(page, "Flip");
-  await expect(page.locator("#build-race")).toBeEnabled();
+  await expect(page.locator("#manual-race")).toBeEnabled();
 
   await tap(page, "Waypoints");
   await touch(page, cell(page, 3, 4));
   await expect(page.locator("#problems")).toHaveText("A junction is always a waypoint");
-  await tap(page, "Waypoints");
+  await tapId(page, "#tool-back");
 
   await tap(page, "More");
   const steps = page.locator("#build-steps");
@@ -124,6 +126,6 @@ test("build: two junctions placed by hand race, one flips, and step by step is o
   await expect(steps).toHaveText("Step by step cannot build split roads");
   await tapId(page, "#more-close");
 
-  await tapId(page, "#build-race");
+  await tapId(page, "#manual-race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
 });

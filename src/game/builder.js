@@ -4,7 +4,7 @@ import { onLine, roadPoint } from "./objects.js";
 import { boxOf } from "./code.js";
 import { canFlip, footprint, isHalfTurn, isStartFinish, sizeOf } from "./pieces.js";
 import { MAX_SPOTS, SPOT_TYPES, cleanSpots } from "./spots.js";
-import { TABLES, alwaysPassed, checkTrack, placesOf } from "./track.js";
+import { TABLES, alwaysPassed, checkTrack, placesOf, tableSize } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
 /** @typedef {import("./track.js").Tile} Tile */
@@ -45,6 +45,30 @@ export function resize(track, size) {
   return withSpots(
     { ...track, cols, rows, tiles: track.tiles.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })) },
     spots,
+  );
+}
+
+/**
+ * The track on another table, as `resize` gives it. Back on the table it was saved on, with its
+ * pieces otherwise as saved, they go back where they were.
+ * @param {Track} track @param {import("./track.js").TableSize} size @param {Track | null} [saved]
+ */
+export function changeSize(track, size, saved = null) {
+  const moved = resize(track, size);
+  if (!moved || !saved || tableSize(saved) !== size || moved.tiles.length === 0) return moved;
+  const from = boxOf(moved);
+  const to = boxOf(saved);
+  const shift = (/** @type {{ x: number, y: number }} */ at) => ({
+    ...at,
+    x: at.x + to.x - from.x,
+    y: at.y + to.y - from.y,
+  });
+  const back = { ...moved, tiles: moved.tiles.map((t) => /** @type {Tile} */ (shift(t))) };
+  const bare = (/** @type {Track} */ t) => ({ ...t, spots: undefined });
+  if (!sameEdit(bare(back), bare(saved))) return moved;
+  return withSpots(
+    back,
+    (moved.spots ?? []).map((s) => /** @type {Spot} */ (shift(s))),
   );
 }
 
@@ -314,9 +338,16 @@ export function setOption(track, option, on) {
   return next;
 }
 
-/** What lies where on a track, and its switches, to tell whether that changed. @param {Track} track */
+/** The table of a track when it is not Medium, as its identity names it. @param {Track} track */
+const sizeKey = (track) => {
+  const size = tableSize(track);
+  return size && size !== "medium" ? [size] : [];
+};
+
+/** What lies where on a track, its switches and table, to tell whether that changed. @param {Track} track */
 export const itemsKey = (track) =>
   [
+    ...sizeKey(track),
     ...track.tiles.filter((t) => t.item).map((t) => `${t.x},${t.y},${t.item}`),
     ...(track.spots ?? []).map((s) => `${s.x},${s.y},${s.type}`),
     ...(track.open ? ["open"] : []),

@@ -64,8 +64,9 @@ test("a length the table does not offer becomes the longest it does", () => {
   assert.deepEqual(long, generateLap(3, emptyTrack("small"), { ...EXTRAS, length: "medium" }));
 });
 
-test("a grid that is no table is refused", () => {
-  assert.throws(() => generateLap(1, { cols: 9, rows: 7, tiles: [] }));
+test("a built-in track's smaller grid counts as Medium", () => {
+  const made = generateLap(1, { cols: 9, rows: 7, tiles: [] });
+  assert.deepEqual([made.cols, made.rows], [12, 8]);
 });
 
 test("every table, offered length and set of pieces gives a lap, fast", () => {

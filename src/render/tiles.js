@@ -294,12 +294,12 @@ function cropOf(track) {
 }
 
 /**
- * A whole layout as one picture, cropped to its tiles and spots (specs 19-01 and 30-04).
+ * What a picture of a layout draws: its road or course, spots, lines and objects.
  * @param {import("../game/track.js").Track} track
  * @param {import("../game/worlds.js").World} world
- * @param {import("../game/track.js").Mode} [mode] which way it is raced, for its items
+ * @param {import("../game/track.js").Mode} mode which way it is raced, for its items
  */
-export function trackSvg(track, world, mode = "laps") {
+function drawing(track, world, mode) {
   const open = track.open === true;
   // A jump's ramps are drawn on an open table too.
   const tiles = open
@@ -317,7 +317,29 @@ export function trackSvg(track, world, mode = "laps") {
   const spills = spillsGroup(track);
   const lines = open || spills ? track.tiles.map((t) => lineSvg(t, world)).join("") : "";
   const painted = spills ? clipped(track, spills) : "";
-  return `<svg viewBox="${cropOf(track)}" aria-hidden="true">${tiles.join("")}${painted}${lines}${padsGroup(track, mode)}${thingsGroup(track, mode)}</svg>`;
+  return `${tiles.join("")}${painted}${lines}${padsGroup(track, mode)}${thingsGroup(track, mode)}`;
+}
+
+/**
+ * A whole layout as one picture, cropped to its tiles and spots (specs 19-01 and 30-04).
+ * @param {import("../game/track.js").Track} track
+ * @param {import("../game/worlds.js").World} world
+ * @param {import("../game/track.js").Mode} [mode]
+ */
+export function trackSvg(track, world, mode = "laps") {
+  return `<svg viewBox="${cropOf(track)}" aria-hidden="true">${drawing(track, world, mode)}</svg>`;
+}
+
+/**
+ * The whole table with whatever is on it, finished or not (spec 34-04).
+ * @param {import("../game/track.js").Track} track
+ * @param {import("../game/worlds.js").World} world
+ * @param {import("../game/track.js").Mode} [mode]
+ */
+export function tableSvg(track, world, mode = "laps") {
+  const { cols, rows } = track;
+  const table = `<rect width="${cols}" height="${rows}" fill="${css(world.colours.table)}" stroke="${css(world.colours.rim)}" stroke-width=".25"/>`;
+  return `<svg class="table" viewBox="0 0 ${cols} ${rows}" data-cols="${cols}" data-rows="${rows}" data-tiles="${track.tiles.length}" data-spots="${track.spots?.length ?? 0}" aria-hidden="true">${table}${drawing(track, world, mode)}</svg>`;
 }
 
 /** Give the page the world's table, for the builder's grid, and its menu panel (spec 07-01). @param {import("../game/worlds.js").World} world */

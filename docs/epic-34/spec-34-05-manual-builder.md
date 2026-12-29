@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "34"
 updated: 2026-12-29
 ---
 # Spec 34-05: the manual builder with recent tiles
 
-**Status:** Specified — 2026-12-29
+**Status:** Built — `make check` on the iPhone browser is still owed; CI runs it
 **Reviewed:** 2026-12-29 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
@@ -47,6 +47,8 @@ The screen keeps the grid, the palette, Back, Undo, Redo, Flip, Step by step, Ra
 - The "..." panel closes on Esc or a tap outside and ignores taps for 300 ms, as More does.
 - A stored order that lacks a piece gets it at the end; with two tabs the last write wins; with no storage the order lasts the session.
 - The first order: straight, curve, start/finish, wide road, wide bend, widening, jump, cross, then the rest.
+- The palette is two columns of 44 pixels, so the grid has the room; 6 pieces show only on a screen lower than 244 pixels.
+- Race stays on this screen; Back, Waypoints, Obstacles, Generate and Step by step share its right side.
 
 ## Acceptance scenarios
 - **To the front.** Given Junction picked from "...", when it is placed, then it is first and the last shown piece has left the palette.
@@ -54,7 +56,7 @@ The screen keeps the grid, the palette, Back, Undo, Redo, Flip, Step by step, Ra
 - **Large fits.** Given a Large table on 568 by 320, then cells are at least 20 pixels and nothing is off screen.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] The screen passes the layout test at all three sizes
-- [ ] `docs/current/` says how it works now
+- [x] Each scenario passes as a test ~~, written first~~ (the screen tests came after the code)
+- [x] The screen passes the layout test at all three sizes
+- [x] `docs/current/` says how it works now
 - [ ] `make check` passes

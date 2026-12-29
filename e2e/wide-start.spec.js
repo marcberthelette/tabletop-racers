@@ -22,6 +22,7 @@ import {
   tapId,
   toHome,
   touch,
+  inPalette,
 } from "./helpers.js";
 import { API, chooseTrack, confirmLaps, room, tapMultiplayer } from "./lobby-helpers.js";
 
@@ -111,6 +112,7 @@ async function over(page, x, y, size) {
 /** Drag a piece to the empty columns at the right, turn and flip it there, then to its place. */
 async function lay(page, tile) {
   const flat = sizeOf({ type: tile.type, rotation: 0 });
+  await inPalette(page, tile.type);
   await drag(page, piece(page, tile.type), await over(page, 9, 1, flat));
   for (let r = 0; r < tile.rotation; r += 90) await touch(page, cell(page, 9, 1));
   if (tile.flip) {
@@ -130,7 +132,7 @@ test("build: a lap with the wide start is dragged from the palette, saved and sh
   await open(page);
   await newTrack(page);
   for (const tile of TRACK.tiles) await lay(page, tile);
-  await expect(page.locator("#build-race")).toBeEnabled();
+  await expect(page.locator("#manual-race")).toBeEnabled();
   const wide = TRACK.tiles.find((t) => t.type === "wideStartFinish");
   await tap(page, "Flip");
   await touch(page, cell(page, wide.x, wide.y));
@@ -187,11 +189,11 @@ test("gone: no start or finish piece is offered, and an old one still turns, mov
   await expect(page.locator("#grid [data-type]")).toHaveCount(0);
 });
 
-test("small phone: nine pieces, the last place empty, all on screen", async ({ page }) => {
+test("small phone: eight pieces, the rest behind ..., all on screen", async ({ page }) => {
   await open(page);
   await page.setViewportSize({ width: 568, height: 320 });
   await newTrack(page);
-  await expect(page.locator("#palette [data-piece]")).toHaveCount(12);
+  await expect(page.locator("#palette [data-piece]:visible")).toHaveCount(8);
   for (const button of await page
     .locator("#palette button:visible, .build-side button:visible")
     .all()) {
@@ -202,12 +204,8 @@ test("small phone: nine pieces, the last place empty, all on screen", async ({ p
     expect(b.y + b.height).toBeLessThanOrEqual(320);
     expect(b.height).toBeGreaterThanOrEqual(44);
   }
-  // The wide start sits beside the narrow one, and nothing fills the ninth piece's row.
-  const narrow = await piece(page, "startFinish").boundingBox();
-  const wide = await piece(page, "wideStartFinish").boundingBox();
-  expect(wide.y).toBe(narrow.y);
-  const last = await piece(page, "innerTurn").boundingBox();
-  const flip = await page.locator("#build-flip").boundingBox();
-  expect(flip.y).toBeGreaterThan(last.y + last.height - 1);
+  // The wide start is behind "...": picked there, it moves to the front of the palette.
+  await inPalette(page, "wideStartFinish");
+  await expect(piece(page, "wideStartFinish")).toBeVisible();
   expect((await cell(page, 0, 0).boundingBox()).width).toBeGreaterThanOrEqual(24);
 });

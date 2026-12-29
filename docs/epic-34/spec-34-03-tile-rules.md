@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "34"
 updated: 2026-12-29
 ---
 # Spec 34-03: rules for switched-off tiles and table sizes
 
-**Status:** Specified — 2026-12-29
+**Status:** Built — `make check` on the iPhone browser is still owed; CI runs it
 **Reviewed:** 2026-12-29 · Model: Sonnet · Effort: high · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
@@ -53,6 +53,7 @@ For [[spec-34-07-tiles-screen]] and [[spec-34-08-generate-screen]].
 - A lap is wide only in stretches: wide road only is no longer offered, since skinny pieces cannot be off.
 - Long is not offered on a Small table.
 - The length bands stay: small 14 to 21 cells, medium 22 to 29, long 30 to 40.
+- With pieces off and choices that need them, Generate gives up sooner (200 tries, 80 of them holding out), so it stays quick.
 
 ## Acceptance scenarios
 - **Jump off.** Given Jump off, when 200 seeds are generated, then none holds a jump.
@@ -61,6 +62,6 @@ For [[spec-34-07-tiles-screen]] and [[spec-34-08-generate-screen]].
 - **Step by step.** Given Curve ahead with Cross off, then no cross is offered.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says how it works now
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` says how it works now
 - [ ] `make check` passes

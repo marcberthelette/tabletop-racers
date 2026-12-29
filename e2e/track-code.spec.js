@@ -13,6 +13,9 @@ import {
   confirmSave,
   ready,
   toBuilder,
+  builderLine,
+  leaveBuilder,
+  toManual,
 } from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
@@ -109,7 +112,7 @@ test("same track refused: a saved track's tiles name it with its best time, and 
     "This track already exists: Soggy Spoon · best 0:38.20 · 3 laps",
   );
   await tap(page, "OK");
-  await expect(page.locator("#builder")).toBeVisible();
+  await expect(page.locator("#builder-menu")).toBeVisible();
   expect(await keys(page, "tabletop-racers:track:")).toEqual(["tabletop-racers:track:lq0aaaaa1"]);
 });
 
@@ -129,25 +132,27 @@ test("copy opens unsaved: nothing is saved, saving it unchanged says it exists, 
   await tap(page, "OK");
   expect(await keys(page, "tabletop-racers:track:")).toEqual([]);
   // Changed, then saved under the name offered.
+  await toManual(page);
   await settled(page);
   await touch(page, cell(page, 3, 4));
   await touch(page, cell(page, 3, 4));
   await tap(page, "Save");
   await expect(page.locator("#name-line")).toHaveText(copy);
   await confirmSave(page);
-  await expect(page.locator("#problems")).toHaveText("New track: no best time yet");
+  await expect(builderLine(page)).toHaveText("New track: no best time yet");
   expect(await keys(page, "tabletop-racers:track:")).toHaveLength(1);
   // An untouched copy is left without a question.
-  await tap(page, "Back");
+  await leaveBuilder(page);
   await pick(page, "Long loop");
   await toBuilder(page);
-  await tap(page, "Back");
+  await leaveBuilder(page);
   await expect(page.getByText("Discard changes?")).toBeHidden();
   await expect(page.getByRole("button", { name: "Track Builder" })).toBeVisible();
 });
 
 /** Move the start/finish one cell along the bottom row, a straight taking its place. */
 async function moveStart(page, from, to) {
+  await toManual(page);
   await settled(page);
   await drag(page, cell(page, from, 4), cell(page, to, 4));
   await drag(
@@ -172,12 +177,12 @@ test("editing keeps times: no warning, a new track, and the old best back with t
   await expect(page.getByRole("button", { name: "Race" })).toBeEnabled();
   await tap(page, "Save");
   await confirmSave(page);
-  await expect(page.locator("#problems")).toHaveText("New track: no best time yet");
+  await expect(builderLine(page)).toHaveText("New track: no best time yet");
   await expect(page.getByText("These changes clear this track's best times")).toBeHidden();
   await moveStart(page, 2, 3);
   await tap(page, "Save");
   await confirmSave(page);
-  await expect(page.locator("#problems")).toHaveText("Saved: best 0:38.20 · 3 laps");
+  await expect(builderLine(page)).toHaveText("Saved: best 0:38.20 · 3 laps");
   expect(await keys(page, "tabletop-racers:best:")).toEqual([
     `tabletop-racers:best:${BACK}:laps:3`,
   ]);

@@ -86,7 +86,7 @@ test("Back: from each section's first screen, the main menu shows", async ({ pag
 
   await settle(page);
   await tapId(page, "#track-editor");
-  await expect.poll(() => screen(page)).toBe("builder");
+  await expect.poll(() => screen(page)).toBe("builder-menu");
   await settle(page);
   await tap(page, "Back");
   await expect.poll(() => screen(page)).toBe("home");

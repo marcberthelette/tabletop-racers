@@ -12,6 +12,8 @@ import {
   syncOn,
   tap,
   tapId,
+  toBuilderMenu,
+  toManual,
   touch,
 } from "./helpers.js";
 import { expectFits } from "./layout.js";
@@ -71,7 +73,9 @@ test("the first visit opens an empty grid, with the buttons of the spec and no h
   await open(page);
   await openBuilder(page);
   await expect(tiles(page)).toHaveCount(0);
-  for (const name of ["Back", "Open", "Generate", "Save", "More", "Race"]) {
+  await toBuilderMenu(page);
+  const offered = ["Back", "Open", "Save", "More", "Race", "Manual builder", "Tiles", "Generate"];
+  for (const name of offered) {
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
   for (const name of ["New track", "Share", "Publish", "Delete track", "Menu"]) {
@@ -125,7 +129,7 @@ test("Open: a saved track picked with Open is on the grid, and Back leaves the g
   await expect(page.locator('#picker-cards [aria-current="true"]')).toContainText("Fizzy Waffle");
   await tapId(page, "#picker-back");
   await expect(page.locator("#picker")).toBeHidden();
-  expect(await screen(page)).toBe("builder");
+  expect(await screen(page)).toBe("builder-menu");
   await expect(tiles(page)).toHaveCount(KITCHEN.tiles.length - 1);
 });
 
@@ -180,6 +184,7 @@ test("a saved new track is remembered; New track and Delete track leave the buil
   await expect(page.locator("#problems")).toHaveText("Sticky Toast: ready to race");
   await more(page);
   await tap(page, "New track");
+  await toManual(page);
   await expect(tiles(page)).toHaveCount(0);
   await toHomeFromBuilder(page);
   await openBuilder(page);
@@ -195,7 +200,8 @@ test("a saved new track is remembered; New track and Delete track leave the buil
 });
 
 async function toHomeFromBuilder(page) {
-  await tap(page, "Back");
+  await toBuilderMenu(page);
+  await tapId(page, "#build-menu");
   await expect.poll(() => screen(page)).toBe("home");
 }
 
@@ -232,7 +238,7 @@ test("Publish: a finished saved track with a best time is published from the bui
   await more(page);
   await tap(page, "Publish");
   await expect(page.locator("#more")).toBeHidden();
-  await expect(page.locator("#problems")).toHaveText("Published: anyone can now race it");
+  await expect(page.locator("#menu-problems")).toHaveText("Published: anyone can now race it");
   await more(page);
   await expect(publish(page)).toBeHidden();
 });
@@ -248,13 +254,14 @@ test("Publish with Sync off opens Account, which returns to the builder and publ
   await more(page);
   await tap(page, "Publish");
   await expect(page.locator("#account")).toBeVisible();
-  await expect(page.locator("#builder")).toBeHidden();
-  expect(await page.locator("#builder").evaluate((el) => el.inert)).toBe(true);
+  const menu = page.locator("#builder-menu");
+  await expect(menu).toBeHidden();
+  expect(await menu.evaluate((el) => el.inert)).toBe(true);
   await tapId(page, "#account-back");
   await expect(page.locator("#account")).toBeHidden();
-  await expect(page.locator("#builder")).toBeVisible();
-  await expect(page.locator("#problems")).toHaveText("Sticky Toast: ready to race");
-  expect(await page.locator("#builder").evaluate((el) => el.inert)).toBe(false);
+  await expect(menu).toBeVisible();
+  await expect(page.locator("#menu-problems")).toHaveText("Sticky Toast: ready to race");
+  expect(await menu.evaluate((el) => el.inert)).toBe(false);
   expect(puts).toEqual([]);
 
   // Esc is Back there too.
@@ -262,7 +269,7 @@ test("Publish with Sync off opens Account, which returns to the builder and publ
   await tap(page, "Publish");
   await settle(page);
   await page.keyboard.press("Escape");
-  await expect(page.locator("#builder")).toBeVisible();
+  await expect(menu).toBeVisible();
 });
 
 test("a double tap on More or Open opens it once and presses nothing in it", async ({ page }) => {

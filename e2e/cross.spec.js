@@ -95,7 +95,7 @@ test("build: a cross dragged into an eight races, and a tap leaves it", async ({
   if ((await page.evaluate(() => window.__game.screen())) !== "builder") await toBuilder(page);
   await drag(page, palette(page, "Cross"), cell(page, 3, 3));
   await expect(cell(page, 3, 3)).toHaveAttribute("data-type", "cross");
-  await expect(page.locator("#build-race")).toBeEnabled();
+  await expect(page.locator("#manual-race")).toBeEnabled();
 
   // A tap leaves it: the one step to undo is still the drop.
   await touch(page, cell(page, 3, 3));
@@ -107,12 +107,12 @@ test("build: a cross dragged into an eight races, and a tap leaves it", async ({
   await tap(page, "Waypoints");
   await touch(page, cell(page, 3, 3));
   await expect(line(page)).toHaveText("A cross is always a waypoint");
-  await tap(page, "Waypoints");
+  await tapId(page, "#tool-back");
   await tap(page, "Flip");
   await touch(page, cell(page, 3, 3));
   await expect(line(page)).toHaveText("This piece looks the same flipped");
   await tap(page, "Flip");
-  await tapId(page, "#build-race");
+  await tapId(page, "#manual-race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
 });
 
@@ -120,7 +120,6 @@ test("step by step: a cross is offered, and the road goes on past it", async ({ 
   await open(page);
   await page.setViewportSize({ width: 568, height: 320 });
   await newTrack(page);
-  await tap(page, "More");
   await tapId(page, "#build-steps");
   await touch(page, cell(page, 4, 3));
   // A tap right after a piece lands is ignored (spec 26-03).
