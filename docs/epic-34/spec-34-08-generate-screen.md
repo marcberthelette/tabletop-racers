@@ -20,7 +20,7 @@ Generate, on the builder menu and the manual builder, opens a screen with a larg
 Saving or racing from this screen; new generator choices.
 
 ## Contract
-Needs: `tableSize` of [[spec-34-01-table-size-format]], `openManualBuilder()` of [[spec-34-04-builder-menu]], `generateLap` (called with road `both` and extras) and `lengthsFor` of [[spec-34-03-tile-rules]], `piecesOff()` and `openTiles()` of [[spec-34-07-tiles-screen]], `openWaypoints()` and `openObstacles()` of [[spec-34-06-layer-editors]], the track of [[spec-34-04-builder-menu]].
+Needs: `tableSize` of [[spec-34-01-table-size-format]], `openManualBuilder()` and `tableSvg(track)` of [[spec-34-04-builder-menu]], `generateLap` (called with road `both` and extras) and `lengthsFor` of [[spec-34-03-tile-rules]], `piecesOff()` and `openTiles()` of [[spec-34-07-tiles-screen]], `openWaypoints()` and `openObstacles()` of [[spec-34-06-layer-editors]], the track of [[spec-34-04-builder-menu]].
 Provides `openGenerate()`, on `#builder-tools` and `#manual-tools`. The Generate panel with Road and Extras goes.
 
 ## Business rules
@@ -37,6 +37,7 @@ Provides `openGenerate()`, on `#builder-tools` and `#manual-tools`. The Generate
 | --- | --- |
 | Road and Extras? | Removed; the Tiles screen decides |
 | Does the manual builder also have Generate? | Yes, on both it and the menu |
+| Epic review: who builds the picture of the whole table? | [[spec-34-04-builder-menu]]; this spec reuses it |
 
 ## Decided by the agent
 - Opening the screen generates nothing; only its own Generate does.

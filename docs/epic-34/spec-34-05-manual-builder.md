@@ -22,6 +22,7 @@ Turning tiles off ([[spec-34-07-tiles-screen]]); new pieces.
 ## Contract
 Needs: the track, history, Back and `#manual-tools` row of [[spec-34-04-builder-menu]]; `OPTIONAL_PIECES` of [[spec-34-03-tile-rules]].
 Adds the Step by step button to this screen; it leaves More.
+Provides, to [[spec-34-06-layer-editors]]: the grid as its own module, `src/ui/grid.js`, which draws the track on its table at its size, with cells of at least 20 pixels on Large, and follows taps and drags, handing them to the screen that is up.
 Provides: the palette takes `off`, a `Set` of `OPTIONAL_PIECES`, empty until [[spec-34-07-tiles-screen]] supplies `piecesOff()`.
 The screen keeps the grid, the palette, Back, Undo, Redo, Flip, Step by step, Race and the line of problems, and buttons to Waypoints, Obstacles and Generate (today's until [[spec-34-06-layer-editors]] and [[spec-34-08-generate-screen]] turn them into buttons that open those screens).
 
@@ -35,6 +36,10 @@ The screen keeps the grid, the palette, Back, Undo, Redo, Flip, Step by step, Ra
 
 ## Answered by the owner
 - Only the last 6 or 8 used tiles show, the rest behind "..."; a used tile goes on top. The number is what fits a phone.
+
+| Question | Answer |
+| --- | --- |
+| Epic review: who provides the grid the other editors share? | This spec |
 
 ## Decided by the agent
 - A large table's cells may be 20 pixels; `docs/autoincluded/STYLE_GUIDE.md` notes the exception.
