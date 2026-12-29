@@ -7,6 +7,7 @@ updated: 2026-12-29
 # Spec 34-06: the waypoint and obstacle screens
 
 **Status:** Specified — 2026-12-29
+**Reviewed:** 2026-12-29 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: waypoints and obstacles each get a screen
@@ -35,6 +36,8 @@ The manual builder's flag and droplet mode buttons become buttons that open thes
 | 1 | Undo reaches a track that cannot be raced: what then? | Stay, tools off, say why; Redo and Back still work |
 
 ## Decided by the agent
+- Back, Undo and Redo cancel a held drag; Esc acts as Back, or closes an open panel; reopening a screen adds no second listeners.
+- Waypoint taps are ignored while an author is being asked. The tools return as soon as the track can be raced again.
 - Obstacles keeps the Amount panel; both screens have a message line for refusals.
 - Waypoints asks who a published track's author is, as the flag does today, and drops an answer that comes after leaving.
 - The grid and its touch handling are shared with the manual builder. Waypoints shows spots and ignores taps on them; Obstacles shows no flags.
