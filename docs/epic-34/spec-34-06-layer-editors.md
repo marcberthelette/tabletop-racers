@@ -1,0 +1,46 @@
+---
+type: spec
+status: Specified
+epic: "34"
+updated: 2026-12-29
+---
+# Spec 34-06: the waypoint and obstacle screens
+
+**Status:** Specified — 2026-12-29
+**Epic:** [[epic-34]]
+**Pass:** later: changes something shipped
+**Deliverable:** frontend: waypoints and obstacles each get a screen
+**Guarded:** no
+
+## Outcome
+Waypoints and Obstacles are buttons on the builder menu, each opening its own screen with only its tools.
+
+## Out of scope
+New obstacle kinds; any change to what waypoints or obstacles do.
+
+## Contract
+Needs: the track, history, Back and button row of [[spec-34-04-builder-menu]].
+Provides: `openWaypoints()`, `openObstacles()`, also used by [[spec-34-08-generate-screen]].
+The manual builder loses the flag and droplet buttons.
+
+## Business rules
+- Both buttons are dimmed while the track cannot be raced.
+- Waypoints: the grid, Back, Undo and Redo; a tap works as today, published tracks included, and Save is on the builder menu.
+- Obstacles: the six kinds, the grid, Back, Undo, Redo and Generate obstacles; spots and boost pads behave as today.
+
+## Answered by the owner
+None
+
+## Decided by the agent
+- The owner's "navigation" editor is the waypoint editor, and its button reads Waypoints.
+
+## Acceptance scenarios
+- **Waypoint.** Given a closed lap, when Waypoints is opened and a tile tapped, then its waypoint is removed.
+- **Obstacle.** Given the obstacle screen, when empty table is tapped with Milk, then a milk spot shows on the menu's picture after Back.
+- **Unraceable.** Given an open road, then both buttons are dimmed.
+
+## Definition of done
+- [ ] Each scenario passes as a test, written first
+- [ ] The screens pass the layout test at all three sizes
+- [ ] `docs/current/` says how it works now
+- [ ] `make check` passes
