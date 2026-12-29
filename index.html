@@ -21,9 +21,9 @@
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css?v=4c5596d" />
+    <link rel="stylesheet" href="./src/style.css?v=6427650" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=4c5596d" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=6427650" } }
     </script>
   </head>
   <body data-screen="home">
@@ -69,6 +69,10 @@
       <div id="home-card">
         <header class="full-head">
           <h1>Tabletop Racers</h1>
+          <button type="button" id="home-version" class="icon open-version" aria-label="What's new">
+            ?
+          </button>
+          <span class="tip" role="tooltip" hidden></span>
           <button
             type="button"
             id="home-account"
@@ -127,6 +131,10 @@
           <button type="button" id="race-back" class="icon back" aria-label="Back">←</button>
           <h1>Race</h1>
           <button type="button" id="open-board" class="icon" aria-label="Leaderboard">🏆</button>
+          <button type="button" id="menu-version" class="icon open-version" aria-label="What's new">
+            ?
+          </button>
+          <span class="tip" role="tooltip" hidden></span>
           <button
             type="button"
             id="open-account"
@@ -349,7 +357,57 @@
         <button type="button" id="against-done" class="main">Done</button>
       </div>
     </section>
-    <section id="builder">
+    <section id="builder-menu" class="screen full builder-screen">
+      <header class="full-head">
+        <button type="button" id="build-menu" class="icon back" aria-label="Back">←</button>
+        <h2>Track builder</h2>
+      </header>
+      <div class="builder-body">
+        <div class="builder-view">
+          <div id="menu-view" class="table-view"></div>
+          <div class="under-view">
+            <button type="button" id="menu-undo" aria-label="Undo" disabled>
+              <span aria-hidden="true">↶</span>
+            </button>
+            <p id="menu-problems" role="status"></p>
+            <button type="button" id="menu-redo" aria-label="Redo" disabled>
+              <span aria-hidden="true">↷</span>
+            </button>
+          </div>
+        </div>
+        <div class="builder-controls">
+          <div class="modes" role="group" aria-label="Table">
+            <button type="button" data-table="road" aria-pressed="true">Road</button>
+            <button type="button" data-table="open" aria-pressed="false">Table</button>
+          </div>
+          <div class="modes" role="group" aria-label="Table size">
+            <button type="button" data-size="small" aria-pressed="false">Small</button>
+            <button type="button" data-size="medium" aria-pressed="true">Medium</button>
+            <button type="button" data-size="large" aria-pressed="false">Large</button>
+          </div>
+          <div class="modes" role="group" aria-label="Mode" hidden>
+            <button type="button" data-mode="laps">Laps</button>
+            <button type="button" data-mode="aToB">A to B</button>
+          </div>
+          <div id="builder-tools" class="tools">
+            <button type="button" id="build-manual">Manual builder</button>
+            <button type="button" id="build-tiles">Tiles</button>
+            <button type="button" id="menu-waypoints">Waypoints</button>
+            <button type="button" id="menu-obstacles">Obstacles</button>
+            <button type="button" id="menu-generate">Generate</button>
+          </div>
+        </div>
+      </div>
+      <div class="full-bar">
+        <button type="button" id="build-open">Open</button>
+        <button type="button" id="build-more">More</button>
+        <button type="button" id="build-save">Save</button>
+        <button type="button" id="build-race" class="main">
+          <span aria-hidden="true">▶ </span>Race
+        </button>
+      </div>
+    </section>
+    <section id="builder" class="builder-screen" data-tool="manual">
       <div id="palette" class="card" role="group" aria-label="Pieces">
         <button type="button" data-piece="straight" aria-label="Straight"></button>
         <button type="button" data-piece="wideStraight" aria-label="Wide road"></button>
@@ -363,6 +421,7 @@
         <button type="button" data-piece="jump" aria-label="Jump"></button>
         <button type="button" data-piece="cross" aria-label="Cross"></button>
         <button type="button" data-piece="junction" aria-label="Junction"></button>
+        <button type="button" id="build-pieces" aria-label="More pieces" hidden>…</button>
         <button
           type="button"
           data-item="honey"
@@ -399,19 +458,8 @@
           hidden
         ></button>
         <button type="button" data-item="cup" aria-label="Cup" aria-pressed="false" hidden></button>
-        <button
-          type="button"
-          id="build-surfaces"
-          aria-label="Surfaces and objects"
-          aria-pressed="false"
-        >
-          <span aria-hidden="true">💧</span>
-        </button>
         <button type="button" id="build-flip" aria-label="Flip" aria-pressed="false">
           <span aria-hidden="true">⇋</span>
-        </button>
-        <button type="button" id="build-waypoints" aria-label="Waypoints" aria-pressed="false">
-          <span aria-hidden="true">⚑</span>
         </button>
         <button type="button" id="build-done" hidden>Done</button>
       </div>
@@ -428,20 +476,52 @@
         </div>
       </div>
       <div class="build-side card">
-        <button type="button" id="build-menu"><span aria-hidden="true">← </span>Back</button>
-        <button type="button" id="build-open">Open</button>
-        <div class="modes" role="group" aria-label="Mode" hidden>
-          <button type="button" data-mode="laps">Laps</button>
-          <button type="button" data-mode="aToB">A to B</button>
+        <button type="button" id="tool-back"><span aria-hidden="true">← </span>Back</button>
+        <div id="manual-tools" class="tool-column">
+          <button type="button" id="build-waypoints">Waypoints</button>
+          <button type="button" id="build-obstacles">Obstacles</button>
+          <button type="button" id="build-generate">Generate</button>
         </div>
-        <button type="button" id="build-generate">Generate</button>
-        <button type="button" id="build-save">Save</button>
-        <button type="button" id="build-more">More</button>
-        <button type="button" id="build-race" class="main">
+        <button type="button" id="build-steps">Step by step</button>
+        <button type="button" id="build-scatter" hidden>Generate obstacles</button>
+        <button type="button" id="manual-race" class="main">
           <span aria-hidden="true">▶ </span>Race
         </button>
       </div>
       <div id="ghost" hidden></div>
+    </section>
+    <section id="generate" class="screen full builder-screen">
+      <header class="full-head">
+        <button type="button" id="generate-back" class="icon back" aria-label="Back">←</button>
+        <h2>Generate</h2>
+      </header>
+      <div class="builder-body">
+        <div class="builder-view">
+          <div id="generate-view" class="table-view"></div>
+          <p id="generate-problems" role="status"></p>
+        </div>
+        <div class="builder-controls">
+          <div class="modes" role="group" aria-label="Length">
+            <button type="button" data-length="small">Small</button>
+            <button type="button" data-length="medium">Medium</button>
+            <button type="button" data-length="long">Long</button>
+          </div>
+          <button type="button" id="generate-go" class="main">Generate</button>
+          <div class="tools">
+            <button type="button" id="generate-tiles">Tiles</button>
+            <button type="button" id="generate-manual">Manual builder</button>
+            <button type="button" id="generate-waypoints">Waypoints</button>
+            <button type="button" id="generate-obstacles">Obstacles</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="tiles" class="screen full builder-screen">
+      <header class="full-head">
+        <button type="button" id="tiles-back" class="icon back" aria-label="Back">←</button>
+        <h2>Tiles</h2>
+      </header>
+      <div id="tiles-list" class="full-body"></div>
     </section>
     <section id="paused" class="screen">
       <div id="paused-card" class="card">
@@ -521,36 +601,32 @@
         <button type="button" id="cup-done" class="main" hidden>Done</button>
       </div>
     </section>
-    <section id="generate" class="screen">
-      <div id="generate-card" class="card" role="dialog" aria-label="Generate a track">
-        <div class="choice" role="group" aria-label="Length">
-          <span aria-hidden="true">Length</span>
+    <section id="pieces" class="screen">
+      <div id="pieces-card" class="card" role="dialog" aria-label="All pieces">
+        <div id="pieces-list"></div>
+        <button type="button" id="pieces-close">Close</button>
+      </div>
+    </section>
+    <section id="obstacles" class="screen">
+      <div id="obstacles-card" class="card" role="dialog" aria-label="Generate obstacles">
+        <div class="choice" role="group" aria-label="Amount">
+          <span aria-hidden="true">Amount</span>
           <div class="row">
-            <button type="button" data-length="small">Small</button>
-            <button type="button" data-length="medium">Medium</button>
-            <button type="button" data-length="long">Long</button>
-          </div>
-        </div>
-        <div class="choice" role="group" aria-label="Road">
-          <span aria-hidden="true">Road</span>
-          <div class="row">
-            <button type="button" data-road="skinny">Skinny</button>
-            <button type="button" data-road="wide">Wide</button>
-            <button type="button" data-road="both">Both</button>
+            <button type="button" data-amount="few">Few</button>
+            <button type="button" data-amount="some">Some</button>
+            <button type="button" data-amount="many">Many</button>
           </div>
         </div>
         <div class="row">
-          <button type="button" id="generate-close">Close</button>
-          <button type="button" id="generate-go" class="main">Generate</button>
+          <button type="button" id="obstacles-close">Close</button>
+          <button type="button" id="obstacles-go" class="main">Generate</button>
         </div>
       </div>
     </section>
     <section id="more" class="screen">
       <div id="more-card" class="card" role="dialog" aria-label="More">
         <button type="button" id="build-new">New track</button>
-        <button type="button" id="build-steps">Step by step</button>
         <div id="more-switches">
-          <button type="button" id="build-open-table" aria-pressed="false">Open table</button>
           <button type="button" id="build-boosts" aria-pressed="false">Random boosts</button>
         </div>
         <button type="button" id="build-share" hidden>Share</button>
@@ -595,7 +671,10 @@
       <header class="full-head">
         <button type="button" id="settings-back" class="icon back" aria-label="Back">←</button>
         <h2>Settings</h2>
-        <button type="button" id="open-version">What's new</button>
+        <button type="button" id="open-version" class="icon open-version" aria-label="What's new">
+          ?
+        </button>
+        <span class="tip" role="tooltip" hidden></span>
         <button
           type="button"
           id="settings-account"
@@ -606,7 +685,6 @@
           👤
         </button>
         <span id="settings-tip" class="tip" role="tooltip" hidden></span>
-        <span id="version-tip" role="tooltip" hidden></span>
       </header>
       <div id="settings-rows" class="full-body">
         <div class="setting" id="size-row" role="group" aria-label="Button size">
@@ -766,6 +844,15 @@
             <h2>Multiplayer</h2>
             <button
               type="button"
+              id="lobby-entry-version"
+              class="icon open-version"
+              aria-label="What's new"
+            >
+              ?
+            </button>
+            <span class="tip" role="tooltip" hidden></span>
+            <button
+              type="button"
               id="lobby-entry-account"
               class="icon"
               aria-label="Account"
@@ -819,6 +906,15 @@
             <button type="button" id="lobby-players" aria-haspopup="dialog">
               <span aria-hidden="true">👥</span> <span id="lobby-count"></span>
             </button>
+            <button
+              type="button"
+              id="lobby-version"
+              class="icon open-version"
+              aria-label="What's new"
+            >
+              ?
+            </button>
+            <span class="tip" role="tooltip" hidden></span>
             <button
               type="button"
               id="lobby-account"
@@ -920,6 +1016,15 @@
       <header class="full-head">
         <button type="button" id="account-back" class="icon back" aria-label="Back">←</button>
         <h2>Account</h2>
+        <button
+          type="button"
+          id="account-version"
+          class="icon open-version"
+          aria-label="What's new"
+        >
+          ?
+        </button>
+        <span class="tip" role="tooltip" hidden></span>
         <button type="button" id="account-settings" class="icon" aria-label="Settings">⚙</button>
       </header>
       <div class="full-body">
@@ -1029,6 +1134,6 @@
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js?v=4c5596d"></script>
+    <script type="module" src="./src/main.js?v=6427650"></script>
   </body>
 </html>
