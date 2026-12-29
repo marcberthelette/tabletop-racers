@@ -6,7 +6,7 @@ updated: 2026-12-29
 ---
 # Spec 34-02: table sizes on the server and in a lobby
 
-**Status:** Built — `make check` on the iPhone browser is still owed; CI runs it
+**Status:** Built — `make check` on the iPhone browser is owed to CI (2026-12-29)
 **Reviewed:** 2026-12-29 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
