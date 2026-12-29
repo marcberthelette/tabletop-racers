@@ -27,7 +27,7 @@ Provides: `openBuilderMenu()` and `openManualBuilder()`; one track in edit, shar
 - Changing the size moves the pieces and spots with it, is one undo step and counts as an unsaved change. A size the pieces do not fit is dimmed. Spots left off a smaller table are removed in the same step, without asking, and the screen says how many. Tapping the current size does nothing.
 - A new track takes the size last chosen; the first time, Medium.
 - Back to the main menu asks "Discard changes?" when there are unsaved changes; moving between builder screens never does.
-- Open, Save, More (New track, Random boosts, Share, Publish, Rename, Delete) and Race behave as today. A test drive comes back to the screen it started from.
+- Open, Save, More (New track, Random boosts, Share, Publish, Publish as, Rename, Delete) and Race behave as today. A test drive comes back to the screen it started from.
 - Everything is on screen at 568 by 320.
 - An empty grid is one with no pieces, spots or switches, whatever its size: it never asks "Discard changes?" or "Replace the tiles on the grid?".
 - New track, "Clear the grid", opening with no last track and the screen behind use the chosen size, not a fixed 12 by 8.
@@ -41,13 +41,19 @@ Provides: `openBuilderMenu()` and `openManualBuilder()`; one track in edit, shar
 | Where do Open, Save, More and Race go? | On the builder menu, with a picture of the track |
 | Does a new track take the last size chosen? | Yes; Medium the first time |
 | Are spots that fall off a smaller table removed without asking? | Yes, and the screen says how many |
+| Does the builder menu have Undo and Redo? | Yes, both, under the picture |
 
 ## Decided by the agent
+- The shared track is one module; it also keeps what Generate and Generate obstacles last laid, so their "Replace?" questions work from any screen.
+- New track and Open stay on the menu and show the result in the picture.
+- Going back to the saved size with nothing lost is no unsaved change; a dimmed size does nothing.
+- A late server answer changes nothing while a dialog is open or after an edit; a size change is an edit.
 - The menu shows the track's name, and save and waypoint messages on its problem line.
 - The last size chosen is kept in the settings entry; a stored value not in `TABLES` reads as Medium.
 - A test drive remembers the builder screen it started from.
 - The menu uses the common screen frame: header with Back, action bar with Open, More, Save and Race.
 - Track problems are shown under the picture, and Race is dimmed as today.
+- Undo and Redo sit under the picture and act on the same history as the other builder screens.
 - Step by step leaves More, since the manual builder holds it ([[spec-34-05-manual-builder]]); until then it stays in More and opens the manual builder.
 
 ## Acceptance scenarios
