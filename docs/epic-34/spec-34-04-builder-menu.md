@@ -20,7 +20,7 @@ The other screens' own buttons: Tiles ([[spec-34-07-tiles-screen]]), Waypoints a
 
 ## Contract
 Needs: `TABLES`, `tableSize`, `resize` of [[spec-34-01-table-size-format]].
-Provides: `openBuilderMenu()` and `openManualBuilder()`; one track in edit, shared by every builder screen, in `src/ui/edit.js`: `current()` gives `{ track, mode }`, `apply(track)` is one undo step, `undo()`, `redo()`, and `onChange(listener)`; a button row `#builder-tools` on the menu and `#manual-tools` on the manual builder, that the later specs add to. On every other builder screen Back returns to the screen that opened it; the manual builder's Back always returns to the menu. Manual builder opens today's builder screen, which loses Back-to-main-menu, Open, Road / Table, Save and More and keeps Generate, Generate obstacles, Flip, waypoints and surfaces until [[spec-34-06-layer-editors]] and [[spec-34-08-generate-screen]].
+Provides: `openBuilderMenu()` and `openManualBuilder()`; one track in edit, shared by every builder screen, in `src/ui/edit.js`: `current()` gives `{ track, mode, savedId, generated, obstacles }` (the last two are what Generate and Generate obstacles laid), `apply(track, mode?)` is one undo step, `undo()`, `redo()`, `clearHistory()`, and `onChange(listener)`; a button row `#builder-tools` on the menu and `#manual-tools` on the manual builder, that the later specs add to. On every other builder screen Back returns to the screen that opened it; the manual builder's Back always returns to the menu. Manual builder opens today's builder screen, which loses Back-to-main-menu, Open, Road / Table, Save and More and keeps Generate, Generate obstacles, Flip, waypoints and surfaces until [[spec-34-06-layer-editors]] and [[spec-34-08-generate-screen]].
 
 ## Business rules
 - The menu shows a picture of the whole track on its table, with the same drawing as the Race screen.
@@ -48,6 +48,12 @@ Provides: `openBuilderMenu()` and `openManualBuilder()`; one track in edit, shar
 | Does the manual builder also have Waypoints, Obstacles and Generate? | Yes, on both it and the menu |
 
 ## Decided by the agent
+- An empty grid of a size is `resize(emptyTrack(), size)`; the picture of an empty or unfinished grid shows the table with whatever it has.
+- Each `open…()` call remembers the screen it was called from. Esc on the menu acts as Back.
+- Saved positions come back with the saved size only when the pieces are otherwise unedited.
+- A cup or cereal removed from the start by a change says so on the screen that is up.
+- Refusing "Clear the grid" from the menu's More stays on the menu.
+- At 568 by 320 the picture sits on one side and the controls on the other.
 - The shared track is one module; it also keeps what Generate and Generate obstacles last laid, so their "Replace?" questions work from any screen.
 - New track and Open stay on the menu and show the result in the picture.
 - Going back to the saved size with nothing lost is no unsaved change; a dimmed size does nothing.
