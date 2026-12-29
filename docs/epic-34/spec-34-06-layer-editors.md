@@ -25,11 +25,14 @@ The manual builder's flag and droplet mode buttons become buttons that open thes
 
 ## Business rules
 - Both buttons are dimmed while the track cannot be raced.
+- When Undo or Redo reaches a track that cannot be raced, the screen stays, its tools are off and a line says why; Undo, Redo and Back still work.
 - Waypoints: the grid, Back, Undo and Redo; a tap works as today, published tracks included, and Save is on the builder menu.
 - Obstacles: the six kinds, the grid, Back, Undo, Redo and Generate obstacles; spots and boost pads behave as today.
 
 ## Answered by the owner
-None
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Undo reaches a track that cannot be raced: what then? | Stay, tools off, say why; Redo and Back still work |
 
 ## Decided by the agent
 - Obstacles keeps the Amount panel; both screens have a message line for refusals.
