@@ -293,7 +293,7 @@ test("a track seen only by its fingerprint with another mode is refused at publi
   assert.equal(row(s)?.code, null);
 });
 
-test("a run says the table it was raced on; one that does not fit the layout is refused, one on a bigger table cannot fall", async (t) => {
+test("a run says the table it was raced on; one that does not fit the layout is refused, one that fits a bigger table is taken", async (t) => {
   const s = await withLog(t);
   const me = await s.claim("Goofy Taco");
   await publish(s, me);
@@ -307,7 +307,7 @@ test("a run says the table it was raced on; one that does not fit the layout is 
   );
   // A table that is not two sizes in range, or a table with no place, is a malformed run.
   for (const bad of [
-    { table: [13, 8] },
+    { table: [17, 8] },
     { table: [8, 0] },
     { table: [8] },
     { table: "8x5" },

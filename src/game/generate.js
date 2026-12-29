@@ -10,7 +10,7 @@ import { boxOf } from "./code.js";
 import { trackId } from "./layers.js";
 import { mulberry32 } from "./rng.js";
 import { centre, ports } from "./pieces.js";
-import { MAX_COLS, MAX_ROWS, checkTrack } from "./track.js";
+import { TABLES, checkTrack } from "./track.js";
 
 /**
  * @typedef {import("./track.js").Track} Track
@@ -29,8 +29,10 @@ const TRIES = 1000;
 /** The tries that hold out for the extras wanted, before another kind may stand in. */
 const STRICT = 400;
 /** A grid of places, and the fewest faces a loop on it spans: at least 6 by 4 cells. */
-const CELLS = { cols: MAX_COLS, rows: MAX_ROWS, wide: 5, tall: 3 };
-const BLOCKS = { cols: MAX_COLS / 2, rows: MAX_ROWS / 2, wide: 2, tall: 1 };
+const [COLS, ROWS] = TABLES.medium;
+/** @type {{ cols: number, rows: number, wide: number, tall: number }} */
+const CELLS = { cols: COLS, rows: ROWS, wide: 5, tall: 3 };
+const BLOCKS = { cols: COLS / 2, rows: ROWS / 2, wide: 2, tall: 1 };
 
 /** The road length of each piece, which no turn or mirror changes: measured once. */
 const LENGTHS = /** @type {Map<Tile["type"], number>} */ (new Map());

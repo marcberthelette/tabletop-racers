@@ -15,7 +15,7 @@ import {
 import { boxOf, readCode, writeCode } from "./game/code.js";
 import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js";
 import { isWide } from "./game/pieces.js";
-import { VERSION, readTrack, writeTrack } from "./game/track.js";
+import { VERSION, readTrack, writeTrack, MAX_COLS, MAX_ROWS, tableSize } from "./game/track.js";
 import { extrasOf } from "./game/spots.js";
 import {
   joinLayers,
@@ -23,6 +23,7 @@ import {
   plainCode,
   readLayers,
   readTrackId,
+  sizeOfLayers,
   isRetiredId,
   surfacesOf,
   trackId,
@@ -213,8 +214,12 @@ export const JUMP_FORMAT = 7;
 export const CROSS_FORMAT = 8;
 /** A track with a junction (spec 32-12), as for the jump. */
 export const JUNCTION_FORMAT = 9;
+/** A track on a table that is not Medium (spec 34-01), as for the jump. */
+export const TABLE_FORMAT = 10;
 /** @param {Track} track */
 const formatOf = (track) => {
+  const size = tableSize(track);
+  if (size === "small" || size === "large") return TABLE_FORMAT;
   if (track.tiles.some((t) => t.type === "junction")) return JUNCTION_FORMAT;
   if (track.tiles.some((t) => t.type === "cross")) return CROSS_FORMAT;
   if (track.tiles.some((t) => t.type === "jump")) return JUMP_FORMAT;
@@ -268,7 +273,7 @@ function readEntry(text) {
     return broken;
   }
   if (typeof data !== "object" || data === null) return broken;
-  if (typeof data.version === "number" && data.version > JUNCTION_FORMAT) return { kind: "newer" };
+  if (typeof data.version === "number" && data.version > TABLE_FORMAT) return { kind: "newer" };
   // Any text of 1 to 31 characters reads, a typed name an older version saved included: it is
   // renamed at load (`renameOld`), never refused here.
   const name = typeof data.name === "string" ? data.name.trim() : "";
@@ -287,20 +292,23 @@ function readEntry(text) {
     JUMP_FORMAT,
     CROSS_FORMAT,
     JUNCTION_FORMAT,
+    TABLE_FORMAT,
   ].includes(/** @type {number} */ (data.version));
   if (current && typeof data.code === "string") {
     const { cols, rows, x, y } = data;
     const read = [cols, rows, x, y].every(Number.isInteger)
       ? readCode(data.code, { cols, rows, x, y })
       : null;
-    if (!read?.ok || read.mode !== data.mode || cols > 12 || rows > 8) return broken;
+    if (!read?.ok || read.mode !== data.mode || cols > MAX_COLS || rows > MAX_ROWS) return broken;
+    const sized = data.version === TABLE_FORMAT;
+    if (sized && !tableSize(data)) return broken;
     // Waypoints that do not read are all there; newer ones are a newer version's entry. Surfaces
     // are never dropped: they are the track, so one whose surfaces do not read is not one.
     const text = typeof data.layers === "string" ? data.layers : "";
     let layers = readLayers(read.track, read.mode, data.layers ?? "");
     if (!layers.ok && layers.reason === "newer") return { kind: "newer" };
     // A version 7 entry is for its jump, with surfaces or without.
-    const surfaced = data.version >= SURFACE_FORMAT && data.version <= SPOT_FORMAT;
+    const surfaced = sized || (data.version >= SURFACE_FORMAT && data.version <= SPOT_FORMAT);
     if (surfaced || surfacesOf(text) !== "") {
       if (!layers.ok && layers.reason !== "retired") {
         layers = readLayers(read.track, read.mode, surfacesOf(text));
@@ -322,6 +330,7 @@ function readEntry(text) {
       if (!layers.ok) return { kind: layers.reason === "newer" ? "newer" : "broken" };
       if (surfacesOf(text) === "") return broken;
     }
+    if (sized && sizeOfLayers(text) !== tableSize(data)) return broken;
     return {
       kind: "track",
       version: data.version,
@@ -336,7 +345,7 @@ function readEntry(text) {
   // Tiles: an unfinished track (format 2), or any track of format 1.
   if (!current && data.version !== 1) return broken;
   const read = readTrack(JSON.stringify({ ...data, version: VERSION }));
-  if (!read.ok) return broken;
+  if (!read.ok || (data.version === TABLE_FORMAT && !tableSize(read.track))) return broken;
   const mode = data.version === 1 ? modeOf(read.track, data.mode) : data.mode;
   if (read.retired) {
     const from = data.from === "link" ? { from: /** @type {const} */ ("link") } : {};

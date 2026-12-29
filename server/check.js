@@ -6,7 +6,6 @@
 // turning, falls, nor copies of another player's ghost.
 import { checkRun } from "../src/game/check.js";
 import { boxOf } from "../src/game/code.js";
-import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
 import { joinLayers, readLayers, readTrackId } from "../src/game/layers.js";
 import { readSamples, shiftSamples } from "../src/game/ghost.js";
 import { BUILT_IN } from "./boards.js";
@@ -45,9 +44,9 @@ export function createJudge(db) {
   );
   /**
    * The track a run was raced on. A built-in track is the game's own. A published one is made from
-   * its code on the table the run says (its size and where the layout sat), in the middle of the
-   * full table when it says nothing; `home` is where its layout sits by default, the common place
-   * ghosts are compared in.
+   * its id, on the table the id says, with its layout where the run says it sat or else in the
+   * middle; `home` is where its layout sits by default, the common place ghosts are compared in. A
+   * layout that does not fit the table the run says is refused (spec 34-02).
    * @param {Sent} run
    */
   const known = (run) => {
@@ -56,21 +55,20 @@ export function createJudge(db) {
     const row = published.get(run.track);
     if (!row) return null;
     const text = String(row.code);
-    const at = run.at
-      ? {
-          cols: run.table?.[0] ?? MAX_COLS,
-          rows: run.table?.[1] ?? MAX_ROWS,
-          x: run.at[0],
-          y: run.at[1],
-        }
-      : undefined;
+    const at = run.at ? { x: run.at[0], y: run.at[1] } : undefined;
     // A surfaced track's code is its id: its surfaces come with it (spec 27-07).
     const read = readTrackId(text, at);
     const middle = readTrackId(text);
     if (!middle.ok) return null;
-    const marked = read.ok
-      ? readLayers(read.track, middle.mode, joinLayers(String(row.layers), text))
-      : null;
+    const outside = () => {
+      if (!run.table || !at || !read.ok) return false;
+      const box = boxOf(read.track);
+      return at.x + box.cols > run.table[0] || at.y + box.rows > run.table[1];
+    };
+    const marked =
+      read.ok && !outside()
+        ? readLayers(read.track, middle.mode, joinLayers(String(row.layers), text))
+        : null;
     return {
       mode: middle.mode,
       track: marked?.ok ? marked.track : null,

@@ -183,8 +183,8 @@ test("both roads of a junction are road, and its kerbs are the outline of the tw
   assert.ok(Math.abs(round[0].x - 1) < 1e-9 && Math.abs(round[round.length - 1].y - 1) < 1e-9);
 });
 
-test("newer: a T7 code or link is of a newer game, and this one reads T6", () => {
-  assert.deepEqual(readLink(`#t=T7${CODE.slice(2)}`), { ok: false, reason: "newer" });
-  assert.deepEqual(readTrackId(`T7${CODE.slice(2)}`), { ok: false, reason: "newer" });
+test("newer: a T8 code or link is of a newer game, and this one reads T7", () => {
+  assert.deepEqual(readLink(`#t=T8${CODE.slice(2)}`), { ok: false, reason: "newer" });
+  assert.deepEqual(readTrackId(`T8${CODE.slice(2)}`), { ok: false, reason: "newer" });
   assert.ok(readLink(`#t=${CODE}`)?.ok);
 });

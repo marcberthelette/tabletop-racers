@@ -165,7 +165,7 @@ test("overlap: two footprints on a cell, or one off the grid, do not read", () =
 test("bad text: a T2 code that is wrong in any way brings back a problem", () => {
   const lap = writeCode(WIDE_LAP, "laps") ?? "";
   assert.ok(lap.length <= MAX_CODE);
-  assert.equal(MAX_CODE, 102);
+  assert.equal(MAX_CODE, 166);
   for (const text of [
     lap.slice(0, 7) + "Z" + lap.slice(8),
     lap.slice(0, -1),

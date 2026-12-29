@@ -146,8 +146,8 @@ test("wrong mode tiles: a start tile in a loop is invalid for laps, a start/fini
   assert.deepEqual(problemCells(result), ["0,2"]);
 });
 
-test("too big: a grid of 13 columns is rejected with a problem", () => {
-  const result = readTrack(JSON.stringify({ version: 1, cols: 13, rows: 8, tiles: [] }));
+test("too big: a grid of 17 columns is rejected with a problem", () => {
+  const result = readTrack(JSON.stringify({ version: 1, cols: 17, rows: 8, tiles: [] }));
   assert.equal(result.ok, false);
   assert.equal(result.problems?.length, 1);
 });
@@ -173,7 +173,7 @@ test("bad JSON: unknown versions, types and rotations, bad sizes and cells are p
     "[]",
     JSON.stringify({ version: 2, cols: 2, rows: 2, tiles: [] }),
     JSON.stringify({ version: 1, cols: 0, rows: 2, tiles: [] }),
-    JSON.stringify({ version: 1, cols: 2, rows: 9, tiles: [] }),
+    JSON.stringify({ version: 1, cols: 2, rows: 11, tiles: [] }),
     JSON.stringify({ version: 1, cols: 2.5, rows: 2, tiles: [] }),
     JSON.stringify({ version: 1, cols: 2, rows: 2, tiles: {} }),
     JSON.stringify({ version: 1, cols: 2, rows: 2, tiles: [null] }),

@@ -4,7 +4,7 @@ import test from "node:test";
 import { emptyTrack, sameTiles } from "../../src/game/builder.js";
 import { generateLap, roadLength } from "../../src/game/generate.js";
 import { footprint, isStartFinish, isWide } from "../../src/game/pieces.js";
-import { MAX_COLS, MAX_ROWS, checkTrack } from "../../src/game/track.js";
+import { TABLES, checkTrack } from "../../src/game/track.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
 
 const SEEDS = Array.from({ length: 1000 }, (_, i) => i + 1);
@@ -69,8 +69,8 @@ test("always valid: every choice, seeds 1 to 1,000", () => {
     const [low, high] = BANDS[length];
     tracks.forEach((track, i) => {
       const where = `${length} ${road} seed ${i + 1}`;
-      assert.equal(track.cols, MAX_COLS, where);
-      assert.equal(track.rows, MAX_ROWS, where);
+      assert.equal(track.cols, TABLES.medium[0], where);
+      assert.equal(track.rows, TABLES.medium[1], where);
       assert.equal(path(track).length, track.tiles.length, `${where}: every piece on the loop`);
       assert.equal(track.tiles.filter((t) => isStartFinish(t.type)).length, 1, where);
       const long = roadLength(track);
@@ -80,8 +80,8 @@ test("always valid: every choice, seeds 1 to 1,000", () => {
       const ys = cells.map((c) => c.y);
       assert.ok(Math.max(...xs) - Math.min(...xs) >= 5, `${where}: 6 columns`);
       assert.ok(Math.max(...ys) - Math.min(...ys) >= 3, `${where}: 4 rows`);
-      assert.ok(Math.min(...xs) >= 0 && Math.max(...xs) < MAX_COLS, where);
-      assert.ok(Math.min(...ys) >= 0 && Math.max(...ys) < MAX_ROWS, where);
+      assert.ok(Math.min(...xs) >= 0 && Math.max(...xs) < TABLES.medium[0], where);
+      assert.ok(Math.min(...ys) >= 0 && Math.max(...ys) < TABLES.medium[1], where);
       for (const tile of track.tiles) {
         if (tile.type === "wideStraight" || isStartFinish(tile.type)) {
           assert.ok(tile.rotation === 0 || tile.rotation === 90, `${where}: ${tile.type}`);

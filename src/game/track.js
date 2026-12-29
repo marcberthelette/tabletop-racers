@@ -4,8 +4,20 @@ import { isItem, isRetired } from "./items.js";
 import { canFlip, footprint, isHalfTurn, isPiece, isStartFinish, ports } from "./pieces.js";
 import { extrasOf } from "./spots.js";
 
-export const MAX_COLS = 12;
-export const MAX_ROWS = 8;
+/** The widest and tallest table: limits only. A track's own table is its `cols` and `rows`. */
+export const MAX_COLS = 16;
+export const MAX_ROWS = 10;
+/** The table sizes, columns then rows. Medium is the table of a track that says nothing. */
+export const TABLES = /** @type {const} */ ({ small: [8, 6], medium: [12, 8], large: [16, 10] });
+/** @typedef {keyof typeof TABLES} TableSize */
+export const TABLE_SIZES = /** @type {TableSize[]} */ (Object.keys(TABLES));
+
+/**
+ * The name of a track's table, or undefined for a grid that is none of them.
+ * @param {{ cols: number, rows: number }} track
+ */
+export const tableSize = (track) =>
+  TABLE_SIZES.find((s) => TABLES[s][0] === track.cols && TABLES[s][1] === track.rows);
 export const VERSION = 1;
 
 /**

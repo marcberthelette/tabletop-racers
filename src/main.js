@@ -980,7 +980,7 @@ const build = (entry) => {
   builder.open(entry);
   updateNotice.cancel();
   // Behind the builder: the table and the track, never props (owner answer #1 of spec 02-05).
-  showTrack(entry?.track ?? { cols: 12, rows: 8, tiles: [] }, false);
+  showTrack(entry?.track ?? emptyTrack(), false);
   screen("builder");
 };
 /** The last raced track, when the phone has it: what a lobby is created with. */

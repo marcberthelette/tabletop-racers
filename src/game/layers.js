@@ -5,19 +5,22 @@
 //   place i + 1 of the race order is not a waypoint (`skip: true`);
 // - what lies on a piece, "S1" (spec 27-01): character i is the item of the tile at place i + 1,
 //   0 for none, or 8 for a boost pad; 1 to 7 are retired (spec 30-01);
-// - options, "O1" (spec 30-01): one character, 1 an open table, 2 random boosts, 3 both;
+// - options, "O1" (spec 30-01): one character, the sum of 1 for an open table, 2 for random boosts,
+//   4 for a Small table and 8 for a Large one (spec 34-01); Medium writes neither;
 // - spots, "P1" (spec 30-01): three characters each, the index in `SPOT_TYPES`, then dx + 32 and
 //   dy + 32 in half tiles from the centre of the top-left cell of the first piece of the race
 //   order, sorted by dy then dx.
 // Trailing zeros are cut and a section with none left is not written. All but waypoints are part of
 // a track's identity, its "surfaces": its id is its code, then "." and those sections. Pure.
-import { readCode, writeCode } from "./code.js";
+import { boxOf, readCode, writeCode } from "./code.js";
 import { ITEMS, isItem } from "./items.js";
 import { MAX_SPOTS, SPOT_TYPES, cleanSpots, spotIndex } from "./spots.js";
 import {
   MAX_COLS,
   MAX_ROWS,
+  TABLES,
   checkTrack,
+  tableSize,
   alwaysPassed,
   holdsItem,
   isLine as isLineType,
@@ -47,8 +50,19 @@ export const MAX_LAYERS =
   2 + Math.ceil(PLACES / 6) + 1 + (2 + PLACES) + 1 + 3 + 1 + (2 + MAX_SPOTS * 3);
 /** The sections, in the one order they are written. */
 const KINDS = ["W1", "S1", "O1", "P1"];
-/** The farthest a spot is written from the start cell's centre, in half tiles. */
-const REACH = { dx: 2 * MAX_COLS - 1, dy: 2 * MAX_ROWS - 1 };
+/**
+ * The farthest a spot is written from the start cell's centre, in half tiles, on a track's table. A
+ * grid that is no table, such as a built-in track's own, keeps Medium's reach.
+ * @param {Track} track
+ */
+const reachOf = (track) => {
+  const [cols, rows] = TABLES[tableSize(track) ?? "medium"];
+  return { dx: 2 * cols - 1, dy: 2 * rows - 1 };
+};
+/** The bits of an "O1" character that name a table; Medium has none. */
+const SIZE_BITS = { small: 4, large: 8 };
+/** An "O1" character above this is a newer version's. */
+const MAX_OPTIONS = 3 + SIZE_BITS.small + SIZE_BITS.large;
 
 /** Whether a tile is the start/finish, a start or a finish. @param {Tile} tile */
 export const isLine = (tile) => isLineType(tile.type);
@@ -171,17 +185,22 @@ function surfaceSection(path) {
 
 /** @param {Track} track */
 function optionSection(track) {
-  const value = (track.open === true ? 1 : 0) + (track.boosts === true ? 2 : 0);
+  const size = tableSize(track);
+  const value =
+    (track.open === true ? 1 : 0) +
+    (track.boosts === true ? 2 : 0) +
+    (size === "small" || size === "large" ? SIZE_BITS[size] : 0);
   return value === 0 ? "" : `O1${B[value]}`;
 }
 
 /** @param {Track} track @param {Tile} first the first piece of the race order */
 function spotSection(track, first) {
+  const reach = reachOf(track);
   let body = "";
   for (const s of cleanSpots(track.spots)) {
     const dx = (s.x - first.x - 0.5) * 2;
     const dy = (s.y - first.y - 0.5) * 2;
-    if (Math.abs(dx) > REACH.dx || Math.abs(dy) > REACH.dy) continue;
+    if (Math.abs(dx) > reach.dx || Math.abs(dy) > reach.dy) continue;
     body += B[spotIndex(s.type)] + B[dx + 32] + B[dy + 32];
   }
   return body === "" ? "" : `P1${body}`;
@@ -189,10 +208,11 @@ function spotSection(track, first) {
 
 /**
  * The spots of a "P1" body, or why it does not read.
- * @param {string} body @param {Tile} first
+ * @param {string} body @param {Tile} first @param {Track} track
  * @returns {import("./spots.js").Spot[] | "bad" | "newer"}
  */
-function readSpots(body, first) {
+function readSpots(body, first, track) {
+  const reach = reachOf(track);
   if (body.length % 3 !== 0 || body.length > MAX_SPOTS * 3) return "bad";
   /** @type {import("./spots.js").Spot[]} */
   const spots = [];
@@ -204,7 +224,7 @@ function readSpots(body, first) {
     if (type >= SPOT_TYPES.length) return "newer";
     // One spelling: in range, by row then column, one to a point.
     const place = dy * 64 + dx;
-    if (Math.abs(dx) > REACH.dx || Math.abs(dy) > REACH.dy || place <= last) return "bad";
+    if (Math.abs(dx) > reach.dx || Math.abs(dy) > reach.dy || place <= last) return "bad";
     last = place;
     spots.push({
       type: SPOT_TYPES[type].type,
@@ -244,9 +264,49 @@ export function trackId(track, mode) {
 }
 
 /**
- * The track of an id, placed as `readCode` places it. Never throws.
+ * The table the options of a layers string name, or null when they name none that is known: both
+ * bits, or a newer version's character, which `readLayers` refuses.
+ * @param {string} layers @returns {import("./track.js").TableSize | null}
+ */
+export function sizeOfLayers(layers) {
+  const body = section(layers, "O").slice(2);
+  const value = body === "" ? 0 : B.indexOf(body);
+  if (value < 0 || value > MAX_OPTIONS) return null;
+  const small = (value & SIZE_BITS.small) !== 0;
+  if ((value & SIZE_BITS.large) !== 0) return small ? null : "large";
+  return small ? "small" : "medium";
+}
+
+/**
+ * A track read from a code, on the table its layers name (spec 34-01): its pieces in the middle of
+ * it, or at `at`'s cell. Null when the box does not fit there, or a version 7 code is not said to
+ * be on the Large table. Options that name no table leave it for `readLayers` to refuse.
+ * @param {string} code @param {Track} track as `readCode` gives it
+ * @param {string} layers @param {{ x: number, y: number }} [at]
+ * @returns {Track | null}
+ */
+export function sizeTrack(code, track, layers, at) {
+  const size = sizeOfLayers(layers);
+  if (size === null) return track;
+  if (code.startsWith("T7") && size !== "large") return null;
+  const [cols, rows] = TABLES[size];
+  const box = boxOf(track);
+  const x = at?.x ?? Math.floor((cols - box.cols) / 2);
+  const y = at?.y ?? Math.floor((rows - box.rows) / 2);
+  if (x < 0 || y < 0 || x + box.cols > cols || y + box.rows > rows) return null;
+  return {
+    ...track,
+    cols,
+    rows,
+    tiles: track.tiles.map((t) => ({ ...t, x: t.x - box.x + x, y: t.y - box.y + y })),
+  };
+}
+
+/**
+ * The track of an id, on the table it names, in the middle of it or with its box at `at`. Never
+ * throws.
  * @param {string} id
- * @param {{ cols: number, rows: number, x: number, y: number }} [at]
+ * @param {{ x: number, y: number }} [at]
  * @returns {ReadId}
  */
 export function readTrackId(id, at) {
@@ -255,10 +315,12 @@ export function readTrackId(id, at) {
   const dot = id.indexOf(".");
   const code = dot < 0 ? id : id.slice(0, dot);
   const surfaces = dot < 0 ? "" : id.slice(dot + 1);
-  const read = readCode(code, at);
-  if (!read.ok) return /^T[07-9]/.test(code) ? { ok: false, reason: "newer" } : bad;
+  const read = readCode(code);
+  if (!read.ok) return /^T[089]/.test(code) ? { ok: false, reason: "newer" } : bad;
   if (dot >= 0 && (surfaces === "" || surfaces.startsWith("W1"))) return bad;
-  const marked = readLayers(read.track, read.mode, surfaces);
+  const sized = sizeTrack(code, read.track, surfaces, at);
+  if (!sized) return bad;
+  const marked = readLayers(sized, read.mode, surfaces);
   if (marked.ok) return { ok: true, mode: read.mode, track: marked.track };
   return marked.reason === "retired" ? { ...marked, mode: read.mode } : marked;
 }
@@ -326,8 +388,10 @@ export function readLayers(track, mode, text) {
   const options = section(text, "O").slice(2);
   if (options.length > 1) return bad;
   const value = options === "" ? 0 : B.indexOf(options);
-  if (value > 3) return newer;
-  const spots = readSpots(section(text, "P").slice(2), path[0]);
+  if (value > MAX_OPTIONS) return newer;
+  if ((value & (SIZE_BITS.small | SIZE_BITS.large)) === SIZE_BITS.small + SIZE_BITS.large)
+    return bad;
+  const spots = readSpots(section(text, "P").slice(2), path[0], track);
   if (spots === "bad") return bad;
   if (spots === "newer") return newer;
   const read = marked(track, gone, items, {

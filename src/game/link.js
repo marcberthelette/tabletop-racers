@@ -2,7 +2,7 @@
 // browser. The code sits in the fragment, which is never sent to a host. Reading is strict: the
 // fragment must be exactly `#t=` and one valid code, and nothing in it is ever run or shown.
 import { readCode } from "./code.js";
-import { readLayers } from "./layers.js";
+import { readLayers, sizeTrack } from "./layers.js";
 
 /** A fragment longer than this is refused before the code reader runs. */
 const MAX_FRAGMENT = 2048;
@@ -34,11 +34,13 @@ export function readLink(hash) {
   if (!CODE_CHARS.test(code) || (dot >= 0 && layers === "")) return { ok: false, reason: "bad" };
   const read = readCode(code);
   if (read.ok) {
-    const marked = readLayers(read.track, read.mode, layers);
+    const sized = sizeTrack(code, read.track, layers);
+    if (!sized) return { ok: false, reason: "bad" };
+    const marked = readLayers(sized, read.mode, layers);
     if (!marked.ok) return marked;
     return { ok: true, code, layers, mode: read.mode, track: marked.track };
   }
   // A version letter this game does not know: the code may be fine for a newer game.
-  if (/^T[07-9]/.test(code)) return { ok: false, reason: "newer" };
+  if (/^T[089]/.test(code)) return { ok: false, reason: "newer" };
   return { ok: false, reason: "bad" };
 }
