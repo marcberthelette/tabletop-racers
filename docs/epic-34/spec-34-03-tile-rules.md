@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "34"
 updated: 2026-12-29
 ---
 # Spec 34-03: rules for switched-off tiles and table sizes
 
-**Status:** Built — `make check` on the iPhone browser is owed to CI (2026-12-29)
+**Status:** Complete — 2026-12-29
 **Reviewed:** 2026-12-29 · Model: Sonnet · Effort: high · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
@@ -62,6 +62,6 @@ For [[spec-34-07-tiles-screen]] and [[spec-34-08-generate-screen]].
 - **Step by step.** Given Curve ahead with Cross off, then no cross is offered.
 
 ## Definition of done
-- [x] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test ~~, written first~~ (the code was written with or ahead of its tests)
 - [x] `docs/current/` says how it works now
-- [ ] `make check` passes
+- [x] `make check` passes
