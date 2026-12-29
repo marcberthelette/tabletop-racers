@@ -373,3 +373,19 @@ export function lane(piece, from, to) {
   const list = centre(tile, from, to);
   return !from || from.dir === (2 + tile.rotation / 90) % 4 ? list : list.reverse();
 }
+
+/**
+ * The pieces a player can switch off (spec 34-03). The straight, the bend and the start/finish
+ * cannot be: every lap is made of them.
+ */
+export const OPTIONAL_PIECES = /** @type {const} */ ([
+  "wideStraight",
+  "wideCurve",
+  "wideStartFinish",
+  "widen",
+  "outerTurn",
+  "innerTurn",
+  "jump",
+  "cross",
+  "junction",
+]);

@@ -147,8 +147,13 @@ const BOTH = 3;
  * the way both ways: a search, the pieces that come nearest first, that gives up after `STEPS`.
  * @param {Track} track the pieces so far @param {Port} back the start/finish's back end
  * @param {Map<number, number>} used the ways across each cross the road has passed, by cell index
+ * @param {ReadonlySet<string>} off the pieces switched off, never offered nor searched with
  */
-function searcher(track, back, used) {
+function searcher(track, back, used, off) {
+  /** The moves by direction and width, of the pieces that are on. */
+  const moves = MOVES.map((widths) =>
+    widths.map((list) => list.filter((m) => !off.has(m.tile.type))),
+  );
   const { cols, rows } = track;
   const size = cols * rows;
   const taken = new Uint8Array(size);
@@ -279,7 +284,7 @@ function searcher(track, back, used) {
     if (far[end.y * cols + end.x] < 0) return false;
     /** @type {{ move: Move, next: End, score: number }[]} */
     const ahead = [];
-    for (const move of MOVES[end.dir][end.width - 1]) {
+    for (const move of moves[end.dir][end.width - 1]) {
       if (!fits(move, end)) continue;
       const next = { x: end.x + move.x, y: end.y + move.y, dir: move.dir, width: move.width };
       // An end the targets cannot be reached from is no way on.
@@ -300,7 +305,7 @@ function searcher(track, back, used) {
   return {
     /** The pieces that fit at a road end and still allow a loop. @param {End} end */
     offered(end) {
-      return MOVES[end.dir][end.width - 1].filter((move) => {
+      return moves[end.dir][end.width - 1].filter((move) => {
         if (!fits(move, end)) return false;
         mark(move, end, 1);
         steps = 0;
@@ -315,10 +320,10 @@ function searcher(track, back, used) {
 
 /**
  * Follow the road from the start/finish in its driving direction.
- * @param {Track} track
+ * @param {Track} track @param {ReadonlySet<string>} [off] pieces switched off (spec 34-03)
  * @returns {Guide}
  */
-export function guide(track) {
+export function guide(track, off = new Set()) {
   if (track.tiles.length === 0) return { state: "empty" };
   // Step by step does not build split roads (spec 32-13).
   if (track.tiles.some((t) => t.type === "junction")) return { state: "other" };
@@ -362,7 +367,7 @@ export function guide(track) {
     return { state: [...used.values()].every((ways) => ways === BOTH) ? "closed" : "other" };
   }
   const at = endOf(end);
-  const choices = searcher(track, back, used)
+  const choices = searcher(track, back, used, off)
     .offered(at)
     .map((move) => {
       const tile = { ...move.tile, x: at.x + move.tile.x, y: at.y + move.tile.y };

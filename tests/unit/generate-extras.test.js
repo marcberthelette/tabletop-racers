@@ -46,12 +46,18 @@ const count = (/** @type {import("../../src/game/track.js").Track} */ t, /** @ty
   t.tiles.filter((x) => x.type === k).length;
 
 test("every track is valid, with at least one extra, and reads back from its id", () => {
+  let plain = 0;
   for (const { length, road, tracks } of MADE) {
     for (const [i, track] of tracks.entries()) {
       const where = `${length} ${road} seed ${i + 1}`;
       check(track);
       const found = EXTRAS.filter((k) => count(track, k) > 0);
-      assert.ok(found.length >= 1 && found.length <= 2, `${where}: ${found}`);
+      assert.ok(found.length <= 2, `${where}: ${found}`);
+      // A seed whose extras do not fit gives a plain skinny lap (spec 34-03), and rarely.
+      if (found.length === 0) {
+        plain++;
+        assert.ok(!track.tiles.some((t) => isWide(t.type)), where);
+      }
       assert.ok(count(track, "jump") <= 1, where);
       assert.ok(count(track, "cross") <= 1, where);
       assert.ok([0, 2].includes(count(track, "junction")), where);
@@ -62,6 +68,8 @@ test("every track is valid, with at least one extra, and reads back from its id"
       assert.equal(trackId(read.track, "laps"), id, where);
     }
   }
+  const all = MADE.reduce((n, c) => n + c.tracks.length, 0);
+  assert.ok(plain <= all / 100, `${plain} of ${all} are plain`);
 });
 
 test("the main way is in the length band, a cross counted twice", () => {

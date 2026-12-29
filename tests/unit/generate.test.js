@@ -208,7 +208,8 @@ test("a tap never gives back the tiles on the grid", () => {
     assert.ok(checkTrack(again, "laps").ok);
     assert.deepEqual(again, generateLap(7, same, choice));
   }
-  assert.ok(!sameTiles(generateLap(3, SHORT_LOOP), SHORT_LOOP));
+  const onTable = { ...emptyTrack(), tiles: SHORT_LOOP.tiles };
+  assert.ok(!sameTiles(generateLap(3, onTable), onTable));
 });
 
 test("speed: under 50 ms a track, 9,000 tracks under 20 seconds", () => {

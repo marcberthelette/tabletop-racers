@@ -3,6 +3,9 @@
 // The loop is the outline of a shape of faces, the squares between four neighbouring places. On
 // skinny road a place is a cell. With wide road it is a block of 2 by 2 cells, which a wide bend
 // or a joining piece fills.
+//
+// Pieces can be switched off (spec 34-03): a lap never holds one. When the pieces left give no lap
+// of the choices, it is a plain one on skinny road, which needs none of them.
 import { emptyTrack, sameTiles } from "./builder.js";
 import { STEP, addJump, addSplit, along, below, curveRotation, shuffled } from "./extras.js";
 import { extrasOf } from "./spots.js";
@@ -10,7 +13,7 @@ import { boxOf } from "./code.js";
 import { trackId } from "./layers.js";
 import { mulberry32 } from "./rng.js";
 import { centre, ports } from "./pieces.js";
-import { TABLES, checkTrack } from "./track.js";
+import { checkTrack, tableSize } from "./track.js";
 
 /**
  * @typedef {import("./track.js").Track} Track
@@ -19,6 +22,7 @@ import { TABLES, checkTrack } from "./track.js";
  * @typedef {"small" | "medium" | "long"} Length
  * @typedef {"skinny" | "wide" | "both"} Road
  * @typedef {"jump" | "cross" | "junction"} Extra
+ * @typedef {ReadonlySet<string>} Off the pieces switched off
  * @typedef {{ x: number, y: number, dirs: number[] }} Place
  */
 
@@ -28,11 +32,27 @@ const BANDS = { small: [14, 21], medium: [22, 29], long: [30, 40] };
 const TRIES = 1000;
 /** The tries that hold out for the extras wanted, before another kind may stand in. */
 const STRICT = 400;
+/**
+ * The tries, and the ones holding out, with pieces off: choices they cannot make are given up
+ * sooner, so Generate stays quick.
+ */
+const OFF_TRIES = 200;
+const OFF_STRICT = 80;
 /** A grid of places, and the fewest faces a loop on it spans: at least 6 by 4 cells. */
-const [COLS, ROWS] = TABLES.medium;
-/** @type {{ cols: number, rows: number, wide: number, tall: number }} */
-const CELLS = { cols: COLS, rows: ROWS, wide: 5, tall: 3 };
-const BLOCKS = { cols: COLS / 2, rows: ROWS / 2, wide: 2, tall: 1 };
+/** @typedef {{ cols: number, rows: number, wide: number, tall: number }} Grid */
+/**
+ * The grid of places on a table: its cells for skinny road, its blocks for wide.
+ * @param {{ cols: number, rows: number }} table @returns {{ cells: Grid, blocks: Grid }}
+ */
+const gridsOf = ({ cols, rows }) => ({
+  cells: { cols, rows, wide: 5, tall: 3 },
+  blocks: { cols: cols / 2, rows: rows / 2, wide: 2, tall: 1 },
+});
+/** The lengths a table offers, the longest last. @param {import("./track.js").TableSize} size */
+export const lengthsFor = (size) =>
+  /** @type {Length[]} */ (size === "small" ? ["small", "medium"] : ["small", "medium", "long"]);
+/** The pieces that join narrow road to wide. */
+const JOINER_TYPES = /** @type {const} */ (["widen", "outerTurn", "innerTurn"]);
 
 /** The road length of each piece, which no turn or mirror changes: measured once. */
 const LENGTHS = /** @type {Map<Tile["type"], number>} */ (new Map());
@@ -66,7 +86,7 @@ export function roadLength(track) {
  * Two faces touching at a corner make a cell with four ends, which the loop passes twice, straight
  * through both times: a cross, allowed when `crosses` says so.
  * @param {Set<number>} faces face keys, y * across + x
- * @param {typeof CELLS} grid
+ * @param {Grid} grid
  * @param {number} [crosses] how many cells the loop may pass twice
  * @returns {Place[] | null}
  */
@@ -119,7 +139,7 @@ function outline(faces, grid, crosses = 0) {
 
 /**
  * The outline of a shape of faces, when it is one loop of at most `most` places that spans enough.
- * @param {Set<number>} faces @param {typeof CELLS} grid @param {number} most
+ * @param {Set<number>} faces @param {Grid} grid @param {number} most
  * @param {number} crosses
  */
 function fits(faces, grid, most, crosses) {
@@ -134,7 +154,7 @@ function fits(faces, grid, most, crosses) {
 
 /**
  * One loop from the random numbers: a rectangle of faces, then bumps and bays that keep it one loop.
- * @param {() => number} random @param {typeof CELLS} grid
+ * @param {() => number} random @param {Grid} grid
  * @param {number} most the places of the longest loop that can still be in the band
  * @param {number} crosses how many places the loop may pass twice
  * @returns {Place[]}
@@ -189,7 +209,7 @@ const onSide = (side, lane) =>
  * @type {Map<string, { type: Tile["type"], rotation: Rotation, flip: boolean }>}
  */
 const JOINERS = new Map(
-  /** @type {const} */ (["widen", "outerTurn", "innerTurn"]).flatMap((type) =>
+  JOINER_TYPES.flatMap((type) =>
     /** @type {const} */ ([0, 90, 180, 270]).flatMap((rotation) =>
       [false, true].map((flip) => {
         const piece = { type, rotation, flip };
@@ -357,12 +377,13 @@ function cellTiles(loop) {
 }
 
 /**
- * Put the start/finish in the middle of the longest run of straights of one width. Null when the
- * loop has no straight.
- * @param {Tile[]} tiles in the order driven
+ * Put the start/finish in the middle of the longest run of straights of one width, a width whose
+ * start line is on. Null when the loop has no such straight.
+ * @param {Tile[]} tiles in the order driven @param {Off} off
  */
-function withStart(tiles) {
-  const straight = (/** @type {Tile} */ t) => t.type === "straight" || t.type === "wideStraight";
+function withStart(tiles, off) {
+  const straight = (/** @type {Tile} */ t) =>
+    t.type === "straight" || (t.type === "wideStraight" && !off.has("wideStartFinish"));
   // Start from a piece that begins no run, so no run is cut in two.
   const first = tiles.findIndex((t, i) => !straight(t) || t.type !== tiles.at(i - 1)?.type);
   /** @type {number[]} */
@@ -384,22 +405,24 @@ function withStart(tiles) {
 
 /**
  * One try at a plain loop of the choices, as pieces in the order driven, a cross twice. Null when it
- * breaks a rule.
+ * breaks a rule or holds a piece that is off.
  * @param {() => number} random @param {Length} length @param {Road} road @param {number} crosses
+ * @param {ReturnType<typeof gridsOf>} grids @param {Off} off
  * @returns {Tile[] | null}
  */
-function attempt(random, length, road, crosses) {
+function attempt(random, length, road, crosses, grids, off) {
   const [low, high] = BANDS[length];
   // The shortest road a place can hold: a cell's curve, or about a block's wide bend.
   const loop =
     road === "skinny"
-      ? shape(random, CELLS, Math.ceil(high / (Math.PI / 4)), crosses)
-      : shape(random, BLOCKS, Math.ceil(high / 1.4), crosses);
+      ? shape(random, grids.cells, Math.ceil(high / (Math.PI / 4)), crosses)
+      : shape(random, grids.blocks, Math.ceil(high / 1.4), crosses);
   if (crosses && !loop.some((p) => p.dirs.length === 4)) return null;
   const made = road === "skinny" ? cellTiles(loop) : blockTiles(random, loop, road);
-  const tiles = made && withStart(made);
-  if (!tiles) return null;
-  const track = { ...emptyTrack(), tiles };
+  const tiles = made && withStart(made, off);
+  if (!tiles || tiles.some((t) => off.has(t.type))) return null;
+  const { cols, rows } = grids.cells;
+  const track = { cols, rows, tiles };
   const long = roadLength(track);
   if (long < low || long > high) return null;
   if (road === "skinny") {
@@ -420,12 +443,15 @@ function attempt(random, length, road, crosses) {
 }
 
 /**
- * The extras a seed asks for: one or two kinds, the rest kept in a drawn order to stand in.
- * @param {() => number} random
+ * The extras a seed asks for: one or two of the kinds that are on, the rest kept in a drawn order
+ * to stand in. Null when none is on.
+ * @param {() => number} random @param {Off} off
  */
-function plan(random) {
-  const order = shuffled(random, /** @type {Extra[]} */ (["jump", "cross", "junction"]));
-  return { order, wanted: 1 + below(random, 2) };
+function plan(random, off) {
+  const on = /** @type {Extra[]} */ (["jump", "cross", "junction"]).filter((k) => !off.has(k));
+  if (on.length === 0) return null;
+  const order = shuffled(random, on);
+  return { order, wanted: Math.min(order.length, 1 + below(random, 2)) };
 }
 
 /**
@@ -433,12 +459,13 @@ function plan(random) {
  * without, a kind that does not fit gives way to the next. Null when the loop breaks a rule or does
  * not take them.
  * @param {() => number} random @param {Length} length @param {Road} road
- * @param {ReturnType<typeof plan>} extras @param {boolean} strict
+ * @param {NonNullable<ReturnType<typeof plan>>} extras @param {boolean} strict
+ * @param {ReturnType<typeof gridsOf>} grids @param {Off} off
  * @returns {Track | null}
  */
-function extraAttempt(random, length, road, { order, wanted }, strict) {
+function extraAttempt(random, length, road, { order, wanted }, strict, grids, off) {
   const cross = order.slice(0, wanted).includes("cross");
-  const walk = attempt(random, length, road, cross ? 1 : 0);
+  const walk = attempt(random, length, road, cross ? 1 : 0, grids, off);
   if (!walk) return null;
   let added = cross ? 1 : 0;
   let tiles = [...new Set(walk)];
@@ -451,46 +478,77 @@ function extraAttempt(random, length, road, { order, wanted }, strict) {
   /** @param {Extra} kind */
   const add = (kind) => {
     const next =
-      kind === "junction" ? addSplit(random, tiles, fromStart, CELLS) : addJump(random, tiles);
+      kind === "junction"
+        ? addSplit(random, tiles, fromStart, grids.cells)
+        : addJump(random, tiles);
     if (next) [tiles, added] = [next, added + 1];
   };
   if (picked.includes("junction")) add("junction");
   if (picked.includes("jump")) add("jump");
   if (!strict) for (const kind of spare) if (added < wanted) add(kind);
   if (!added || (strict && added < wanted)) return null;
-  const track = { ...emptyTrack(), tiles };
+  const { cols, rows } = grids.cells;
+  const track = { cols, rows, tiles };
   // The rules are the check's: a track it refuses, or one too long for a code, is drawn again.
   return checkTrack(track, "laps").ok && trackId(track, "laps") !== null ? track : null;
 }
 
 /**
- * The lap track for a seed and the choices. The same ones always give the same track, and never
- * exactly the tiles already on the grid: then the next seed is tried. `extras` adds jumps, crosses
- * and junctions on the narrow road, so none on the wide one.
+ * The lap a seed's tries give, or null when none of them does.
+ * @param {number} seed @param {{ length: Length, road: Road, extras: boolean, grids: ReturnType<typeof gridsOf>, off: Off }} choice
+ * @returns {Track | null}
+ */
+function lapOf(seed, { length, road, extras, grids, off }) {
+  const random = mulberry32(seed);
+  const extra = extras ? plan(random, off) : null;
+  const { cols, rows } = grids.cells;
+  // Plain skinny road needs none of the pieces that can be off, and is the last resort.
+  const hurried = off.size > 0 && (extras || road !== "skinny");
+  const [tries, strict] = hurried ? [OFF_TRIES, OFF_STRICT] : [TRIES, STRICT];
+  for (let i = 0; i < tries; i++) {
+    if (extra) {
+      const track = extraAttempt(random, length, road, extra, i < strict, grids, off);
+      if (track) return track;
+    } else {
+      const tiles = attempt(random, length, road, 0, grids, off);
+      if (tiles) return { cols, rows, tiles };
+    }
+  }
+  return null;
+}
+
+/**
+ * The lap track for a seed and the choices, on the current track's table. The same ones always give
+ * the same track, and never exactly the tiles already on the grid: then the next seed is tried.
+ * `extras` adds jumps, crosses and junctions on the narrow road, so none on the wide one. A length
+ * the table does not offer becomes the longest it does. No piece in `off` is laid; when the choices
+ * then give no lap, it is plain skinny road from the same seed.
  * @param {number} seed
  * @param {Track} current
- * @param {{ length?: Length, road?: Road, extras?: boolean }} [choice]
+ * @param {{ length?: Length, road?: Road, extras?: boolean, off?: Off }} [choice]
  * @returns {Track}
  */
 export function generateLap(seed, current, choice = {}) {
-  const { length = "medium", road = "both", extras = false } = choice;
-  const fancy = extras && road !== "wide";
+  const { length = "medium", road = "both", extras = false, off = new Set() } = choice;
+  const size = tableSize(current);
+  if (!size) throw new Error(`no table is ${current.cols} by ${current.rows}`);
+  const offered = lengthsFor(size);
+  const wide = road !== "skinny" && !JOINER_TYPES.every((t) => off.has(t));
+  const asked = {
+    length: offered.includes(length) ? length : offered[offered.length - 1],
+    road: wide ? road : /** @type {const} */ ("skinny"),
+    extras: extras && road !== "wide",
+    grids: gridsOf(current),
+    off,
+  };
+  const plain = asked.road === "skinny" && !asked.extras;
+  const bare = emptyTrack(size);
   for (let s = seed >>> 0; ; s = (s + 1) >>> 0) {
-    const random = mulberry32(s);
-    const extra = fancy ? plan(random) : null;
-    for (let i = 0; i < TRIES; i++) {
-      let track;
-      if (extra) track = extraAttempt(random, length, road, extra, i < STRICT);
-      else {
-        const tiles = attempt(random, length, road, 0);
-        track = tiles && { ...emptyTrack(), tiles };
-      }
-      if (!track) continue;
-      if (!sameTiles(track, { ...emptyTrack(), tiles: current.tiles })) {
-        // The switches stay (spec 30-05); the spots go with the road they lay round.
-        return { ...track, ...extrasOf({ open: current.open, boosts: current.boosts }) };
-      }
-      break;
+    const track =
+      lapOf(s, asked) ?? (plain ? null : lapOf(s, { ...asked, road: "skinny", extras: false }));
+    if (track && !sameTiles(track, { ...bare, tiles: current.tiles })) {
+      // The switches stay (spec 30-05); the spots go with the road they lay round.
+      return { ...track, ...extrasOf({ open: current.open, boosts: current.boosts }) };
     }
   }
 }
