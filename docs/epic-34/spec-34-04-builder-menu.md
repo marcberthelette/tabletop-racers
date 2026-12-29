@@ -23,14 +23,14 @@ Needs: `TABLES`, `tableSize`, `resize` of [[spec-34-01-table-size-format]].
 Provides: `openBuilderMenu()` and `openManualBuilder()`; one track in edit, shared by every builder screen, in `src/ui/edit.js`: `current()` gives `{ track, mode, savedId, generated, obstacles }` (the last two are what Generate and Generate obstacles laid), `apply(track, mode?)` is one undo step, `undo()`, `redo()`, `clearHistory()`, and `onChange(listener)`; a button row `#builder-tools` on the menu and `#manual-tools` on the manual builder, that the later specs add to. On every other builder screen Back returns to the screen that opened it; the manual builder's Back always returns to the menu. Manual builder opens today's builder screen, which loses Back-to-main-menu, Open, Road / Table, Save and More and keeps Generate, Generate obstacles, Flip, waypoints and surfaces until [[spec-34-06-layer-editors]] and [[spec-34-08-generate-screen]].
 
 ## Business rules
-- The menu shows a picture of the whole track on its table, with the same drawing as the Race screen.
+- The menu shows a picture of the whole table with the track on it, drawn with the same pieces as the Race screen and not cropped to them.
 - Changing the size moves the pieces and spots with it, is one undo step and counts as an unsaved change. A size the pieces do not fit is dimmed. Spots left off a smaller table are removed in the same step, without asking, and the screen says how many. Tapping the current size does nothing.
 - A new track takes the size last chosen; the first time, Medium.
 - Back to the main menu asks "Discard changes?" when there are unsaved changes; moving between builder screens never does.
 - Open, Save, More (New track, Random boosts, Share, Publish, Publish as, Rename, Delete) and Race behave as today. A test drive comes back to the screen it started from.
 - Everything is on screen at 568 by 320.
 - An empty grid is one with no pieces, spots or switches, whatever its size: it never asks "Discard changes?" or "Replace the tiles on the grid?".
-- New track, "Clear the grid", opening with no last track and the screen behind use the chosen size, not a fixed 12 by 8.
+- New track and opening with no last track use the size last chosen; "Clear the grid" keeps this track's size; the screen behind follows the track's size.
 - Taps are ignored for 300 ms after a builder screen changes.
 - A size change on a published track can only be saved as a new track, as a Road / Table change does, unraceable tracks included.
 - Going back to the saved size puts the pieces back where they were saved.
@@ -46,6 +46,8 @@ Provides: `openBuilderMenu()` and `openManualBuilder()`; one track in edit, shar
 | Are spots that fall off a smaller table removed without asking? | Yes, and the screen says how many |
 | Does the builder menu have Undo and Redo? | Yes, both, under the picture |
 | Does the manual builder also have Waypoints, Obstacles and Generate? | Yes, on both it and the menu |
+| Is the menu's picture the whole table or cropped to the track? | The whole table |
+| Does "Clear the grid" keep this track's size? | Yes |
 
 ## Decided by the agent
 - An empty grid of a size is `resize(emptyTrack(), size)`; the picture of an empty or unfinished grid shows the table with whatever it has.
