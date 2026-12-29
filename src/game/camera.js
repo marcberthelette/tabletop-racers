@@ -1,6 +1,6 @@
 // The camera follows the car with north up and fills the screen: a fixed number of tiles from top
 // to bottom, and as wide as the phone is.
-export const TILES_HIGH = 4;
+export const TILES_HIGH = 3.5;
 
 /**
  * Where the world goes on a screen of `width` by `height` pixels, centred on (`cx`, `cy`).

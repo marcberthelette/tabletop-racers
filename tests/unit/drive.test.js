@@ -177,14 +177,14 @@ test("the road is a lane down the middle of each tile, following curves", () => 
   assert.ok(!onRoad(/** @type {Track} */ (straight), 0.5, -0.5));
 });
 
-test("camera: about four tiles from top to bottom, centred on the car, the width follows the phone", () => {
-  const narrow = view(800, 400, 3, 2);
+test("camera: 3.5 tiles from top to bottom, centred on the car, the width follows the phone", () => {
+  const narrow = view(800, 350, 3, 2);
   assert.equal(narrow.scale, 100);
   assert.deepEqual(
     { x: narrow.x + 3 * narrow.scale, y: narrow.y + 2 * narrow.scale },
-    { x: 400, y: 200 },
+    { x: 400, y: 175 },
   );
-  const wide = view(900, 400, 3, 2);
+  const wide = view(900, 350, 3, 2);
   assert.equal(wide.scale, narrow.scale);
   assert.ok(wide.x > narrow.x);
 });
