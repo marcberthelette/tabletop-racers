@@ -19,23 +19,33 @@ Track Builder opens a menu showing the track, its table (Road or Table) and size
 The other screens' own buttons: Tiles ([[spec-34-07-tiles-screen]]), Waypoints and Obstacles ([[spec-34-06-layer-editors]]), Generate ([[spec-34-08-generate-screen]]) each add theirs.
 
 ## Contract
-Needs: `TABLES`, `resize` of [[spec-34-01-table-size-format]].
-Provides: `openBuilderMenu()`; one track in edit, with its undo history, shared by every builder screen; a row of buttons that the later specs add to; each screen's Back returns here. Manual builder opens today's builder screen, which loses Back-to-main-menu, Open, Road / Table, Save and More.
+Needs: `TABLES`, `tableSize`, `resize` of [[spec-34-01-table-size-format]].
+Provides: `openBuilderMenu()` and `openManualBuilder()`; one track in edit, shared by every builder screen, with calls to read the track and mode, apply a change as one undo step, undo and redo; a button row `#builder-tools` that the later specs add to. Back returns to the screen that opened this one; the manual builder's Back always returns to the menu. Manual builder opens today's builder screen, which loses Back-to-main-menu, Open, Road / Table, Save and More and keeps Generate, Generate obstacles, Flip, waypoints and surfaces until [[spec-34-06-layer-editors]] and [[spec-34-08-generate-screen]].
 
 ## Business rules
 - The menu shows a picture of the whole track on its table, with the same drawing as the Race screen.
-- Changing the size moves the pieces and spots with it, is one undo step and counts as an unsaved change. A size the pieces do not fit is dimmed. A spot left off a smaller table is removed in the same step, and the screen says so.
+- Changing the size moves the pieces and spots with it, is one undo step and counts as an unsaved change. A size the pieces do not fit is dimmed. Spots left off a smaller table are removed in the same step, without asking, and the screen says how many. Tapping the current size does nothing.
 - A new track takes the size last chosen; the first time, Medium.
 - Back to the main menu asks "Discard changes?" when there are unsaved changes; moving between builder screens never does.
 - Open, Save, More (New track, Random boosts, Share, Publish, Rename, Delete) and Race behave as today. A test drive comes back to the screen it started from.
 - Everything is on screen at 568 by 320.
+- An empty grid is one with no pieces, spots or switches, whatever its size: it never asks "Discard changes?" or "Replace the tiles on the grid?".
+- New track, "Clear the grid", opening with no last track and the screen behind use the chosen size, not a fixed 12 by 8.
+- Taps are ignored for 300 ms after a builder screen changes.
+- A late server answer updates any builder screen in place. Every builder screen is shut under dialogs and cards, as the builder is today.
+- Leaving the manual builder ends Step by step, Flip and a held drag.
 
 ## Answered by the owner
 | Question | Answer |
 | --- | --- |
 | Where do Open, Save, More and Race go? | On the builder menu, with a picture of the track |
+| Does a new track take the last size chosen? | Yes; Medium the first time |
+| Are spots that fall off a smaller table removed without asking? | Yes, and the screen says how many |
 
 ## Decided by the agent
+- The menu shows the track's name, and save and waypoint messages on its problem line.
+- The last size chosen is kept in the settings entry; a stored value not in `TABLES` reads as Medium.
+- A test drive remembers the builder screen it started from.
 - The menu uses the common screen frame: header with Back, action bar with Open, More, Save and Race.
 - Track problems are shown under the picture, and Race is dimmed as today.
 - Step by step leaves More, since the manual builder holds it ([[spec-34-05-manual-builder]]); until then it stays in More and opens the manual builder.
