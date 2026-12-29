@@ -7,6 +7,7 @@ updated: 2026-12-29
 # Epic 34: builder menu
 
 **Status:** Planned — 2026-12-29
+**Epic review:** pending
 **Kind:** Feature
 
 ## Goal
