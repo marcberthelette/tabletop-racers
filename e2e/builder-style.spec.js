@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { drag, open, tap, newTrack, pickName } from "./helpers.js";
+import { drag, open, tap, newTrack, pickName, leaveBuilder, toBuilderMenu } from "./helpers.js";
 
 // Spec 07-03: the builder's palette, actions and dialogs are the world's panels.
 
@@ -75,11 +75,16 @@ test("small phone: each panel is inside the screen, off the grid, with 44 pixel 
   // The Laps / A to B row is hidden: every track is a loop for now (spec 07-07, owner answer #66).
   await expect(page.getByRole("button", { name: "Laps", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "A to B", exact: true })).toBeHidden();
-  for (const name of ["Back", "Open", "Generate", "Save", "More", "Race"]) {
-    const b = await page.getByRole("button", { name, exact: true }).boundingBox();
-    expect(b.width, name).toBeGreaterThanOrEqual(44);
-    expect(b.height, name).toBeGreaterThanOrEqual(44);
-  }
+  const sized = async (names) => {
+    for (const name of names) {
+      const b = await page.getByRole("button", { name, exact: true }).boundingBox();
+      expect(b.width, name).toBeGreaterThanOrEqual(44);
+      expect(b.height, name).toBeGreaterThanOrEqual(44);
+    }
+  };
+  await sized(["Back", "Generate", "Step by step", "Race"]);
+  await toBuilderMenu(page);
+  await sized(["Back", "Open", "Generate", "Save", "More", "Race"]);
 });
 
 test("problem messages are readable under the grid", async ({ page }) => {
@@ -137,9 +142,10 @@ test("Discard changes? is a panel and shuts the builder behind it", async ({ pag
   await open(page);
   await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 3, 2));
-  await tap(page, "Back");
+  await leaveBuilder(page);
+  const menu = page.locator("#builder-menu");
   await expect(page.locator("#confirm-card")).toBeVisible();
-  expect(await page.locator("#builder").evaluate((el) => el.inert)).toBe(true);
+  expect(await menu.evaluate((el) => el.inert)).toBe(true);
   await tap(page, "Keep editing");
-  await expect.poll(() => page.locator("#builder").evaluate((el) => el.inert)).toBe(false);
+  await expect.poll(() => menu.evaluate((el) => el.inert)).toBe(false);
 });

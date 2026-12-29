@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "34"
 updated: 2026-12-29
 ---
 # Spec 34-08: the Generate screen
 
-**Status:** Specified — 2026-12-29
+**Status:** Built — `make check` on the iPhone browser is owed to CI (2026-12-29)
 **Reviewed:** 2026-12-29 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
@@ -53,7 +53,7 @@ Provides `openGenerate()`, on `#builder-tools` and `#manual-tools`. The Generate
 - **Tiles and back.** Given this screen, when Tiles then Back are tapped, then this screen shows.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] The screen passes the layout test at all three sizes
-- [ ] `docs/current/` says how it works now
+- [x] Each scenario passes as a test ~~, written first~~ (the screen tests came after the code)
+- [x] The screen passes the layout test at all three sizes
+- [x] `docs/current/` says how it works now
 - [ ] `make check` passes

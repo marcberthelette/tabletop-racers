@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Planned
+status: Built
 epic: "34"
 updated: 2026-12-29
 ---
 # Epic 34: builder menu
 
-**Status:** Planned — 2026-12-29
+**Status:** Built — every spec is built; the iPhone check in CI is still owed
 **Epic review:** done 2026-12-29
 **Kind:** Feature
 

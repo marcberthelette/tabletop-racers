@@ -14,6 +14,9 @@ import {
   tapId,
   toHome,
   toRace,
+  builderLine,
+  leaveBuilder,
+  openBuilderMenu,
 } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
@@ -77,7 +80,7 @@ async function setUp(
 
 const question = (/** @type {import("@playwright/test").Page} */ page) =>
   page.locator("#confirm-text");
-const line = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#problems");
+const line = builderLine;
 
 /** Say yes to the after-race question. @param {import("@playwright/test").Page} page */
 async function publishAfterRace(page) {
@@ -366,7 +369,7 @@ test("an older copy is updated, or keeps its own changes and is warned before re
   await ready(page);
   await page.setViewportSize({ width: 568, height: 320 });
   await toHome(page);
-  await openBuilder(page);
+  await openBuilderMenu(page);
   await expect(question(page)).toContainText("A newer version is available");
   await expect(page.locator("#confirm-ok")).toBeInViewport({ ratio: 1 });
   await tapId(page, "#confirm-ok");
@@ -393,7 +396,7 @@ test("a changed track publishes as a new one, and Sync off refuses a rename", as
   await change(page, 9005);
   await replace(page);
   // Publish as needs a best time on the new tiles: race them, and say not now to a new version.
-  await tap(page, "Back");
+  await leaveBuilder(page);
   await toRace(page);
   await raceIt(page, "Stale Toast");
   await expect(question(page)).toHaveText(

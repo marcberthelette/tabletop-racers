@@ -27,7 +27,7 @@ async function editing(page) {
   await toHome(page);
   await openBuilder(page);
   await openInBuilder(page, "Long loop");
-  await tap(page, "Surfaces and objects");
+  await tap(page, "Obstacles");
   return problems;
 }
 
@@ -38,11 +38,13 @@ async function lay(page, amount) {
   await expect(panel(page)).toBeHidden();
 }
 
-test("obstacles: the button is renamed while they are edited, and back after", async ({ page }) => {
+test("obstacles: their screen offers Generate obstacles, and Back the usual Generate", async ({
+  page,
+}) => {
   await editing(page);
   await expect(button(page, "Generate obstacles")).toBeVisible();
   await expect(button(page, "Generate")).toHaveCount(0);
-  await tap(page, "Surfaces and objects");
+  await tapId(page, "#tool-back");
   await expect(button(page, "Generate")).toBeVisible();
 });
 
@@ -57,10 +59,11 @@ test("obstacles: Few lays some, keeps the tiles and leaves Race on; Undo takes t
   await tapId(page, "#obstacles-go");
   await expect(layer(page).first()).toBeAttached();
   expect(await tiles(page)).toEqual(before);
-  await expect(page.locator("#build-race")).toBeEnabled();
   await expect(button(page, "Generate obstacles")).toBeVisible();
   await tap(page, "Undo");
   await expect(layer(page)).toHaveCount(0);
+  await tapId(page, "#tool-back");
+  await expect(page.locator("#manual-race")).toBeEnabled();
   expect(problems).toEqual([]);
 });
 
@@ -89,7 +92,7 @@ test("obstacles: the amount is remembered after a reload", async ({ page }) => {
   await toHome(page);
   await openBuilder(page);
   await openInBuilder(page, "Long loop");
-  await tap(page, "Surfaces and objects");
+  await tap(page, "Obstacles");
   await tap(page, "Generate obstacles");
   expect(await picked(page)).toEqual(["Many"]);
 });
@@ -115,6 +118,6 @@ test("obstacles: Close, a tap outside and Esc change nothing; the panel fits a s
   await expect(layer(page)).toHaveCount(0);
   const side = await button(page, "Generate obstacles").boundingBox();
   expect(side.height).toBeGreaterThanOrEqual(44);
-  const race = await page.locator("#build-race").boundingBox();
+  const race = await page.locator("#tool-back").boundingBox();
   expect(race.y + race.height).toBeLessThanOrEqual(320);
 });

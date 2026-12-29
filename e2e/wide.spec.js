@@ -20,6 +20,7 @@ import {
   tapId,
   toHome,
   touch,
+  inPalette,
 } from "./helpers.js";
 import { API, chooseTrack, confirmLaps, room, tapMultiplayer } from "./lobby-helpers.js";
 
@@ -61,6 +62,7 @@ async function over(page, x, y, size) {
  */
 async function lay(page, tile) {
   const flat = sizeOf({ type: tile.type, rotation: 0 });
+  await inPalette(page, tile.type);
   await drag(page, palette(page, tile.type), await over(page, 9, 1, flat));
   for (let r = 0; r < tile.rotation; r += 90) await touch(page, cell(page, 9, 1));
   if (tile.flip) {
@@ -105,7 +107,7 @@ test("build: a lap of the new pieces is dragged, turned and flipped, saved, driv
   await newTrack(page);
   for (const tile of TRACK.tiles) await lay(page, tile);
   await expect(page.locator("#problems")).toContainText("ready to race");
-  await expect(page.locator("#build-race")).toBeEnabled();
+  await expect(page.locator("#manual-race")).toBeEnabled();
   await openSave(page);
   await confirmSave(page);
   await expect(page.locator("#save-dialog")).toBeHidden();

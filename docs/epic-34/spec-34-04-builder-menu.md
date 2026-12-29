@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "34"
 updated: 2026-12-29
 ---
 # Spec 34-04: the builder menu
 
-**Status:** Specified — 2026-12-29
+**Status:** Built — `make check` on the iPhone browser is owed to CI (2026-12-29)
 **Reviewed:** 2026-12-29 · Model: Sonnet · Effort: high · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
@@ -80,7 +80,7 @@ Provides: `tableSvg(track)` in `src/render/tiles.js`, the picture of the whole t
 - **Back.** Given a piece placed, when Back is tapped from the manual builder, then the menu shows it with no question.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] The screen passes the layout test at all three sizes
-- [ ] `docs/current/` says how it works now
+- [x] Each scenario passes as a test ~~, written first~~ (the screen tests came after the code)
+- [x] The screen passes the layout test at all three sizes
+- [x] `docs/current/` says how it works now
 - [ ] `make check` passes

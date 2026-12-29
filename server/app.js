@@ -12,7 +12,7 @@ import { LIMITS, createWindow, ipKeys } from "./abuse.js";
 import { BUILT_IN, createBoards, fingerprintOfCode } from "./boards.js";
 import { checkStored, createJudge, refuse } from "./check.js";
 import { MAX_CODE, readCode } from "../src/game/code.js";
-import { onlyRemoves, readLayers, readTrackId, surfacesOf } from "../src/game/layers.js";
+import { onlyRemoves, readLayers, readTrackId, sizeTrack, surfacesOf } from "../src/game/layers.js";
 import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
 import { createResults } from "./results.js";
 import { nameUnnamed } from "./db.js";
@@ -668,15 +668,21 @@ export function createApp({
       typeof code === "string" && code.length <= MAX_CODE
         ? readCode(code)
         : /** @type {const} */ ({ ok: false });
+    // The track on the table its surfaces name (spec 34-02); none for a bare `T7` code.
+    const sized =
+      read.ok && typeof surfaces === "string"
+        ? sizeTrack(String(code), read.track, surfaces)
+        : null;
     // A surfaced track is named by its id, the code and its surfaces (spec 27-07).
     const good =
       typeof surfaces === "string" &&
       (surfaces === "" ||
         (read.ok &&
+          sized !== null &&
           surfacesOf(surfaces) === surfaces &&
-          readLayers(read.track, read.mode, surfaces).ok));
+          readLayers(sized, read.mode, surfaces).ok));
     const stored = surfaces === "" ? String(code) : `${code}.${surfaces}`;
-    const fits = read.ok && good && fingerprintOfCode(stored) === fingerprint;
+    const fits = read.ok && good && sized !== null && fingerprintOfCode(stored) === fingerprint;
     if (ask) {
       if (read.ok && !good) throw new Refusal(400, "bad layers");
       if (!fits) throw new Refusal(400, "bad code");
@@ -689,12 +695,12 @@ export function createApp({
     if (read.ok && !good) {
       counted(id, true, [400, "bad layers"]);
     }
-    if (!fits || !read.ok) {
+    if (!fits || !read.ok || !sized) {
       counted(id, true, [400, "bad code"]);
       throw new Refusal(400, "bad code");
     }
     // The waypoints (spec 21-03), kept only when this layout is first published.
-    if (!isWaypoints(read.track, read.mode, layers)) counted(id, true, [400, "bad layers"]);
+    if (!isWaypoints(sized, read.mode, layers)) counted(id, true, [400, "bad layers"]);
     const plan = names.publish(
       fingerprint,
       id,

@@ -18,6 +18,7 @@ import {
   loops,
   ready,
   toBuilder,
+  builderLine,
 } from "./helpers.js";
 
 const SAVED = "tabletop-racers:track:";
@@ -162,7 +163,7 @@ test("changed layout: Replace keeps the track and says its times stay with the o
   expect(Object.keys(saved)).toEqual(["k"]);
   expect(saved.k.name).toBe("Big Jam");
   expect(saved.k.code).not.toBe(old);
-  await expect(page.locator("#problems")).toHaveText("New track: no best time yet");
+  await expect(builderLine(page)).toHaveText("New track: no best time yet");
   expect(
     await page.evaluate((c) => localStorage.getItem(`tabletop-racers:best:${c}:laps:3`), old),
   ).toBe("2292");
@@ -187,7 +188,7 @@ test("changed layout: Save as new keeps the original as it was and gives the cop
   const copy = Object.entries(saved).find(([id]) => id !== "k")[1];
   expect(readTrackName(copy.name)).not.toBeNull();
   expect(copy.name).not.toBe("Sticky Toast");
-  await expect(page.locator("#problems")).toHaveText(`New track: ${copy.name} · no best time yet`);
+  await expect(builderLine(page)).toHaveText(`New track: ${copy.name} · no best time yet`);
   // The builder now holds the copy, so the next Save without a change is a rename of it.
   await tap(page, "Save");
   await expect(page.locator("#save-title")).toHaveText("Rename track");

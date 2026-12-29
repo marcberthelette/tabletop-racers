@@ -19,6 +19,8 @@ import {
   confirmSave,
   ready,
   toBuilder,
+  leaveBuilder,
+  toBuilderMenu,
 } from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
@@ -124,7 +126,7 @@ test("test drive: a race of unsaved tiles records no best and comes back to them
   expect(await keys(page, "tabletop-racers:best:")).toEqual([]);
   await tap(page, "Builder");
   await expect(cell(page, 1, 4)).toHaveAttribute("data-rotation", "270");
-  await tap(page, "Back");
+  await leaveBuilder(page);
   await expect(page.getByText("Discard changes?")).toBeVisible();
 });
 
@@ -152,11 +154,11 @@ test("unsaved: leaving asks Discard changes? and nothing is saved without Save",
   await open(page);
   await newTrack(page);
   await drag(page, page.getByRole("button", { name: "Straight" }), cell(page, 1, 1));
-  await tap(page, "Back");
+  await leaveBuilder(page);
   await expect(page.getByText("Discard changes?")).toBeVisible();
   await tap(page, "Keep editing");
   await expect(cell(page, 1, 1)).toHaveAttribute("data-type", "straight");
-  await tap(page, "Back");
+  await leaveBuilder(page);
   await tap(page, "Discard");
   await expect(page.getByRole("button", { name: "Track Builder" })).toBeVisible();
   expect(await keys(page, "tabletop-racers:track:")).toEqual([]);
@@ -206,9 +208,10 @@ test("copy built-in, change it, then race it: its best time is kept under its ow
   // The copy is offered under a random name from the lists, never "Short loop copy".
   const copy = (await page.locator("#problems").textContent()).split(":")[0];
   expect(copy).not.toBe("Short loop copy");
-  await saveAs(page);
-  await expect(page.locator("#problems")).toHaveText("New track: no best time yet");
-  await tap(page, "Back");
+  await openSave(page);
+  await confirmSave(page);
+  await expect(page.locator("#menu-problems")).toHaveText("New track: no best time yet");
+  await leaveBuilder(page);
   await pick(page, copy);
   await pickLaps(page, 1);
   await tap(page, "Race");
@@ -251,7 +254,7 @@ test("newer save: the notice says to reload, offers no Delete, and the entry sta
   await open(page);
   await seed(page, {
     "tabletop-racers:track:k": entry("Sticky Toast", "laps", KITCHEN),
-    "tabletop-racers:track:new": entry("Future", "laps", SHORT_LOOP, 10),
+    "tabletop-racers:track:new": entry("Future", "laps", SHORT_LOOP, 11),
   });
   await expect(page.getByText("Saved by a newer version: reload")).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete it" })).toBeHidden();
@@ -281,13 +284,18 @@ test("small phone: the whole grid shows, with palette and buttons of at least 44
     expect(box.x + box.width).toBeLessThanOrEqual(width);
     expect(box.y + box.height).toBeLessThanOrEqual(height);
   }
-  for (const name of ["Straight", "Curve", "Start/finish", "Back", "Open", "Save", "Race"]) {
-    const box = await page.getByRole("button", { name, exact: true }).boundingBox();
-    expect(box.width, name).toBeGreaterThanOrEqual(44);
-    expect(box.height, name).toBeGreaterThanOrEqual(44);
-    expect(box.x + box.width, name).toBeLessThanOrEqual(width);
-    expect(box.y + box.height, name).toBeLessThanOrEqual(height);
-  }
+  const fits = async (names) => {
+    for (const name of names) {
+      const box = await page.getByRole("button", { name, exact: true }).boundingBox();
+      expect(box.width, name).toBeGreaterThanOrEqual(44);
+      expect(box.height, name).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width, name).toBeLessThanOrEqual(width);
+      expect(box.y + box.height, name).toBeLessThanOrEqual(height);
+    }
+  };
+  await fits(["Straight", "Curve", "Start/finish", "Back", "Race"]);
+  await toBuilderMenu(page);
+  await fits(["Back", "Open", "Save", "Race"]);
   const scrolls = await page.evaluate(
     () =>
       document.documentElement.scrollWidth > innerWidth ||

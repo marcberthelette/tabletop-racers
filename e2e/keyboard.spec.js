@@ -17,6 +17,7 @@ import {
   toHome,
   openBuilder,
   openInBuilder,
+  leaveBuilder,
 } from "./helpers.js";
 
 test.use({
@@ -116,7 +117,7 @@ test("Tab and Enter: Track Editor runs from the menu and no race starts", async 
   await toHome(page);
   await tabTo(page, "Track Builder");
   await page.keyboard.press("Enter");
-  await expect.poll(() => screen(page)).toBe("builder");
+  await expect.poll(() => screen(page)).toBe("builder-menu");
 });
 
 test("Tab and Enter: the pause button works during a race", async ({ page }) => {
@@ -252,12 +253,12 @@ test("Delete track in the builder asks: Cancel and Esc-free Enter delete nothing
   const saved = () => page.evaluate(() => localStorage.getItem("tabletop-racers:track:k") !== null);
   await openBuilder(page);
   await openInBuilder(page, "Sticky Toast");
-  await tap(page, "Back");
+  await leaveBuilder(page);
   await expect.poll(() => screen(page)).toBe("home");
   await page.waitForFunction(() => !window.__game.guarded());
   await tabTo(page, "Track Builder");
   await page.keyboard.press("Enter");
-  await expect.poll(() => screen(page)).toBe("builder");
+  await expect.poll(() => screen(page)).toBe("builder-menu");
   await tap(page, "More");
   await page.waitForFunction(() => !window.__game.guarded());
   await page.getByRole("button", { name: "Delete track" }).click();

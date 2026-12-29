@@ -3,7 +3,17 @@ import { expect, test } from "@playwright/test";
 import { guide, placeStart } from "../src/game/guide.js";
 import { emptyTrack } from "../src/game/builder.js";
 import { mulberry32 } from "../src/game/rng.js";
-import { drag, newTrack, open, saveAs, tap, tapId, touch } from "./helpers.js";
+import {
+  drag,
+  newTrack,
+  open,
+  saveAs,
+  tap,
+  tapId,
+  touch,
+  generateHere,
+  toManual,
+} from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
 const line = (page) => page.locator("#problems");
@@ -14,13 +24,12 @@ const tiles = (page) => page.locator("#grid [data-type]");
 const done = (page) => page.getByRole("button", { name: "Done" });
 const race = (page) => page.getByRole("button", { name: "Race", exact: true });
 
-/** Track Builder, New track, then More and Step by step. */
+/** Track Builder, New track, then Step by step. */
 async function steps(page) {
   await newTrack(page);
   await enter(page);
 }
 async function enter(page) {
-  await tap(page, "More");
   await tapId(page, "#build-steps");
 }
 /** A tap on a cell, after the pause that follows each placement. */
@@ -53,9 +62,10 @@ test("place the start: the car faces east and the next cell is lit", async ({ pa
   await expect(line(page)).toHaveText("Tap where the start goes");
   await expect(done(page)).toBeVisible();
   await expect(choices(page)).toHaveCount(0);
-  for (const name of ["Straight", "Flip", "Waypoints"]) {
+  for (const name of ["Straight", "Flip"]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeHidden();
   }
+  await expect(page.getByRole("button", { name: "Waypoints", exact: true })).toBeDisabled();
   await press(page, 5, 3);
   await expect(cell(page, 5, 3)).toHaveAttribute("data-type", "startFinish");
   await expect(car(page)).toHaveAttribute("data-dir", "1");
@@ -143,7 +153,7 @@ test("placed pieces cannot be touched, and Done keeps them", async ({ page }) =>
   await expect(page.getByRole("button", { name: "Straight", exact: true })).toBeVisible();
 });
 
-test("close: the last piece turns the mode off and Race is offered; save keeps it on", async ({
+test("close: the last piece turns the mode off and Race is offered; a save on the menu ends it", async ({
   page,
 }) => {
   await open(page);
@@ -151,8 +161,10 @@ test("close: the last piece turns the mode off and Race is offered; save keeps i
   await press(page, 5, 3);
   const taken = route(3);
   for (const tile of taken.slice(0, -1)) await pick(page, tile);
+  // Save is on the builder menu (spec 34-04): going there ends the mode, and it takes up again.
   await saveAs(page, "Sticky Toast");
-  await expect(done(page)).toBeVisible();
+  await expect(done(page)).toBeHidden();
+  await enter(page);
   await pick(page, taken.at(-1));
   await expect(line(page)).toHaveText("Loop closed: ready to race");
   await expect(done(page)).toBeHidden();
@@ -189,14 +201,14 @@ test("clear first: a grid with a stray piece is cleared after asking, and undo b
 test("open and a generated track turn the mode off", async ({ page }) => {
   await open(page);
   await steps(page);
-  await tap(page, "Generate");
-  await tapId(page, "#generate-go");
+  await generateHere(page, { replace: true });
   await expect.poll(() => tiles(page).count()).toBeGreaterThan(1);
   await expect(done(page)).toBeHidden();
   // New track starts with the mode off; then on again, and Open.
   await tap(page, "More");
   await tap(page, "New track");
   await tapId(page, "#confirm-ok");
+  await toManual(page);
   await expect(tiles(page)).toHaveCount(0);
   await page.waitForTimeout(400);
   await enter(page);
@@ -204,6 +216,7 @@ test("open and a generated track turn the mode off", async ({ page }) => {
   await tap(page, "Open");
   await tapId(page, "#confirm-ok");
   await tapId(page, "#picker-back");
+  await toManual(page);
   await expect(done(page)).toBeHidden();
 });
 

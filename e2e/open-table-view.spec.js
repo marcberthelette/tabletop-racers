@@ -9,15 +9,17 @@ import {
   openSave,
   ready,
   tap,
-  tapId,
   toHome,
   drag,
+  toBuilderMenu,
+  toManual,
+  pickTable,
 } from "./helpers.js";
 
-const button = (page, name) => page.getByRole("button", { name, exact: true });
 const road = (page) => page.locator("#grid .cell[data-type='straight'] svg path");
 const loops = (page) => page.locator("#course-layer circle");
 
+const chosen = (page, table) => page.locator(`[data-table="${table}"]`);
 /** A long loop on the builder's grid. */
 async function lap(page) {
   const problems = await open(page);
@@ -31,11 +33,12 @@ test("table: Table takes the road off every piece and lines the course with cere
   page,
 }) => {
   const problems = await lap(page);
-  await expect(button(page, "Road")).toHaveAttribute("aria-pressed", "true");
+  await expect(chosen(page, "road")).toHaveAttribute("aria-pressed", "true");
   await expect(road(page).first()).toBeAttached();
   await expect(loops(page)).toHaveCount(0);
-  await tap(page, "Table");
-  await expect(button(page, "Table")).toHaveAttribute("aria-pressed", "true");
+  await pickTable(page, "open");
+  await toManual(page);
+  await expect(chosen(page, "open")).toHaveAttribute("aria-pressed", "true");
   await expect(road(page)).toHaveCount(0);
   expect(await loops(page).count()).toBeGreaterThan(20);
   await expect(page.locator("#grid .cell[data-type='startFinish'] svg .start-line")).toBeAttached();
@@ -47,7 +50,8 @@ test("table: the palette and a dragged piece show the course, not the road", asy
   await lap(page);
   const piece = page.locator("#palette [data-piece='straight']");
   await expect(piece.locator("circle")).toHaveCount(0);
-  await tap(page, "Table");
+  await pickTable(page, "open");
+  await toManual(page);
   await expect(piece.locator("circle").first()).toBeAttached();
   await expect(piece.locator("path")).toHaveCount(0);
   await drag(page, piece, page.locator('#grid [data-x="5"][data-y="4"]'));
@@ -57,16 +61,19 @@ test("table: the palette and a dragged piece show the course, not the road", asy
 
 test("table: Undo brings the road and the control back", async ({ page }) => {
   await lap(page);
-  await tap(page, "Table");
+  await pickTable(page, "open");
+  await toManual(page);
   await tap(page, "Undo");
-  await expect(button(page, "Road")).toHaveAttribute("aria-pressed", "true");
+  await toBuilderMenu(page);
+  await expect(chosen(page, "road")).toHaveAttribute("aria-pressed", "true");
   await expect(road(page).first()).toBeAttached();
   await expect(loops(page)).toHaveCount(0);
 });
 
 test("table: a saved open table opens on Table", async ({ page }) => {
   await lap(page);
-  await tap(page, "Table");
+  await pickTable(page, "open");
+  await toManual(page);
   await openSave(page);
   await confirmSave(page);
   await expect(page.locator("#save-dialog")).toBeHidden();
@@ -74,7 +81,7 @@ test("table: a saved open table opens on Table", async ({ page }) => {
   await ready(page);
   await toHome(page);
   await openBuilder(page);
-  await expect(button(page, "Table")).toHaveAttribute("aria-pressed", "true");
+  await expect(chosen(page, "open")).toHaveAttribute("aria-pressed", "true");
   await expect(loops(page).first()).toBeAttached();
 });
 
@@ -90,7 +97,8 @@ test("table: every builder button fits a 568 by 320 screen, 44 pixels or more", 
 }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   await lap(page);
-  await tapId(page, "[data-table='open']");
+  await pickTable(page, "open");
+  await toManual(page);
   for (const b of await page.locator("#builder .build-side button:visible").all()) {
     const box = await b.boundingBox();
     expect(box.height).toBeGreaterThanOrEqual(44);

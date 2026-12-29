@@ -142,11 +142,11 @@ test("build: a lap with a jump dragged into it races", async ({ page }) => {
   await pick(page, "Sticky Toast");
   if ((await page.evaluate(() => window.__game.screen())) !== "builder") await toBuilder(page);
   await dropJump(page, 3, 1);
-  await expect(page.locator("#build-race")).toBeEnabled();
+  await expect(page.locator("#manual-race")).toBeEnabled();
   await tap(page, "Waypoints");
   await touch(page, cell(page, 3, 1));
   await expect(line(page)).toHaveText("A jump is always a waypoint");
-  await tap(page, "Waypoints");
-  await tapId(page, "#build-race");
+  await tapId(page, "#tool-back");
+  await tapId(page, "#manual-race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
 });

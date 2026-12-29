@@ -29,8 +29,11 @@
 // L to Q: a junction as a split, as a join entered by its straight arm and as a join entered by
 // its side arm, each unflipped then flipped. A split is followed by its straight way, the join,
 // then its side way until that reaches the join's other arm; then the road goes on from the join.
+//
+// Format, version 7 (spec 34-01), for a track whose box is wider or taller than the Medium table:
+// version 6 with the larger limits. It only makes sense on the Large table, which its surfaces say.
 import { footprint, isWide, ports } from "./pieces.js";
-import { MAX_COLS, MAX_ROWS, checkTrack, edges, faces } from "./track.js";
+import { MAX_COLS, MAX_ROWS, TABLES, checkTrack, edges, faces } from "./track.js";
 
 /**
  * @typedef {import("./track.js").Track} Track
@@ -44,8 +47,10 @@ import { MAX_COLS, MAX_ROWS, checkTrack, edges, faces } from "./track.js";
 
 const B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const HEADER = 7;
-/** The most turns a track has: every cell but the start and the last. */
-const MAX_TURNS = MAX_COLS * MAX_ROWS - 2;
+/** The largest box of a code from before version 7: the Medium table. */
+const [BOX_COLS, BOX_ROWS] = TABLES.medium;
+/** The most turns a version 1 track has: every cell but the start and the last. */
+const MAX_TURNS = BOX_COLS * BOX_ROWS - 2;
 /** The longest version 1 code: 7 header characters and 32 for the route. */
 const MAX_T1 = HEADER + Math.ceil(MAX_TURNS / 3);
 /** The longest code: a version 2 code with a piece on every cell but the start's. */
@@ -130,7 +135,8 @@ export function writeCode(track, mode) {
   const jumps = has("jump");
   const crosses = has("cross");
   const splits = sides.length > 0;
-  if (jumps || crosses || splits || places.some((t) => isWide(t.type))) {
+  const big = box.cols > BOX_COLS || box.rows > BOX_ROWS;
+  if (big || jumps || crosses || splits || places.some((t) => isWide(t.type))) {
     let route = "";
     const end = mode === "laps" ? path.length : path.length - 1;
     // In the order of the code: each side way after its join.
@@ -163,9 +169,9 @@ export function writeCode(track, mode) {
     }
     const wide = path[0].type === "wideStartFinish";
     return (
-      (splits ? "T6" : crosses ? "T5" : jumps ? "T4" : wide ? "T3" : "T2") +
+      (big ? "T7" : splits ? "T6" : crosses ? "T5" : jumps ? "T4" : wide ? "T3" : "T2") +
       B[
-        ((jumps || crosses || splits) && wide ? 8 : 0) +
+        ((big || jumps || crosses || splits) && wide ? 8 : 0) +
           MODES.indexOf(mode) * 4 +
           /** @type {Port} */ (links[0].out).dir
       ] +
@@ -217,7 +223,7 @@ function rotationFor(type, open) {
 /**
  * Make a track from its code. Never throws: anything that is not exactly a valid track's code
  * comes back as a problem. The track sits at `at` (a grid and the box's top-left cell), or in the
- * middle of the full grid.
+ * middle of the Medium table, or of the Large one when it does not fit that.
  * @param {string} text
  * @param {{ cols: number, rows: number, x: number, y: number }} [at]
  * @returns {{ ok: true, mode: Mode, track: Track } | { ok: false, problems: Problem[] }}
@@ -232,7 +238,7 @@ export function readCode(text, at) {
     return fail("This is not a track code");
   }
   if (!text.startsWith("T")) return fail("This is not a track code");
-  if (!["1", "2", "3", "4", "5", "6"].includes(text[1])) {
+  if (!["1", "2", "3", "4", "5", "6", "7"].includes(text[1])) {
     return fail("This track code is from another version of the game");
   }
   if (text[1] === "1" && text.length > MAX_T1) return fail("This is not a track code");
@@ -315,7 +321,7 @@ export function readCode(text, at) {
 }
 
 /**
- * The pieces of a version 2 to 6 route, in the box's own coordinates.
+ * The pieces of a version 2 to 7 route, in the box's own coordinates.
  * @param {number[]} n the code's numbers, from the third character
  * @param {number} version
  * @returns {{ mode: Mode, cols: number, rows: number, tiles: Tile[] } | { message: string }}
@@ -489,11 +495,12 @@ function placed(text, { mode, cols, rows, tiles }, at) {
   if (box.x !== 0 || box.y !== 0 || box.cols !== cols || box.rows !== rows) {
     return fail("This is not a track code");
   }
+  const [wide, tall] = cols > BOX_COLS || rows > BOX_ROWS ? TABLES.large : TABLES.medium;
   const place = at ?? {
-    cols: MAX_COLS,
-    rows: MAX_ROWS,
-    x: Math.floor((MAX_COLS - cols) / 2),
-    y: Math.floor((MAX_ROWS - rows) / 2),
+    cols: wide,
+    rows: tall,
+    x: Math.floor((wide - cols) / 2),
+    y: Math.floor((tall - rows) / 2),
   };
   if (place.x < 0 || place.y < 0 || place.x + cols > place.cols || place.y + rows > place.rows) {
     return fail("This track does not fit the grid");

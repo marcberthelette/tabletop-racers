@@ -12,6 +12,8 @@ import {
   tap,
   tapId,
   touch,
+  generateHere,
+  leaveBuilder,
 } from "./helpers.js";
 
 const cell = (page, x, y) => page.locator(`#grid [data-x="${x}"][data-y="${y}"]`);
@@ -60,9 +62,7 @@ test("after Generate, undo brings the placed tiles back", async ({ page }) => {
   await newTrack(page);
   await drag(page, straight(page), cell(page, 0, 0));
   const before = await grid(page);
-  await tap(page, "Generate");
-  await tapId(page, "#generate-go");
-  await tapId(page, "#confirm-ok");
+  await generateHere(page, { replace: true });
   await expect.poll(async () => (await grid(page)).length).toBeGreaterThan(1);
   await tap(page, "Undo");
   expect(await grid(page)).toEqual(before);
@@ -114,7 +114,7 @@ test("undoing back to the saved tiles leaves without asking", async ({ page }) =
   await drag(page, straight(page), cell(page, 11, 7));
   await tap(page, "Undo");
   expect(await grid(page)).toEqual(before);
-  await tap(page, "Back");
+  await leaveBuilder(page);
   await expect(page.locator("#confirm-text")).toBeHidden();
   await expect.poll(() => page.evaluate(() => window.__game.screen())).not.toBe("builder");
 });
@@ -149,8 +149,7 @@ for (const [width, height, least] of [
     await open(page);
     await page.setViewportSize({ width, height });
     await newTrack(page);
-    await tap(page, "Generate");
-    await tapId(page, "#generate-go");
+    await generateHere(page);
     await drag(page, straight(page), cell(page, 0, 0));
     const box = async (selector) => page.locator(selector).boundingBox();
     const [grid_, back, line, again] = [

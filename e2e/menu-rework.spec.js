@@ -13,6 +13,8 @@ import {
   ready,
   toBuilder,
   toRace,
+  leaveBuilder,
+  toManual,
 } from "./helpers.js";
 
 const entry = (name, mode, track) =>
@@ -230,12 +232,13 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
   await tap(page, "More");
   await expect(page.getByRole("button", { name: "Delete track" })).toBeHidden();
   await tap(page, "New track");
+  await toManual(page);
   await expect(page.locator("#grid [data-type]")).toHaveCount(0);
   await expect(page.locator("#problems")).toContainText("New track");
   await tap(page, "More");
   await expect(page.getByRole("button", { name: "Delete track" })).toBeHidden();
   await tap(page, "Close");
-  await tap(page, "Back");
+  await leaveBuilder(page);
 
   await pick(page, "Sticky Toast");
   await toBuilder(page);
@@ -246,7 +249,7 @@ test("New track opens an empty grid; Delete track deletes a saved track once con
   expect(await page.evaluate(() => localStorage.getItem("tabletop-racers:track:k") !== null)).toBe(
     true,
   );
-  await page.waitForFunction(() => !document.getElementById("builder").inert);
+  await page.waitForFunction(() => !document.getElementById("builder-menu").inert);
   await tap(page, "More");
   await tap(page, "Delete track");
   await tap(page, "Delete");
@@ -266,10 +269,11 @@ test("New track asks before dropping changes, with the existing wording", async 
   await expect(page.getByText("Discard changes?")).toBeVisible();
   await tap(page, "Keep editing");
   await expect(cell(page, 3, 4)).toHaveAttribute("data-type", "startFinish");
-  await page.waitForFunction(() => !document.getElementById("builder").inert);
+  await page.waitForFunction(() => !document.getElementById("builder-menu").inert);
   await tap(page, "More");
   await tap(page, "New track");
   await tap(page, "Discard");
+  await toManual(page);
   await expect(page.locator("#grid [data-type]")).toHaveCount(0);
 });
 

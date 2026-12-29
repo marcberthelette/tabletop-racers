@@ -1,9 +1,10 @@
 // Editing a tile track. Pure: every edit returns a new track.
 import { isLine, isWaypoint, surfacesOf, trackId, writeLayers } from "./layers.js";
 import { onLine, roadPoint } from "./objects.js";
+import { boxOf } from "./code.js";
 import { canFlip, footprint, isHalfTurn, isStartFinish, sizeOf } from "./pieces.js";
 import { MAX_SPOTS, SPOT_TYPES, cleanSpots } from "./spots.js";
-import { MAX_COLS, MAX_ROWS, alwaysPassed, checkTrack, placesOf } from "./track.js";
+import { TABLES, alwaysPassed, checkTrack, placesOf, tableSize } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
 /** @typedef {import("./track.js").Tile} Tile */
@@ -12,8 +13,64 @@ import { MAX_COLS, MAX_ROWS, alwaysPassed, checkTrack, placesOf } from "./track.
 /** @typedef {import("./spots.js").Spot} Spot */
 /** @typedef {import("./spots.js").SpotKind} SpotKind */
 
-/** @returns {Track} the whole grid, with no tiles */
-export const emptyTrack = () => ({ cols: MAX_COLS, rows: MAX_ROWS, tiles: [] });
+/** @param {import("./track.js").TableSize} [size] @returns {Track} a whole table, with no tiles */
+export const emptyTrack = (size = "medium") => ({
+  cols: TABLES[size][0],
+  rows: TABLES[size][1],
+  tiles: [],
+});
+
+/** Whether a spot's centre is off a table of this size. @param {Spot} s @param {number} cols @param {number} rows */
+const offGrid = (s, cols, rows) => s.x < 0 || s.y < 0 || s.x > cols || s.y > rows;
+
+/**
+ * The track on another table: its pieces' box and its spots moved together and centred, spots that
+ * fall off dropped. Null when the box does not fit. A grid with no pieces only changes size.
+ * @param {Track} track @param {import("./track.js").TableSize} size @returns {Track | null}
+ */
+export function resize(track, size) {
+  const [cols, rows] = TABLES[size];
+  if (track.cols === cols && track.rows === rows) return track;
+  let dx = 0;
+  let dy = 0;
+  if (track.tiles.length > 0) {
+    const box = boxOf(track);
+    if (box.cols > cols || box.rows > rows) return null;
+    dx = Math.floor((cols - box.cols) / 2) - box.x;
+    dy = Math.floor((rows - box.rows) / 2) - box.y;
+  }
+  const spots = (track.spots ?? [])
+    .map((s) => ({ ...s, x: s.x + dx, y: s.y + dy }))
+    .filter((s) => !offGrid(s, cols, rows));
+  return withSpots(
+    { ...track, cols, rows, tiles: track.tiles.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })) },
+    spots,
+  );
+}
+
+/**
+ * The track on another table, as `resize` gives it. Back on the table it was saved on, with its
+ * pieces otherwise as saved, they go back where they were.
+ * @param {Track} track @param {import("./track.js").TableSize} size @param {Track | null} [saved]
+ */
+export function changeSize(track, size, saved = null) {
+  const moved = resize(track, size);
+  if (!moved || !saved || tableSize(saved) !== size || moved.tiles.length === 0) return moved;
+  const from = boxOf(moved);
+  const to = boxOf(saved);
+  const shift = (/** @type {{ x: number, y: number }} */ at) => ({
+    ...at,
+    x: at.x + to.x - from.x,
+    y: at.y + to.y - from.y,
+  });
+  const back = { ...moved, tiles: moved.tiles.map((t) => /** @type {Tile} */ (shift(t))) };
+  const bare = (/** @type {Track} */ t) => ({ ...t, spots: undefined });
+  if (!sameEdit(bare(back), bare(saved))) return moved;
+  return withSpots(
+    back,
+    (moved.spots ?? []).map((s) => /** @type {Spot} */ (shift(s))),
+  );
+}
 
 /** The piece covering a cell. @param {Track} track @param {number} x @param {number} y */
 export const tileAt = (track, x, y) =>
@@ -178,10 +235,10 @@ const kindOf = (spot) => SPOT_TYPES.find((t) => t.type === spot.type)?.kind;
 const covers = (track, mode, spot) =>
   (kindOf(spot) === "cup" || kindOf(spot) === "cereal") && onLine(track, mode, spot.x, spot.y);
 
-/** The nearest half tile on the table. @param {number} x @param {number} y */
-const snap = (x, y) => ({
-  x: Math.min(MAX_COLS, Math.max(0, Math.round(x * 2) / 2)),
-  y: Math.min(MAX_ROWS, Math.max(0, Math.round(y * 2) / 2)),
+/** The nearest half tile on the table. @param {Track} track @param {number} x @param {number} y */
+const snap = (track, x, y) => ({
+  x: Math.min(track.cols, Math.max(0, Math.round(x * 2) / 2)),
+  y: Math.min(track.rows, Math.max(0, Math.round(y * 2) / 2)),
 });
 
 /**
@@ -234,7 +291,7 @@ export function tapSpot(track, mode, kind, x, y) {
   const others = spots.filter((s) => s !== hit);
   // One that lies hidden on a line piece, from a link, only goes.
   if (hit && covers(track, mode, hit)) return { ok: true, track: withSpots(track, others) };
-  let next = { type: smallest, ...snap(x, y) };
+  let next = { type: smallest, ...snap(track, x, y) };
   if (hit) {
     next = { type: smallest, x: hit.x, y: hit.y };
     if (kindOf(hit) === kind) {
@@ -255,7 +312,7 @@ export function tapSpot(track, mode, kind, x, y) {
 export function dragSpot(track, mode, spot, to) {
   const others = (track.spots ?? []).filter((s) => s !== spot);
   if (!to) return { ok: true, track: withSpots(track, others) };
-  const moved = { type: spot.type, ...snap(to.x, to.y) };
+  const moved = { type: spot.type, ...snap(track, to.x, to.y) };
   if (covers(track, mode, moved)) return { ok: false, reason: "line" };
   const left = others.filter((s) => s.x !== moved.x || s.y !== moved.y);
   return { ok: true, track: withSpots(track, [...left, moved]) };
@@ -281,9 +338,16 @@ export function setOption(track, option, on) {
   return next;
 }
 
-/** What lies where on a track, and its switches, to tell whether that changed. @param {Track} track */
+/** The table of a track when it is not Medium, as its identity names it. @param {Track} track */
+const sizeKey = (track) => {
+  const size = tableSize(track);
+  return size && size !== "medium" ? [size] : [];
+};
+
+/** What lies where on a track, its switches and table, to tell whether that changed. @param {Track} track */
 export const itemsKey = (track) =>
   [
+    ...sizeKey(track),
     ...track.tiles.filter((t) => t.item).map((t) => `${t.x},${t.y},${t.item}`),
     ...(track.spots ?? []).map((s) => `${s.x},${s.y},${s.type}`),
     ...(track.open ? ["open"] : []),

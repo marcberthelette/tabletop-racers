@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "34"
 updated: 2026-12-29
 ---
 # Spec 34-02: table sizes on the server and in a lobby
 
-**Status:** Specified — 2026-12-29
+**Status:** Built — `make check` on the iPhone browser is owed to CI (2026-12-29)
 **Reviewed:** 2026-12-29 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
@@ -42,7 +42,7 @@ None
 - **Run check.** Given a run on a published Small track, then it is checked on 8 by 6.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `api/openapi.json` describes the new values
-- [ ] `docs/current/` says how it works now
+- [x] Each scenario passes as a test, written first
+- [x] `api/openapi.json` describes the new values
+- [x] `docs/current/` says how it works now
 - [ ] `make check` passes

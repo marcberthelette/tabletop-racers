@@ -102,6 +102,13 @@ const SCREENS = [
       await tapId(page, "#build-more");
     },
   ],
+  ...["#build-manual", "#menu-generate", "#build-tiles"].map((button) => [
+    `builder, ${button}`,
+    async (page) => {
+      await tapId(page, "#track-editor");
+      await tapId(page, button);
+    },
+  ]),
   ["Multiplayer", async (page) => tapMultiplayer(page)],
   [
     "Multiplayer, Join",
@@ -225,11 +232,12 @@ for (const [width, height] of SIZES) {
       await page.goto(lobby ? `/?test&api=${API}` : "/?test");
       await page.setViewportSize({ width, height });
       await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
-      // The builder is the one screen without the frame; it and the main menu start at home.
+      // The manual builder is the one screen without the frame; the builder's and the main menu
+      // start at home.
       const builder = name.startsWith("builder");
       if (name !== "Main menu" && !builder && !lobby) await toRace(page);
       await openIt(page);
-      await expect(page.locator(".full:visible")).toHaveCount(builder ? 0 : 1);
+      await expect(page.locator(".full:visible")).toHaveCount(name.includes("manual") ? 0 : 1);
       await expectFits(page);
       if (builder) return;
       // Only the body scrolls.

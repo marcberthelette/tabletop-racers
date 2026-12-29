@@ -16,6 +16,7 @@ import {
   ready,
   toBuilder,
   pastNotice,
+  leaveBuilder,
 } from "./helpers.js";
 
 const card = (page) => page.locator("#menu-card");
@@ -160,7 +161,7 @@ test("Discard changes? in the builder is the same card", async ({ page }) => {
   const cell = page.locator('#grid [data-x="1"][data-y="4"]');
   await touch(page, cell);
   await touch(page, cell);
-  await tap(page, "Back");
+  await leaveBuilder(page);
   await expect(page.getByText("Discard changes?")).toBeVisible();
   expect(
     await page.locator("#confirm-card").evaluate((el) => getComputedStyle(el).backgroundColor),

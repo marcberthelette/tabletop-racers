@@ -19,6 +19,9 @@ import {
   tap,
   tapId,
   drag,
+  builderLine,
+  pickTable,
+  toBuilderMenu,
 } from "./helpers.js";
 
 const BUILT_IN = TRACKS[1].track;
@@ -82,7 +85,7 @@ async function build(page) {
 async function surfaces(page, track) {
   const problems = await kept(page, track);
   await build(page);
-  await tap(page, "Surfaces and objects");
+  await tap(page, "Obstacles");
   return problems;
 }
 
@@ -116,7 +119,7 @@ test("place and cycle: a tap drops honey, more taps size it up and remove it", a
 
   // Leaving the droplet puts the road pieces back; the spot placed stays.
   await tapAt(page, 2, 1);
-  await tap(page, "Surfaces and objects");
+  await tapId(page, "#tool-back");
   await expect(button(page, "Straight")).toBeVisible();
   await expect(button(page, "Honey")).toBeHidden();
   await expect(layer(page, "honey")).not.toHaveCount(0);
@@ -165,8 +168,8 @@ test("a tap on a boost pad's arrows takes the pad off", async ({ page }) => {
 test("switches: Open table is turned on, saved and loaded open", async ({ page }) => {
   await kept(page);
   await build(page);
-  await tap(page, "Table");
-  await expect(button(page, "Table")).toHaveAttribute("aria-pressed", "true");
+  await pickTable(page, "open");
+  await expect(page.locator('[data-table="open"]')).toHaveAttribute("aria-pressed", "true");
   await tap(page, "More");
   await guarded(page);
   await tapId(page, "#build-boosts");
@@ -180,7 +183,8 @@ test("switches: Open table is turned on, saved and loaded open", async ({ page }
   await page.reload();
   await ready(page);
   await build(page);
-  await expect(button(page, "Table")).toHaveAttribute("aria-pressed", "true");
+  await toBuilderMenu(page);
+  await expect(page.locator('[data-table="open"]')).toHaveAttribute("aria-pressed", "true");
   await tap(page, "More");
   await expect(page.locator("#build-boosts")).toHaveAttribute("aria-pressed", "true");
 });
@@ -199,12 +203,12 @@ test("save new: both tracks are listed and only the old one keeps its best", asy
   await ready(page);
 
   await build(page);
-  await tap(page, "Surfaces and objects");
+  await tap(page, "Obstacles");
   await tapAt(page, 2, 1);
   await openSave(page);
   await expect(page.locator("#save-new")).toBeVisible();
   await tapId(page, "#save-new");
-  await expect(page.locator("#problems")).toContainText("no best time yet");
+  await expect(builderLine(page)).toContainText("no best time yet");
   const all = await saved(page);
   expect(all).toHaveLength(2);
   expect(all.filter((t) => t.name === NAME)).toHaveLength(1);
@@ -237,9 +241,8 @@ test("small phone: the palette and the switch are on screen, 44 pixels", async (
     "Crumbs",
     "Cereal",
     "Cup",
-    "Surfaces and objects",
-    "Flip",
-    "Waypoints",
+    "Back",
+    "Generate obstacles",
   ]) {
     await inside(button(page, name), name);
   }
@@ -250,6 +253,7 @@ test("small phone: the palette and the switch are on screen, 44 pixels", async (
 test("test drive: the race has the spots on the grid", async ({ page }) => {
   await surfaces(page);
   await tapAt(page, 2, 1);
+  await tapId(page, "#tool-back");
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   const spills = await page.evaluate(() => window.__game.scene().spills);

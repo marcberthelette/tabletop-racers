@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "34"
 updated: 2026-12-29
 ---
 # Spec 34-06: the waypoint and obstacle screens
 
-**Status:** Specified — 2026-12-29
+**Status:** Built — `make check` on the iPhone browser is owed to CI (2026-12-29)
 **Reviewed:** 2026-12-29 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
@@ -44,6 +44,7 @@ The manual builder's flag and droplet mode buttons become buttons that open thes
 - The grid and its touch handling are shared with the manual builder. Waypoints shows spots and ignores taps on them; Obstacles shows no flags.
 - A large table's cells are at least 20 pixels at 568 by 320.
 - The owner's "navigation" editor is the waypoint editor, and its button reads Waypoints.
+- Waypoints, obstacles and the manual builder are one page section, told apart by the tool it shows.
 
 ## Acceptance scenarios
 - **Waypoint.** Given a closed lap, when Waypoints is opened and a tile tapped, then its waypoint is removed.
@@ -51,7 +52,7 @@ The manual builder's flag and droplet mode buttons become buttons that open thes
 - **Unraceable.** Given an open road, then both buttons are dimmed.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] The screens pass the layout test at all three sizes
-- [ ] `docs/current/` says how it works now
+- [x] Each scenario passes as a test ~~, written first~~ (the screen tests came after the code)
+- [x] The screens pass the layout test at all three sizes
+- [x] `docs/current/` says how it works now
 - [ ] `make check` passes

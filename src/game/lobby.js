@@ -5,7 +5,7 @@
 import { DEFAULT_LOOK, PATTERNS, SECONDARIES, strictLook } from "./cars.js";
 import { readCode, writeCode } from "./code.js";
 import { HIT_STRENGTHS, SKID_STEPS } from "./collision.js";
-import { readLayers, surfacesOf } from "./layers.js";
+import { readLayers, sizeOfLayers, sizeTrack, surfacesOf } from "./layers.js";
 import { readName } from "./names.js";
 import { GRID_ORDERS, RACE_COUNTS, addRace, gridFor, newStandings } from "./tournament.js";
 import { TRACKS } from "./tracks.js";
@@ -182,11 +182,12 @@ const readsCode = (tracks, code) => Number(code[1]) <= Math.max(2, tracks);
 /**
  * The version of the item set a game must read to race these surfaces, as its `hello.surfaces`
  * says: 0 none, 2 a speed boost pad (spec 28-02), 3 an open table, random boosts or spots
- * (spec 30-07). Level 1 was the retired spills and objects.
+ * (spec 30-07), 4 a table that is not Medium (spec 34-02). Level 1 was the retired spills and objects.
  * @param {{ surfaces: string }} held surfaces that have read
  */
 function itemsLevel({ surfaces }) {
   if (surfaces === "") return 0;
+  if (sizeOfLayers(surfaces) !== "medium") return 4;
   return /(^|\.)[OP]1/.test(surfaces) ? 3 : 2;
 }
 
@@ -300,11 +301,10 @@ export function roomTrack(code, layers = "", surfaces = "") {
   if (!read.ok || !isSurfaces(surfaces)) return null;
   const waypoints = BUILT_INS.has(code) ? "" : layers;
   if (typeof waypoints !== "string" || surfacesOf(waypoints) !== "") return null;
-  const marked = readLayers(
-    read.track,
-    read.mode,
-    joined(waypoints, /** @type {string} */ (surfaces)),
-  );
+  const both = joined(waypoints, /** @type {string} */ (surfaces));
+  const sized = sizeTrack(code, read.track, both);
+  if (!sized) return null;
+  const marked = readLayers(sized, read.mode, both);
   return marked.ok ? { ...read, track: marked.track } : null;
 }
 
@@ -320,15 +320,16 @@ function readTrack(track, laps, mode, layers = "", surfaces = "") {
   if (surfacesOf(layers) !== "") return "bad_track";
   if (layers !== "" && BUILT_INS.has(/** @type {string} */ (track))) return "bad_track";
   const both = joined(layers, /** @type {string} */ (surfaces));
-  if (!readLayers(read.track, "laps", both).ok) return "bad_track";
+  const sized = sizeTrack(/** @type {string} */ (track), read.track, both);
+  if (!sized || !readLayers(sized, "laps", both).ok) return "bad_track";
   if (!whole(laps, 1, MAX_LAPS)) return "bad_laps";
   return {
     track: /** @type {string} */ (track),
     layers,
     surfaces: /** @type {string} */ (surfaces),
     laps: /** @type {number} */ (laps),
-    cols: read.track.cols,
-    rows: read.track.rows,
+    cols: sized.cols,
+    rows: sized.rows,
   };
 }
 

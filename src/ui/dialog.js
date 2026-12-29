@@ -10,6 +10,16 @@ let dismissOpen = () => {};
 export const dismiss = () => dismissOpen();
 
 /**
+ * Take the builder's screens out of reach, or give them back: a card or question is over them.
+ * @param {boolean} on
+ */
+export function shutBuilder(on) {
+  for (const el of document.querySelectorAll(".builder-screen")) {
+    /** @type {HTMLElement} */ (el).inert = on;
+  }
+}
+
+/**
  * @param {string} question
  * @param {string} yes the answer that goes ahead
  * @param {string | null} no the answer that stays, or null for a notice with one button
@@ -34,12 +44,11 @@ export function ask(question, yes, no, field = null, ignore = () => false) {
   if (opener instanceof HTMLElement) opener.blur();
   const menu = byId("menu");
   const home = byId("home");
-  const builder = byId("builder");
   // The pause panel can be under a question too (spec 09-04).
   const paused = byId("paused");
   menu.inert = true;
   home.inert = true;
-  builder.inert = true;
+  shutBuilder(true);
   paused.inert = true;
   // A question asked from another panel (Racer name) goes back to it once answered.
   const before = document.body.dataset.dialog;
@@ -56,7 +65,7 @@ export function ask(question, yes, no, field = null, ignore = () => false) {
       // A question asked from another panel keeps the pause panel shut; otherwise it is usable again.
       paused.inert = before !== undefined;
       // The builder stays shut a moment longer, so a second tap cannot reach a tile under the dim.
-      setTimeout(() => (builder.inert = false), 300);
+      setTimeout(() => shutBuilder(false), 300);
       // Focus goes back to the button that asked, if it can still be used.
       if (opener instanceof HTMLButtonElement && opener.isConnected && !opener.disabled) {
         opener.focus();

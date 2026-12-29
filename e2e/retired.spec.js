@@ -6,14 +6,17 @@ import { TRACKS } from "../src/game/tracks.js";
 import {
   confirmSave,
   hold,
-  openBuilder,
-  openInBuilder,
   openSave,
   ready,
   tap,
   tapId,
   toHome,
   toRace,
+  builderLine,
+  leaveBuilder,
+  openBuilderMenu,
+  pickCard,
+  toManual,
 } from "./helpers.js";
 
 const LOOP = TRACKS[1].track;
@@ -71,16 +74,18 @@ test("an old saved track is marked and cannot be raced", async ({ page }) => {
 test("it is opened in the builder without the old items, and saved it races", async ({ page }) => {
   await open(page);
   await toHome(page);
-  await openBuilder(page);
-  await openInBuilder(page, NAME);
-  await expect(page.locator("#problems")).toHaveText("The old spills and objects were removed");
+  await openBuilderMenu(page);
+  await tap(page, "Open");
+  await pickCard(page, NAME);
+  await expect(builderLine(page)).toHaveText("The old spills and objects were removed");
+  await toManual(page);
   await expect(page.locator('#grid [data-item="boost"]')).toHaveCount(1);
   await openSave(page);
   await confirmSave(page);
   await expect(page.locator("#save-dialog")).toBeHidden();
   expect((await stored(page)).layers).toBe("S1AI");
   await guarded(page);
-  await tap(page, "Back");
+  await leaveBuilder(page);
   await toHome(page);
   const card = await mine(page);
   await expect(card).toBeEnabled();
