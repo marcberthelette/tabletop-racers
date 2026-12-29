@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "34"
 updated: 2026-12-29
 ---
 # Spec 34-07: the Tiles screen
 
-**Status:** Built — `make check` on the iPhone browser is owed to CI (2026-12-29)
+**Status:** Complete — 2026-12-29
 **Reviewed:** 2026-12-29 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
@@ -51,4 +51,4 @@ Provides: `openTiles()`, which returns to the screen that opened it, and `pieces
 - [x] Each scenario passes as a test ~~, written first~~ (the screen tests came after the code)
 - [x] The screen passes the layout test at all three sizes
 - [x] `docs/current/` says how it works now
-- [ ] `make check` passes
+- [x] `make check` passes

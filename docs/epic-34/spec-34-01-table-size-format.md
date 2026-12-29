@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "34"
 updated: 2026-12-29
 ---
 # Spec 34-01: table sizes
 
-**Status:** Built — `make check` on the iPhone browser is owed to CI (2026-12-29)
+**Status:** Complete — 2026-12-29
 **Reviewed:** 2026-12-29 · Model: Sonnet · Effort: high · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
@@ -72,6 +72,6 @@ Provides to [[spec-34-02-table-size-server]]: the reader above, `hello.tracks` 7
 - **Edge.** Given a Small track, when the car passes the edge of the 8 by 6 table, then it falls.
 
 ## Definition of done
-- [x] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test ~~, written first~~ (the code was written with or ahead of its tests)
 - [x] `docs/current/` says how it works now
-- [ ] `make check` passes
+- [x] `make check` passes
