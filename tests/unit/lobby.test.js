@@ -1,3 +1,4 @@
+import { resize } from "../../src/game/builder.js";
 import { generateLap } from "../../src/game/generate.js";
 import { emptyTrack } from "../../src/game/builder.js";
 import { MAX_CODE } from "../../src/game/code.js";
@@ -27,6 +28,7 @@ import { checkTrack } from "../../src/game/track.js";
 import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
 
 const CODE = /** @type {string} */ (writeCode(SHORT_LOOP, "laps"));
+/** @typedef {import("../../src/game/track.js").Track} Track */
 const A_TO_B_CODE = /** @type {string} */ (writeCode(A_TO_B, "aToB"));
 const GRID = /** @type {{ track: { cols: number, rows: number } }} */ (readCode(CODE)).track;
 const SECOND = 1000;
@@ -1605,4 +1607,20 @@ test("boost: a pending boost suggestion keeps an older game out (spec 28-02)", (
   w.send("b", { ...suggest(), surfaces: boost }, undefined, 2);
   const out = w.send("c", join(code, NAMES[2]), undefined, 1);
   assert.deepEqual(out.outdated, ["c"]);
+});
+
+// Table sizes in a lobby (spec 34-02).
+const readTrackOf = (/** @type {string} */ code) =>
+  /** @type {{ track: Track }} */ (readCode(code)).track;
+const SMALL = surfacesOf(
+  String(writeLayers(/** @type {Track} */ (resize(readTrackOf(CODE), "small")), "laps")),
+);
+
+test("table sizes: a game that says surfaces 3 is refused a Small track, one that says 4 takes it", () => {
+  const w = world();
+  const old = w.send("a", create({ surfaces: SMALL }), w.now, 3);
+  assert.deepEqual(to(old, "a"), refused);
+  const made = w.send("b", create({ surfaces: SMALL }), w.now, 4);
+  assert.equal(stateOf(made, "b").surfaces, SMALL);
+  assert.deepEqual(w.send("c", join(stateOf(made, "b").code), w.now, 3).outdated, ["c"]);
 });
