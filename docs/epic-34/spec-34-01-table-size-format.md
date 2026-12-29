@@ -7,7 +7,6 @@ updated: 2026-12-29
 # Spec 34-01: table sizes
 
 **Status:** Specified — 2026-12-29
-**Reviewed:** 2026-12-29 · Model: Sonnet · Effort: high · Size: medium
 **Epic:** [[epic-34]]
 **Pass:** later: changes something shipped
 **Deliverable:** rules and drawing: a track has a table size, kept, raced and shared
@@ -23,7 +22,7 @@ Choosing a size on screen ([[spec-34-04-builder-menu]]); the server and the lobb
 Provides, in `src/game/`:
 - `TABLES = { small: [8, 6], medium: [12, 8], large: [16, 10] }` and `tableSize(track)`, the name of its `cols` and `rows`. `MAX_COLS` = 16 and `MAX_ROWS` = 10 are limits only. Every default that means "the table of a track that says nothing" (`emptyTrack`, `readCode` without `at`, `generateLap`) is Medium.
 - `resize(track, size)`: the track on that table with its pieces' box and its spots moved together and centred, or null when the box does not fit. Spots that fall off the new table are dropped. The current size gives the track unchanged; an empty grid only changes `cols` and `rows`.
-- One step that applies the size of a layers string to a track read by `readCode`, used by `readTrackId`, `src/game/link.js`, `roomTrack` and `readTrack` in `src/game/lobby.js` and publish in `server/app.js`.
+- One step that applies the size of a layers string to a track read by `readCode`, used by `readTrackId`, `src/game/link.js`, `roomTrack` and `readTrack` in `src/game/lobby.js` and publish in `server/app.js`. Without `at` it centres the box on the id's table. With `at` (a grid and the box's top-left cell) the pieces stay at `at.x`, `at.y`, the grid is the id's table, not `at`'s, and a box that does not fit it there is `bad`.
 - The `O1` character of the layers string gains two bits: 4 Small, 8 Large. Medium writes neither. A value of 12 to 15 (4 and 8 together) is `bad`; above 15 is `newer`.
 - A code of version `T7` for a track whose pieces' box is wider than 12 or taller than 8: the format of `T6` with the larger limits. Any box of 12 by 8 or less keeps the code it has today. `readCode` without `at` sits a track on Medium when its box fits, else on Large. `T7` is valid only with the Large bit: a bare `T7`, or one with a Small or Medium id, is `bad`, at publish too. `MAX_CODE` and `MAX_LAYERS` grow to fit.
 - `spots` offsets reach `dx` -(2 cols - 1) to 2 cols - 1 and `dy` -(2 rows - 1) to 2 rows - 1 of the track's own table, so Medium keeps today's limit.
