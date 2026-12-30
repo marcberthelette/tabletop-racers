@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "36"
 updated: 2026-12-30
 ---
 # Spec 36-05: gate art files
 
-**Status:** Specified — 2026-12-30
+**Status:** Built — `make check` runs with the rest of the epic — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped
 **Deliverable:** art assets
@@ -49,5 +49,5 @@ Needs: [[spec-35-01-car-art]], [[spec-35-02-car-from-files]] and [[spec-35-03-tr
 - **Complete.** Given the world folder, then the three files exist with their view boxes and hold plain shapes in the colours above only, the bar 24 squares.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
+- [x] Each scenario passes as a test, written first
 - [ ] `make check` passes
