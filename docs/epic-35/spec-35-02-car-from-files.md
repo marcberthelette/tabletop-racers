@@ -57,3 +57,7 @@ Needs: [[spec-35-01-car-art]] gives the files. Provides: [[spec-35-04-track-from
 - **Looks.** Given green with a yellow cross, when the Car screen and a race are shown, then both show it.
 - **Swap.** Given a changed `top.svg`, when the game is built, then the race and the Car screen show the change.
 - **Failure.** Given one car file that does not load, when the game opens, then the message names it and Retry loads it.
+
+## Accepted without formal verification
+Accepted by the owner on 2026-12-30, when the epic closed.
+- Same look: compared in Chromium only; no before and after pictures in the pull request.
