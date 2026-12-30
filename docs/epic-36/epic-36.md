@@ -45,6 +45,9 @@ The request: replace waypoints on tiles with the gates of typical racing games, 
 - 36-02 updates `racing.md` and `driving.md`.
 - The list above marks 36-01 `guarded`.
 
+## Live checks
+The owner tried these on 2026-12-30, all good: racing with gates on phones, placing and removing checkpoints by touch in the builder, and publishing a track with custom gates to the real server.
+
 ## Out of scope
 Gate times or splits, solid posts, gates that add time, sound, and gates in track pictures.
 
