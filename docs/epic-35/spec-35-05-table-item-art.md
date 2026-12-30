@@ -48,11 +48,17 @@ Shapes and colours are those of `src/render/scene.js`, `src/render/items.js` and
 - `table-rim.svg` has its light line at the top: used unrotated for the top and bottom, turned -90 degrees for the sides.
 - The spill test reads a spill file's first shape as its outline and checks the 0.02 limit both ways.
 - The files pass the plain-shapes test of 35-03 and count toward the folder limit of 35-02.
+- Arrows with no race direction use the file's ±0.135 across.
+- Each file is at most 20 KB; every crumbs dot lies inside its view box.
+- `table.svg` leaves out the faint edge line, which the rim hides; the table shadow keeps today's three flat bands.
+- Built after [[spec-35-03-track-art]], whose plain-shapes test it extends.
+- 35-06 scales the textures so the table repeats at exactly 1.15 tiles and the rim at 0.05.
 
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | Should boost arrows stay wider on wide road? | Yes; a second file, `boost-arrow-wide.svg` |
+| 2 | May boost arrows on large pieces and `widen` use one fixed size instead of today's longer ones? | Yes |
 
 ## Acceptance scenarios
 - **Complete.** Given the world folder, when the test reads it, then every file in the table exists with its view box.
