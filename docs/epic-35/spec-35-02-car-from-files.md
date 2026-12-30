@@ -11,6 +11,7 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped
 **Deliverable:** frontend
 **Guarded:** no
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 
 ## Outcome
 Every car in the game is drawn from the files of 35-01, so replacing a file changes the car with no code change.
@@ -23,7 +24,7 @@ Needs: [[spec-35-01-car-art]] gives the files. Provides: [[spec-35-04-track-from
 
 - A car's data names its art folder (`art: "toy"`); a world's data names its own (`art: "breakfast"`, under `src/assets/worlds/`). A `folder` below is the path under `src/assets/`: `cars/toy`, `worlds/breakfast`.
 - One loader, `src/render/art.js`: `loadArt(folders)` fetches every file of those folders once, each address carrying the build's version; `artSvg(folder, name)` then returns a file's text at once. The file names of a folder are listed in code beside the loader.
-- The race (PixiJS) makes a texture from a file's text. The pictures put the text inside their own SVG, with the root's `width` and `height` rewritten to tiles. A recoloured file takes its colour in place of `#ffffff`.
+- The race (PixiJS) makes a texture from a file's text. The pictures put the text inside their own SVG, with the root's `x`, `y`, `width` and `height` set to its view box, in tiles. Every car texture, for every body and pattern colour, is made at start, so showing a scene waits for nothing. A recoloured file takes its colour in place of `#ffffff`.
 
 ## Business rules
 - All art is loaded before the first screen that draws it. If a file fails to load, a message names it and offers a retry; nothing is drawn half.
@@ -37,6 +38,11 @@ Needs: [[spec-35-01-car-art]] gives the files. Provides: [[spec-35-04-track-from
 - Art of one folder is limited to 200 KB in total, held by a unit test.
 - The board ghost is one flat blue silhouette.
 - Handling, hitbox `length` and `width` stay in the car's data; art never changes them.
+- A recoloured file is one white texture tinted, with mipmaps on so a small car does not shimmer.
+- A theme that moves the lamps also changes their positions in the car's data.
+- A second load or a double tap on Retry fetches nothing twice; Retry fetches only the files that failed, and a fetch that hangs times out into the same message.
+- The own ghost and friends' cars stay faded layer by layer, as today.
+- Unit and browser tests that compare `parts` check the look and the files drawn instead; the car-against-road contrast check is kept.
 
 ## Acceptance scenarios
 - **Same look.** Given the default look, when a race starts, then the car looks as before (before and after pictures in the pull request).
