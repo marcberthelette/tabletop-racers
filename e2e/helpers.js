@@ -200,9 +200,6 @@ const SIZE_VALUES = ["small", "normal", "large", "xlarge"];
 export const sizeTo = (page, name) =>
   tapId(page, `#settings [data-button-size="${SIZE_VALUES[SIZE_NAMES.indexOf(name)]}"]`);
 
-/** In Settings, choose Next tile: 0 is Off, -30 Dim and 30 Tint. */
-export const tintTo = (page, percent) => tapId(page, `#settings [data-tint="${percent}"]`);
-
 /** In the open picker, tap the Built in or saved card with this name. */
 export async function pickCard(page, name) {
   for (const tab of ["builtIn", "mine"]) {

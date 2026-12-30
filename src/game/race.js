@@ -380,27 +380,6 @@ export function nextGates({ course, state }) {
 }
 
 /**
- * The pieces the race is waiting for next, to be tinted: the next one in race order, and once
- * every other piece is counted the one with the line. A piece that was missed stays until it is
- * passed. Between a split and its join it is the next of each way, until one way is passed: then
- * the join. None while the car is falling or the race is over.
- * @param {{ mode: import("./track.js").Mode, path: { x: number, y: number }[],
- *   sides?: import("./track.js").Side[], state: RaceState }} race
- * @returns {{ x: number, y: number }[]}
- */
-export function nextTiles({ mode, path, sides = [], state }) {
-  if (state.phase === "finished" || state.car.falling) return [];
-  if (state.next >= path.length) return [mode === "laps" ? path[0] : path[path.length - 1]];
-  const side = sideAt(sides, state.next);
-  if (!side) return [path[state.next]];
-  if (state.sideNext >= side.path.length) return [path[side.join]];
-  if (state.next === side.join) return [path[side.join]];
-  const [main, other] = [path[state.next], side.path[state.sideNext]];
-  // A cross both ways pass is one piece.
-  return main === other ? [main] : [main, other];
-}
-
-/**
  * Steps as minutes, seconds and hundredths: 0:42.17.
  * @param {number} steps
  */

@@ -18,6 +18,7 @@ import { OTHERS } from "../game/liverace.js";
 import { POOL } from "../game/marks.js";
 import { artBox, artTexture, lineFile } from "./art.js";
 import { strength } from "./flames.js";
+import { createGateLayers } from "./gates.js";
 import { sizeOf } from "../game/pieces.js";
 import { padsOf, spillsOf, thingFile } from "./items.js";
 import { artSprite, drawFloor, drawTable } from "./table.js";
@@ -39,9 +40,6 @@ const SHADOW = { x: 0.035, y: 0.05 };
  */
 const FINE = 100;
 
-/** The colour of the next-tile tint: the game's focus yellow; a dim is black. */
-const TINT = 0xffd166;
-const DIM = 0x000000;
 /** A tyre mark: one short dash, in tiles, along the way the car pointed. */
 const DASH = { w: 0.025, h: 0.07, colour: 0x1a1a1a };
 /** A flame puff's length as a share of the car's: how far behind the tail its middle sits. */
@@ -236,30 +234,8 @@ export async function createScene(host) {
     beam.scale.set(scale / FINE);
     beam.alpha = alpha;
   };
-  // The next-tile marks: one square each, moved to the tile, given its strength and its colour. A
-  // jump is marked on its ramps alone, so a mark has two squares more, one for each way it lies.
-  // Two marks: on a split road the next tile of each way is marked (spec 32-12).
-  const newMark = () => {
-    const square = new Graphics();
-    return {
-      square,
-      /** @type {Graphics[]} */
-      ramps: [],
-      /** The one shown last: the square, or a jump's. */
-      shown: square,
-    };
-  };
-  let markers = [newMark(), newMark()];
-  /** A mark as the browser tests see it. @param {ReturnType<typeof newMark>} marker */
-  const tintOf = ({ shown }) =>
-    shown.visible
-      ? {
-          x: shown.x,
-          y: shown.y,
-          alpha: shown.alpha,
-          look: shown.tint === DIM ? "dim" : "tint",
-        }
-      : null;
+  /** The track's gates (spec 36-06). @type {ReturnType<typeof createGateLayers> | null} */
+  let gates = null;
   // Where a car in the air is drawn: above every car and road.
   /** @type {RenderLayer | null} */
   let above = null;
@@ -298,10 +274,19 @@ export async function createScene(host) {
      * Build the fixed parts for a track, in place of the ones before.
      * @param {{ track: Track, mode?: import("../game/track.js").Mode, world: World, car: Car,
      *   props: Prop[], opponents?: number,
-     *   objects?: readonly import("../game/objects.js").Thing[] }} scene `objects` are the cups and
-     *   loops where they start
+     *   objects?: readonly import("../game/objects.js").Thing[], gated?: boolean }} scene `objects`
+     *   are the cups and loops where they start; `gated` draws the track's gates
      */
-    show({ track, mode = "laps", world, car: model, props: placed, opponents = 0, objects = [] }) {
+    show({
+      track,
+      mode = "laps",
+      world,
+      car: model,
+      props: placed,
+      opponents = 0,
+      objects = [],
+      gated = true,
+    }) {
       for (const child of stage.removeChildren()) child.destroy({ children: true });
       for (const r of remotes) {
         if (!r.body.destroyed) r.body.destroy({ children: true });
@@ -327,7 +312,7 @@ export async function createScene(host) {
           pieces.addChild(pieceSprite(tile, world, `piece-${tile.type}`));
       }
       // Puddles over road and table, then the lines, then the speed boost pads: all under the tyre
-      // marks and the next-tile mark.
+      // marks.
       const puddles = spillsOf(track);
       const pads = padsOf(track, mode);
       spills = [...puddles, ...pads].map((p) => p.item);
@@ -373,24 +358,6 @@ export async function createScene(host) {
         return g;
       });
       dashesShown = 0;
-      // The tints are children of the track, so they are drawn above the pieces and below the props.
-      const third = 1 / 3;
-      const jumps = track.tiles.some((t) => t.type === "jump");
-      markers = [newMark(), newMark()];
-      for (const marker of markers) {
-        marker.square.rect(0, 0, 1, 1).fill({ color: 0xffffff });
-        // Upright (1 by 3), then level (3 by 1), each in a box of 1 by 1 scaled to the piece.
-        marker.ramps = jumps
-          ? [
-              new Graphics().rect(0, 0, 1, third).rect(0, 2 * third, 1, third),
-              new Graphics().rect(0, 0, third, 1).rect(2 * third, 0, third, 1),
-            ].map((g) => g.fill({ color: 0xffffff }))
-          : [];
-        for (const g of [marker.square, ...marker.ramps]) {
-          g.visible = false;
-          pieces.addChild(g);
-        }
-      }
       const layer = new Container();
       layer.label = "props";
       for (const p of placed) layer.addChild(item(`prop-${p.kind}`, p, p.rotation));
@@ -495,8 +462,12 @@ export async function createScene(host) {
       if (things.length) stage.addChild(solids);
       // Only a track with random boosts has a layer for them.
       if (track.boosts) stage.addChild(pickup);
+      gates = gated ? createGateLayers(track, mode, world) : null;
+      // Their ground lines are under the cars and their beams; posts and bars are over them.
+      if (gates) stage.addChild(gates.under);
       stage.addChild(lightLayer);
       stage.addChild(rival.root, ghost.root, flames, car.root);
+      if (gates) stage.addChild(gates.over);
       if (bots.length) {
         const under = new Container();
         under.label = "opponents";
@@ -516,9 +487,8 @@ export async function createScene(host) {
      *   and how big: it shrinks as it falls off the table
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [other] where the
      *   ghost is, if there is one
-     * @param {{ x: number, y: number, cols: number, rows: number, alpha: number,
-     *   look: "tint" | "dim", gap?: boolean }[]} [marks] the
-     *   tiles to mark, at most two, how strongly, and whether tinted or darkened
+     * @param {import("./gates.js").Waiting | null} [waiting] what the player's race waits for,
+     *   which colours the gates
      * @param {{ marks: ReturnType<typeof import("../game/marks.js").createMarks>, time: number } | null} [trail]
      *   the tyre marks and the race's step count, which fades them
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [board] where the
@@ -541,7 +511,7 @@ export async function createScene(host) {
     render(
       pose,
       other = null,
-      marks = [],
+      waiting = null,
       trail = null,
       board = null,
       boost = null,
@@ -573,7 +543,6 @@ export async function createScene(host) {
         board?.y ?? 0,
         board?.heading ?? 0,
         board?.scale ?? 0,
-        marks.length,
         // Marks fading change the picture every step; once they are gone it stays still.
         trail?.marks.fading(trail.time) || dashesShown > 0 ? (trail?.time ?? -2) : -1,
         // The flames change every step while there is a boost, and are off otherwise.
@@ -588,7 +557,7 @@ export async function createScene(host) {
         boostHere?.alpha ?? 0,
         pose.air ?? 0,
       ];
-      for (const m of marks) now.push(m.x, m.y, m.alpha, m.cols, m.rows, m.gap ? 1 : 0);
+      if (gates?.tint(watch ? null : waiting)) drawn = null;
       for (const o of others ?? []) {
         now.push(
           o.slot,
@@ -632,19 +601,6 @@ export async function createScene(host) {
         pickup.rotation = boostHere.heading;
         pickup.alpha = boostHere.alpha;
       }
-      markers.forEach((marker, i) => {
-        marker.shown.visible = false;
-        const mark = marks[i];
-        if (!mark) return;
-        const ramp = mark.gap ? marker.ramps[mark.cols > mark.rows ? 1 : 0] : undefined;
-        const shown = ramp ?? marker.square;
-        marker.shown = shown;
-        shown.visible = true;
-        shown.position.set(mark.x, mark.y);
-        shown.scale.set(mark.cols, mark.rows);
-        shown.alpha = mark.alpha;
-        shown.tint = mark.look === "dim" ? DIM : TINT;
-      });
       if (trail) {
         dashesShown = 0;
         for (let i = 0; i < POOL; i++) {
@@ -677,11 +633,11 @@ export async function createScene(host) {
         flames.alpha = strength(boost.time, boost.still);
       }
       if (others && !remotesIn) {
-        // Under the flames and the car, over everything else.
+        // Under the flames and the car; their names over the gates.
         for (const r of remotes) {
-          const at = stage.children.length - 2;
-          stage.addChildAt(r.body, at);
-          stage.addChildAt(r.tag, at + 1);
+          stage.addChildAt(r.body, stage.children.indexOf(flames));
+          const top = gates ? stage.children.indexOf(gates.over) : stage.children.indexOf(car.root);
+          stage.addChildAt(r.tag, gates ? top + 1 : top - 1);
         }
         remotesIn = true;
       }
@@ -770,6 +726,13 @@ export async function createScene(host) {
       drawn = null;
     },
 
+    /** Hide or show the gates, so a browser test can measure what they cost. @param {boolean} on */
+    showGates(on) {
+      if (!gates) return;
+      gates.under.visible = gates.over.visible = on;
+      drawn = null;
+    },
+
     /** What the browser tests check: the layers in drawing order and how much is drawn. */
     info() {
       /** Which cars show this rear light. @param {"brake" | "reverse"} kind */
@@ -844,8 +807,7 @@ export async function createScene(host) {
           y: flames.y,
           heading: flames.rotation,
         },
-        tint: tintOf(markers[0]),
-        tints: markers.map(tintOf).filter((t) => t !== null),
+        gates: gates?.info() ?? [],
         /** How much bigger the player's car is drawn: 1 on the ground. */
         lift: car.body.scale.x,
         objects: count(app.stage),

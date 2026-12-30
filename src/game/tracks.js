@@ -26,7 +26,7 @@ const ROTATIONS = [0, 90, 180, 270];
  * @param {Mode} mode
  * @returns {Track}
  */
-function lay(cols, rows, start, route, mode) {
+export function lay(cols, rows, start, route, mode) {
   const moves = [...route].map((m) => MOVES.indexOf(m));
   const laps = mode === "laps";
   const count = laps ? moves.length : moves.length + 1;

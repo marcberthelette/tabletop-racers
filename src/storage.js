@@ -1275,8 +1275,6 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
 export const SIZES = /** @type {const} */ (["small", "normal", "large", "xlarge"]);
 /** When the driving buttons show: Auto follows the device (touch screen or not). */
 export const CONTROL_MODES = /** @type {const} */ (["auto", "always", "never"]);
-/** How strong the next-tile mark is, in percent: 0 is Off, above it tints, below it dims. */
-export const NEXT_TILE_STEPS = /** @type {const} */ ([-30, 0, 30]);
 /** How the other racers' names show in a live race (spec 15-01). */
 export const NAME_SIZES = /** @type {const} */ (["small", "big", "off"]);
 const HIT_CHOICES = /** @type {import("./game/collision.js").Hits[]} */ (
@@ -1289,13 +1287,12 @@ const GEN_LENGTHS = /** @type {const} */ (["small", "medium", "long"]);
 const GEN_AMOUNTS = /** @type {const} */ (["few", "some", "many"]);
 /** Where the player starts against the computer (spec 23-06). */
 export const START_CHOICES = /** @type {const} */ (["front", "back", "random"]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef, genLength?: (typeof GEN_LENGTHS)[number], table?: import("./game/track.js").TableSize, off?: string[], recent?: import("./game/track.js").TileType[], genAmount?: (typeof GEN_AMOUNTS)[number], tournament?: import("./game/tournament.js").Setup }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef, genLength?: (typeof GEN_LENGTHS)[number], table?: import("./game/track.js").TableSize, off?: string[], recent?: import("./game/track.js").TileType[], genAmount?: (typeof GEN_AMOUNTS)[number], tournament?: import("./game/tournament.js").Setup }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
 const DEFAULTS = {
   size: "normal",
   controls: "auto",
-  nextTile: 0,
   ghost: true,
   look: DEFAULT_LOOK,
   names: "big",
@@ -1318,7 +1315,7 @@ const sameLook = (a, b) =>
   a.primary === b.primary && a.secondary === b.secondary && a.pattern === b.pattern;
 
 /**
- * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost, look, names, opponents, level, start, collision, hits, skid }`, and `genLength` once a length was chosen for Generate, `table`, the size last chosen for a track, `off`, the pieces switched off, `recent`, the palette's order, `genAmount` once Generate obstacles has, and `tournament` once a tournament was set up (spec 31-02). A value that is not one of the
+ * The player's settings: one entry, `{ v: 1, size, controls, ghost, look, names, opponents, level, start, collision, hits, skid }`, and `genLength` once a length was chosen for Generate, `table`, the size last chosen for a track, `off`, the pieces switched off, `recent`, the palette's order, `genAmount` once Generate obstacles has, and `tournament` once a tournament was set up (spec 31-02). A value that is not one of the
  * known choices falls back to its default on its own (a look, part by part); storage that fails gives the defaults.
  * @param {() => Store} open gives the storage; it may throw
  * @returns {{ get: () => Settings, set: (patch: Partial<Settings>) => void }}
@@ -1334,9 +1331,6 @@ export function createSettings(open) {
     }
     const size = SIZES.find((s) => s === data?.size);
     const controls = CONTROL_MODES.find((c) => c === data?.controls);
-    // A strength kept from the old slider reads by its side: below 0 dims, above tints (spec 19-06).
-    const side = typeof data?.nextTile === "number" ? Math.sign(data.nextTile) : 0;
-    const nextTile = NEXT_TILE_STEPS.find((n) => Math.sign(n) === side);
     const last = readLast(data?.last);
     const built = readBuilt(data?.built);
     const genLength = GEN_LENGTHS.find((l) => l === data?.genLength);
@@ -1345,7 +1339,6 @@ export function createSettings(open) {
     return {
       size: size ?? DEFAULTS.size,
       controls: controls ?? DEFAULTS.controls,
-      nextTile: nextTile ?? DEFAULTS.nextTile,
       // Only an explicit false turns ghosts off; an older entry has no field and reads On.
       ghost: data?.ghost !== false,
       look: readLook(data?.look),
@@ -1383,7 +1376,6 @@ export function createSettings(open) {
         const same =
           next.size === now.size &&
           next.controls === now.controls &&
-          next.nextTile === now.nextTile &&
           next.ghost === now.ghost &&
           next.names === now.names &&
           next.opponents === now.opponents &&

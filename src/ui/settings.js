@@ -1,6 +1,6 @@
-// The settings screen: a row of choices for Button size, On-screen controls, the other racers' names
-// and Next tile, and the four driving buttons at their real size so a size can be judged (spec
-// 19-06). Buttons react on pointerdown, as the game does, and the keyboard can press them too.
+// The settings screen: a row of choices for Button size, On-screen controls and the other racers'
+// names, and the four driving buttons at their real size so a size can be judged (spec 19-06).
+// Buttons react on pointerdown, as the game does, and the keyboard can press them too.
 import { onTap } from "../input/tap.js";
 
 /**
@@ -22,7 +22,6 @@ export function createSettingsScreen({ settings, guarded, onChange, onCommit, on
     ["size", "buttonSize", String],
     ["controls", "controls", String],
     ["names", "names", String],
-    ["nextTile", "tint", Number],
   ]);
   let current = settings;
 

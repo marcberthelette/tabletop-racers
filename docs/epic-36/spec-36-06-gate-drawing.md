@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "36"
 updated: 2026-12-30
 ---
 # Spec 36-06: gates in the race
 
-**Status:** Specified — 2026-12-30
+**Status:** Built — `make check` runs with the rest of the epic — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: drawing and settings
@@ -44,6 +44,7 @@ Provides: a world's data has `gate: { next, other, finish }` colours; with `?tes
 - Tests that use what is removed (junction, cross, settings, helpers and their unit tests) move to `nextGates` and `scene().gates`, keeping their coverage.
 - The lean and heights live in one module, which [[spec-36-07-gate-builder]] uses too.
 - A scene with no race shows every gate in `other` and the finish white.
+- The frame rate test runs at one pixel a point: the test browser draws in software, where the pixels of a dense screen hide the gates' own cost. At two pixels a point it measured about 90% there.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -61,6 +62,6 @@ Provides: a world's data has `gate: { next, other, finish }` colours; with `?tes
 - **Setting.** Given Settings, then there is no Next tile row.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/look.md`, `racing.md` and `settings.md` describe gates
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/look.md`, `racing.md` and `settings.md` describe gates
 - [ ] `make check` passes

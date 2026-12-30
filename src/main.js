@@ -22,8 +22,7 @@ import { startPlace } from "./game/grid.js";
 import { createObjects } from "./game/objects.js";
 import { createPickups, shownAlpha } from "./game/pickups.js";
 import { createOpponents, finishPlace } from "./game/opponents.js";
-import { sizeOf } from "./game/pieces.js";
-import { createRace, formatTime, hud, nextTiles } from "./game/race.js";
+import { createRace, formatTime, hud, nextGates } from "./game/race.js";
 import { checkTrack } from "./game/track.js";
 import { readLink } from "./game/link.js";
 import {
@@ -137,7 +136,10 @@ const currentCar = () => testCar ?? makeCar(settings.look);
 /** Test-only worlds and cars never save a best time. */
 let shipped = true;
 useWorldColours(world);
-/** @param {Track} track @param {boolean} props @param {ReturnType<typeof currentCar>} [car] */
+/**
+ * @param {Track} track @param {boolean} props the builder shows neither props nor gates
+ * @param {ReturnType<typeof currentCar>} [car]
+ */
 const showTrack = (track, props, car = currentCar(), opponents = 0, mode = modeShown(track)) =>
   scene.show({
     track,
@@ -145,6 +147,7 @@ const showTrack = (track, props, car = currentCar(), opponents = 0, mode = modeS
     world,
     car,
     props: props ? placeProps(track, world) : [],
+    gated: props,
     opponents,
     objects: createObjects(track, mode, car).objects(),
   });
@@ -2575,8 +2578,6 @@ addEventListener("blur", keys.releaseKeys);
 let ghostPose = null;
 /** @type {ReturnType<typeof poseAt>} */
 let rivalPose = null;
-/** The marks of the pieces awaited next: two on a split road. @type {{ x: number, y: number, cols: number, rows: number, alpha: number, look: "tint" | "dim", gap?: boolean }[]} */
-let tinted = [];
 let last = 0;
 let owed = 0;
 let frames = 0;
@@ -2617,22 +2618,6 @@ const frame = (now) => {
   const going = race?.state.phase === "racing" ? race.state.time : null;
   ghostPose = shows === "own" && ghost && going !== null ? poseAt(ghost, going) : null;
   rivalPose = shows === "board" && rival && going !== null ? poseAt(rival, going) : null;
-  // The next tile the race waits for, tinted (above 0) or darkened (below it) as strongly as the
-  // player chose; 0 is off.
-  const awaited = race && settings.nextTile !== 0 ? nextTiles(race) : [];
-  tinted = awaited.map((found) => {
-    const tile = /** @type {import("./game/track.js").Tile} */ (found);
-    // The mark covers every cell of the piece.
-    return {
-      x: tile.x,
-      y: tile.y,
-      ...sizeOf(tile),
-      alpha: Math.abs(settings.nextTile) / 100,
-      look: /** @type {"tint" | "dim"} */ (settings.nextTile < 0 ? "dim" : "tint"),
-      // A jump is marked on its ramps alone.
-      gap: tile.type === "jump",
-    };
-  });
   computerBrakes();
   // The finish burst falls until its last piece is down, drawn apart from the scene.
   if (burst !== null) {
@@ -2648,7 +2633,7 @@ const frame = (now) => {
   scene.render(
     race ? race.state.car : pose,
     ghostPose,
-    tinted,
+    race ? nextGates(race) : null,
     race ? { marks, time: race.state.time } : null,
     rivalPose,
     race ? { boost: race.state.car.boost, time: race.state.time, still: !calm() } : null,
@@ -2697,8 +2682,8 @@ if (params.has("test")) {
         boost: race?.state.car.boost ?? 0,
         marks: race ? marks.count(race.state.time) : 0,
       }),
-      nextTile: () => (tinted[0] ? { x: tinted[0].x, y: tinted[0].y } : null),
-      nextTiles: () => tinted.map((t) => ({ x: t.x, y: t.y })),
+      /** Hide or show the gates, to measure what they cost. @param {boolean} on */
+      showGates: (on) => scene.showGates(on),
       /** Generate with a fixed seed, as a tap does with a new one. @param {number} seed */
       generate: (seed) => builder.generate(seed >>> 0),
       /** Generate obstacles with a fixed seed, past its panel. @param {number} seed */

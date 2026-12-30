@@ -1,4 +1,4 @@
-// A split road in the real game (spec 32-12): both next tiles tinted, keeping, linking and racing.
+// A split road in the real game (spec 32-12): both next gates orange, keeping, linking and racing.
 import { expect, test } from "@playwright/test";
 import { readCode, writeCode } from "../src/game/code.js";
 import { roadLine } from "../src/game/road.js";
@@ -13,7 +13,6 @@ import {
   skipCountdown,
   tap,
   tapId,
-  tintTo,
   toBuilder,
   touch,
   inPalette,
@@ -25,46 +24,41 @@ const read = readCode(CODE);
 if (!read.ok) throw new Error("the code");
 const checked = checkTrack(read.track, "laps");
 if (!checked.ok) throw new Error("the track");
-const firsts = [checked.path[checked.sides[0].split + 1], checked.sides[0].path[0]]
-  .map((t) => `${t.x},${t.y}`)
-  .sort();
 const LINE = roadLine(checked.path, "laps").line.map(({ x, y }) => ({ x, y }));
 
-/** Let the test driver run along the straight way until this piece of the race order is next. */
-const driveTo = (page, next) =>
+/** Let the test driver run along the straight way until a gate has counted. */
+const passOne = (page) =>
   page.evaluate(
-    async ([source, points, wanted]) => {
+    async ([source, points]) => {
       const follower = new Function(`return ${source}`)();
       const game = window.__game;
       const pilot = follower(game.race(), points);
-      for (let i = 0; i < 2000 && game.race().state.next !== wanted; i++) game.step(pilot());
+      const passed = () => JSON.stringify(game.race().state.passed);
+      const before = passed();
+      for (let i = 0; i < 2000 && passed() === before; i++) game.step(pilot());
     },
-    [follow.toString(), LINE, next],
+    [follow.toString(), LINE],
   );
 
-const tints = (page) =>
+const orange = (page) =>
   page.evaluate(() =>
     window.__game
       .scene()
-      .tints.map((t) => `${t.x},${t.y}`)
-      .sort(),
+      .gates.filter((g) => g.colour === "next")
+      .map((g) => g.place),
   );
 
-test("link: a split road races, both first pieces are tinted, and it is kept", async ({ page }) => {
+test("link: a split road races, a gate on each way is orange, and it is kept", async ({ page }) => {
   await open(page);
   await page.goto("about:blank");
   await page.goto(`/?test#t=${CODE}`);
   await ready(page);
   await tapId(page, "#confirm-ok");
-  await tap(page, "Settings");
-  await tintTo(page, 30);
-  await tap(page, "Back");
   await tap(page, "Race");
   await skipCountdown(page);
-  // The split is next, then both ways' first pieces.
-  await driveTo(page, checked.sides[0].split + 1);
-  await expect.poll(() => tints(page)).toEqual(firsts);
-  expect(await page.evaluate(() => window.__game.nextTiles())).toHaveLength(2);
+  await passOne(page);
+  // The default gates of the split lap: after the first, one on each way.
+  await expect.poll(() => orange(page)).toEqual([8, 16]);
   await page.reload();
   await ready(page);
   await tap(page, "Race");

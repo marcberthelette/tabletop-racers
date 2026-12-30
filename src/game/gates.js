@@ -2,6 +2,7 @@
 // entered. A place is an index into `waysOf(check).flat()`: the main way, then each side way. A tile
 // flag says where: `gate`, and on a cross `gateAgain` for its second pass. With no flag that leaves
 // every route with a gate, a track has the default set. Pure.
+import { isWide, sizeOf } from "./pieces.js";
 import { STEP, checkTrack, waysOf } from "./track.js";
 
 /**
@@ -158,6 +159,27 @@ export function roadGateLine(road, mode, place) {
     dx: sx === 0 ? 0 : -sx,
     dy: sy === 0 ? 0 : -sy,
     half: (into.cells.length > 1 ? HALF_WIDE : HALF_NARROW) + GATE_MARGIN,
+  };
+}
+
+/**
+ * The line over which the finish banner stands (spec 36-06): the middle of the piece holding the
+ * finish line, across the race direction, as wide as a gate there would be.
+ * @param {Road} road @param {Mode} mode @returns {GateLine}
+ */
+export function finishLine(road, mode) {
+  const last = road.path.length - 1;
+  const piece = road.path[mode === "laps" ? 0 : last];
+  const out = road.links[mode === "laps" ? 0 : last];
+  const heading = mode === "laps" ? (out.out?.dir ?? 0) : ((out.in?.dir ?? 0) + 2) % 4;
+  const [dx, dy] = STEP[heading];
+  const { cols, rows } = sizeOf(piece);
+  return {
+    x: piece.x + cols / 2,
+    y: piece.y + rows / 2,
+    dx,
+    dy,
+    half: (isWide(piece.type) ? HALF_WIDE : HALF_NARROW) + GATE_MARGIN,
   };
 }
 
