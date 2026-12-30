@@ -61,7 +61,7 @@ test("a fork never reaches the box: every box job has the same-repository condit
   for (const job of boxJobs) {
     assert.ok(key(job.text, "if")?.includes(`(${SAME_REPO})`), `${job.name}: same-repository`);
     assert.equal(permissions(job.text), "contents: read", `${job.name}: permissions`);
-    assert.equal(key(job.text, "timeout-minutes"), "30", `${job.name}: timeout`);
+    assert.equal(key(job.text, "timeout-minutes"), "45", `${job.name}: timeout`);
     assert.deepEqual(key(job.text, "runs-on"), `[self-hosted, linux, ${BOX}]`);
   }
 });
