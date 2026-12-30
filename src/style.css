@@ -3240,3 +3240,34 @@ body[data-cup] #restart,
 #home-laps {
   font-size: 14px;
 }
+
+/* The manual builder's back arrow and name (#485), in one row so the side column is no taller. */
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 96px;
+}
+
+#tool-title {
+  margin: 0;
+  color: var(--panel-text);
+  font-size: 11px;
+  line-height: 13px;
+}
+
+#builder .build-side button.icon.back {
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  border-color: var(--race);
+  border-radius: 50%;
+  color: var(--race);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+#builder #palette .glyph {
+  width: 28px;
+  height: 28px;
+}
