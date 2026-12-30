@@ -540,7 +540,7 @@ async function pickLook(page, ...names) {
   await page.waitForTimeout(350);
   await tap(page, "Account");
   await page.waitForTimeout(350);
-  await tap(page, "Car");
+  await tap(page, "Themes");
   await page.waitForTimeout(350);
   for (const name of names) await tap(page, name);
 }

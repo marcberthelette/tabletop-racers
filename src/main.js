@@ -208,8 +208,7 @@ const sync = createSync({
   onLook: (look) => {
     settings = { ...settings, look };
     saved.set({ look });
-    carScreen.show(look);
-    void loadLookArt(look);
+    carScreen.show(look, settings.theme);
   },
 });
 /** After this many finished races the Racer name panel shows once. */
@@ -2079,10 +2078,17 @@ const LOOK_WAIT = 700;
 let lookTimer;
 const carScreen = createCarScreen({
   look: settings.look,
+  theme: settings.theme,
+  // The track theme stays on the phone (spec 37-04). What shows behind is redrawn once it is worn.
+  onTheme: (theme) => {
+    settings = { ...settings, theme };
+    saved.set({ theme });
+    void wearTheme().then(redrawBehind);
+  },
   onChange: (look) => {
     settings = { ...settings, look };
     saved.set({ look });
-    void loadLookArt(look);
+    void loadLookArt(look).then(redrawBehind);
     // Owed to the account when logged in, and sent after a short wait so quick taps send once.
     sync.lookChanged();
     clearTimeout(lookTimer);
@@ -2090,10 +2096,14 @@ const carScreen = createCarScreen({
   },
   onBack: () => closeCar(),
 });
+/** Draw again the track and car that show behind the Account screen, when it is over a menu. */
+const redrawBehind = () => {
+  if (["home", "menu"].includes(document.body.dataset.screen ?? "")) fillMenu();
+};
 const openCar = () => {
   if (document.body.dataset.dialog !== "account") return;
   document.body.dataset.dialog = "car";
-  carScreen.show(settings.look);
+  carScreen.show(settings.look, settings.theme);
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
 };
