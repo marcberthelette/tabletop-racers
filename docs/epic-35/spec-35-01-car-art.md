@@ -20,7 +20,7 @@ The car exists as SVG files that look like today's code-drawn car. Nothing on sc
 New or better art (a later epic), a theme picker, interface art (buttons, icons, start lights, menus: a later epic), and any change to driving, collisions or times.
 
 ## Contract
-Provides: [[spec-35-02-car-from-files]] draws from these files. Needs: none. Folder `src/assets/cars/toy/`.
+Provides: [[spec-35-02-car-from-files]] draws from these files; [[spec-35-03-track-art]] uses the plain-shapes test. Needs: none. Folder `src/assets/cars/toy/`.
 
 Every file: `viewBox="-0.14 -0.18 0.28 0.36"` (tiles from the car's middle, nose up), `width="143.36" height="184.32"` (512 pixels a tile), except the flame.
 
@@ -48,6 +48,11 @@ Shapes and numbers are those of `TOY_CAR.parts`, `patternParts` (`src/game/cars.
 - A unit test holds the file list, the view boxes and the rules above.
 - The test allows only geometry and paint attributes, plus `xmlns`, so no event handler can get in.
 - Every shape in a recoloured file states its `fill` (`#ffffff` or `none`); any line is a `path`.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Should the specs list what they need from earlier ones? | Yes (epic review) |
 
 ## Acceptance scenarios
 - **Complete.** Given the car folder, when the test reads it, then every file in the table exists with its view box and size.

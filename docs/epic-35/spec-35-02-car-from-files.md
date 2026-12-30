@@ -20,10 +20,11 @@ Every car in the game is drawn from the files of 35-01, so replacing a file chan
 New or better art (a later epic), a theme picker, interface art (buttons, icons, start lights, menus: a later epic), and any change to driving, collisions or times. Track, table and items (35-04, 35-06).
 
 ## Contract
-Needs: [[spec-35-01-car-art]] gives the files. Provides: [[spec-35-04-track-from-files]] and [[spec-35-06-table-items-from-files]] use the loader.
+Needs: [[spec-35-01-car-art]] gives the files. Provides: [[spec-35-04-track-from-files]] and [[spec-35-06-table-items-from-files]] use the loader; [[spec-35-05-table-item-art]] counts toward the folder's size limit.
 
 - A car's data names its art folder (`art: "toy"`); a world's data names its own (`art: "breakfast"`, under `src/assets/worlds/`). A `folder` below is the path under `src/assets/`: `cars/toy`, `worlds/breakfast`.
-- One loader, `src/render/art.js`: `loadArt(folders)` fetches every file of those folders once, each address carrying the build's version; `artSvg(folder, name)` then returns a file's text at once. The file names of a folder are listed in code beside the loader.
+- One loader, `src/render/art.js`: `loadArt(folders)` fetches every file of those folders once, each address carrying the build's version; `artSvg(folder, name)` then returns a file's text at once. The file names of a folder are listed in code beside the loader, and a test compares each list with its folder.
+- `artTexture(folder, name)`, in the same module, returns the race's texture of a file, made once at start at 512 pixels a tile with mipmaps on. [[spec-35-04-track-from-files]] and [[spec-35-06-table-items-from-files]] use it and make no textures their own way.
 - The race (PixiJS) makes a texture from a file's text. The pictures put the text inside their own SVG, with the root's `x`, `y`, `width` and `height` set to its view box, in tiles. Every car texture, for every body and pattern colour, is made at start, so showing a scene waits for nothing. A recoloured file takes its colour in place of `#ffffff`.
 
 ## Business rules
@@ -43,6 +44,13 @@ Needs: [[spec-35-01-car-art]] gives the files. Provides: [[spec-35-04-track-from
 - A second load or a double tap on Retry fetches nothing twice; Retry fetches only the files that failed, and a fetch that hangs times out into the same message.
 - The own ghost and friends' cars stay faded layer by layer, as today.
 - Unit and browser tests that compare `parts` check the look and the files drawn instead; the car-against-road contrast check is kept.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Should there be one shared function that makes race textures (512 pixels a tile, mipmaps)? | Yes (epic review) |
+| 2 | Should the specs list what they need from earlier ones? | Yes (epic review) |
+| 3 | Who adds file names to the loader's list? | 35-04 the track files, 35-06 the rest; a test compares list and folder (epic review) |
 
 ## Acceptance scenarios
 - **Same look.** Given the default look, when a race starts, then the car looks as before (before and after pictures in the pull request).

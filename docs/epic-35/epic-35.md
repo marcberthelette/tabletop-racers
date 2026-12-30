@@ -7,7 +7,7 @@ updated: 2026-12-30
 # Epic 35: art from asset files
 
 **Status:** Specified — 2026-12-30
-**Epic review:** pending
+**Epic review:** done 2026-12-30
 **Kind:** Feature
 
 ## Goal
@@ -20,6 +20,13 @@ What lies on the table (cars, track, table, floor, items) is drawn from asset fi
 4. [[spec-35-04-track-from-files]]
 5. [[spec-35-05-table-item-art]]
 6. [[spec-35-06-table-items-from-files]]
+
+## Epic review
+- One shared `artTexture` function in 35-02, used by 35-04 and 35-06.
+- Boost arrows with no race direction are the narrow file on any road (35-06).
+- The floor's cream and the pictures' table colour stay world data, which a theme also sets (35-05).
+- 35-01, 35-02, 35-03 and 35-05 list what they need from and give to each other.
+- 35-04 and 35-06 add their files to the loader's list; a test compares list and folder.
 
 ## Answered by the owner
 The request: start using assets instead of drawing everything by hand, for the car, obstacles, race track and everything else; an asset unless there is a good reason to draw. A later epic upgrades the whole asset library with better art.

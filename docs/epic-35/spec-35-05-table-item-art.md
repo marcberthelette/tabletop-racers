@@ -20,7 +20,7 @@ The table, floor, spills, objects and decorations exist as SVG files that look l
 New or better art (a later epic), a theme picker, interface art (buttons, icons, start lights, menus: a later epic), and any change to driving, collisions or times.
 
 ## Contract
-Provides: [[spec-35-06-table-items-from-files]] draws from these files. Needs: none. Folder `src/assets/worlds/breakfast/`. Sizes in tiles; `width` and `height` are 256 pixels a tile (fractions allowed).
+Provides: [[spec-35-06-table-items-from-files]] draws from these files. Needs: [[spec-35-03-track-art]] gives the plain-shapes test this extends; [[spec-35-02-car-from-files]] gives the folder's size limit. Folder `src/assets/worlds/breakfast/`. Sizes in tiles; `width` and `height` are 256 pixels a tile (fractions allowed).
 
 | File | View box | Use |
 | --- | --- | --- |
@@ -39,6 +39,7 @@ Provides: [[spec-35-06-table-items-from-files]] draws from these files. Needs: n
 Shapes and colours are those of `src/render/scene.js`, `src/render/items.js` and `BREAKFAST` in `src/game/worlds.js`.
 
 ## Business rules
+- The floor's cream and the flat table colour of pictures and the builder stay world data in `src/game/worlds.js`; a theme sets them with its files.
 - The plain-shapes rule of [[spec-35-01-car-art]] holds.
 - A spill's outline stays inside 0.02 tile of the union of its circles, which is what the rules drive on.
 - `table.svg` and `floor.svg` repeat with no visible join.
@@ -61,6 +62,9 @@ Shapes and colours are those of `src/render/scene.js`, `src/render/items.js` and
 | --- | --- | --- |
 | 1 | Should boost arrows stay wider on wide road? | Yes; a second file, `boost-arrow-wide.svg` |
 | 2 | May boost arrows on large pieces and `widen` use one fixed size instead of today's longer ones? | Yes |
+| 3 | With no race direction, which boost arrow on wide road? | The narrow one (epic review) |
+| 4 | Where do the floor's cream and the pictures' table colour live? | In world data; a theme sets them too (epic review) |
+| 5 | Should the specs list what they need from earlier ones? | Yes (epic review) |
 
 ## Acceptance scenarios
 - **Complete.** Given the world folder, when the test reads it, then every file in the table exists with its view box.

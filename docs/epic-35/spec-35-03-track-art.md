@@ -20,7 +20,7 @@ Every track piece exists as an SVG file that looks like today's code-drawn piece
 New or better art (a later epic), a theme picker, interface art (buttons, icons, start lights, menus: a later epic), and any change to driving, collisions or times. The dotted course of an open table and the next-piece highlight stay code.
 
 ## Contract
-Provides: [[spec-35-04-track-from-files]] draws from these files. Needs: none. Folder `src/assets/worlds/breakfast/`.
+Provides: [[spec-35-04-track-from-files]] draws from these files; [[spec-35-05-table-item-art]] extends the test. Needs: [[spec-35-01-car-art]] gives the plain-shapes rule and its test. Folder `src/assets/worlds/breakfast/`.
 
 - One file per piece type, `piece-<type>.svg`, for `straight`, `curve`, `startFinish`, `start`, `finish`, `wideStraight`, `wideCurve`, `widen`, `outerTurn`, `innerTurn`, `wideStartFinish`, `jump`, `cross`, `junction`: unturned and not mirrored, road, raised edges and joint seams, no start or finish line.
 - `viewBox="-0.125 -0.125 <cols+0.25> <rows+0.25>"`, where `cols` by `rows` is the piece's `sizeOf` at rotation 0; `width` and `height` are 256 pixels a tile.
@@ -45,6 +45,7 @@ Provides: [[spec-35-04-track-from-files]] draws from these files. Needs: none. F
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | Should the builder and track pictures take the race's look (seams, chequered finish line)? | Yes; one set of files |
+| 2 | Should the specs list what they need from earlier ones? | Yes (epic review) |
 
 ## Acceptance scenarios
 - **Complete.** Given the world folder, when the test reads it, then there is a file for every piece type and each line, with the right view box.
