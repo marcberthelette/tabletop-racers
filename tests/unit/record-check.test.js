@@ -26,7 +26,14 @@ function make(t, answers) {
     t.mock.timers.tick(ms);
     await settle();
   };
-  return { check, asked, shown, wait, off: () => (syncing = false), asGuest: () => ((syncing = false), (guest = true)) };
+  return {
+    check,
+    asked,
+    shown,
+    wait,
+    off: () => (syncing = false),
+    asGuest: () => ((syncing = false), (guest = true)),
+  };
 }
 
 test("asked once the choice has stayed a second, then kept for the visit", async (t) => {

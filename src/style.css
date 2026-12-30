@@ -2451,7 +2451,8 @@ body[data-live] #paused-title {
     linear-gradient(var(--panel-bg) 30%, transparent) top / 100% 24px no-repeat local,
     linear-gradient(transparent, var(--panel-bg) 70%) bottom / 100% 24px no-repeat local,
     linear-gradient(rgb(0 0 0 / 22%), transparent) top / 100% 10px no-repeat scroll,
-    linear-gradient(transparent, rgb(0 0 0 / 22%)) bottom / 100% 10px no-repeat scroll var(--panel-bg);
+    linear-gradient(transparent, rgb(0 0 0 / 22%)) bottom / 100% 10px no-repeat scroll
+      var(--panel-bg);
 }
 
 .screen.full button {
