@@ -123,7 +123,35 @@ export const TOY_CAR = {
 export const PRIMARIES = /** @type {const} */ (["red", "green", "blue", "violet"]);
 export const SECONDARIES = /** @type {const} */ (["black", "white", "yellow"]);
 export const PATTERNS = /** @type {const} */ (["none", "single", "double", "cross"]);
-/** @typedef {{ primary: (typeof PRIMARIES)[number], secondary: (typeof SECONDARIES)[number], pattern: (typeof PATTERNS)[number] }} Look */
+
+/** The car themes, today's car first. An ID is its art folder's name under `src/assets/cars/`. */
+export const STYLES = Object.freeze([
+  { id: "classic", name: "Classic" },
+  { id: "army", name: "Army" },
+  { id: "blueprint", name: "Blueprint" },
+  { id: "brick", name: "Building bricks" },
+  { id: "candy", name: "Candy" },
+  { id: "cartoon", name: "Cartoon" },
+  { id: "clay", name: "Modelling clay" },
+  { id: "comic", name: "Comic book" },
+  { id: "cyberpunk", name: "Cyberpunk" },
+  { id: "galaxy", name: "Galaxy" },
+  { id: "lowpoly", name: "Low poly" },
+  { id: "luxury", name: "Gold trim" },
+  { id: "pixel", name: "Pixel art" },
+  { id: "realistic", name: "Realistic" },
+  { id: "retro", name: "Seventies" },
+  { id: "sketch", name: "Hand drawn" },
+  { id: "steampunk", name: "Steampunk" },
+  { id: "synthwave", name: "Sunset eighties" },
+  { id: "wasteland", name: "Wasteland" },
+  { id: "watercolour", name: "Watercolour" },
+  { id: "wood", name: "Wooden toy" },
+]);
+/** Today's car. A look with no `style` is this one. */
+export const CLASSIC = "classic";
+
+/** @typedef {{ primary: (typeof PRIMARIES)[number], secondary: (typeof SECONDARIES)[number], pattern: (typeof PATTERNS)[number], style?: string }} Look */
 
 /** Looks are stored as words, so a shade can be retuned without moving saved looks. */
 export const SHADES = {
@@ -136,13 +164,8 @@ export const SHADES = {
   yellow: 0xffd60a,
 };
 
-/**
- * A look that is exactly three known words, or null: for what comes from outside (the server's
- * answer, a call to the server). Only the known words match, whatever else the value holds.
- * @param {unknown} value
- * @returns {Look | null}
- */
-export function strictLook(value) {
+/** The three words of a look, or null. Only the known words match. @param {unknown} value */
+function readWords(value) {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const { primary, secondary, pattern } = /** @type {Record<string, unknown>} */ (value);
   const found = {
@@ -153,6 +176,32 @@ export function strictLook(value) {
   return found.primary && found.secondary && found.pattern
     ? { primary: found.primary, secondary: found.secondary, pattern: found.pattern }
     : null;
+}
+
+/** A known theme's ID, or undefined. @param {unknown} value */
+export const readStyle = (value) => STYLES.find((s) => s.id === value)?.id;
+
+/**
+ * A look as it is kept or sent by others: three known words, and the theme when it is a known one;
+ * an unknown theme is dropped and the colours kept. Null without the three words.
+ * @param {unknown} value
+ * @returns {Look | null}
+ */
+export function keptLook(value) {
+  const words = readWords(value);
+  const style = readStyle(/** @type {{ style?: unknown }} */ (value)?.style);
+  return words && style ? { ...words, style } : words;
+}
+
+/**
+ * The same, for a call that sets a look: a theme it names must be a known one, else null.
+ * @param {unknown} value
+ * @returns {Look | null}
+ */
+export function strictLook(value) {
+  const look = keptLook(value);
+  const named = /** @type {{ style?: unknown }} */ (value)?.style;
+  return look && (named === undefined || look.style !== undefined) ? look : null;
 }
 
 /**

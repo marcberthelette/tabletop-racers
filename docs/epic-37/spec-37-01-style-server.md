@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "37"
 updated: 2026-12-30
 ---
 # Spec 37-01: car theme on the server
 
-**Status:** Specified — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-37]]
 **Pass:** first: builds something not shipped yet
@@ -64,6 +64,6 @@ The track theme, drawing anything, the phone's side and a database change (the l
 - **Old member.** Given a join with no `style`, then the member is Classic, as today.
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first
-- [ ] `docs/current/server.md`, `docs/current/multiplayer.md`, `api/openapi.json` and the privacy page (its "three words" line and its lobby line) describe the style
-- [ ] `make check` passes
+- [x] each scenario passes as a test, written first
+- [x] `docs/current/server.md`, `docs/current/multiplayer.md`, `api/openapi.json` and the privacy page (its "three words" line and its lobby line) describe the style
+- [x] `make check` passes

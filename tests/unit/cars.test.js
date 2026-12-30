@@ -147,3 +147,21 @@ test("reversing lights: the brake lights' shapes over each rear lamp, white and 
   assert.ok(parts.filter((p) => p.shape === "roundRect").every((p) => p.colour === 0xd8d8d8));
   assert.deepEqual(reverseParts(NO_LAMPS), []);
 });
+
+test("the themes are today's car and one per art style, and the API takes exactly these", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const { STYLES } = await import("../../src/game/cars.js");
+  const at = (/** @type {string} */ path) => new URL(`../../${path}`, import.meta.url);
+  const folders = ["themes/cars", "src/assets/cars"]
+    .flatMap((f) => readdirSync(at(f)))
+    .filter((f) => f !== "toy");
+  assert.deepEqual(
+    STYLES.map((s) => s.id),
+    ["classic", ...folders.sort()],
+  );
+  const api = JSON.parse(readFileSync(at("api/openapi.json"), "utf8"));
+  assert.deepEqual(
+    api.components.schemas.Look.properties.style.enum,
+    STYLES.map((s) => s.id),
+  );
+});

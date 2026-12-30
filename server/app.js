@@ -6,7 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { EVERY, FIELDS, MAX_STEPS } from "../src/game/ghost.js";
 import { racerKey, randomName, readName } from "../src/game/names.js";
-import { strictLook } from "../src/game/cars.js";
+import { keptLook, strictLook } from "../src/game/cars.js";
 import { isPin, isStrongPin } from "../src/game/pin.js";
 import { LIMITS, createWindow, ipKeys } from "./abuse.js";
 import { BUILT_IN, createBoards, fingerprintOfCode } from "./boards.js";
@@ -360,7 +360,7 @@ export function createApp({
   const readLook = (text) => {
     if (typeof text !== "string") return null;
     try {
-      return strictLook(JSON.parse(text));
+      return keptLook(JSON.parse(text));
     } catch {
       return null;
     }
@@ -374,8 +374,11 @@ export function createApp({
   async function putLook(req, id, readBody) {
     count(id);
     authorise(req, id);
-    const look = strictLook(await readBody());
-    if (look === null) throw new Refusal(400, "bad look");
+    const sent = strictLook(await readBody());
+    if (sent === null) throw new Refusal(400, "bad look");
+    // A game that names no theme (an older one) keeps the one held.
+    const style = sent.style ?? readLook(sql.look.get(id)?.look)?.style;
+    const look = style === undefined ? sent : { ...sent, style };
     const text = JSON.stringify(look);
     if (sql.look.get(id)?.look !== text) {
       roomLeft();
