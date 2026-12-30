@@ -7,6 +7,7 @@ updated: 2026-12-30
 # Spec 37-04: the theme screen
 
 **Status:** Specified — 2026-12-30
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-37]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the screen that picks the track theme, the car theme and the colours
@@ -19,7 +20,7 @@ From the Account screen a player, guest or logged in, picks the track theme, the
 A combo list, the themes' sample tracks, a theme choice anywhere else.
 
 ## Contract
-**Needs:** [[spec-37-01-style-server]] (`STYLES`), [[spec-37-02-car-themes]] (the look's `style`, `carSvg`) and [[spec-37-03-track-themes]] (`THEMES`, the `theme` setting and its world).
+**Needs:** [[spec-37-01-style-server]] (`STYLES`), [[spec-37-02-car-themes]] (the look's `style`, `carSvg`) and [[spec-37-03-track-themes]] (`THEMES`, the `theme` setting and `themedWorld(id)`, whose art folder is `worlds/<its art>`). The preview loads a folder with `loadArt` ([[spec-37-02-car-themes]]) before drawing it.
 
 ## Business rules
 - It is today's Car screen ([[spec-13-03-car-screen]]), extended. In this order: track theme, car theme, colours.
@@ -38,6 +39,11 @@ A combo list, the themes' sample tracks, a theme choice anywhere else.
 - A theme that finishes loading after a newer tap, or after Back, is ignored.
 - The failure message sits by the preview and clears on the next tap; only the part that failed, car or track, shows Classic.
 - The two theme rows are labelled "Track" and "Car"; Design On and Off are word buttons.
+- A track theme changed while in a lobby applies from the next race.
+- Design Off writes `none`; On writes `single` only when the pattern is `none`.
+- Back redraws any track picture or small car already shown, so none keeps the old theme.
+- The arrows are labelled "Previous track theme", "Next track theme", "Previous car theme" and "Next car theme".
+- At 568 by 320 the preview stays beside the rows and only the rows scroll.
 - Design off then on leaves Classic on `single`: an earlier `double` or `cross` is not remembered.
 
 ## Answered by the owner
