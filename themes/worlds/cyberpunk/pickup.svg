@@ -1,6 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.15 -0.15 0.3 0.3" width="76.8" height="76.8">
-<path d="M-0.085 -0.005L0 -0.085L0.085 -0.005" fill="none" stroke="#540025" stroke-width="0.07" stroke-linecap="round" opacity="0.7"/>
-<path d="M-0.085 -0.005L0 -0.085L0.085 -0.005" fill="none" stroke="#ff1a66" stroke-width="0.04" stroke-linecap="round"/>
-<path d="M-0.085 0.085L0 0.005L0.085 0.085" fill="none" stroke="#540025" stroke-width="0.07" stroke-linecap="round" opacity="0.7"/>
-<path d="M-0.085 0.085L0 0.005L0.085 0.085" fill="none" stroke="#ff1a66" stroke-width="0.04" stroke-linecap="round"/>
+<path d="M-0.085 -0.005L0 -0.085L0.085 -0.005" fill="none" stroke="#ff3fd0" stroke-width="0.154" opacity="0.25" stroke-linecap="round"/>
+<path d="M-0.085 -0.005L0 -0.085L0.085 -0.005" fill="none" stroke="#ff3fd0" stroke-width="0.07" stroke-linecap="round"/>
+<path d="M-0.085 -0.005L0 -0.085L0.085 -0.005" fill="none" stroke="#ffe6fb" stroke-width="0.021" stroke-linecap="round"/>
+<path d="M-0.085 -0.005L0 -0.085L0.085 -0.005" fill="none" stroke="#ff3fd0" stroke-width="0.088" opacity="0.25" stroke-linecap="round"/>
+<path d="M-0.085 -0.005L0 -0.085L0.085 -0.005" fill="none" stroke="#ff3fd0" stroke-width="0.04" stroke-linecap="round"/>
+<path d="M-0.085 -0.005L0 -0.085L0.085 -0.005" fill="none" stroke="#ffe6fb" stroke-width="0.012" stroke-linecap="round"/>
+<path d="M-0.085 0.085L0 0.005L0.085 0.085" fill="none" stroke="#ff3fd0" stroke-width="0.154" opacity="0.25" stroke-linecap="round"/>
+<path d="M-0.085 0.085L0 0.005L0.085 0.085" fill="none" stroke="#ff3fd0" stroke-width="0.07" stroke-linecap="round"/>
+<path d="M-0.085 0.085L0 0.005L0.085 0.085" fill="none" stroke="#ffe6fb" stroke-width="0.021" stroke-linecap="round"/>
+<path d="M-0.085 0.085L0 0.005L0.085 0.085" fill="none" stroke="#ff3fd0" stroke-width="0.088" opacity="0.25" stroke-linecap="round"/>
+<path d="M-0.085 0.085L0 0.005L0.085 0.085" fill="none" stroke="#ff3fd0" stroke-width="0.04" stroke-linecap="round"/>
+<path d="M-0.085 0.085L0 0.005L0.085 0.085" fill="none" stroke="#ffe6fb" stroke-width="0.012" stroke-linecap="round"/>
 </svg>
