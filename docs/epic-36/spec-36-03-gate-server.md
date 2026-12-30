@@ -26,7 +26,7 @@ Needs: [[spec-36-01-gate-format]] and [[spec-36-02-gate-race]]. Provides to [[sp
 
 ## Business rules
 - A publish stores the gates sent only when the layout is first published.
-- The author may remove gates, never add one, judged on the effective sets: an older phone's `W1`-only call cannot bring back a removed gate.
+- The author may remove gates, never add one, judged on the effective sets: with `onlyRemovesGates`. An older phone's `W1`-only call on a track with a `G1` is refused, so it neither brings back nor takes away a gate.
 - Stored runs are not checked again, and no board entry is removed.
 - A built-in track has the default gates, and layers on it stay `bad_track` in a lobby.
 - `make server` runs before `make publish`.

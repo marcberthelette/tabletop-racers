@@ -19,7 +19,7 @@ A track's gates stay with it when it is saved, shared by a link or published, an
 The builder screen ([[spec-36-07-gate-builder]]).
 
 ## Contract
-Needs: [[spec-36-01-gate-format]] (`routeOf`, `onlyRemoves`, the layers) and [[spec-36-03-gate-server]].
+Needs: [[spec-36-01-gate-format]] (`routeOf`, `onlyRemovesGates`, the layers) and [[spec-36-03-gate-server]].
 Provides to [[spec-36-07-gate-builder]] and the race: the track from storage carries `gate` flags; `layersOf(code)` answers the kept `G1` and surfaces; saving a track whose gate set differs from the one its times were set with clears them, as waypoints do today. No storage key or entry version changes; a saved entry's `layers` may hold `G1`.
 
 ## Business rules

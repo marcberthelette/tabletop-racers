@@ -20,7 +20,7 @@ Numbers in a race, gates in track pictures, and gates on other builder screens.
 
 ## Contract
 Needs: [[spec-36-01-gate-format]], saving and publishing of [[spec-36-04-gate-keep-share]], removal of [[spec-36-03-gate-server]], the files of [[spec-36-05-gate-art]].
-Replaces the waypoint screen: every button and heading that says Waypoints says **Checkpoints**. Provides nothing.
+Replaces the waypoint screen: every button and heading that says Waypoints says **Checkpoints**. Provides nothing. Being the last user of the waypoint code named in [[spec-36-01-gate-format]], it deletes that code.
 
 ## Business rules
 - The screen shows the grid with a gate on each gated seam, numbered 1, 2, 3 in race order (side ways after the main way), and an empty mark on every other seam of the road.
