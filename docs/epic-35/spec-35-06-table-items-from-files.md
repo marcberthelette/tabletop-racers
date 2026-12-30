@@ -31,6 +31,7 @@ Needs: [[spec-35-05-table-item-art]] gives the files; [[spec-35-02-car-from-file
 - A world's colour data that no drawing reads any more is removed.
 
 ## Decided by the agent
+- Textures are rasterised at 512 pixels a tile, so nothing is blurrier than today on a tall screen.
 - On a curve an arrow is straight, where today its arms bend with the road.
 - The floor's and table's repeat is done by the engine's tiling sprite.
 - `docs/current/look.md` describes the art folders, and its line "no image files" goes.

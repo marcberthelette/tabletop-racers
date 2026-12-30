@@ -11,6 +11,7 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped
 **Deliverable:** art assets
 **Guarded:** no
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 
 ## Outcome
 The table, floor, spills, objects and decorations exist as SVG files that look like today's.
@@ -53,6 +54,7 @@ Shapes and colours are those of `src/render/scene.js`, `src/render/items.js` and
 - `table.svg` leaves out the faint edge line, which the rim hides; the table shadow keeps today's three flat bands.
 - Built after [[spec-35-03-track-art]], whose plain-shapes test it extends.
 - 35-06 scales the textures so the table repeats at exactly 1.15 tiles and the rim at 0.05.
+- A spill's first shape is a `path` of `M`, `L` and `Z` only; `table.svg` holds the table's colour and grain; opacity is an attribute, never `style`.
 
 ## Answered by the owner
 | # | Question | Answer |
