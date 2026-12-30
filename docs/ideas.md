@@ -1,13 +1,13 @@
 ---
 type: ideas
-updated: 2026-12-26
+updated: 2026-12-30
 ---
 # Ideas
 
 Future features, not yet designed. One line each: the idea, and why it might matter. `/design-epic` with nothing left to design offers these as topics, and at the end of a design asks whether the ideas it touched are fully covered (the line goes) or partially (the line keeps what is left).
 
 - Sound: engine, countdown beeps and the finish, for feel; phones need a tap before sound can play.
-- More worlds and cars (car colours and patterns are epic 13): boats in a bath, a pool table, a sandpit; worlds are already data, but saved tracks would need to remember their world; each world brings its own menu panel (a bar of soap, a sandcastle mould: epic 07).
+- More worlds and cars (car colours and patterns are epic 13): boats in a bath, a pool table, a sandpit. Worlds are data and, since [[epic-35]], their art is a folder of files; left are the new worlds and cars themselves, saved tracks remembering their world, and each world's own menu panel (a bar of soap, a sandcastle mould: epic 07).
 - Sharing ghosts and multiple ghosts: a player sets a good time and shares it with a friend; opening the link imports the ghost beside the friend's own. Today a race draws one ghost at most (the leaderboard ghost picked on the pause menu, else your own best); this lets several ghosts run at once, so each needs its own colour and visibility, and no two ghosts share one. A ghost section in Settings sets each ghost's colour and visibility and deletes imported ghosts; your own ghost can be hidden but never deleted. Picking one leaderboard ghost already ships (spec 09-04). Through the server (epic 09, owner answer #1).
 - A UX pass on racing other players' ghosts: today it happens only through the leaderboard (a Race ghost button on each row, named in Race against since epic 19), and it may still not be easy to find or follow; it needs its own design.
 - New tile kinds: ramp up and ramp down, chicanes and more wide pieces (owner, 2026-12-23; the jump, cross and junctions are designed in [[epic-32]], wide pieces shipped in [[epic-22]] and [[epic-25]]); see Levels, ramps and bridges.
@@ -43,6 +43,9 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Levels, ramps and bridges (owner, 2026-12-22): a few basic new tiles with height on them while the game stays 2D, ramps up and down and racing under the raised track, as a level system built on the layers of [[epic-21]]; needs more design (see New tile kinds, and the surface layer of [[epic-27]]; the track code, track check, computer cars and ghosts all feel it).
 - Overwrite only your own tracks: once saved tracks follow an account across devices, only the track's author may replace it, and another player's copy offers Save as new track only (spec 12-01, replaced by 10-04, did not build it).
 - Merged tracks keep the name of the one saved first (spec 10-03): let the player choose which name a merge keeps, or keep both.
+
+- Better art: upgrade the whole asset library of [[epic-35]] with better art, its own epic (owner, 2026-12-30).
+- UI assets: driving buttons, icons, start lights, menus and the builder's grid from asset files, its own epic after [[epic-35]] (owner, 2026-12-30).
 
 ## Flaky tests to watch
 
