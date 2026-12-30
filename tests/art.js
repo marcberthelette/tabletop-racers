@@ -30,11 +30,12 @@ export const elements = (text) =>
     ),
   }));
 
+const ONLY_ELEMENTS = /^(?:\s|<[a-zA-Z][\w-]*(?:\s+[\w:-]+="[^"<>]*")*\s*\/?>|<\/[\w-]+>)*$/;
+
 /** Throws, naming the file, unless it holds plain shapes only. @param {string} text @param {string} name */
 export function assertPlain(text, name) {
-  // Whatever is not a whole element or a closing tag is text, a comment or markup not allowed.
-  const rest = text.replace(/<[a-zA-Z][\w-]*(?:\s+[\w:-]+="[^"<>]*")*\s*\/?>|<\/[\w-]+>/g, "");
-  assert.equal(rest.trim(), "", `${name} holds something that is not an element`);
+  // The whole file is elements and closing tags: no text, comment or other markup between them.
+  assert.match(text, ONLY_ELEMENTS, `${name} holds something that is not an element`);
   for (const { name: element, attributes } of elements(text)) {
     assert.ok(ELEMENTS.has(element), `${name} holds a <${element}>`);
     for (const [key, value] of Object.entries(attributes)) {
