@@ -51,3 +51,8 @@ A piece's unturned view box is centred on the middle of the cells it covers, the
 - **Same look.** Given each built-in track, when raced, then it looks as before (before and after pictures).
 - **Every piece.** Given a track with every piece type, turned and flipped, when shown in the race, builder and pictures, then each lies where it did.
 - **Swap.** Given a changed `piece-curve.svg`, when built, then every curve shows the change.
+
+## Accepted without formal verification
+Accepted by the owner on 2026-12-30, when the epic closed.
+- Same look: not every built-in track was compared; no before and after pictures in the pull request.
+- No visible gap: not checked on iPhone, nor at the farthest spectator zoom.

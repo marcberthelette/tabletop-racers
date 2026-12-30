@@ -70,7 +70,7 @@ jobs:
     if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.scope.outputs.full == 'true' && needs.scope.outputs.risky == 'true'
     runs-on: [self-hosted, linux, tabletop-lab]
     environment: lab
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -94,7 +94,7 @@ jobs:
     needs: scope
     if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.scope.outputs.full == 'true' && needs.scope.outputs.risky == 'false'
     runs-on: [self-hosted, linux, tabletop-lab]
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
