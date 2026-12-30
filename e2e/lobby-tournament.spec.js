@@ -222,7 +222,7 @@ test("fits: 8 racers on a 568 by 320 phone scroll, and Ready, Start and Leave st
   await expectFits(page);
   await page.locator("#room-standings li").last().scrollIntoViewIfNeeded();
   await expect(page.locator("#room-standings li").last()).toBeInViewport();
-  for (const id of ["#lobby-start", "#lobby-leave", "#lobby-end"]) {
+  for (const id of ["#lobby-start", "#lobby-room-back", "#lobby-end"]) {
     await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
   }
   server.send(state({ host: "b", members: members.slice(0, 7), tournament }));

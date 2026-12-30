@@ -63,6 +63,9 @@ test("the finish screen says the place among four, and both buttons fit a short 
   expect(place).toBeGreaterThan(1);
   const word = ["1st", "2nd", "3rd", "4th"][place - 1];
   await expect(page.locator("#finish-place dd")).toHaveText(`${word} of 4`);
+  // The place stands out, without its grey label (#486).
+  await expect(page.locator("#finish-place dd")).toHaveCSS("font-weight", "700");
+  await expect(page.locator("#finish-place dt")).toHaveCSS("position", "absolute");
   for (const id of ["#finish-place", "#again", "#finish [data-to-menu]"]) {
     await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
   }

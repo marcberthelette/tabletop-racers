@@ -3271,3 +3271,39 @@ body[data-cup] #restart,
   width: 28px;
   height: 28px;
 }
+
+/* Settings (#486): the preview and the body's edges are tight, so all four rows fit a 360 high
+   phone; the buttons keep their true size. */
+#settings .full-body {
+  padding-block: 4px;
+}
+
+#settings #settings-preview {
+  margin-bottom: 4px;
+  padding-block: 4px;
+}
+
+/* With opponents the place is the news: large, with no label to read (#486). */
+#finish #finish-place {
+  justify-content: center;
+}
+
+#finish #finish-place dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#finish #finish-place dd {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@media (max-height: 340px) {
+  #finish #finish-place dd {
+    font-size: 22px;
+  }
+}
