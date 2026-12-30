@@ -1,10 +1,10 @@
 // Spec 32-06: the cross piece, the track check that passes it twice and the `T5` code.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { place, toggleWaypoint, turn } from "../../src/game/builder.js";
+import { place, turn } from "../../src/game/builder.js";
 import { MAX_CODE, readCode, writeCode } from "../../src/game/code.js";
 import { onRoad } from "../../src/game/drive.js";
-import { MAX_LAYERS, readLayers, readTrackId, writeLayers } from "../../src/game/layers.js";
+import { MAX_LAYERS, readLayers, readTrackId } from "../../src/game/layers.js";
 import { readLink } from "../../src/game/link.js";
 import { createPickups } from "../../src/game/pickups.js";
 import { borders, canFlip, centre, footprint, kerbs, lane, ports } from "../../src/game/pieces.js";
@@ -97,47 +97,24 @@ test("T5: an older version refuses K, and a mangled code is a problem, never a t
   }
 });
 
-test("a cross is kept unturned, holds no item and is always a waypoint", () => {
+test("a cross is kept unturned, and holds no item", () => {
   const odd = JSON.parse(writeTrack(EIGHT));
-  Object.assign(odd.tiles[5], { rotation: 270, skip: true, item: "boost" });
+  Object.assign(odd.tiles[5], { rotation: 270, item: "boost" });
   const read = readTrack(JSON.stringify(odd));
   assert.ok(read.ok);
   assert.deepEqual(read.track.tiles[5], { x: 3, y: 3, type: "cross", rotation: 0 });
-  assert.deepEqual(toggleWaypoint(EIGHT, "laps", 3, 3), { ok: false, reason: "locked" });
   assert.equal(turn(EIGHT, 3, 3), EIGHT);
   assert.equal(place(EIGHT, 8, 3, "cross").tiles.at(-1)?.type, "cross");
 });
 
-test("layers: each pass is a place of its own, and neither takes a mark", () => {
+test("layers: neither pass of a cross takes an item", () => {
   const { path } = checked(EIGHT);
-  const B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   for (const i of passes(path)) {
-    const bits = Array(path.length - 1).fill(0);
-    bits[i - 1] = 1;
-    let body = "";
-    for (let k = 0; k <= i - 1; k += 6) {
-      body += B[[0, 1, 2, 3, 4, 5].reduce((n, j) => n | (bits[k + j] ? 32 >> j : 0), 0)];
-    }
-    assert.deepEqual(readLayers(EIGHT, "laps", `W1${body}`), { ok: false, reason: "bad" });
     assert.deepEqual(readLayers(EIGHT, "laps", `S1${"A".repeat(i - 1)}I`), {
       ok: false,
       reason: "bad",
     });
   }
-  // The place after the second pass is its own, counted past both.
-  const last = passes(path)[1] + 1;
-  const skipped = { ...EIGHT, tiles: EIGHT.tiles.map((t) => ({ ...t })) };
-  const after = skipped.tiles.find((t) => t.x === path[last].x && t.y === path[last].y);
-  assert.ok(after);
-  after.skip = true;
-  const text = writeLayers(skipped, "laps");
-  assert.ok(text);
-  const read = readLayers(EIGHT, "laps", text);
-  assert.ok(read.ok);
-  assert.deepEqual(
-    read.track.tiles.filter((t) => t.skip).map((t) => [t.x, t.y]),
-    [[after.x, after.y]],
-  );
 });
 
 test("the longest layers string holds a place for every pass", () => {

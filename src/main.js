@@ -929,7 +929,7 @@ const builder = createBuilder({
     if (answer.ok || answer.reason === "addsWaypoint") {
       // The server's set, taken without clearing the times it only removes from (spec 21-08).
       waypointsSeen([{ code, layers: answer.layers }]);
-      if (!answer.ok) return told("Its waypoints changed");
+      if (!answer.ok) return told("Its checkpoints changed");
       const mine = savedFor(code);
       return told(
         mine && routeOf(writeLayers(mine.track, mine.mode) ?? "") === routeOf(answer.layers)
@@ -937,10 +937,10 @@ const builder = createBuilder({
           : "Removed for everyone, but this phone could not save it",
       );
     }
-    if (answer.reason === "sync") return told("Turn Sync on to change waypoints");
+    if (answer.reason === "sync") return told("Turn Sync on to change checkpoints");
     if (answer.reason !== "notAuthor") return told("Not saved: try again later");
     owners.set(code, account.get().id, { yours: false });
-    return told("Only its author can change these waypoints");
+    return told("Only its author can change these checkpoints");
   },
   syncing: () => isSyncing(account.get()),
   onLoad: (id) => void loaded(id),
@@ -984,7 +984,7 @@ const loaded = async (id) => {
   if (!row || !t?.pub || now.id !== id || now.edits !== before) return;
   if (!inBuilder() || document.body.dataset.dialog) return;
   if (row.code === t.pub) {
-    // Waypoints the answer brought are put on an untouched grid.
+    // Checkpoints the answer brought are put on an untouched grid.
     const entry = writeLayers(t.track, t.mode) === cut || now.changed ? null : builtEntry({ id });
     if (entry) builder.redraw(entry);
     return;

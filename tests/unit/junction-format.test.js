@@ -1,7 +1,7 @@
 // Spec 32-10: the junction piece, the track check over both its ways and the `T6` code.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { flip, toggleWaypoint, turn } from "../../src/game/builder.js";
+import { flip, turn } from "../../src/game/builder.js";
 import { MAX_CODE, readCode, writeCode } from "../../src/game/code.js";
 import { onRoad } from "../../src/game/drive.js";
 import { readLayers, readTrackId, writeLayers } from "../../src/game/layers.js";
@@ -122,14 +122,13 @@ test("T6: an older version refuses it, and a mangled code is a problem, never a 
   }
 });
 
-test("a junction holds no item, is always a waypoint, turns and flips", () => {
+test("a junction holds no item, turns and flips", () => {
   const odd = JSON.parse(writeTrack(SPLIT_LAP));
   const at = odd.tiles.findIndex((/** @type {any} */ t) => t.type === "junction");
-  Object.assign(odd.tiles[at], { skip: true, item: "boost" });
+  Object.assign(odd.tiles[at], { item: "boost" });
   const read = readTrack(JSON.stringify(odd));
   assert.ok(read.ok);
   assert.deepEqual(read.track.tiles[at], SPLIT_LAP.tiles[at]);
-  assert.deepEqual(toggleWaypoint(SPLIT_LAP, "laps", 3, 4), { ok: false, reason: "locked" });
   assert.equal(turn(SPLIT_LAP, 3, 4).tiles[at].rotation, 180);
   assert.equal(flip(SPLIT_LAP, 3, 4).tiles[at].flip, true);
 });
@@ -138,24 +137,16 @@ test("layers: the side way's pieces have places after the main way's", () => {
   const { path, sides } = checked(SPLIT_LAP);
   const marked = {
     ...SPLIT_LAP,
-    tiles: SPLIT_LAP.tiles.map((t) => {
-      if (t.x === 4 && t.y === 5) return { ...t, skip: true };
-      return t.x === 5 && t.y === 5 ? { ...t, item: /** @type {const} */ ("boost") } : t;
-    }),
+    tiles: SPLIT_LAP.tiles.map((t) =>
+      t.x === 5 && t.y === 5 ? { ...t, item: /** @type {const} */ ("boost") } : t,
+    ),
   };
   const text = writeLayers(marked, "laps");
   assert.ok(text);
   const read = readLayers(SPLIT_LAP, "laps", text);
   assert.ok(read.ok, text);
-  assert.deepEqual(cells(read.track.tiles.filter((t) => t.skip)), ["4,5"]);
   assert.deepEqual(cells(read.track.tiles.filter((t) => t.item)), ["5,5"]);
   assert.equal(path.length + sides[0].path.length, SPLIT_LAP.tiles.length);
-  // Every main-way piece removed but the fixed ones is a lap still; all of them is none.
-  const bare = {
-    ...SPLIT_LAP,
-    tiles: SPLIT_LAP.tiles.map((t) => (t.y === 5 ? { ...t, skip: true } : t)),
-  };
-  assert.ok(writeLayers(bare, "laps"));
 });
 
 test("both roads of a junction are road, and its kerbs are the outline of the two", () => {

@@ -1246,7 +1246,7 @@ test("a countdown is cancelled when fewer than two racers remain", () => {
 // Waypoints in a lobby (spec 21-04): the map's waypoints travel with its code.
 const checked = checkTrack(SHORT_LOOP, "laps");
 assert.ok(checked.ok);
-/** Short loop's code with waypoints removed, and a layout of its own to remove them from. */
+/** A layout of Short loop's own, and its layers with two gates of its own. */
 const OWN = {
   ...SHORT_LOOP,
   tiles: SHORT_LOOP.tiles.map((t) => (t.type === "startFinish" ? { ...t, rotation: 90 } : t)),
@@ -1254,13 +1254,7 @@ const OWN = {
 const OWN_CODE = /** @type {string} */ (writeCode(OWN, "laps"));
 const own = checkTrack(OWN, "laps");
 assert.ok(own.ok);
-const gone = new Set(own.path.slice(6, 9));
-const CUT = /** @type {string} */ (
-  writeLayers(
-    { ...OWN, tiles: OWN.tiles.map((t) => (gone.has(t) ? { ...t, skip: true } : t)) },
-    "laps",
-  )
-);
+const CUT = /** @type {string} */ (writeLayers(withGates(OWN, own, [6, 9]), "laps"));
 const stateOf = (/** @type {any} */ out, /** @type {string} */ key) =>
   to(out, key).find((/** @type {any} */ m) => m.type === "state");
 
@@ -1279,7 +1273,7 @@ test("waypoints: layers that do not fit the track are bad_track", () => {
       { type: "refused", reason: "bad_track" },
     ]);
   }
-  // A built-in track has every waypoint.
+  // A built-in track has its default gates.
   assert.deepEqual(to(w.send("a", create({ layers: CUT })), "a"), [
     { type: "refused", reason: "bad_track" },
   ]);
@@ -1329,17 +1323,21 @@ test("waypoints: the longest create still fits in one frame", () => {
   assert.ok(JSON.stringify(long).length <= 1024, String(JSON.stringify(long).length));
 });
 
-test("the game reads a room's track with its waypoints; a built-in one ignores them (spec 21-07)", () => {
+test("the game reads a room's track with its gates; a built-in one ignores them (specs 21-07 and 36-03)", () => {
   const own = generateLap(3, emptyTrack(), { road: "skinny" });
   const code = String(writeCode(own, "laps"));
-  const read = roomTrack(code, "W1g");
-  assert.equal(read?.track.tiles.filter((t) => t.skip).length, 1);
-  assert.equal(roomTrack(code)?.track.tiles.filter((t) => t.skip).length, 0);
+  const gates = String(
+    writeLayers(withGates(own, /** @type {any} */ (checkTrack(own, "laps")), [5, 12]), "laps"),
+  );
+  const flagged = (/** @type {ReturnType<typeof roomTrack>} */ read) =>
+    read?.track.tiles.filter((t) => t.gate).length;
+  assert.equal(flagged(roomTrack(code, gates)), 2);
+  assert.equal(flagged(roomTrack(code)), 0);
   assert.equal(roomTrack(code, "W1A"), null);
   assert.equal(roomTrack(code, "O1AB"), null);
   assert.equal(roomTrack("T2nonsense"), null);
   const builtIn = String(writeCode(SHORT_LOOP, "laps"));
-  assert.equal(roomTrack(builtIn, "O1AB")?.track.tiles.filter((t) => t.skip).length, 0);
+  assert.equal(flagged(roomTrack(builtIn, "O1AB")), 0);
 });
 
 // The room's collision choice and the grid order (spec 23-03).

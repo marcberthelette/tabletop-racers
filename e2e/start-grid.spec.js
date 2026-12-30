@@ -1,6 +1,7 @@
 // The grid against the computer (spec 23-06): the Start choice and where the cars stand.
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
+import { withGates } from "../src/game/gates.js";
 import { writeLayers } from "../src/game/layers.js";
 import { checkTrack } from "../src/game/track.js";
 import { autopilot } from "../tests/autopilot.js";
@@ -86,17 +87,11 @@ test("with no computer car the start is as it was, whatever the choice", async (
   expect([x, y]).toEqual([tile.x + 0.5, tile.y + 0.5]);
 });
 
-test("a free-lap track puts the player at the front, and no lap is free", async ({ page }) => {
+test("from the back, a gate just before the line gives no lap free", async ({ page }) => {
   const checked = checkTrack(KITCHEN, "laps");
   if (!checked.ok) throw new Error("not a track");
-  const last = checked.path.length - 1;
-  const cut = {
-    ...KITCHEN,
-    tiles: KITCHEN.tiles.map((t) => {
-      const i = checked.path.indexOf(t);
-      return i > 0 && i < last ? { ...t, skip: true } : t;
-    }),
-  };
+  // Its one gate is the last seam before the line: nothing is left to pass from the back.
+  const cut = withGates(KITCHEN, checked, [checked.path.length - 1]);
   await page.addInitScript(() =>
     localStorage.setItem(
       "tabletop-racers:settings",
@@ -116,7 +111,7 @@ test("a free-lap track puts the player at the front, and no lap is free", async 
   });
   await race(page, name, 1);
   await playing(page);
-  for (const d of await ahead(page)) expect(d).toBeGreaterThan(0.1);
+  for (const d of await ahead(page)) expect(d).toBeLessThan(-0.1);
   // Drive the road tile by tile, corners not cut: half a loop counts no lap, the whole loop one.
   const laps = await page.evaluate((source) => {
     const pilot = new Function(`return ${source}`)();

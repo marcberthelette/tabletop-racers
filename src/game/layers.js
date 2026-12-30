@@ -1,10 +1,11 @@
 // Layers on top of a track's tiles (spec 21-01), written apart from the track code, which they
 // never change. Sections joined by ".", each a kind letter, a version digit and a body, in this
 // order:
-// - waypoints, "W1": bit i (six to a character, most significant first) says that the tile at
-//   place i + 1 of the race order is not a waypoint (`skip: true`);
-// - checkpoint gates, "G1" (spec 36-01): bit i, as "W1", says that a gate stands at the entry of
-//   place i + 1; written only when the gates differ from the default;
+// - "W1": what older versions wrote for tile waypoints; read for its spelling alone and never
+//   written (specs 36-01 and 36-07);
+// - checkpoint gates, "G1" (spec 36-01): bit i (six to a character, most significant first) says
+//   that a gate stands at the entry of place i + 1 of the race order; written only when the gates
+//   differ from the default;
 // - what lies on a piece, "S1" (spec 27-01): character i is the item of the tile at place i + 1,
 //   0 for none, or 8 for a boost pad; 1 to 7 are retired (spec 30-01);
 // - options, "O1" (spec 30-01): one character, the sum of 1 for an open table, 2 for random boosts,
@@ -12,23 +13,13 @@
 // - spots, "P1" (spec 30-01): three characters each, the index in `SPOT_TYPES`, then dx + 32 and
 //   dy + 32 in half tiles from the centre of the top-left cell of the first piece of the race
 //   order, sorted by dy then dx.
-// Trailing zeros are cut and a section with none left is not written. All but waypoints and gates are part of
+// Trailing zeros are cut and a section with none left is not written. All but "W1" and the gates are part of
 // a track's identity, its "surfaces": its id is its code, then "." and those sections. Pure.
 import { boxOf, readCode, writeCode } from "./code.js";
 import { defaultGates, mayHaveGate, roadGated, roadGates, withGates } from "./gates.js";
 import { ITEMS, isItem } from "./items.js";
 import { MAX_SPOTS, SPOT_TYPES, cleanSpots, spotIndex } from "./spots.js";
-import {
-  MAX_COLS,
-  MAX_ROWS,
-  TABLES,
-  checkTrack,
-  tableSize,
-  alwaysPassed,
-  holdsItem,
-  isLine as isLineType,
-  waysOf,
-} from "./track.js";
+import { MAX_COLS, MAX_ROWS, TABLES, checkTrack, tableSize, holdsItem, waysOf } from "./track.js";
 
 /**
  * @typedef {import("./track.js").Track} Track
@@ -68,9 +59,6 @@ const SIZE_BITS = { small: 4, large: 8 };
 /** An "O1" character above this is a newer version's. */
 const MAX_OPTIONS = 3 + SIZE_BITS.small + SIZE_BITS.large;
 
-/** Whether a tile is the start/finish, a start or a finish. @param {Tile} tile */
-export const isLine = (tile) => isLineType(tile.type);
-
 /** @param {string} text @param {"W" | "G" | "S" | "O" | "P"} kind */
 const section = (text, kind) => text.split(".").find((s) => s.startsWith(`${kind}1`)) ?? "";
 /** The identity sections of a layers string alone, or "". @param {string} layers */
@@ -79,20 +67,6 @@ export const surfacesOf = (layers) =>
     .split(".")
     .filter((s) => /^[SOP]1/.test(s))
     .join(".");
-/** A track with no tile marked removed: only an older version's "W1" marks one (spec 36-04). @param {Track} track */
-export const withoutSkips = (track) =>
-  track.tiles.some((t) => t.skip)
-    ? {
-        ...track,
-        tiles: track.tiles.map((t) => {
-          const tile = { ...t };
-          delete tile.skip;
-          return tile;
-        }),
-      }
-    : track;
-/** The "W1" section of a layers string alone, or "". @param {string} layers */
-export const waypointsOf = (layers) => section(layers, "W");
 /** The "G1" section of a layers string alone, or "": what of it is not identity (spec 36-01). @param {string} layers */
 export const routeOf = (layers) => section(layers, "G");
 /**
@@ -113,7 +87,7 @@ export const plainCode = (id) => id.split(".")[0];
  * @param {string} layers @param {string} id
  */
 export const joinLayers = (layers, id) =>
-  [waypointsOf(layers), routeOf(layers), surfacesOf(id)].filter((s) => s !== "").join(".");
+  [section(layers, "W"), routeOf(layers), surfacesOf(id)].filter((s) => s !== "").join(".");
 /**
  * An id as the server's calls carry it (spec 27-07): the code, and a surfaced track's `S1` apart.
  * @param {string} id @returns {{ code: string, surfaces?: string }}
@@ -146,45 +120,6 @@ export const withTrackId = (message) => {
 };
 /** Whether an id is a track with surfaces. @param {string} id */
 export const isSurfaced = (id) => surfacesOf(id) !== "";
-
-/**
- * Whether a tile must be passed. The start/finish, start and finish pieces, a jump, a cross and a
- * junction always are.
- * @param {Tile} tile
- */
-export const isWaypoint = (tile) => !tile.skip || isLine(tile) || alwaysPassed(tile.type);
-
-/**
- * The place of the first waypoint after `i` in the race order, or the path's length.
- * @param {{ x: number, y: number }[]} path @param {number} i
- */
-export function nextWaypoint(path, i) {
-  let n = i + 1;
-  while (n < path.length && !isWaypoint(/** @type {Tile} */ (path[n]))) n++;
-  return n;
-}
-
-/**
- * The place of the last waypoint before `n`; the start when there is none.
- * @param {{ x: number, y: number }[]} path @param {number} n
- */
-export function previousWaypoint(path, n) {
-  let i = n - 1;
-  while (i > 0 && !isWaypoint(/** @type {Tile} */ (path[i]))) i--;
-  return i;
-}
-
-/**
- * @param {Tile[]} path every place: the race order, then each side way
- * @param {Mode} mode @param {number} main the places of the main way
- */
-function waypointSection(path, mode, main) {
-  const gone = path.slice(1).map((t) => !isWaypoint(t));
-  // A lap keeps a waypoint on its main way.
-  const none = mode === "laps" && !gone.slice(0, main - 1).includes(false);
-  if (!gone.includes(true) || none) return "";
-  return `W1${bitsOf(gone)}`;
-}
 
 /** Bits as base64 characters, six to each, trailing zero characters left off. @param {boolean[]} bits */
 function bitsOf(bits) {
@@ -275,8 +210,8 @@ function readSpots(body, first, track) {
 }
 
 /**
- * The layers string of a track: "" when it has nothing on it and every tile is a waypoint, null when the
- * track cannot be raced. A lap left with no waypoint besides the line writes no "W1".
+ * The layers string of a track: "" when it has nothing on it and its gates are the default ones,
+ * null when the track cannot be raced.
  * @param {Track} track @param {Mode} mode @returns {string | null}
  */
 export function writeLayers(track, mode) {
@@ -284,7 +219,6 @@ export function writeLayers(track, mode) {
   if (!check.ok) return null;
   const places = waysOf(check).flat();
   const sections = [
-    waypointSection(places, mode, check.path.length),
     gateSection(check, mode),
     surfaceSection(places),
     optionSection(track),
@@ -366,26 +300,25 @@ export function readTrackId(id, at) {
 }
 
 /**
- * @param {Track} track @param {Set<Tile>} gone @param {Map<Tile, Tile["item"]>} items
+ * @param {Track} track @param {Map<Tile, Tile["item"]>} items
  * @param {ReturnType<typeof import("./spots.js").extrasOf>} extras
  */
-const marked = (track, gone, items, extras = {}) => ({
+const marked = (track, items, extras = {}) => ({
   cols: track.cols,
   rows: track.rows,
   ...extras,
   tiles: track.tiles.map((tile) => {
     const rest = { ...tile };
-    delete rest.skip;
     delete rest.item;
     delete rest.gate;
     delete rest.gateAgain;
     const item = items.get(tile);
-    return { ...rest, ...(gone.has(tile) && { skip: true }), ...(item && { item }) };
+    return { ...rest, ...(item && { item }) };
   }),
 });
 
 /**
- * A copy of the track with `skip`, `item`, `open`, `boosts` and `spots` set from `text` alone.
+ * A copy of the track with `item`, `open`, `boosts` and `spots` set from `text` alone.
  * Never throws.
  * @param {Track} track @param {Mode} mode @param {string} text @returns {ReadLayers}
  */
@@ -394,11 +327,9 @@ export function readLayers(track, mode, text) {
   const newer = /** @type {const} */ ({ ok: false, reason: "newer" });
   const check = checkTrack(track, mode);
   if (!check.ok || typeof text !== "string") return bad;
-  /** @type {Set<Tile>} */
-  const gone = new Set();
   /** @type {Map<Tile, Tile["item"]>} */
   const items = new Map();
-  if (text === "") return { ok: true, track: marked(track, gone, items) };
+  if (text === "") return { ok: true, track: marked(track, items) };
   if (text.length > MAX_LAYERS) return bad;
   const sections = text.split(".");
   if (!sections.every((s) => /^[A-Za-z][0-9][A-Za-z0-9_-]+$/.test(s))) return bad;
@@ -409,12 +340,6 @@ export function readLayers(track, mode, text) {
   if (kinds.some((k, i) => i > 0 && KINDS.indexOf(k) < KINDS.indexOf(kinds[i - 1]))) return bad;
   if (sections.some((s) => s.endsWith("A"))) return bad;
   const path = waysOf(check).flat();
-  for (const i of setBits(waypointsOf(text).slice(2))) {
-    const tile = path[i + 1];
-    if (!tile || isWaypoint({ ...tile, skip: true })) return bad;
-    gone.add(tile);
-  }
-  if (mode === "laps" && check.path.slice(1).every((t) => gone.has(t))) return bad;
   let retired = false;
   for (const [i, c] of [...section(text, "S").slice(2)].entries()) {
     const value = B.indexOf(c);
@@ -435,7 +360,7 @@ export function readLayers(track, mode, text) {
   if (spots === "bad") return bad;
   if (spots === "newer") return newer;
   /** @type {Track} */
-  let read = marked(track, gone, items, {
+  let read = marked(track, items, {
     ...((value & 1) !== 0 && { open: true }),
     ...((value & 2) !== 0 && { boosts: true }),
     ...(spots.length > 0 && { spots }),
@@ -453,18 +378,6 @@ export function readLayers(track, mode, text) {
 }
 
 /**
- * Whether `after` has every removed waypoint of `before` and the same surfaces; false when either
- * does not read.
- * @param {Track} track @param {Mode} mode @param {string} before @param {string} after
- */
-export function onlyRemoves(track, mode, before, after) {
-  const a = readLayers(track, mode, before);
-  const b = readLayers(track, mode, after);
-  if (!a.ok || !b.ok || surfacesOf(before) !== surfacesOf(after)) return false;
-  return a.track.tiles.every((t, i) => !t.skip || b.track.tiles[i].skip);
-}
-
-/**
  * Whether `after` has no gate that `before` lacks, and the same surfaces; false when either does not
  * read, and when `after` is from a game that knows no gates (a "W1" and no "G1") while `before` has
  * gates of its own (spec 36-01).
@@ -474,7 +387,7 @@ export function onlyRemovesGates(track, mode, before, after) {
   const a = readLayers(track, mode, before);
   const b = readLayers(track, mode, after);
   if (!a.ok || !b.ok || surfacesOf(before) !== surfacesOf(after)) return false;
-  if (routeOf(before) !== "" && routeOf(after) === "" && waypointsOf(after) !== "") return false;
+  if (routeOf(before) !== "" && routeOf(after) === "" && section(after, "W") !== "") return false;
   const gates = (/** @type {Track} */ t) =>
     roadGates(/** @type {import("./gates.js").Road} */ (checkTrack(t, mode)), mode);
   const had = new Set(gates(a.track));

@@ -4,9 +4,11 @@
 
 import { boxOf } from "../game/code.js";
 import { TOY_CAR } from "../game/cars.js";
+import { GATE_SHAPE, LEAN, POST, gateShape } from "../game/gate-shape.js";
 import { createObjects, edgeLoops } from "../game/objects.js";
 import { kerbs, sizeOf, spaced } from "../game/pieces.js";
 import { SPOT_TYPES } from "../game/spots.js";
+import { BREAKFAST } from "../game/worlds.js";
 import { artNested, lineFile } from "./art.js";
 import { padsOf, spillsOf, thingFile } from "./items.js";
 
@@ -130,6 +132,59 @@ const padsGroup = (track, mode, world) =>
       ),
     )
     .join("");
+
+/** A number's badge and an empty seam's mark, in tiles. */
+const BADGE = { r: 0.24, text: 0.34, mark: 0.14, line: 0.05 };
+
+/**
+ * The builder's gates (spec 36-07), one layer over the whole grid: a gate with its number on each
+ * gated seam, and an empty mark on every other seam that may have one.
+ * @param {import("../game/builder.js").GateMark[]} marks
+ * @param {import("../game/track.js").Track} track @param {import("../game/worlds.js").World} world
+ */
+export function gatesSvg(marks, track, world) {
+  const folder = `worlds/${world.art}`;
+  const colour = (world.gate ?? BREAKFAST.gate)?.other;
+  const n = (/** @type {number} */ v) => +v.toFixed(3);
+  /** @param {number[]} m @param {string} inner */
+  const placed = (m, inner) => `<g transform="matrix(${m.map(n).join(" ")})">${inner}</g>`;
+  const { post } = GATE_SHAPE;
+  const gates = marks
+    .filter((m) => m.number !== null)
+    .map(({ line, place }) => {
+      const { feet, bar } = gateShape(line);
+      const posts = feet.map(
+        (foot) =>
+          placed([1, 0, 0, 1, foot.x, foot.y], artNested(folder, "gate-foot")) +
+          placed(
+            // The file's bottom edge stands on the foot, its top is the post's height up.
+            [
+              1,
+              0,
+              -LEAN.x * post,
+              -LEAN.y * post,
+              foot.x - POST / 2 + LEAN.x * post,
+              foot.y + LEAN.y * post,
+            ],
+            artNested(folder, "gate-post"),
+          ),
+      );
+      const banner = placed(
+        [bar.across.x, bar.across.y, bar.down.x, bar.down.y, bar.x, bar.y],
+        artNested(folder, "gate-bar", colour),
+      );
+      return `<g data-bar="${place}">${posts.join("")}${banner}</g>`;
+    });
+  // Over every gate, so no bar hides a number.
+  const seams = marks.map(({ line, place, number }) => {
+    const at = `data-place="${place}" data-gate="${number === null ? "off" : "on"}"`;
+    const [x, y] = [n(line.x), n(line.y)];
+    return number === null
+      ? `<circle ${at} cx="${x}" cy="${y}" r="${BADGE.mark}" fill="#ffffff" fill-opacity="0.7" stroke="#1d2129" stroke-width="${BADGE.line}"/>`
+      : `<g ${at}><circle cx="${x}" cy="${y}" r="${BADGE.r}" fill="#1d2129"/><text x="${x}" y="${y}" fill="#ffffff" font-size="${BADGE.text}" font-weight="700" text-anchor="middle" dominant-baseline="central">${number}</text></g>`;
+  });
+  return `<svg class="gates" viewBox="0 0 ${track.cols} ${track.rows}" preserveAspectRatio="none" aria-hidden="true">${gates.join("")}${seams.join("")}</svg>`;
+}
 
 /**
  * The cups and heaps of the spots, without an open table's edges.

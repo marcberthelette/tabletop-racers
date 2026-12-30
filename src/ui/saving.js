@@ -1,9 +1,10 @@
 // Saving the track in edit: the Save card with its name boxes, publishing's use of that card, and
-// the waypoint removals of a published track (specs 19-04, 20-04, 20-06 and 21-08).
-import { nameKey, resurfaced, sameEdit, saveCase } from "../game/builder.js";
-import { isWaypoint, routeOf, trackId, writeLayers } from "../game/layers.js";
+// the checkpoint removals of a published track (specs 19-04, 20-04, 20-06 and 21-08).
+import { gatesAdded, nameKey, resurfaced, sameEdit, saveCase } from "../game/builder.js";
+import { gatesOf, withGates } from "../game/gates.js";
+import { routeOf, trackId, writeLayers } from "../game/layers.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
-import { tableSize } from "../game/track.js";
+import { checkTrack, tableSize } from "../game/track.js";
 import { onTap as onButton } from "../input/tap.js";
 import { ask, tell } from "./dialog.js";
 import { onTable } from "./edit.js";
@@ -17,10 +18,10 @@ const REFUSED = {
   failed: "Could not save on this phone",
 };
 
-export const NOT_AUTHOR = "Only its author can change these waypoints";
-export const NOT_ADDED = "A removed waypoint cannot be added back";
+export const NOT_AUTHOR = "Only its author can change these checkpoints";
+export const NOT_ADDED = "Checkpoints cannot be added to a published track";
 export const NOT_SAVED = "Not saved: try again later";
-export const SYNC_OFF = "Turn Sync on to change waypoints";
+export const SYNC_OFF = "Turn Sync on to change checkpoints";
 const CLEARS = "Your best times for this track will be cleared";
 
 /** @param {string} id */
@@ -100,7 +101,7 @@ export function createSaving({
 
   /** A removal is on its way, so a second Save does nothing. */
   let removing = false;
-  /** Save a change of waypoints to the published layout: removals only, for everyone. */
+  /** Save a change of checkpoints to the published layout: removals only, for everyone. */
   async function savePublished() {
     const mine = publishedSame();
     if (!mine || removing) return;
@@ -108,15 +109,10 @@ export function createSaving({
     try {
       const { mode } = edit.current();
       let { track } = edit.current();
-      // A tile placed again does not bring its waypoint back.
-      const gone = new Set(
-        mine.track.tiles.filter((t) => !isWaypoint(t)).map((t) => `${t.x},${t.y}`),
-      );
-      if (track.tiles.some((t) => isWaypoint(t) && gone.has(`${t.x},${t.y}`))) {
-        const tiles = track.tiles.map((t) =>
-          gone.has(`${t.x},${t.y}`) ? { ...t, skip: true } : t,
-        );
-        track = { ...track, tiles };
+      // Edits that would add a gate give way to the published set.
+      if (gatesAdded(mine.track, track, mode)) {
+        const road = /** @type {import("../game/gates.js").Road} */ (checkTrack(track, mode));
+        track = withGates(track, road, gatesOf(mine.track, mine.mode) ?? []);
         // The builder's own correction is no step, and nothing before it can come back.
         edit.reset(track);
         note(NOT_ADDED);
@@ -131,7 +127,7 @@ export function createSaving({
       }
       if (!syncing()) return note(SYNC_OFF);
       if (yours === null) return note(NOT_SAVED);
-      const question = "Remove these waypoints for everyone? This cannot be undone";
+      const question = "Remove these checkpoints for everyone? This cannot be undone";
       if (!(await ask(question, "Remove", "Cancel"))) return;
       const sent = edit.edits();
       const layers = routeOf(writeLayers(edit.current().track, mode) ?? "");
@@ -141,13 +137,13 @@ export function createSaving({
       const now = stored();
       const changedSince = edit.edits() !== sent;
       if (now) edit.setSaved(now);
-      // Removed for everyone is for good: no step before it may bring a waypoint back.
+      // Removed for everyone is for good: no step before it may bring a gate back.
       if (accepted) edit.clearHistory();
       // The track takes what the phone now holds, unless it was edited meanwhile.
       if (now && !changedSince && (problem === null || !sameEdit(now.track, mine.track))) {
         edit.reset(onTable(now.track));
       }
-      note(problem ?? "Waypoints removed");
+      note(problem ?? "Checkpoints removed");
     } finally {
       removing = false;
     }
@@ -248,7 +244,7 @@ export function createSaving({
     }
     const cut = mine ? writeLayers(mine.track, mine.mode) : null;
     const recut = mine !== undefined && writeLayers(track, mode) !== cut;
-    // The published layout's waypoints go to everyone, not just onto this phone.
+    // The published layout's checkpoints go to everyone, not just onto this phone.
     if (recut && publishedSame()) return void savePublished();
     const saved = edit.saved();
     const kind = saveCase(

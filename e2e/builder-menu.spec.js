@@ -1,5 +1,6 @@
-// The builder menu, the manual builder's palette and the waypoint, obstacle, Tiles and Generate
+// The builder menu, the manual builder's palette and the checkpoint, obstacle, Tiles and Generate
 // screens (epic 34).
+import { SHORT_LOOP } from "../src/game/tracks.js";
 import { expect, test } from "@playwright/test";
 import { expectFits, SIZES } from "./layout.js";
 import { BARE_GAP_LAP } from "../tests/jumps.js";
@@ -18,6 +19,7 @@ import {
   toManual,
   touch,
   unguarded,
+  tapSeam,
 } from "./helpers.js";
 
 const screen = (page) => page.evaluate(() => window.__game.screen());
@@ -119,18 +121,18 @@ test("a Large table has cells of 20 pixels or more on the smallest phone", async
   await expectFits(page);
 });
 
-test("a waypoint is removed on its own screen", async ({ page }) => {
+test("a gate is removed on its own screen", async ({ page }) => {
   await open(page);
   await toHome(page);
   await openBuilder(page);
   await openInBuilder(page, "Short loop");
-  await tapId(page, "#build-waypoints");
+  await tapId(page, "#build-gates");
   await expect(page.locator("#palette")).toBeHidden();
-  const flagged = page.locator('#grid .cell[data-way="on"]');
-  const before = await flagged.count();
+  const gates = page.locator('#grid [data-gate="on"]');
+  await expect(gates).toHaveText(["1", "2", "3", "4"]);
   await unguarded(page);
-  await touch(page, page.locator('#grid .cell[data-type="curve"]').first());
-  await expect(flagged).toHaveCount(before - 1);
+  await tapSeam(page, SHORT_LOOP, 8);
+  await expect(gates).toHaveText(["1", "2", "3"]);
 });
 
 test("a milk spot laid on the obstacle screen shows on the menu after Back", async ({ page }) => {
@@ -148,15 +150,15 @@ test("a milk spot laid on the obstacle screen shows on the menu after Back", asy
   await expect(picture(page)).toHaveAttribute("data-spots", "1");
 });
 
-test("an open road dims Waypoints and Obstacles", async ({ page }) => {
+test("an open road dims Checkpoints and Obstacles", async ({ page }) => {
   await emptyMenu(page);
-  await expect(page.locator("#menu-waypoints")).toBeDisabled();
+  await expect(page.locator("#menu-gates")).toBeDisabled();
   await expect(page.locator("#menu-obstacles")).toBeDisabled();
   await expect(page.locator("#menu-why")).toHaveText(
-    "Finish the track for Waypoints and Obstacles",
+    "Finish the track for Checkpoints and Obstacles",
   );
   await toManual(page);
-  await expect(page.locator("#build-waypoints")).toBeDisabled();
+  await expect(page.locator("#build-gates")).toBeDisabled();
   await expect(page.locator("#build-obstacles")).toBeDisabled();
 });
 
@@ -290,7 +292,7 @@ for (const [width, height] of SIZES) {
     await expectFits(page);
     for (const [button, back] of [
       ["#build-manual", "#tool-back"],
-      ["#menu-waypoints", "#tool-back"],
+      ["#menu-gates", "#tool-back"],
       ["#menu-obstacles", "#tool-back"],
       ["#menu-generate", "#generate-back"],
       ["#build-tiles", "#tiles-back"],

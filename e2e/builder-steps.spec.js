@@ -65,7 +65,7 @@ test("place the start: the car faces east and the next cell is lit", async ({ pa
   for (const name of ["Straight", "Flip"]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeHidden();
   }
-  await expect(page.getByRole("button", { name: "Waypoints", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Checkpoints", exact: true })).toBeDisabled();
   await press(page, 5, 3);
   await expect(cell(page, 5, 3)).toHaveAttribute("data-type", "startFinish");
   await expect(car(page)).toHaveAttribute("data-dir", "1");

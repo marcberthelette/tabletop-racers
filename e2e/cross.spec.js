@@ -108,10 +108,6 @@ test("build: a cross dragged into an eight races, and a tap leaves it", async ({
   await expect(cell(page, 3, 3)).not.toHaveAttribute("data-type", "cross");
   await tapId(page, "#build-redo");
 
-  await tap(page, "Waypoints");
-  await touch(page, cell(page, 3, 3));
-  await expect(line(page)).toHaveText("A cross is always a waypoint");
-  await tapId(page, "#tool-back");
   await tap(page, "Flip");
   await touch(page, cell(page, 3, 3));
   await expect(line(page)).toHaveText("This piece looks the same flipped");

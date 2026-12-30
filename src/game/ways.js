@@ -1,7 +1,6 @@
-// Progress over a road that splits and joins again (spec 32-11): the waypoints of the two ways are
+// Progress over a road that splits and joins again (spec 32-11): the pieces of the two ways are
 // counted apart, and the join counts once either way is passed. Shared by the race, the check of a
 // run, the live standings and the computer cars. Pure.
-import { nextWaypoint } from "./layers.js";
 
 /**
  * @typedef {import("./track.js").Tile} Tile
@@ -9,14 +8,14 @@ import { nextWaypoint } from "./layers.js";
  * @typedef {import("./track.js").Side} Side
  * @typedef {{ path: Tile[], links: Link[], sides: Side[] }} Ways
  * @typedef {{ next: number, sideNext: number }} Place `next` is the place in the main path of the
- *   next waypoint; `sideNext` the same on the side way, between a split and its join
+ *   next piece; `sideNext` the same on the side way, between a split and its join
  */
 
 /** The side way a car waiting for `next` is between the split and join of. @param {Side[]} sides @param {number} next */
 export const sideAt = (sides, next) => sides.find((s) => next > s.split && next <= s.join);
 
 /**
- * Count what a car has done: the next waypoint of the main way, that of the side way, and the join
+ * Count what a car has done: the next piece of the main way, that of the side way, and the join
  * when the side way is passed. Null when nothing counts.
  * @param {Ways} ways @param {Place} at
  * @param {(tile: Tile, link: Link) => boolean} counts whether the car has done this piece
@@ -31,22 +30,22 @@ export function countPieces({ path, links, sides }, at, counts, held = null) {
   let last = null;
   if (side && sideNext >= side.path.length && done(side.join)) {
     last = { way: 0, tile: path[side.join] };
-    next = nextWaypoint(path, side.join);
+    next = side.join + 1;
   } else if (next < path.length && done(next)) {
     last = { way: 0, tile: path[next] };
-    next = nextWaypoint(path, next);
+    next += 1;
   }
   if (side && sideNext < side.path.length) {
     const tile = side.path[sideNext];
     if (tile !== held && counts(tile, side.links[sideNext])) {
       last = { way: 1, tile };
-      sideNext = nextWaypoint(side.path, sideNext);
+      sideNext += 1;
     }
   }
   if (!last) return null;
-  // Past a split, its side way starts from its first waypoint.
+  // Past a split, its side way starts from its first piece.
   const entered = sideAt(sides, next);
-  if (entered && entered !== side) sideNext = nextWaypoint(entered.path, -1);
+  if (entered && entered !== side) sideNext = 0;
   return { next, sideNext, ...last };
 }
 

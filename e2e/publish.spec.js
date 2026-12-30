@@ -3,6 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { autopilot } from "../tests/autopilot.js";
 import { writeCode } from "../src/game/code.js";
+import { withGates } from "../src/game/gates.js";
 import { writeLayers } from "../src/game/layers.js";
 import { checkTrack } from "../src/game/track.js";
 import { hold, loops, pick, pickLaps, race, syncOn, tap, tapId, ready } from "./helpers.js";
@@ -224,14 +225,10 @@ test("a track opened from a link is never offered for publishing", async ({ page
   await expect(page.locator("#board-publish")).toBeHidden();
 });
 
-test("publishing a track with a removed waypoint sends its layers", async ({ page }) => {
+test("publishing a track with gates of its own sends them", async ({ page }) => {
   const checked = checkTrack(CUT, "laps");
   if (!checked.ok) throw new Error("not a track");
-  const at = checked.path.findIndex((t, i) => i > 0 && t.type !== "startFinish");
-  const track = {
-    ...CUT,
-    tiles: CUT.tiles.map((t) => (t === checked.path[at] ? { ...t, skip: true } : t)),
-  };
+  const track = withGates(CUT, checked, [5, 9]);
   await open(page, track, "Wobbly Waffle");
   await syncOn(page);
   await race(page, "Wobbly Waffle", 1);

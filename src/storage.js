@@ -37,7 +37,6 @@ import {
   surfacesOf,
   routeOf,
   trackId,
-  withoutSkips,
   writeLayers,
 } from "./game/layers.js";
 import { ghostPasses } from "./game/check.js";
@@ -348,7 +347,7 @@ function readEntry(text) {
       version: data.version,
       name,
       mode: read.mode,
-      track: withoutSkips(layers.ok ? layers.track : read.track),
+      track: layers.ok ? layers.track : read.track,
       code: layers.ok ? trackId(layers.track, read.mode) : data.code,
       ...(data.from === "link" ? { from: /** @type {const} */ ("link") } : {}),
       ...pub,
@@ -429,7 +428,7 @@ function scan(store, isPublished = () => false) {
 
 /** A track's entry as saved now. @param {string} name @param {Mode} mode @param {Track} marked @param {string | null} code @param {"link"} [from] opened from a link, so never published @param {string | null} [pub] */
 function entryText(name, mode, marked, code, from, pub) {
-  const track = withoutSkips(marked);
+  const track = marked;
   const link = pub === undefined ? {} : { pub };
   if (code === null) {
     const { cols, rows, tiles } = JSON.parse(writeTrack(track));

@@ -1,7 +1,7 @@
 // Spec 32-05: turning a jump about its gap, and step by step offering and following it.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emptyTrack, place, tileAt, toggleWaypoint, turn } from "../../src/game/builder.js";
+import { emptyTrack, place, tileAt, turn } from "../../src/game/builder.js";
 import { guide, placeStart } from "../../src/game/guide.js";
 import { footprint, jumpParts } from "../../src/game/pieces.js";
 
@@ -47,11 +47,6 @@ test("turn: a piece under a new ramp cell stops it", () => {
   let track = place(emptyTrack(), 4, 2, "jump");
   track = place(track, 5, 3, "straight");
   assert.equal(turn(track, 4, 2), track);
-});
-
-test("a jump is always a waypoint", () => {
-  const track = place(emptyTrack(), 4, 2, "jump");
-  assert.deepEqual(toggleWaypoint(track, "laps", 4, 2), { ok: false, reason: "locked" });
 });
 
 /** The start facing east on 2,3: the road's end faces 3,3. */

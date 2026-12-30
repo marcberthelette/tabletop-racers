@@ -20,14 +20,14 @@ import { createSaving } from "./saving.js";
  * @typedef {import("../game/track.js").TileType} TileType
  * @typedef {import("../game/track.js").TableSize} TableSize
  * @typedef {import("../game/generate.js").Length} Length
- * @typedef {"menu" | "manual" | "waypoints" | "obstacles" | "generate" | "tiles"} View
+ * @typedef {"menu" | "manual" | "gates" | "obstacles" | "generate" | "tiles"} View
  */
 
 /** The page's screen for each view. */
 const SCREEN = /** @type {const} */ ({
   menu: "builder-menu",
   manual: "builder",
-  waypoints: "builder",
+  gates: "builder",
   obstacles: "builder",
   generate: "generate",
   tiles: "tiles",
@@ -114,7 +114,7 @@ export function createBuilder(options) {
     edit,
     saving,
     shut,
-    tool: () => (view === "manual" || view === "waypoints" || view === "obstacles" ? view : null),
+    tool: () => (view === "manual" || view === "gates" || view === "obstacles" ? view : null),
     redraw: () => render(),
     note: (text) => {
       render();
@@ -162,7 +162,7 @@ export function createBuilder(options) {
     undoButton.disabled = !canUndo;
     redoButton.disabled = !canRedo;
     raceButton.disabled = !check.ok;
-    for (const id of ["menu-waypoints", "menu-obstacles"]) buttonById(id).disabled = !check.ok;
+    for (const id of ["menu-gates", "menu-obstacles"]) buttonById(id).disabled = !check.ok;
     byId("menu-why").hidden = check.ok;
     for (const b of modeButtons) {
       b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
@@ -202,7 +202,7 @@ export function createBuilder(options) {
       b.disabled = !offered.includes(value);
       b.setAttribute("aria-pressed", String(value === length));
     }
-    for (const id of ["generate-waypoints", "generate-obstacles"]) {
+    for (const id of ["generate-gates", "generate-obstacles"]) {
       buttonById(id).disabled = !check.ok;
     }
   }
@@ -285,8 +285,8 @@ export function createBuilder(options) {
   };
   // The manual builder's Back always goes to the menu.
   const back = () => put(view === "manual" ? "menu" : (callers[view] ?? "menu"));
-  const openWaypoints = () => {
-    openView("waypoints");
+  const openGates = () => {
+    openView("gates");
     editors.askAuthor();
   };
 
@@ -299,8 +299,8 @@ export function createBuilder(options) {
   };
   for (const id of ["tool-back", "generate-back", "tiles-back"]) onScreen(id, back);
   for (const id of ["build-manual", "generate-manual"]) onScreen(id, () => openView("manual"));
-  for (const id of ["menu-waypoints", "build-waypoints", "generate-waypoints"]) {
-    onScreen(id, openWaypoints);
+  for (const id of ["menu-gates", "build-gates", "generate-gates"]) {
+    onScreen(id, openGates);
   }
   for (const id of ["menu-obstacles", "build-obstacles", "generate-obstacles"]) {
     onScreen(id, () => openView("obstacles"));

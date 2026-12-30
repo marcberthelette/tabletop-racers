@@ -1,6 +1,9 @@
 // A jump in the real game (specs 32-04 and 32-05): the flight, keeping its track and building it.
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
+import { withGates } from "../src/game/gates.js";
+import { writeLayers } from "../src/game/layers.js";
+import { checkTrack } from "../src/game/track.js";
 import { BARE_GAP_LAP } from "../tests/jumps.js";
 import {
   drag,
@@ -31,7 +34,12 @@ const tiles = [
   [2, 5, "straight", 90],
   [1, 5, "curve", 270],
 ].map(([x, y, type, rotation]) => ({ x, y, type, rotation }));
-const CODE = String(writeCode({ cols: 12, rows: 8, tiles }, "laps"));
+const TRACK = { cols: 12, rows: 8, tiles };
+const CODE = String(writeCode(TRACK, "laps"));
+const checked = checkTrack(TRACK, "laps");
+if (!checked.ok) throw new Error("not a track");
+// A gate just past the jump, so the flight is followed by one that counts.
+const LINK = `${CODE}.${writeLayers(withGates(TRACK, checked, [2, 8]), "laps")}`;
 
 /**
  * Hold the gas until the car is this far through a jump, then what is drawn at the next frame.
@@ -52,7 +60,7 @@ test("flight, link and keep: a jump track from a link races, the car bigger in t
   page,
 }) => {
   await hold(page, "landscape");
-  await page.goto(`/?test#t=${CODE}`);
+  await page.goto(`/?test#t=${LINK}`);
   await ready(page);
   await tapId(page, "#confirm-ok");
   expect(await page.evaluate(() => window.__game.code())).toBe(CODE);
@@ -65,10 +73,13 @@ test("flight, link and keep: a jump track from a link races, the car bigger in t
   expect(up.air).toBeGreaterThanOrEqual(0.3);
   expect(up.layers.at(-1)).toBe("air");
   expect(up.lift).toBeGreaterThan(1.1);
-  // Down again, the car is its own size and the jump has counted.
+  // Down again, the car is its own size, and on over the gate past the jump.
   await page.evaluate(() => {
     const gas = { left: false, right: false, gas: true, brake: false };
-    for (let i = 0; i < 120 && window.__game.state().air > 0; i++) window.__game.step(gas);
+    const game = window.__game;
+    for (let i = 0; i < 120 && (game.state().air > 0 || game.race().state.next === 2); i++) {
+      game.step(gas);
+    }
   });
   await expect.poll(() => page.evaluate(() => window.__game.scene().lift)).toBeCloseTo(1, 5);
   expect(await page.evaluate(() => window.__game.race().state.next)).toBeGreaterThan(up.next);
@@ -143,10 +154,6 @@ test("build: a lap with a jump dragged into it races", async ({ page }) => {
   if ((await page.evaluate(() => window.__game.screen())) !== "builder") await toBuilder(page);
   await dropJump(page, 3, 1);
   await expect(page.locator("#manual-race")).toBeEnabled();
-  await tap(page, "Waypoints");
-  await touch(page, cell(page, 3, 1));
-  await expect(line(page)).toHaveText("A jump is always a waypoint");
-  await tapId(page, "#tool-back");
   await tapId(page, "#manual-race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
 });

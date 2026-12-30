@@ -3,12 +3,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { writeCode } from "../../src/game/code.js";
 import {
-  onlyRemoves,
+  onlyRemovesGates,
   readLayers,
   readTrackId,
   surfacesOf,
   trackId,
-  waypointsOf,
   writeLayers,
 } from "../../src/game/layers.js";
 import { checkTrack, readTrack, writeTrack } from "../../src/game/track.js";
@@ -49,31 +48,22 @@ test("two tracks: the ids differ and the codes are equal", () => {
   assert.equal(trackId(BOOST, "laps"), `${writeCode(SHORT_LOOP, "laps")}.S1AI`);
 });
 
-test("round trip: boost pads and a removed waypoint come back", () => {
-  const list = path(SHORT_LOOP);
-  const cut = withItems(
-    {
-      ...SHORT_LOOP,
-      tiles: SHORT_LOOP.tiles.map((t) => (t === list[3] ? { ...t, skip: true } : t)),
-    },
-    { 1: "boost", 4: "boost" },
-  );
+test("round trip: boost pads come back", () => {
+  const cut = withItems(SHORT_LOOP, { 1: "boost", 4: "boost" });
   const id = trackId(cut, "laps");
   const layers = writeLayers(cut, "laps");
   assert.ok(id && layers);
-  assert.equal(layers, `${waypointsOf(layers)}.${surfacesOf(layers)}`);
+  assert.equal(layers, surfacesOf(layers));
   assert.equal(surfacesOf(layers), "S1IAAI");
-  assert.ok(waypointsOf(layers).startsWith("W1"));
   const read = readTrackId(id);
   assert.ok(read.ok && read.mode === "laps");
   assert.deepEqual(items(read.track), items(cut));
   const marked = readLayers(read.track, "laps", layers);
   assert.ok(marked.ok);
   assert.deepEqual(items(marked.track), items(cut));
-  assert.equal(path(marked.track)[3].skip, true);
   assert.equal(trackId(marked.track, "laps"), id);
   // Text without surfaces clears them.
-  const clean = readLayers(marked.track, "laps", waypointsOf(layers));
+  const clean = readLayers(marked.track, "laps", "");
   assert.ok(clean.ok);
   assert.ok(clean.track.tiles.every((t) => !t.item));
 });
@@ -128,10 +118,10 @@ test("refused: the line, a trailing clean piece, past the end, one spelling only
   assert.deepEqual(readLayers(aToB.track, "aToB", finish), bad);
 });
 
-test("only waypoints: different surfaces are never only removals", () => {
+test("only gates: different surfaces are never only removals", () => {
   const boost = writeLayers(BOOST, "laps") ?? "";
-  assert.equal(onlyRemoves(SHORT_LOOP, "laps", "", boost), false);
-  assert.equal(onlyRemoves(SHORT_LOOP, "laps", boost, ""), false);
-  assert.equal(onlyRemoves(SHORT_LOOP, "laps", boost, boost), true);
-  assert.equal(onlyRemoves(SHORT_LOOP, "laps", boost, `W1g.${boost}`), true);
+  assert.equal(onlyRemovesGates(SHORT_LOOP, "laps", "", boost), false);
+  assert.equal(onlyRemovesGates(SHORT_LOOP, "laps", boost, ""), false);
+  assert.equal(onlyRemovesGates(SHORT_LOOP, "laps", boost, boost), true);
+  assert.equal(onlyRemovesGates(SHORT_LOOP, "laps", boost, `W1g.${boost}`), true);
 });

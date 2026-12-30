@@ -1,9 +1,7 @@
 // The wide start/finish piece: its shape, the track check and the `T3` code (spec 25-01).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toggleWaypoint } from "../../src/game/builder.js";
 import { readCode, writeCode } from "../../src/game/code.js";
-import { isWaypoint } from "../../src/game/layers.js";
 import { readLink } from "../../src/game/link.js";
 import { borders, canFlip, footprint, isStartFinish, ports } from "../../src/game/pieces.js";
 import { checkTrack, readTrack, writeTrack } from "../../src/game/track.js";
@@ -109,12 +107,6 @@ test("wide start: a narrow piece against it is refused at that cell", () => {
   const check = checkTrack({ ...track, tiles }, "laps");
   assert.ok(!check.ok);
   assert.ok(check.problems.some((p) => p.cell?.x === 0 && p.cell.y === 1));
-});
-
-test("wide start: it is always a waypoint", () => {
-  const track = loop(0);
-  assert.deepEqual(toggleWaypoint(track, "laps", 1, 2), { ok: false, reason: "locked" });
-  assert.ok(isWaypoint({ ...at(0, 2, "wideStartFinish"), skip: true }));
 });
 
 test("wide start: a bad T3 code is a problem, and a T8 link is a newer one", () => {

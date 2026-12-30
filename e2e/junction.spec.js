@@ -109,11 +109,6 @@ test("build: two junctions placed by hand race, one flips, and step by step is o
   await tap(page, "Flip");
   await expect(page.locator("#manual-race")).toBeEnabled();
 
-  await tap(page, "Waypoints");
-  await touch(page, cell(page, 3, 4));
-  await expect(page.locator("#problems")).toHaveText("A junction is always a waypoint");
-  await tapId(page, "#tool-back");
-
   await tap(page, "More");
   const steps = page.locator("#build-steps");
   await expect(steps).toBeDisabled();
