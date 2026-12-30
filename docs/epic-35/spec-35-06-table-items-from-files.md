@@ -56,3 +56,7 @@ Needs: [[spec-35-05-table-item-art]] gives the files; [[spec-35-02-car-from-file
 - **Pictures.** Given the same track, when its picture and the builder are shown, then the items are where they were.
 - **Swap.** Given a changed `table.svg`, when built, then the race shows it.
 - **Speed.** Given an open table with cereal, when raced, then no object or texture is made per frame; frames drawn in 2 seconds on the emulator, before and after, are in the pull request.
+
+## Accepted without formal verification
+Accepted by the owner on 2026-12-30, when the epic closed.
+- Same look: not compared on all three table sizes; no before and after pictures in the pull request.

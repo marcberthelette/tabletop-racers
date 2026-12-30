@@ -1,12 +1,12 @@
 ---
 type: epic
-status: In progress
+status: Complete
 epic: "35"
 updated: 2026-12-30
 ---
 # Epic 35: art from asset files
 
-**Status:** In progress — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Epic review:** done 2026-12-30
 **Kind:** Feature
 
