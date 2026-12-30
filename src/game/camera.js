@@ -1,1 +1,1 @@
-export const TILES_HIGH=4;export function view(t,s,c,r){const n=s/4;return{scale:n,x:t/2-c*n,y:s/2-r*n}}export function fit(t,s,c,r=1){const n=Math.min(t/(c.cols+2*r),s/(c.rows+2*r));return{scale:n,x:t/2-(c.x+c.cols/2)*n,y:s/2-(c.y+c.rows/2)*n}}
+export const TILES_HIGH=3.5;export function view(t,s,c,r){const n=s/3.5;return{scale:n,x:t/2-c*n,y:s/2-r*n}}export function fit(t,s,c,r=1){const n=Math.min(t/(c.cols+2*r),s/(c.rows+2*r));return{scale:n,x:t/2-(c.x+c.cols/2)*n,y:s/2-(c.y+c.rows/2)*n}}

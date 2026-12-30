@@ -1,8 +1,10 @@
 // Written by scripts/build.mjs; never committed.
 export const VERSION = {
-  "ref": "6427650",
-  "built": "2026-12-29T19:48Z",
+  "ref": "0b45d4a",
+  "built": "2026-12-30T18:10Z",
   "changelog": [
+    "Checkpoint gates · 2026-12-30",
+    "Art from asset files · 2026-12-30",
     "Builder menu · 2026-12-29",
     "Better builder · 2026-12-27",
     "Jumps, crosses and junctions · 2026-12-26",
