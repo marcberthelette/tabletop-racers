@@ -25,6 +25,7 @@ A combo list, the themes' sample tracks, a theme choice anywhere else.
 - It is today's Car screen ([[spec-13-03-car-screen]]), extended. In this order: track theme, car theme, colours.
 - Each theme row is a previous arrow, the theme's name and a next arrow; the list wraps round at both ends.
 - A tap applies and keeps the choice at once (no Save); Back and Esc return to Account.
+- A car changed while in a lobby applies from the next lobby joined, as colours do today.
 - The preview shows the car and a track picture in the chosen themes. While a theme's files are on the way, the name is already the new one and the old picture stays; a later tap replaces the wait.
 - A theme that cannot be loaded shows "Not available right now"; the choice is kept and the preview shows Classic.
 - Classic car: today's body colour, second colour and four patterns. A themed car: body colour, second colour and Design On or Off (`pattern` stays; On from none writes `single`). The second colour is marked unused while the design is off.
@@ -34,6 +35,15 @@ A combo list, the themes' sample tracks, a theme choice anywhere else.
 - The Account screen's row and the screen's title are "Themes" (today "Car").
 - Arrows, not a combo list: one tap per theme with the preview beside it.
 - The track preview is a picture of one built-in loop.
+- A theme that finishes loading after a newer tap, or after Back, is ignored.
+- The failure message sits by the preview and clears on the next tap; only the part that failed, car or track, shows Classic.
+- The two theme rows are labelled "Track" and "Car"; Design On and Off are word buttons.
+- Design off then on leaves Classic on `single`: an earlier `double` or `cross` is not remembered.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | What does a car change made while in a lobby do? | It applies from the next lobby joined, as colours do today |
 
 ## Acceptance scenarios
 - **Cycle.** Given Classic, when the car theme's previous arrow is tapped, then the last theme in the list is shown and kept.
