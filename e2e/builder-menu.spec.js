@@ -307,3 +307,32 @@ for (const [width, height] of SIZES) {
     await expectFits(page);
   });
 }
+
+test("the manual builder has the round back arrow and its name, and each piece button a readable icon", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await emptyMenu(page);
+  await toManual(page);
+  await expect(page.locator("#tool-title")).toHaveText("Manual builder");
+  await expect(page.locator("#tool-back")).toHaveCSS("border-radius", "50%");
+  // Drawn icons, not the characters "…" and "⇋" (#485).
+  for (const id of ["#build-pieces", "#build-flip"]) {
+    await expect(page.locator(`${id} svg`)).toBeVisible();
+    await expect(page.locator(id)).toHaveText("");
+  }
+  // The jump's button shows one ramp, filling it.
+  await expect(page.locator('#palette [data-piece="jump"] svg')).toHaveAttribute(
+    "viewBox",
+    "0 2 1 1",
+  );
+  await expect(page.locator('#palette [data-piece="jump"] svg')).toHaveCSS("overflow", "hidden");
+  await expectFits(page);
+});
+
+test("Save track: each optional dropdown says what it adds", async ({ page }) => {
+  await emptyMenu(page);
+  await tap(page, "Save");
+  await expect(page.locator("#name-prefix2 option").first()).toHaveText("+ Word");
+  await expect(page.locator("#name-postfix option").first()).toHaveText("+ Ending");
+});

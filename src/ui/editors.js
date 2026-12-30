@@ -9,7 +9,7 @@ import { guide, placeStart, turnStart } from "../game/guide.js";
 import { paletteOf, toFront } from "../game/palette.js";
 import { checkTrack } from "../game/track.js";
 import { onTap as onButton } from "../input/tap.js";
-import { itemIconSvg, tileSvg } from "../render/tiles.js";
+import { itemIconSvg, paletteSvg } from "../render/tiles.js";
 import { ask } from "./dialog.js";
 import { createGrid } from "./grid.js";
 import { NOT_ADDED, NOT_AUTHOR, NOT_SAVED, SYNC_OFF } from "./saving.js";
@@ -32,6 +32,8 @@ const CLOSED = "Loop closed: ready to race";
 const NO_START = "No room for a start line here";
 const CLEAN_LINE = "No cup or cereal on the start or finish";
 const NO_MORE_SPOTS = "No more room for spills";
+/** The name beside the back arrow, for each tool the builder's screen holds (#485). */
+const TITLES = { manual: "Manual builder", waypoints: "Waypoints", obstacles: "Obstacles" };
 export const UNCOVERED = "A cup or cereal under the start or finish was removed";
 /** How long after a piece lands the next tap is ignored, so a double tap places one (spec 26-03). */
 const PLACE_PAUSE = 300;
@@ -199,7 +201,7 @@ export function createEditors({
       paletteTable = String(table);
       for (const piece of pieces) {
         const type = /** @type {TileType} */ (piece.dataset.piece);
-        piece.innerHTML = tileSvg(type, world, false, table);
+        piece.innerHTML = paletteSvg(type, world, table);
       }
     }
     const placing = tool() === "manual" && !stepping;
@@ -225,6 +227,7 @@ export function createEditors({
     const now = tool();
     if (!now) return;
     builderEl.dataset.tool = now;
+    byId("tool-title").textContent = TITLES[now];
     const { track, mode, name, canUndo, canRedo } = edit.current();
     const found = stepping ? guide(track, off()) : null;
     // A loop, or a grid with no road to follow, such as after Undo, ends the mode.
@@ -391,7 +394,7 @@ export function createEditors({
         b.type = "button";
         b.dataset.pick = type;
         b.setAttribute("aria-label", /** @type {string} */ (pieceOf(type).ariaLabel));
-        b.innerHTML = tileSvg(type, world, false, table);
+        b.innerHTML = paletteSvg(type, world, table);
         onButton(b, () => {
           if (guarded() || document.body.dataset.dialog !== "pieces") return;
           closePanel();
