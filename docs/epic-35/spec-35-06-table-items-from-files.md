@@ -22,7 +22,7 @@ New or better art (a later epic), a theme picker, interface art (buttons, icons,
 Needs: [[spec-35-05-table-item-art]] gives the files; [[spec-35-02-car-from-files]] gives the loader. Provides: none.
 
 - A spill, cup, loop or pickup is placed with its origin on its point. A decoration is placed and turned as `placeProps` says.
-- A speed boost pad is two `boost-arrow.svg`, at 0.38 and 0.62 along its piece's road, turned to the road's direction there; with no race direction, upright in the middle.
+- A speed boost pad is two `boost-arrow.svg` (`boost-arrow-wide.svg` on wide road; on `widen`, whichever is nearer the road's width at that point), at 0.38 and 0.62 along its piece's road, turned to the road's direction there; with no race direction, upright in the middle.
 
 ## Business rules
 - Objects still move as the rules say and are never redrawn from shapes; loops share one texture.
