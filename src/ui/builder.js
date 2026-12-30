@@ -163,6 +163,7 @@ export function createBuilder(options) {
     redoButton.disabled = !canRedo;
     raceButton.disabled = !check.ok;
     for (const id of ["menu-waypoints", "menu-obstacles"]) buttonById(id).disabled = !check.ok;
+    byId("menu-why").hidden = check.ok;
     for (const b of modeButtons) {
       b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
     }

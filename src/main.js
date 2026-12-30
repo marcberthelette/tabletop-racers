@@ -290,6 +290,7 @@ const homeMessage = $("#home-message");
 const raceScreen = createRaceScreen();
 const records = createRecordCheck({
   syncing: () => isSyncing(account.get()),
+  guest: () => account.get().token === null,
   ask: (code, n) => sync.record(code, n),
   show: (line) => raceScreen.record(line),
 });

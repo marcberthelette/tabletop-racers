@@ -152,6 +152,7 @@ test("an open road dims Waypoints and Obstacles", async ({ page }) => {
   await emptyMenu(page);
   await expect(page.locator("#menu-waypoints")).toBeDisabled();
   await expect(page.locator("#menu-obstacles")).toBeDisabled();
+  await expect(page.locator("#menu-why")).toHaveText("Finish the track for Waypoints and Obstacles");
   await toManual(page);
   await expect(page.locator("#build-waypoints")).toBeDisabled();
   await expect(page.locator("#build-obstacles")).toBeDisabled();
