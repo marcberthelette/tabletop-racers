@@ -1,10 +1,11 @@
 // Editing a tile track. Pure: every edit returns a new track.
-import { isLine, isWaypoint, surfacesOf, trackId, writeLayers } from "./layers.js";
+import { gatesOf, roadGateLine, roadGates, everyRouteGated, withGates } from "./gates.js";
+import { surfacesOf, trackId, writeLayers } from "./layers.js";
 import { onLine, roadPoint } from "./objects.js";
 import { boxOf } from "./code.js";
-import { canFlip, footprint, isHalfTurn, isStartFinish, sizeOf } from "./pieces.js";
+import { canFlip, footprint, isHalfTurn, sizeOf } from "./pieces.js";
 import { MAX_SPOTS, SPOT_TYPES, cleanSpots } from "./spots.js";
-import { TABLES, alwaysPassed, checkTrack, placesOf, tableSize } from "./track.js";
+import { TABLES, checkTrack, placesOf, tableSize, waysOf } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
 /** @typedef {import("./track.js").Tile} Tile */
@@ -182,37 +183,87 @@ const key = (track) =>
   ].join(";");
 
 /**
- * The same tiles and the same choice of waypoints: whether the player has changed anything (spec
- * 21-08).
- * @param {Track} a @param {Track} b
+ * The gates in effect, or what the pieces are flagged with while the track cannot be raced.
+ * @param {Track} track
  */
-export const sameEdit = (a, b) => {
-  /** @param {Track} track */
-  const skipped = (track) =>
+const gatesKey = (track) => {
+  const mode = track.tiles.some((t) => t.type === "start") ? "aToB" : "laps";
+  return (
+    gatesOf(track, mode)?.join() ??
     track.tiles
-      .filter((t) => !isWaypoint(t))
-      .map((t) => `${t.x},${t.y}`)
+      .filter((t) => t.gate || t.gateAgain)
+      .map((t) => `${t.x},${t.y},${!!t.gate},${!!t.gateAgain}`)
       .sort()
-      .join(";");
-  return sameTiles(a, b) && skipped(a) === skipped(b);
+      .join(";")
+  );
 };
 
 /**
- * Change whether the tile on a cell is a waypoint. The start/finish, start and finish pieces
- * always are, and a lap keeps one more.
- * @param {Track} track @param {"laps" | "aToB"} mode @param {number} x @param {number} y
- * @returns {{ ok: true, track: Track } | { ok: false, reason: "empty" | "locked" | "last" }}
+ * The same tiles and the same gates: whether the player has changed anything (spec 36-07).
+ * @param {Track} a @param {Track} b
  */
-export function toggleWaypoint(track, mode, x, y) {
-  const tile = tileAt(track, x, y);
-  if (!tile) return { ok: false, reason: "empty" };
-  if (isLine(tile) || alwaysPassed(tile.type)) return { ok: false, reason: "locked" };
-  const { skip, ...kept } = tile;
-  const next = skip ? kept : { ...kept, skip: true };
-  const tiles = track.tiles.map((t) => (t === tile ? next : t));
-  const passed = tiles.filter((t) => !isStartFinish(t.type) && isWaypoint(t));
-  if (mode === "laps" && passed.length === 0) return { ok: false, reason: "last" };
-  return { ok: true, track: withTiles(track, tiles) };
+export const sameEdit = (a, b) => sameTiles(a, b) && gatesKey(a) === gatesKey(b);
+
+/** @typedef {{ place: number, line: import("./gates.js").GateLine, number: number | null }} GateMark */
+
+/**
+ * Every seam that may have a gate, in race order with the side ways last, each gate with its number;
+ * none for a track that cannot be raced.
+ * @param {Track} track @param {Mode} mode @returns {GateMark[]}
+ */
+export function gateMarks(track, mode) {
+  const check = checkTrack(track, mode);
+  if (!check.ok) return [];
+  const gates = roadGates(check, mode);
+  return waysOf(check)
+    .flat()
+    .flatMap((_, place) => {
+      const line = roadGateLine(check, mode, place);
+      const at = gates.indexOf(place);
+      return line ? [{ place, line, number: at < 0 ? null : at + 1 }] : [];
+    });
+}
+
+/** How near a seam's middle a tap must be to change its gate, in tiles. */
+const GATE_REACH = 0.5;
+
+/**
+ * The mark nearest a point of the table and within reach, the lower place on a tie; or null.
+ * @param {GateMark[]} marks @param {number} x @param {number} y
+ */
+export function markAt(marks, x, y) {
+  /** @type {GateMark | null} */
+  let found = null;
+  let least = GATE_REACH + 1e-9;
+  for (const mark of marks) {
+    const away = Math.hypot(mark.line.x - x, mark.line.y - y);
+    if (away > least || (found && away > least - 1e-9)) continue;
+    [found, least] = [mark, away];
+  }
+  return found;
+}
+
+/**
+ * Add the gate at a place, or remove it. Every route keeps a gate.
+ * @param {Track} track @param {Mode} mode @param {number} place
+ * @returns {{ ok: true, track: Track } | { ok: false, reason: "none" | "last" }}
+ */
+export function toggleGate(track, mode, place) {
+  const check = checkTrack(track, mode);
+  if (!check.ok || !roadGateLine(check, mode, place)) return { ok: false, reason: "none" };
+  const places = new Set(roadGates(check, mode));
+  if (!places.delete(place)) places.add(place);
+  if (!everyRouteGated(track, mode, places)) return { ok: false, reason: "last" };
+  return { ok: true, track: withGates(track, check, places) };
+}
+
+/**
+ * Whether `now` has a gate where `was`, the same layout, has none.
+ * @param {Track} was @param {Track} now @param {Mode} mode
+ */
+export function gatesAdded(was, now, mode) {
+  const had = new Set(gatesOf(was, mode));
+  return (gatesOf(now, mode) ?? []).some((place) => !had.has(place));
 }
 
 /** How near its centre a tap must be to change a spot, in tiles. */

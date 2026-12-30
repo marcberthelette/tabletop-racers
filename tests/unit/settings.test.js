@@ -1,19 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  CONTROL_MODES,
-  NAME_SIZES,
-  NEXT_TILE_STEPS,
-  SIZES,
-  createSettings,
-} from "../../src/storage.js";
+import { CONTROL_MODES, NAME_SIZES, SIZES, createSettings } from "../../src/storage.js";
 
 const KEY = "tabletop-racers:settings";
 const LOOK = { primary: "red", secondary: "white", pattern: "single" };
 const DEFAULTS = {
   size: "normal",
   controls: "auto",
-  nextTile: 0,
   ghost: true,
   look: LOOK,
   names: "big",
@@ -46,7 +39,6 @@ const broken = {
 test("the four sizes and three control choices, Normal and Auto first by default", () => {
   assert.deepEqual(SIZES, ["small", "normal", "large", "xlarge"]);
   assert.deepEqual(CONTROL_MODES, ["auto", "always", "never"]);
-  assert.deepEqual(NEXT_TILE_STEPS, [-30, 0, 30], "Dim, Off and Tint, each at 30%");
   assert.deepEqual(createSettings(() => memory()).get(), DEFAULTS);
 });
 
@@ -58,7 +50,6 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
   assert.deepEqual(settings.get(), {
     size: "large",
     controls: "never",
-    nextTile: 0,
     ghost: true,
     look: LOOK,
     names: "big",
@@ -74,7 +65,6 @@ test("a choice is kept: one entry under tabletop-racers:settings with a format v
     v: 1,
     size: "large",
     controls: "never",
-    nextTile: 0,
     ghost: true,
     look: LOOK,
     names: "big",
@@ -92,7 +82,6 @@ test("an unknown value falls back on its own and the other setting is kept", () 
   assert.deepEqual(createSettings(() => store).get(), {
     size: "normal",
     controls: "always",
-    nextTile: 0,
     ghost: true,
     look: LOOK,
     names: "big",
@@ -107,7 +96,6 @@ test("an unknown value falls back on its own and the other setting is kept", () 
   assert.deepEqual(createSettings(() => edited).get(), {
     size: "small",
     controls: "auto",
-    nextTile: 0,
     ghost: true,
     look: LOOK,
     names: "big",
@@ -120,18 +108,10 @@ test("an unknown value falls back on its own and the other setting is kept", () 
   });
 });
 
-test("a Next tile strength saved by the old slider reads as Dim or Tint (spec 19-06)", () => {
-  for (const [kept, read] of [
-    [-60, -30],
-    [-10, -30],
-    [10, 30],
-    [35, 30],
-    [60, 30],
-    [0, 0],
-    ["40", 0],
-  ]) {
-    const store = memory({ [KEY]: JSON.stringify({ v: 1, nextTile: kept }) });
-    assert.equal(createSettings(() => store).get().nextTile, read, String(kept));
+test("a Next tile strength saved by an older version is ignored (spec 36-06)", () => {
+  for (const kept of [-30, 30, 60, "40"]) {
+    const store = memory({ [KEY]: JSON.stringify({ v: 1, size: "large", nextTile: kept }) });
+    assert.deepEqual(createSettings(() => store).get(), { ...DEFAULTS, size: "large" });
   }
 });
 
@@ -162,7 +142,6 @@ test("a change reads what is saved first, so another tab's other setting is not 
   assert.deepEqual(createSettings(() => store).get(), {
     size: "large",
     controls: "always",
-    nextTile: 0,
     ghost: true,
     look: LOOK,
     names: "big",
@@ -183,80 +162,6 @@ test("choosing the value already saved writes nothing", () => {
   const counting = { ...store, getItem: store.getItem, setItem: () => void (writes += 1) };
   createSettings(() => counting).set({ size: "large" });
   assert.equal(writes, 0);
-});
-
-test("Next tile: Off by default, Dim and Tint kept, text reads Off, the rest kept", () => {
-  const store = memory();
-  const settings = createSettings(() => store);
-  for (const step of [-30, 30, 0, -30]) {
-    settings.set({ nextTile: step });
-    assert.equal(createSettings(() => store).get().nextTile, step, String(step));
-  }
-  settings.set({ nextTile: 30 });
-  assert.deepEqual(JSON.parse(store.items.get(KEY) ?? ""), {
-    v: 1,
-    size: "normal",
-    controls: "auto",
-    nextTile: 30,
-    ghost: true,
-    look: LOOK,
-    names: "big",
-    opponents: 0,
-    level: "medium",
-    start: "front",
-    collision: false,
-    hits: "normal",
-    skid: "none",
-  });
-  // "-40" (and one with a true minus) is text, never converted.
-  for (const bad of ["40", "-40", "\u221240", null, undefined]) {
-    const edited = memory({
-      [KEY]: JSON.stringify({ v: 1, size: "large", controls: "never", nextTile: bad }),
-    });
-    assert.deepEqual(
-      createSettings(() => edited).get(),
-      {
-        size: "large",
-        controls: "never",
-        nextTile: 0,
-        ghost: true,
-        look: LOOK,
-        names: "big",
-        opponents: 0,
-        level: "medium",
-        start: "front",
-        collision: false,
-        hits: "normal",
-        skid: "none",
-      },
-      String(bad),
-    );
-  }
-  const old = memory({ [KEY]: JSON.stringify({ v: 1, size: "small", controls: "always" }) });
-  assert.deepEqual(createSettings(() => old).get(), {
-    size: "small",
-    controls: "always",
-    nextTile: 0,
-    ghost: true,
-    look: LOOK,
-    names: "big",
-    opponents: 0,
-    level: "medium",
-    start: "front",
-    collision: false,
-    hits: "normal",
-    skid: "none",
-  });
-});
-
-test("changing only the tint is saved", () => {
-  const store = memory();
-  const settings = createSettings(() => store);
-  settings.set({ size: "large" });
-  let writes = 0;
-  const counting = { ...store, getItem: store.getItem, setItem: () => void (writes += 1) };
-  createSettings(() => counting).set({ nextTile: 20 });
-  assert.equal(writes, 1);
 });
 
 test("Ghost: on by default; off is kept with a format version, and any other value reads On", () => {

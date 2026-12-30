@@ -8,6 +8,7 @@ import {
   bestKey,
   createAccount,
   createBests,
+  createGhosts,
   ghostKey,
   isGuest,
   isSyncing,
@@ -40,7 +41,11 @@ const make = (store = memory()) =>
     newId: () => `id-${++ids}`,
     newName: () => "Goofy Taco",
     isName,
+    // These runs are made up: what passes a gate is tested in sent-runs.test.js.
+    passes: () => true,
   });
+/** A ghost's samples of a car that stands, as long as its time needs. */
+const standing = (/** @type {number} */ time) => new Int16Array((Math.floor(time / 2) + 1) * 4);
 /** @param {string} name */
 const isName = (name) => readName(name) !== null;
 
@@ -104,12 +109,11 @@ test("track codes are told apart from the old built-in and saved ids", () => {
 });
 
 test("unsent bests: only those keyed by a track code whose time is not marked sent", () => {
-  const samples = new Int16Array(12);
   const store = memory({
     [bestKey(CODE, "laps", 3)]: "5",
-    [ghostKey(CODE, "laps", 3)]: writeGhost({ time: 5, samples }, 1),
+    [ghostKey(CODE, "laps", 3)]: writeGhost({ time: 5, samples: standing(5) }, 1),
     [bestKey(CODE, "aToB", 1)]: "9",
-    [ghostKey(CODE, "aToB", 1)]: writeGhost({ time: 5, samples }, 1),
+    [ghostKey(CODE, "aToB", 1)]: writeGhost({ time: 11, samples: standing(11) }, 1),
     [bestKey("short-loop", "laps", 3)]: "4",
     "tabletop-racers:settings": "{}",
   });
@@ -123,8 +127,8 @@ test("unsent bests: only those keyed by a track code whose time is not marked se
         code: CODE,
         mode: "aToB",
         laps: 1,
-        time: 9,
-        ghost: null,
+        time: 11,
+        ghost: "text",
         at: null,
         table: null,
       },
@@ -139,7 +143,7 @@ test("unsent bests: only those keyed by a track code whose time is not marked se
         table: null,
       },
     ],
-    "a ghost of another time is not sent with the best",
+    "with no ghost of the best, the ghost's own slower run goes",
   );
   account.markSent([{ key: `${CODE}:laps:3`, time: 5 }]);
   assert.deepEqual(
@@ -147,6 +151,7 @@ test("unsent bests: only those keyed by a track code whose time is not marked se
     [`${CODE}:aToB:1`],
   );
   store.items.set(bestKey(CODE, "laps", 3), "4");
+  store.items.set(ghostKey(CODE, "laps", 3), writeGhost({ time: 4, samples: standing(4) }, 1));
   assert.equal(account.unsent().length, 2, "a new best is unsent again");
   account.clearMarks();
   assert.equal(account.unsent().length, 2);
@@ -156,29 +161,28 @@ test("unsent bests: only those keyed by a track code whose time is not marked se
 });
 
 test("unsent bests carry the layout's place from the ghost of the same time", () => {
-  const samples = new Int16Array(12);
   const store = memory({
     [bestKey(CODE, "laps", 3)]: "5",
-    [ghostKey(CODE, "laps", 3)]: writeGhost({ time: 5, samples }, 1, { x: 3, y: 4 }),
+    [ghostKey(CODE, "laps", 3)]: writeGhost({ time: 5, samples: standing(5) }, 1, { x: 3, y: 4 }),
     [bestKey(CODE, "aToB", 1)]: "9",
-    [ghostKey(CODE, "aToB", 1)]: writeGhost({ time: 5, samples }, 1, { x: 1, y: 1 }),
+    [ghostKey(CODE, "aToB", 1)]: writeGhost({ time: 9, samples: standing(9) }, 1, { x: 1, y: 1 }),
   });
   const at = make(store)
     .unsent()
     .map((r) => [r.key, r.at]);
   assert.deepEqual(at, [
-    [`${CODE}:aToB:1`, null],
+    [`${CODE}:aToB:1`, [1, 1]],
     [`${CODE}:laps:3`, [3, 4]],
   ]);
 });
 
 test("unsent bests carry the table of the saved track they were raced on (spec 09-06)", () => {
-  const samples = new Int16Array(12);
   const code = String(writeCode(SHORT_LOOP, "laps"));
   const store = memory({
     [bestKey(code, "laps", 3)]: "5",
-    [ghostKey(code, "laps", 3)]: writeGhost({ time: 5, samples }, 1, { x: 1, y: 1 }),
+    [ghostKey(code, "laps", 3)]: writeGhost({ time: 5, samples: standing(5) }, 1, { x: 1, y: 1 }),
     [bestKey(CODE, "laps", 3)]: "6",
+    [ghostKey(CODE, "laps", 3)]: writeGhost({ time: 6, samples: standing(6) }, 1),
     "tabletop-racers:track:mine": JSON.stringify({
       version: 2,
       name: "Mine",
@@ -247,11 +251,16 @@ test("a slower time is not a best: another player's slower race records and send
   const account = make(store);
   const bests = createBests(() => store);
   const key = bestKey(CODE, "laps", 3);
+  const ghosts = createGhosts(() => store);
+  const run = (/** @type {number} */ time) =>
+    ghosts.finish(ghostKey(CODE, "laps", 3), time, new Int16Array((time / 2 + 1) * 4));
   bests.finish(key, 2400);
+  run(2400);
   account.markSent([{ key: `${CODE}:laps:3`, time: 2400 }]);
   assert.deepEqual(bests.finish(key, 2600), { best: 2400, isNew: false });
   assert.deepEqual(account.unsent(), [], "nothing new to send");
   assert.deepEqual(bests.finish(key, 2300), { best: 2300, isNew: true });
+  run(2300);
   assert.deepEqual(
     account.unsent().map((r) => r.time),
     [2300],

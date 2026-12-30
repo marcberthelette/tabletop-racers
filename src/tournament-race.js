@@ -61,7 +61,12 @@ export function createCup(deps) {
     if (!cup) return;
     const { name, track } = current();
     const found = /** @type {{ path: { x: number, y: number }[] }} */ (checkTrack(track, "laps"));
-    cup.grid = soloGrid(cup.standings, cup.order, deps.random, freeLap(found.path, cup.count));
+    cup.grid = soloGrid(
+      cup.standings,
+      cup.order,
+      deps.random,
+      freeLap(found.path, cup.count, { track, mode: "laps" }),
+    );
     byId("tour-title").textContent = `Race ${cup.race + 1} of ${cup.races}`;
     byId("tour-name").textContent = name;
     byId("tour-drawing").innerHTML = trackSvg(track, deps.world(), "laps");

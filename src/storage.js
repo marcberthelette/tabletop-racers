@@ -28,17 +28,18 @@ import {
 import { extrasOf } from "./game/spots.js";
 import {
   joinLayers,
-  onlyRemoves,
+  onlyRemovesGates,
   plainCode,
   readLayers,
   readTrackId,
   sizeOfLayers,
   isRetiredId,
   surfacesOf,
+  routeOf,
   trackId,
-  waypointsOf,
   writeLayers,
 } from "./game/layers.js";
+import { ghostPasses } from "./game/check.js";
 import { TRACKS } from "./game/tracks.js";
 import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES } from "./game/cars.js";
 
@@ -97,8 +98,8 @@ const ASKED = `${PREFIX}asked:`;
 const LAYERS = `${PREFIX}layers:`;
 
 /**
- * What is kept beside a code's times (spec 21-05): the waypoints they were set with ("" is every
- * tile), whether they are the server's, and whether times were cleared here.
+ * What is kept beside a code's times (spec 21-05): the gates they were set with, a "G1" section
+ * ("" is the default gates), whether they are the server's, and whether times were cleared here.
  * @typedef {{ layers: string, server: boolean, cleared: boolean }} Waypoints
  */
 
@@ -111,7 +112,8 @@ const readMark = (store, code) => {
     data = null;
   }
   return {
-    layers: typeof data?.layers === "string" ? data.layers : "",
+    // An older version's "W1" is the default gates (spec 36-04).
+    layers: typeof data?.layers === "string" ? routeOf(data.layers) : "",
     server: data?.server === true,
     cleared: data?.cleared === true,
   };
@@ -424,8 +426,9 @@ function scan(store, isPublished = () => false) {
   return { tracks, broken, newer };
 }
 
-/** A track's entry as saved now. @param {string} name @param {Mode} mode @param {Track} track @param {string | null} code @param {"link"} [from] opened from a link, so never published @param {string | null} [pub] */
-function entryText(name, mode, track, code, from, pub) {
+/** A track's entry as saved now. @param {string} name @param {Mode} mode @param {Track} marked @param {string | null} code @param {"link"} [from] opened from a link, so never published @param {string | null} [pub] */
+function entryText(name, mode, marked, code, from, pub) {
+  const track = marked;
   const link = pub === undefined ? {} : { pub };
   if (code === null) {
     const { cols, rows, tiles } = JSON.parse(writeTrack(track));
@@ -464,12 +467,12 @@ const timesOf = (store, code) => [
  * @returns {boolean} whether times were removed
  */
 function settle(store, code, track, mode, published) {
-  const layers = waypointsOf(writeLayers(track, mode) ?? "");
+  const layers = routeOf(writeLayers(track, mode) ?? "");
   const kept = readMark(store, code);
   if (layers === kept.layers) return false;
   const had = timesOf(store, code).length > 0;
   if (had) clearTimes(store, code);
-  const server = kept.server && onlyRemoves(track, mode, kept.layers, layers);
+  const server = kept.server && onlyRemovesGates(track, mode, kept.layers, layers);
   const cleared = !published && (kept.cleared || (had && !kept.server));
   writeMark(store, code, { layers, server, cleared });
   return had;
@@ -797,11 +800,14 @@ export function createTracks(
       const store = open();
       const kept = readMark(store, code);
       const held = store.getItem(LAYERS + code) !== null;
+      const route = routeOf(answer);
       const take =
         !kept.server ||
-        (answer !== kept.layers && onlyRemoves(got.track, got.mode, kept.layers, answer));
-      const layers = take ? answer : kept.layers;
+        (route !== kept.layers && onlyRemovesGates(got.track, got.mode, kept.layers, answer));
+      const layers = take ? route : kept.layers;
       const saved = read(store).tracks.filter((t) => t.code === code);
+      // An answer already taken writes nothing.
+      const written = readMark(store, code);
       // The entry first, then the times: an interrupted change is finished by the next answer.
       for (const { id } of saved) {
         const entry = readEntry(store.getItem(TRACK + id) ?? "");
@@ -817,9 +823,11 @@ export function createTracks(
       }
       const timed = timesOf(store, code).length > 0;
       if (!saved.length && !timed && !held) return false;
-      const cleared = timed && !onlyRemoves(got.track, got.mode, kept.layers, layers);
+      const cleared = timed && !onlyRemovesGates(got.track, got.mode, kept.layers, layers);
       if (cleared) clearTimes(store, code);
-      writeMark(store, code, { ...kept, layers, server: true });
+      if (!held || cleared || written.layers !== layers || !written.server) {
+        writeMark(store, code, { ...kept, layers, server: true });
+      }
       return cleared;
     } catch {
       return false;
@@ -846,7 +854,7 @@ export function createTracks(
   function setTimesLayers(code, track, mode, server = false) {
     try {
       const store = open();
-      const layers = waypointsOf(writeLayers(track, mode) ?? "");
+      const layers = routeOf(writeLayers(track, mode) ?? "");
       const kept = readMark(store, code);
       const marks = server && !kept.server;
       if (layers === kept.layers && !marks) return false;
@@ -1090,6 +1098,11 @@ const CLOCK = `${PREFIX}ghost-clock`;
  * @param {number} laps
  */
 export const ghostKey = (track, mode, laps) => `${GHOST}${track}:${mode}:${laps}`;
+/** The code and laps a ghost key names. @param {string} key */
+export const runOf = (key) => {
+  const [code, , laps] = key.slice(GHOST.length).split(":");
+  return { code, laps: Number(laps) };
+};
 
 /** @param {TrackStore} store */
 const readClock = (store) => {
@@ -1112,7 +1125,8 @@ function spare(store, keep) {
     if (read.kind !== "ghost") continue;
     const run = key.slice(GHOST.length);
     const best = store.getItem(`${PREFIX}best:${run}`);
-    const unsent = best !== null && store.getItem(`${PREFIX}synced:${run}`) !== best;
+    // Not confirmed by the server: the run this ghost is of, which is what would be sent.
+    const unsent = best !== null && store.getItem(`${PREFIX}synced:${run}`) !== String(read.time);
     // A retired track's ghost is never raced again: it goes first.
     const retired = isRetiredId(run.split(":")[0]);
     list.push({ key, size: value.length, raced: read.raced, unsent, retired });
@@ -1187,6 +1201,19 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
       }
     },
 
+    /**
+     * The ghost kept there as it is, without marking it raced, or null.
+     * @param {string} key
+     */
+    read(key) {
+      try {
+        const entry = readGhost(open().getItem(key) ?? "");
+        return entry.kind === "ghost" ? entry : null;
+      } catch {
+        return null;
+      }
+    },
+
     /** The time of the ghost kept there, or null when there is none. @param {string} key */
     time(key) {
       try {
@@ -1198,26 +1225,30 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
     },
 
     /**
-     * Keep a run as the ghost if there is none yet or it is strictly faster. It is written first,
-     * then the ghosts raced longest ago make room.
+     * Keep a run as the ghost if there is none yet or it is strictly faster, or the stored one
+     * misses a gate (spec 36-04). It is written first, then the ghosts raced longest ago make
+     * room.
      * @param {string} key
      * @param {number} time
      * @param {Int16Array} samples
      * @param {{ x: number, y: number }} [at] the top-left cell of the track's box in that run
+     * @param {{ stale?: boolean, downloaded?: boolean }} [how] `stale`: the stored ghost misses a
+     *   gate. `downloaded`: it came from the server, so it is never sent up.
      * @returns {boolean} whether it was kept
      */
-    finish(key, time, samples, at) {
+    finish(key, time, samples, at, { stale = false, downloaded = false } = {}) {
       try {
         const store = open();
         const text = store.getItem(key);
         const before = text === null ? null : readGhost(text);
         if (before && before.kind !== "ghost") return false;
-        if (!isFaster(before, time)) return false;
+        if (!stale && !isFaster(before, time)) return false;
         const clock = readClock(store) + 1;
         const entry = writeGhost({ time, samples }, clock, at);
         if (entry.length > limit) return false;
         withRoom(store, () => store.setItem(key, entry), key);
         try {
+          if (downloaded) store.setItem(SYNCED + key.slice(GHOST.length), String(time));
           store.setItem(CLOCK, String(clock));
         } catch {
           // Only the order of ghosts suffers.
@@ -1243,8 +1274,6 @@ export function createGhosts(open, limit = GHOST_LIMIT) {
 export const SIZES = /** @type {const} */ (["small", "normal", "large", "xlarge"]);
 /** When the driving buttons show: Auto follows the device (touch screen or not). */
 export const CONTROL_MODES = /** @type {const} */ (["auto", "always", "never"]);
-/** How strong the next-tile mark is, in percent: 0 is Off, above it tints, below it dims. */
-export const NEXT_TILE_STEPS = /** @type {const} */ ([-30, 0, 30]);
 /** How the other racers' names show in a live race (spec 15-01). */
 export const NAME_SIZES = /** @type {const} */ (["small", "big", "off"]);
 const HIT_CHOICES = /** @type {import("./game/collision.js").Hits[]} */ (
@@ -1257,13 +1286,12 @@ const GEN_LENGTHS = /** @type {const} */ (["small", "medium", "long"]);
 const GEN_AMOUNTS = /** @type {const} */ (["few", "some", "many"]);
 /** Where the player starts against the computer (spec 23-06). */
 export const START_CHOICES = /** @type {const} */ (["front", "back", "random"]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], nextTile: (typeof NEXT_TILE_STEPS)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef, genLength?: (typeof GEN_LENGTHS)[number], table?: import("./game/track.js").TableSize, off?: string[], recent?: import("./game/track.js").TileType[], genAmount?: (typeof GEN_AMOUNTS)[number], tournament?: import("./game/tournament.js").Setup }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef, genLength?: (typeof GEN_LENGTHS)[number], table?: import("./game/track.js").TableSize, off?: string[], recent?: import("./game/track.js").TileType[], genAmount?: (typeof GEN_AMOUNTS)[number], tournament?: import("./game/tournament.js").Setup }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
 const DEFAULTS = {
   size: "normal",
   controls: "auto",
-  nextTile: 0,
   ghost: true,
   look: DEFAULT_LOOK,
   names: "big",
@@ -1286,7 +1314,7 @@ const sameLook = (a, b) =>
   a.primary === b.primary && a.secondary === b.secondary && a.pattern === b.pattern;
 
 /**
- * The player's settings: one entry, `{ v: 1, size, controls, nextTile, ghost, look, names, opponents, level, start, collision, hits, skid }`, and `genLength` once a length was chosen for Generate, `table`, the size last chosen for a track, `off`, the pieces switched off, `recent`, the palette's order, `genAmount` once Generate obstacles has, and `tournament` once a tournament was set up (spec 31-02). A value that is not one of the
+ * The player's settings: one entry, `{ v: 1, size, controls, ghost, look, names, opponents, level, start, collision, hits, skid }`, and `genLength` once a length was chosen for Generate, `table`, the size last chosen for a track, `off`, the pieces switched off, `recent`, the palette's order, `genAmount` once Generate obstacles has, and `tournament` once a tournament was set up (spec 31-02). A value that is not one of the
  * known choices falls back to its default on its own (a look, part by part); storage that fails gives the defaults.
  * @param {() => Store} open gives the storage; it may throw
  * @returns {{ get: () => Settings, set: (patch: Partial<Settings>) => void }}
@@ -1302,9 +1330,6 @@ export function createSettings(open) {
     }
     const size = SIZES.find((s) => s === data?.size);
     const controls = CONTROL_MODES.find((c) => c === data?.controls);
-    // A strength kept from the old slider reads by its side: below 0 dims, above tints (spec 19-06).
-    const side = typeof data?.nextTile === "number" ? Math.sign(data.nextTile) : 0;
-    const nextTile = NEXT_TILE_STEPS.find((n) => Math.sign(n) === side);
     const last = readLast(data?.last);
     const built = readBuilt(data?.built);
     const genLength = GEN_LENGTHS.find((l) => l === data?.genLength);
@@ -1313,7 +1338,6 @@ export function createSettings(open) {
     return {
       size: size ?? DEFAULTS.size,
       controls: controls ?? DEFAULTS.controls,
-      nextTile: nextTile ?? DEFAULTS.nextTile,
       // Only an explicit false turns ghosts off; an older entry has no field and reads On.
       ghost: data?.ghost !== false,
       look: readLook(data?.look),
@@ -1351,7 +1375,6 @@ export function createSettings(open) {
         const same =
           next.size === now.size &&
           next.controls === now.controls &&
-          next.nextTile === now.nextTile &&
           next.ghost === now.ghost &&
           next.names === now.names &&
           next.opponents === now.opponents &&
@@ -1449,9 +1472,10 @@ const isPending = (p) =>
  * `synced:<track>:<mode>:<laps>` mark beside each best time the server has confirmed. The ID and
  * name are made the first time and sent only once Sync is on.
  * @param {() => TrackStore} open gives the storage; it may throw
- * @param {{ newId: () => string, newName: () => string, isName: (name: string) => boolean }} make
+ * @param {{ newId: () => string, newName: () => string, isName: (name: string) => boolean,
+ *   passes?: typeof ghostPasses }} make `passes` says whether a ghost passes a track's gates
  */
-export function createAccount(open, { newId, newName, isName }) {
+export function createAccount(open, { newId, newName, isName, passes: check = ghostPasses }) {
   /** Made once per page, so a phone whose storage is off keeps one ID while it is open. */
   /** @type {Account | null} */
   let fallback = null;
@@ -1509,6 +1533,32 @@ export function createAccount(open, { newId, newName, isName }) {
     }
   }
 
+  /** Whether a run passes its gates, remembered for a visit. @type {Map<string, boolean>} */
+  const passed = new Map();
+  /**
+   * Judged by the saved track's gates, else those kept beside its times, else the default ones.
+   * @param {TrackStore} store @param {string} run its `code:mode:laps`
+   * @param {{ track: Track, mode: Mode } | undefined} saved
+   * @param {import("./game/ghost.js").Ghost & { at: [number, number] | null }} ghost
+   */
+  const passes = (store, run, saved, ghost) => {
+    const [code, , laps] = run.split(":");
+    const read = saved ?? BUILT_IN.find((t) => t.code === code) ?? readTrackId(code);
+    // A code this game cannot read is left to the server.
+    if ("ok" in read && !read.ok) return true;
+    const held = /** @type {{ track: Track, mode: Mode }} */ (read);
+    const route = saved ? "" : readMark(store, code).layers;
+    const marked = readLayers(held.track, held.mode, joinLayers(route, code));
+    const track = saved || !marked.ok ? held.track : marked.track;
+    const id = `${run}:${ghost.time}:${routeOf(writeLayers(track, held.mode) ?? "")}`;
+    let fits = passed.get(id);
+    if (fits === undefined) {
+      fits = check(track, held.mode, Number(laps), ghost);
+      passed.set(id, fits);
+    }
+    return fits;
+  };
+
   return {
     get,
     /** Read what is saved, change the given values and write it back. @param {Partial<Account>} patch */
@@ -1520,7 +1570,11 @@ export function createAccount(open, { newId, newName, isName }) {
         fallback = { ...get(), ...patch };
       }
     },
-    /** The best times keyed by a track code that the server has not confirmed, oldest key first. */
+    /**
+     * The runs the server has not confirmed, oldest key first: each best time with the ghost it
+     * was set with. When that one misses a gate or is gone, the ghost's own slower run goes
+     * instead (spec 36-04); a downloaded ghost is marked sent already.
+     */
     unsent() {
       try {
         const store = open();
@@ -1530,30 +1584,34 @@ export function createAccount(open, { newId, newName, isName }) {
         // 09-06): its columns and rows.
         /** @type {Map<string, [number, number]>} */
         const tables = new Map();
+        /** @type {Map<string, { track: Track, mode: Mode }>} */
+        const savedBy = new Map();
         for (const saved of keysStarting(store, TRACK)) {
           const entry = readEntry(store.getItem(saved) ?? "");
           if (entry.kind === "track" && entry.code) {
             tables.set(entry.code, [entry.track.cols, entry.track.rows]);
+            savedBy.set(entry.code, entry);
           }
         }
         for (const full of keysStarting(store, BEST).sort()) {
           const key = full.slice(BEST.length);
           const [code, mode, lapsText] = key.split(":");
           if (!isTrackCode(code) || !MODES.includes(mode) || isRetiredId(code)) continue;
-          const time = parse(store.getItem(full));
-          if (time === null || store.getItem(SYNCED + key) === String(time)) continue;
+          const best = parse(store.getItem(full));
+          if (best === null) continue;
           const ghost = readGhost(store.getItem(`${GHOST}${key}`) ?? "");
+          if (ghost.kind !== "ghost" || ghost.time < best) continue;
+          if (store.getItem(SYNCED + key) === String(ghost.time)) continue;
+          if (!passes(store, key, savedBy.get(code), ghost)) continue;
           runs.push({
             key,
             code,
             mode: /** @type {Mode} */ (mode),
             laps: Number(lapsText),
-            time,
-            ghost:
-              ghost.kind === "ghost" && ghost.time === time ? writeSamples(ghost.samples) : null,
-            at: ghost.kind === "ghost" && ghost.time === time ? ghost.at : null,
-            table:
-              ghost.kind === "ghost" && ghost.time === time ? (tables.get(code) ?? null) : null,
+            time: ghost.time,
+            ghost: writeSamples(ghost.samples),
+            at: ghost.at,
+            table: tables.get(code) ?? null,
           });
         }
         return runs;

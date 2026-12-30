@@ -194,6 +194,7 @@ test("CI covers all of `make check`: quality and Android on the box, iPhone host
   const iphone = /** @type {{ text: string }} */ (all.find((j) => j.name === "iphone"));
   assert.equal(key(iphone.text, "runs-on"), "ubuntu-latest");
   assert.equal(key(iphone.text, "environment"), undefined);
+  assert.equal(key(iphone.text, "timeout-minutes"), "45");
   assert.match(iphone.text, /- run: make e2e-iphone$/m);
   const checkJob = /** @type {{ text: string }} */ (all.find((j) => j.name === "check"));
   assert.match(key(checkJob.text, "needs") ?? "", /\biphone\b/);

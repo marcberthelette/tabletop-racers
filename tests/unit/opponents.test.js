@@ -227,8 +227,8 @@ test("falls and laps are the player's: it spins, comes back and keeps its count"
   const o = make();
   run(o, COUNTDOWN + 400);
   const [state] = o.states;
-  const { next, lap } = state;
-  assert.ok(next > 1, "some tiles passed");
+  const { next, lap, last } = state;
+  assert.ok(last > 0, "a gate passed");
   state.car.x = -0.5;
   run(o, 1);
   assert.equal(state.car.falling, true);
@@ -237,7 +237,8 @@ test("falls and laps are the player's: it spins, comes back and keeps its count"
   run(o, 60);
   assert.deepEqual([state.car.falling, state.car.scale], [false, 1]);
   assert.deepEqual([state.next, state.lap], [next, lap]);
-  const tile = /** @type {any} */ (checkTrack(SHORT_LOOP, "laps")).path[next - 1];
+  // Back just past the last gate counted.
+  const tile = /** @type {any} */ (checkTrack(SHORT_LOOP, "laps")).path[last];
   assert.deepEqual([Math.floor(state.car.x), Math.floor(state.car.y)], [tile.x, tile.y]);
 });
 

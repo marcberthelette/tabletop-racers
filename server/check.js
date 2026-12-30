@@ -38,7 +38,7 @@ function inPlace(samples, at, home) {
  * @returns {Judge}
  */
 export function createJudge(db) {
-  // Read at every run: an author may remove a waypoint at any time (spec 21-03).
+  // Read at every run: an author may remove a gate at any time (spec 36-03).
   const published = db.prepare(
     "SELECT code, layers FROM tracks WHERE fingerprint = ? AND code IS NOT NULL AND published IS NOT NULL",
   );

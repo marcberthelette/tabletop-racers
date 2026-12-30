@@ -1,7 +1,7 @@
 // Spec 32-01: the jump piece, the track check over it and the `T4` code.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { move, place, remove, tileAt, toggleWaypoint, turn } from "../../src/game/builder.js";
+import { move, place, remove, tileAt, turn } from "../../src/game/builder.js";
 import { MAX_CODE, readCode, writeCode } from "../../src/game/code.js";
 import { readLayers, writeLayers } from "../../src/game/layers.js";
 import { readLink } from "../../src/game/link.js";
@@ -134,40 +134,22 @@ test("gap is not a join: a road ending at a ramp's gap side leads nowhere", () =
   assert.ok(check.problems.some((p) => p.message === "This piece has an end that leads nowhere"));
 });
 
-test("always a waypoint: it cannot be toggled, and layers that mark it gone read as bad", () => {
-  const toggled = toggleWaypoint(GAP_ROAD_LAP, "laps", 2, 1);
-  assert.deepEqual(toggled, { ok: false, reason: "locked" });
-  const skipped = {
-    ...GAP_ROAD_LAP,
-    tiles: GAP_ROAD_LAP.tiles.map((t) => (t.type === "jump" ? { ...t, skip: true } : t)),
-  };
-  assert.equal(writeLayers(skipped, "laps"), "");
-  const check = checkTrack(GAP_ROAD_LAP, "laps");
-  assert.ok(check.ok);
-  const place = check.path.findIndex((t) => t.type === "jump") - 1;
-  const bits = 32 >> (place % 6);
-  const body = "A".repeat(Math.floor(place / 6)) + "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefg"[bits];
-  assert.deepEqual(readLayers(GAP_ROAD_LAP, "laps", `W1${body}`), { ok: false, reason: "bad" });
-});
-
 test("a jump holds no boost pad: not written, bad in layers, dropped from JSON", () => {
   const padded = {
     ...GAP_ROAD_LAP,
     tiles: GAP_ROAD_LAP.tiles.map((t) =>
-      t.type === "jump" ? { ...t, item: /** @type {any} */ ("boost"), skip: true } : t,
+      t.type === "jump" ? { ...t, item: /** @type {any} */ ("boost") } : t,
     ),
   };
   assert.equal(writeLayers(padded, "laps"), "");
   assert.ok(!writeTrack(padded).includes("boost"));
-  assert.ok(!writeTrack(padded).includes("skip"));
   const check = checkTrack(GAP_ROAD_LAP, "laps");
   assert.ok(check.ok);
   const place = check.path.findIndex((t) => t.type === "jump") - 1;
   const read = readLayers(GAP_ROAD_LAP, "laps", `S1${"A".repeat(place)}I`);
   assert.deepEqual(read, { ok: false, reason: "bad" });
   const json = JSON.parse(writeTrack(GAP_ROAD_LAP));
-  for (const t of json.tiles)
-    if (t.type === "jump") Object.assign(t, { item: "boost", skip: true });
+  for (const t of json.tiles) if (t.type === "jump") Object.assign(t, { item: "boost" });
   json.tiles = json.tiles.map((/** @type {any} */ t) =>
     t.type === "jump" ? { ...t, rotation: 180 } : t,
   );

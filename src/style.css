@@ -811,7 +811,7 @@ body[data-screen="builder"] #builder {
   font-size: 14px;
 }
 
-/* Why Waypoints and Obstacles are greyed out (#483), in the grid's free cell. */
+/* Why Checkpoints and Obstacles are greyed out (#483), in the grid's free cell. */
 #menu-why {
   align-self: center;
   margin: 0;
@@ -947,8 +947,8 @@ body[data-screen="builder"] #builder {
   background: var(--panel-accent);
 }
 
-/* The waypoint screen has no palette; its room stays, so the grid does not move. */
-#builder[data-tool="waypoints"] #palette {
+/* The Checkpoints screen has no palette; its room stays, so the grid does not move. */
+#builder[data-tool="gates"] #palette {
   visibility: hidden;
 }
 
@@ -985,27 +985,17 @@ body[data-screen="builder"] #builder {
   opacity: 0.35;
 }
 
-/* In waypoint mode every tile shows a flag, dimmed and struck through once removed. */
 .cell {
   position: relative;
 }
 
-.cell[data-way]::after {
-  content: "⚑";
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  left: 0;
-  width: calc(var(--cell) * var(--w, 1));
-  height: calc(var(--cell) * var(--h, 1));
-  display: grid;
-  place-items: center;
-  font-size: calc(var(--cell) * 0.6);
-  color: #fff;
-  text-shadow:
-    0 0 3px #000,
-    0 0 3px #000;
-  pointer-events: none;
+/* The top posts and bars may reach past the grid. */
+#gate-layer svg {
+  overflow: visible;
+}
+
+#grid.dimmed {
+  opacity: 0.45;
 }
 
 .cell[data-way="off"]::after {
@@ -1064,14 +1054,16 @@ body[data-screen="builder"] #builder {
 /* An open table's cereal, and puddles, cups and heaps over the whole grid (specs 33-01 and 30-04);
    the grid finds the one tapped. */
 #course-layer,
-#spot-layer {
+#spot-layer,
+#gate-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
 #course-layer svg,
-#spot-layer svg {
+#spot-layer svg,
+#gate-layer svg {
   width: 100%;
   height: 100%;
 }
@@ -3247,6 +3239,11 @@ body[data-cup] #restart,
   align-items: center;
   gap: 2px;
   width: 96px;
+}
+
+/* "Checkpoints" is too long for the arrow's row; that screen has room below it. */
+#builder[data-tool="gates"] .side-head {
+  flex-wrap: wrap;
 }
 
 #tool-title {

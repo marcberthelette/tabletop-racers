@@ -27,8 +27,8 @@ test("flames show: a boost draws two puffs behind the car, at its back, in the w
   const car = await page.evaluate(() => window.__game.state());
   expect([f.x, f.y, f.heading]).toEqual([car.x, car.y, car.heading]);
   const layers = await page.evaluate(() => window.__game.scene().layers);
-  expect(layers.at(-2)).toBe("flames");
-  expect(layers.at(-1)).toBe("car");
+  // Only the gates the car drives under are above it (spec 36-06).
+  expect(layers.slice(-3)).toEqual(["flames", "car", "gates"]);
   expect(problems).toEqual([]);
 });
 

@@ -1,6 +1,6 @@
 // Settings is a full screen of choices (spec 19-06, in place of the sliders of spec 07-06).
 import { expect, test } from "@playwright/test";
-import { open, race, skipCountdown, sizeTo, tap, ready } from "./helpers.js";
+import { open, race, skipCountdown, sizeTo, tap } from "./helpers.js";
 
 const settle = (page) => page.waitForTimeout(350);
 const saved = (page) =>
@@ -16,18 +16,17 @@ async function openSettings(page) {
   await settle(page);
 }
 
-test("four rows of choices in order, one chosen in each, and no sliders", async ({ page }) => {
+test("three rows of choices in order, one chosen in each, and no sliders", async ({ page }) => {
   const problems = await open(page);
   await openSettings(page);
   await expect(page.locator("#settings").getByRole("slider")).toHaveCount(0);
-  const rows = ["size-row", "controls-row", "names-row", "tint-row"];
+  const rows = ["size-row", "controls-row", "names-row"];
   const words = [
     ["Small", "Normal", "Large", "XL"],
     ["Auto", "Always", "Never"],
     ["Small", "Big", "Off"],
-    ["Off", "Dim", "Tint"],
   ];
-  const defaults = ["Normal", "Auto", "Big", "Off"];
+  const defaults = ["Normal", "Auto", "Big"];
   for (const [i, row] of rows.entries()) {
     await expect(page.locator(`#${row} button`)).toHaveText(words[i]);
     expect(await chosen(page, row)).toEqual([defaults[i]]);
@@ -58,35 +57,6 @@ test("a choice applies at once and is saved: the preview grows with Button size"
   }
 });
 
-test("saved values: a strength from the old slider shows as Dim or Tint, and a race uses 30%", async ({
-  page,
-}) => {
-  await open(page);
-  const seed = async (nextTile) => {
-    await page.evaluate(
-      (n) =>
-        localStorage.setItem(
-          "tabletop-racers:settings",
-          JSON.stringify({ v: 1, size: "large", controls: "auto", nextTile: n }),
-        ),
-      nextTile,
-    );
-    await page.reload();
-    await ready(page);
-    await openSettings(page);
-  };
-  await seed(-40);
-  expect(await chosen(page, "tint-row")).toEqual(["Dim"]);
-  expect(await chosen(page, "size-row")).toEqual(["Large"]);
-  await seed(60);
-  expect(await chosen(page, "tint-row")).toEqual(["Tint"]);
-  await tap(page, "Back");
-  await race(page);
-  await expect
-    .poll(async () => (await page.evaluate(() => window.__game.scene())).tint?.alpha)
-    .toBe(0.3);
-});
-
 test("the 300 ms tap guard covers the choices: a touch right after Settings opens does nothing", async ({
   page,
 }) => {
@@ -97,10 +67,10 @@ test("the 300 ms tap guard covers the choices: a touch right after Settings open
         new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerType: "touch" }),
       );
     touch(document.getElementById("open-settings"));
-    touch(document.querySelector('#settings [data-tint="30"]'));
+    touch(document.querySelector('#settings [data-button-size="large"]'));
   });
   expect(await saved(page)).toBeNull();
-  expect(await chosen(page, "tint-row")).toEqual(["Off"]);
+  expect(await chosen(page, "size-row")).toEqual(["Normal"]);
 });
 
 test.describe("on a PC", () => {
@@ -152,7 +122,7 @@ for (const [width, height] of [
     });
     expect(facts).toEqual({ pageScrolls: false, small: 0 });
     await expect(page.locator("#settings-back")).toBeInViewport();
-    for (const row of ["#tint-row", "#size-row"]) {
+    for (const row of ["#names-row", "#size-row"]) {
       await page.locator(row).scrollIntoViewIfNeeded();
       await expect(page.locator(row)).toBeInViewport();
     }

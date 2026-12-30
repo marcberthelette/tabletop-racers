@@ -167,7 +167,6 @@ test("retired: an old value is refused, after bad and newer, with the track with
   assert.equal(got.track.spots?.length, 1);
   assert.equal(got.track.tiles.filter((t) => t.item === "boost").length, 1);
   assert.equal(got.track.tiles.filter((t) => t.item && t.item !== "boost").length, 0);
-  assert.equal(got.track.tiles.filter((t) => t.skip).length, 1);
   assert.deepEqual(read("S1B.O1A"), bad);
   assert.deepEqual(read("S1B.O1Q"), newer);
   assert.deepEqual(read("S1BJ"), newer);
@@ -203,7 +202,7 @@ test("one spelling: order, repeats, too many and out of range are bad", () => {
 });
 
 test("the longest layers string fits, and its surfaces are 400 characters", () => {
-  assert.equal(MAX_LAYERS, 449);
+  assert.equal(MAX_LAYERS, 498);
 });
 
 test("writing drops unknown, off-grid-step and repeated spots, and keeps the first 40", () => {

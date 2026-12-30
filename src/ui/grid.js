@@ -1,17 +1,26 @@
 // The builder's grid (spec 34-05): the track in edit drawn on its table at its size, and the taps
 // and drags on it, handed to the screen that is up. Touches are followed on the window, never by
 // pointer capture.
-import { dragSpot, move, place, remove, spotAt, tapSpot, tileAt, turn } from "../game/builder.js";
+import {
+  dragSpot,
+  gateMarks,
+  move,
+  place,
+  remove,
+  spotAt,
+  tapSpot,
+  tileAt,
+  turn,
+} from "../game/builder.js";
 import { footprint, sizeOf } from "../game/pieces.js";
-import { isWaypoint } from "../game/layers.js";
 import { checkTrack } from "../game/track.js";
-import { courseLayerSvg, pieceItemsSvg, spotsSvg, tileSvg } from "../render/tiles.js";
+import { courseLayerSvg, gatesSvg, pieceItemsSvg, spotsSvg, tileSvg } from "../render/tiles.js";
 
 /**
  * @typedef {import("../game/track.js").Track} Track
  * @typedef {import("../game/track.js").Tile} Tile
  * @typedef {import("../game/track.js").TileType} TileType
- * @typedef {"manual" | "waypoints" | "obstacles"} Tool
+ * @typedef {"manual" | "gates" | "obstacles"} Tool
  * @typedef {{ tool: Tool | null, stepping: boolean, flipping: boolean, pick: import("../game/spots.js").SpotKind }} View
  */
 
@@ -29,13 +38,13 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *   palette: HTMLButtonElement[],
  *   on: {
  *     step: (x: number, y: number) => void,
- *     waypoint: (x: number, y: number) => void,
+ *     gate: (x: number, y: number) => void,
  *     flip: (tile: Tile) => void,
  *     edit: (next: Track, placed: TileType | null) => void,
  *     noRoom: () => void,
  *     spot: (result: ReturnType<typeof tapSpot> | ReturnType<typeof dragSpot>) => void,
  *   },
- * }} options
+ * }} options `gate` is a tap on the Checkpoints screen, in tiles
  */
 export function createGrid({ world, edit, view, palette, on }) {
   const builderEl = byId("builder");
@@ -49,7 +58,10 @@ export function createGrid({ world, edit, view, palette, on }) {
   courseLayer.id = "course-layer";
   const spotLayer = document.createElement("div");
   spotLayer.id = "spot-layer";
-  grid.append(courseLayer, spotLayer);
+  const gateLayer = document.createElement("div");
+  gateLayer.id = "gate-layer";
+  grid.append(courseLayer, spotLayer, gateLayer);
+  let gatesShown = "";
   let courseShown = "";
   let spotsShown = "";
   let size = "";
@@ -103,7 +115,7 @@ export function createGrid({ world, edit, view, palette, on }) {
     if (spots !== spotsShown) spotLayer.innerHTML = spotsShown = spots;
   };
 
-  /** Draw the track, with the outlines of its problems and, on the waypoint screen, its flags. */
+  /** Draw the track, with the outlines of its problems and, on the Checkpoints screen, its gates. */
   function render() {
     sizeGrid();
     const { track: now, mode } = edit.current();
@@ -130,7 +142,6 @@ export function createGrid({ world, edit, view, palette, on }) {
         if (!marks.has(`${x},${y}`)) marks.set(`${x},${y}`, { message: p.message, edges });
       }
     }
-    const flags = tool === "waypoints" && check.ok;
     for (const row of cells) {
       for (const cell of row) {
         const x = Number(cell.dataset.x);
@@ -170,13 +181,6 @@ export function createGrid({ world, edit, view, palette, on }) {
             delete cell.dataset.item;
           }
         }
-        if (flags && tile) {
-          cell.dataset.way = isWaypoint(tile) ? "on" : "off";
-          // A jump's flag stands on its first ramp, not over its gap (spec 32-05).
-          const box = tile.type === "jump" ? { cols: 1, rows: 1 } : sizeOf(tile);
-          cell.style.setProperty("--w", String(box.cols));
-          cell.style.setProperty("--h", String(box.rows));
-        } else delete cell.dataset.way;
         const mark = marks.get(`${x},${y}`);
         for (const side of ["left", "right", "top", "bottom"]) {
           cell.classList.toggle(`edge-${side}`, mark?.edges.includes(side) === true);
@@ -188,6 +192,10 @@ export function createGrid({ world, edit, view, palette, on }) {
     const course = now.open ? courseLayerSvg(now, world) : "";
     if (course !== courseShown) courseLayer.innerHTML = courseShown = course;
     showSpots(spotsOf(now));
+    const gates = tool === "gates" ? gatesSvg(gateMarks(now, mode), now, world) : "";
+    if (gates !== gatesShown) gateLayer.innerHTML = gatesShown = gates;
+    // Only a track that can be raced has checkpoints.
+    grid.classList.toggle("dimmed", tool === "gates" && !check.ok);
   }
 
   // Dragging and tapping. A gesture starts on a palette piece (a new tile) or a placed tile.
@@ -275,10 +283,13 @@ export function createGrid({ world, edit, view, palette, on }) {
       spotGesture = { pointer: e.pointerId, spot, x: e.clientX, y: e.clientY, moved: false };
       return;
     }
+    if (tool === "gates") {
+      const { x, y } = point(e);
+      return void on.gate(x, y);
+    }
     const tile = cell && tileAt(now, Number(cell.dataset.x), Number(cell.dataset.y));
     if (cell && stepping) return on.step(Number(cell.dataset.x), Number(cell.dataset.y));
     if (!cell || !tile) return;
-    if (tool === "waypoints") return void on.waypoint(tile.x, tile.y);
     if (flipping) return on.flip(tile);
     cell.classList.add("lit");
     gesture = {

@@ -5,6 +5,7 @@ import { SLIDE, createDrive } from "../../src/game/drive.js";
 import { createRace } from "../../src/game/race.js";
 import { A_TO_B, LONG_LOOP, SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
+import { oneGate } from "../drifter.js";
 import { autopilot } from "../autopilot.js";
 
 /** A table with no track, the same surface everywhere, so speed is the car's own. */
@@ -93,8 +94,8 @@ test("a flick keeps the held turn, and holding both counts as no steering", () =
 test("no faster: without the boost, a drift lap is never faster than a clean lap, on each built-in track", () => {
   for (const t of TRACKS) {
     const time = (/** @type {import("../../src/game/cars.js").Car} */ car) => {
-      const r = createRace({ track: t.track, mode: t.mode, laps: 1, car });
-      for (let i = 0; i < 60 * 600 && r.state.phase !== "finished"; i++) r.step(autopilot(r));
+      const r = createRace({ track: oneGate(t.track, t.mode), mode: t.mode, laps: 1, car });
+      for (let i = 0; i < 60 * 600 && r.state.phase !== "finished"; i++) r.step(autopilot(r, true));
       assert.equal(r.state.phase, "finished", `${t.name} finishes`);
       return r.state.time;
     };

@@ -141,13 +141,13 @@ test("progress follows the car along the track, counting laps across the line", 
 test("the player's progress is laps times the track plus the tiles counted", () => {
   const state = race.state;
   assert.equal(progressOf(state, path.length), 0);
-  state.next = 4;
+  state.road.next = 4;
   assert.equal(progressOf(state, path.length), 3);
   state.lap = 1;
-  state.next = 1;
+  state.road.next = 1;
   assert.equal(progressOf(state, path.length), path.length);
   state.lap = 0;
-  state.next = 1;
+  state.road.next = 1;
 });
 
 test("place counts those still racing who are ahead; finished cars are out", () => {

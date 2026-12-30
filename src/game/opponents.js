@@ -123,16 +123,7 @@ export function createOpponents({
   ) {
     throw new Error("The player's place is 0 to the number of opponents");
   }
-  // Computer cars keep to the road, so every tile is a waypoint to them (spec 21-02).
-  const road = {
-    ...track,
-    tiles: track.tiles.map((tile) => {
-      const kept = { ...tile };
-      delete kept.skip;
-      return kept;
-    }),
-  };
-  const setup = { track: road, mode, laps, car, world, assist: true };
+  const setup = { track, mode, laps, car, world, assist: true };
   // Made even for no opponents, so a track that cannot be raced always throws.
   const { path, sides } = createRace(setup);
   const cups = (track.spots ?? []).filter(
@@ -148,7 +139,7 @@ export function createOpponents({
     return { path: pieces, ...found };
   };
   const checked = /** @type {Extract<ReturnType<typeof checkTrack>, { ok: true }>} */ (
-    checkTrack(road, mode)
+    checkTrack(track, mode)
   );
   const main = routeOf(path, checked.links);
   // By every side way (spec 32-11), with the places the main way has.
@@ -181,7 +172,7 @@ export function createOpponents({
     /** The way round this lap, the car's slot and lap taken in turns, and the piece waited for. */
     function route() {
       const by = aside && (slot + state.lap) % 2 ? aside : main;
-      return { ...by, next: by === main ? state.next : sideRoutePlace(sides, state) };
+      return { ...by, next: by === main ? state.road.next : sideRoutePlace(sides, state.road) };
     }
 
     /**
@@ -261,7 +252,7 @@ export function createOpponents({
       const to = tile.type === "jump" ? jumpParts(tile).gap : tile;
       return [
         state.lap,
-        mainPlace(sides, state),
+        mainPlace(sides, state.road),
         -Math.hypot(to.x + 0.5 - body.x, to.y + 0.5 - body.y),
       ];
     }

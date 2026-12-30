@@ -4,6 +4,7 @@ import test from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
 import { touching } from "../../src/game/collision.js";
 import { onRoad, startPose } from "../../src/game/drive.js";
+import { withGates } from "../../src/game/gates.js";
 import { GRID_PLACES, freeLap, gridPose, startPlace } from "../../src/game/grid.js";
 import { createOpponents } from "../../src/game/opponents.js";
 import { COUNTDOWN, createRace, hud } from "../../src/game/race.js";
@@ -129,40 +130,36 @@ test("a place out of range throws", () => {
   }
 });
 
-/** A lap track with only these tiles of its race order, and the line, as waypoints. */
-function onlyWaypoints(/** @type {number[]} */ keep) {
+/** A lap track with gates only at these places of its race order. */
+function onlyGates(/** @type {number[]} */ keep) {
   const { track } = LAPS[0];
-  const path = pathOf(track);
-  const at = keep.map((i) => (i + path.length) % path.length);
-  return pathOf({
-    ...track,
-    tiles: track.tiles.map((t) => {
-      const i = path.indexOf(t);
-      return i === 0 || at.includes(i) ? t : { ...t, skip: true };
-    }),
-  });
+  const check = checkTrack(track, "laps");
+  assert.ok(check.ok);
+  const gates = keep.map((i) => (i + check.path.length) % check.path.length);
+  return { track: withGates(track, check, gates), mode: /** @type {const} */ ("laps") };
 }
+const free = (/** @type {{ track: any, mode: "laps" }} */ course, /** @type {number} */ place) =>
+  freeLap(pathOf(course.track), place, course);
 
-test("a free lap: every waypoint between the backmost car and the line (spec 23-06)", () => {
-  const behind = onlyWaypoints([-1]);
-  assert.equal(freeLap(behind, 3), true, "place 3 stands on the tile before the line");
-  assert.equal(freeLap(behind, 1), false, "place 1 stands on the start tile");
-  assert.equal(freeLap(onlyWaypoints([]), 1), true, "no waypoint but the line");
-  assert.equal(freeLap(onlyWaypoints([3]), 3), false);
-  assert.equal(freeLap(onlyWaypoints([3, -1]), 3), false);
-  assert.equal(freeLap(pathOf(LAPS[0].track), 3), false);
+test("no free lap: no gate can lie between the backmost car and the line (spec 36-02)", () => {
+  // The last seam before the line is further back than grid place 7.
+  assert.equal(free(onlyGates([-1]), 7), false);
+  assert.equal(free(onlyGates([3, -1]), 3), false);
+  assert.equal(free({ track: LAPS[0].track, mode: "laps" }, 3), false);
 });
 
 test("the player's place: front, back, a random draw, and front on a free lap (spec 23-06)", () => {
-  const path = pathOf(LAPS[0].track);
-  const at = (/** @type {"front" | "back" | "random"} */ start, draw = 0, p = path) =>
-    startPlace({ start, count: 3, path: p, random: () => draw });
+  const at = (
+    /** @type {"front" | "back" | "random"} */ start,
+    draw = 0,
+    course = { track: LAPS[0].track, mode: /** @type {const} */ ("laps") },
+    p = pathOf(course.track),
+  ) => startPlace({ start, count: 3, path: p, random: () => draw, ...course });
   assert.equal(at("front"), 0);
   assert.equal(at("back"), 3);
   assert.deepEqual(
     [0, 0.25, 0.5, 0.99].map((draw) => at("random", draw)),
     [0, 1, 2, 3],
   );
-  assert.equal(at("back", 0, onlyWaypoints([-1])), 0);
-  assert.equal(at("random", 0.99, onlyWaypoints([-1])), 0);
+  assert.equal(at("back", 0, onlyGates([-1])), 3);
 });

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "36"
 updated: 2026-12-30
 ---
 # Spec 36-01: gates on a track
 
-**Status:** Specified — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped (replaces waypoints)
 **Deliverable:** rules: the gate format and geometry in `src/game/`
@@ -92,5 +92,5 @@ Needs: nothing. Provides to every other spec of [[epic-36]].
 - **A to B.** Given an A to B track, then no gate stands at its finish piece; on one of two pieces the only seam has it.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `make check` passes

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "36"
 updated: 2026-12-30
 ---
 # Spec 36-07: the Checkpoints screen
 
-**Status:** Specified — 2026-12-30
+**Status:** Built — the browser tests on WebKit and CI are still owed — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the builder
@@ -42,6 +42,7 @@ Replaces the waypoint screen: every button and heading that says Waypoints says 
 - The number is a small badge drawn by the interface; gates here use the world's `other` colour.
 - "Only its author can change these checkpoints", "Checkpoints cannot be added to a published track" and "Turn Sync on to change checkpoints" replace the waypoint wording, as do the texts of `src/ui/saving.js`, `src/ui/editors.js`, `src/main.js`, `index.html` and `public/privacy.html`. The "always a waypoint" messages go.
 - The finish banner is not drawn here; the line piece shows it.
+- On the Checkpoints screen the title stands under the back arrow: the word is too long for its row.
 - Gates are one SVG layer over the grid. A tap is measured from the middle of each seam; a tie goes to the lower place.
 - When piece edits leave a route with no gate the default set shows again, with no message.
 - Messages: "Its checkpoints changed" after a refusal, "Checkpoints removed" after an accepted removal, "your checkpoints are not kept" when the track exists already.
@@ -67,7 +68,7 @@ Replaces the waypoint screen: every button and heading that says Waypoints says 
 - **Another author.** Given their published layout, when a gate is tapped, then nothing changes and the reason shows.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/builder.md` and `tracks.md` describe checkpoints
-- [ ] No `skip`, `isWaypoint`, `nextWaypoint`, `previousWaypoint`, `waypointsOf`, `onlyRemoves`, `toggleWaypoint` or writing of `W1` is left
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/builder.md` and `tracks.md` describe checkpoints
+- [x] No `skip`, `isWaypoint`, `nextWaypoint`, `previousWaypoint`, `waypointsOf`, `onlyRemoves`, `toggleWaypoint` or writing of `W1` is left
 - [ ] `make check` passes

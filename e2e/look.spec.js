@@ -46,11 +46,13 @@ test("looks: a race draws the table, the track, props and the car", async ({ pag
     "table",
     "track",
     "props",
+    "gate-ground",
     "beams",
     "rival",
     "ghost",
     "flames",
     "car",
+    "gates",
   ]);
   expect(now.props).toBeGreaterThan(0);
   expect(now.tableColour).toBe(BREAKFAST.colours.table);
@@ -58,13 +60,13 @@ test("looks: a race draws the table, the track, props and the car", async ({ pag
   expect(problems).toEqual([]);
 });
 
-test("car on top: the car is drawn above every prop", async ({ page }) => {
+test("car on top: the car is drawn above every prop, under the gates", async ({ page }) => {
   await open(page);
   await race(page, "Long loop");
   await skipCountdown(page);
   const { layers } = await scene(page);
   expect(layers.indexOf("car")).toBeGreaterThan(layers.indexOf("props"));
-  expect(layers.at(-1)).toBe("car");
+  expect(layers.slice(-2)).toEqual(["car", "gates"]);
 });
 
 test("builder look: the table and toy-track tiles, with no props", async ({ page }) => {
@@ -109,7 +111,11 @@ test("world as data: a test-only world races with its own colours and saves no b
   await page.evaluate((source) => {
     const pilot = new Function(`return ${source}`)();
     const r = window.__game.race();
-    for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) r.step(pilot(r));
+    // Gently: this world's road has half the grip, and a corner cut wide misses its gate.
+    for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) {
+      const fast = r.state.car.speed > 1;
+      r.step(fast ? { ...pilot(r), gas: false, brake: true } : pilot(r));
+    }
   }, autopilot.toString());
   await expect(page.locator("#finish")).toBeVisible();
   // The account is kept from the game's first opening (spec 09-01), and the settings hold the last

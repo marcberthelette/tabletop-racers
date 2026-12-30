@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emptyTrack, flip, place, toggleWaypoint, turn } from "../../src/game/builder.js";
+import { emptyTrack, flip, place, turn } from "../../src/game/builder.js";
 import { emptyHistory, record, redo, STEPS, undo } from "../../src/game/history.js";
 
 const state = (track, mode = "laps") => ({ mode, track });
@@ -22,14 +22,11 @@ test("undo takes a step back and redo brings it again", () => {
   assert.equal(redo(again.history, again.state), null);
 });
 
-test("turns, flips and waypoints come back exactly", () => {
+test("turns and flips come back exactly", () => {
   let track = place(emptyTrack(), 0, 0, "outerTurn");
   track = place(track, 6, 6, "straight");
   const before = state(track);
-  let changed = flip(turn(track, 0, 0), 0, 0);
-  const toggled = toggleWaypoint(changed, "laps", 0, 0);
-  assert.ok(toggled.ok === false || toggled.track);
-  if (toggled.ok) changed = toggled.track;
+  const changed = flip(turn(track, 0, 0), 0, 0);
   const after = state(changed);
   const back = undo(record(emptyHistory(), before, after), after);
   assert.deepEqual(back?.state, before);

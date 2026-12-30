@@ -12,7 +12,13 @@ import { LIMITS, createWindow, ipKeys } from "./abuse.js";
 import { BUILT_IN, createBoards, fingerprintOfCode } from "./boards.js";
 import { checkStored, createJudge, refuse } from "./check.js";
 import { MAX_CODE, readCode } from "../src/game/code.js";
-import { onlyRemoves, readLayers, readTrackId, sizeTrack, surfacesOf } from "../src/game/layers.js";
+import {
+  onlyRemovesGates,
+  readLayers,
+  readTrackId,
+  sizeTrack,
+  surfacesOf,
+} from "../src/game/layers.js";
 import { MAX_COLS, MAX_ROWS } from "../src/game/track.js";
 import { createResults } from "./results.js";
 import { nameUnnamed } from "./db.js";
@@ -699,8 +705,8 @@ export function createApp({
       counted(id, true, [400, "bad code"]);
       throw new Refusal(400, "bad code");
     }
-    // The waypoints (spec 21-03), kept only when this layout is first published.
-    if (!isWaypoints(sized, read.mode, layers)) counted(id, true, [400, "bad layers"]);
+    // The gates (spec 36-03), kept only when this layout is first published.
+    if (!isGates(sized, read.mode, layers)) counted(id, true, [400, "bad layers"]);
     const plan = names.publish(
       fingerprint,
       id,
@@ -761,8 +767,8 @@ export function createApp({
   }
 
   /**
-   * PUT /tracks/<fingerprint>/layers (spec 21-03): the author removes waypoints; one is never
-   * added back, so every entry already on a board stays valid.
+   * PUT /tracks/<fingerprint>/layers (spec 21-03): the author removes gates (spec 36-03); one is
+   * never added back, so every entry already on a board stays valid.
    * @param {import("node:http").IncomingMessage} req @param {string} fingerprint
    * @param {unknown} body @param {{ id: string | null }} ctx
    */
@@ -785,9 +791,9 @@ export function createApp({
     if (row.author !== id) return deny([403, "not author"]);
     const stored = String(row.layers);
     const read = readTrackId(String(row.code));
-    if (!read.ok || !isWaypoints(read.track, read.mode, layers)) return deny([400, "bad layers"]);
+    if (!read.ok || !isGates(read.track, read.mode, layers)) return deny([400, "bad layers"]);
     const next = /** @type {string} */ (layers);
-    if (!onlyRemoves(read.track, read.mode, stored, next)) {
+    if (!onlyRemovesGates(read.track, read.mode, stored, next)) {
       return deny([409, "adds waypoint", { layers: stored }]);
     }
     if (layers !== stored) {
@@ -1039,12 +1045,12 @@ const databaseBytes = (db) =>
   Number(db.prepare("PRAGMA page_size").get()?.page_size);
 
 /**
- * Whether a value is waypoints and nothing else: a published track's surfaces are part of its code
+ * Whether a value is gates (and the old "W1") and nothing else: a published track's surfaces are part of its code
  * and never change (spec 27-07).
  * @param {import("../src/game/track.js").Track} track @param {import("../src/game/track.js").Mode} mode
  * @param {unknown} layers
  */
-const isWaypoints = (track, mode, layers) =>
+const isGates = (track, mode, layers) =>
   typeof layers === "string" && surfacesOf(layers) === "" && readLayers(track, mode, layers).ok;
 
 /**

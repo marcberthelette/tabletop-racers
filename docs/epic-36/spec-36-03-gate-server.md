@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "36"
 updated: 2026-12-30
 ---
 # Spec 36-03: published gates on the server
 
-**Status:** Specified — 2026-12-30
+**Status:** Built — `make check` runs with the rest of the epic — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped
 **Deliverable:** backend: `server/`, the lobby rules in `src/game/lobby.js` and `api/openapi.json`
@@ -61,6 +61,6 @@ Needs: [[spec-36-01-gate-format]] (`G1`, `onlyRemovesGates`, `joinLayers`) and [
 - **Lobby.** Given `create`, `track`, `suggest` or a tournament leg with a `G1`, then `state` carries it to every member.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/server.md` and `docs/current/multiplayer.md` describe gates
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/server.md` and `docs/current/multiplayer.md` describe gates
 - [ ] `make check` passes

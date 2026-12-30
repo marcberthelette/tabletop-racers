@@ -72,11 +72,13 @@ test("the floor: past the table's edge the diner floor is drawn, red and cream o
     "table",
     "track",
     "props",
+    "gate-ground",
     "beams",
     "rival",
     "ghost",
     "flames",
     "car",
+    "gates",
   ]);
   expect(now.floorColour).toBe(BREAKFAST.colours.floor);
   // The camera shows 4 tiles from top to bottom round the car; its middle is at the middle of the

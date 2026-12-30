@@ -35,6 +35,8 @@
  * @property {number[]} [confetti] the colours of the finish confetti (spec 07-09); a world with
  *   none gets white pieces
  * @property {{ edge: number }} track the width of the road's raised edges, in tiles
+ * @property {{ next: number, other: number, finish: number }} [gate] the colours of the
+ *   checkpoint gates (spec 36-06); a world with none uses the breakfast ones
  * @property {{ road: Surface, offRoad: Surface }} surface
  * @property {Record<SurfaceItem, Surface>} spills what honey, milk, juice and crumbs do, as shares
  *   of the road's (spec 27-02)
@@ -76,6 +78,8 @@ export const BREAKFAST = {
   startLights: { lit: 0xff2d20, unlit: 0x2a2f38, board: 0x1b1f27, rim: 0x3a404c },
   confetti: [0xd62828, 0x269655, 0xf2c230, 0x4aa3df, 0xf08a24, 0xffffff],
   track: { edge: 0.05 },
+  // The next gate, every other one, and the finish banner while it is not next (spec 36-06).
+  gate: { next: 0xffb224, other: 0x4aa3df, finish: 0xffffff },
   // Off the road the top speed stays at 40% (A-002), so the driving of spec 02-02 is unchanged.
   surface: { road: { grip: 1, speed: 1 }, offRoad: { grip: 1, speed: 0.4 } },
   spills: {

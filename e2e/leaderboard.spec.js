@@ -1,6 +1,8 @@
 // The Leaderboard screen (spec 19-08), with the server's calls mocked.
 import { expect, test } from "@playwright/test";
 import { writeSamples } from "../src/game/ghost.js";
+import { SHORT_LOOP } from "../src/game/tracks.js";
+import { drivenSamples } from "./ghost-run.js";
 import { SIZES } from "./layout.js";
 import { hold, race, tap, tapId, ready } from "./helpers.js";
 import { API } from "./lobby-helpers.js";
@@ -12,8 +14,8 @@ const row = (rank) => ({
   tries: rank,
   ghost: `g${rank}`,
 });
-/** A car standing still for 600 steps, packed as the server answers a ghost. */
-const GHOST = { time: 600, ghost: writeSamples(new Int16Array((600 / 2 + 1) * 4)), at: null };
+/** A 3-lap ghost of 600 steps, through every gate, packed as the server answers one. */
+const GHOST = { time: 600, ghost: writeSamples(drivenSamples(SHORT_LOOP, 3, 600)), at: null };
 
 const answer = (route, body) =>
   route.fulfill({

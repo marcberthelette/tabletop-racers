@@ -73,11 +73,13 @@ test("seen on a phone: after a finish, the ghost is drawn and moves while the ca
     "table",
     "track",
     "props",
+    "gate-ground",
     "beams",
     "rival",
     "ghost",
     "flames",
     "car",
+    "gates",
   ]);
   // The player's car has not moved, and no time or lap changed because of the ghost.
   const now = await page.evaluate(() => structuredClone(window.__game.race().state.car));

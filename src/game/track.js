@@ -26,10 +26,11 @@ export const VERSION = 1;
  *   "cross" | "junction"} TileType
  * @typedef {0 | 90 | 180 | 270} Rotation
  * @typedef {{ x: number, y: number, type: TileType, rotation: Rotation, flip?: boolean,
- *   skip?: boolean, item?: import("./items.js").Item }} Tile
+ *   gate?: boolean, gateAgain?: boolean, item?: import("./items.js").Item }} Tile
  *   `x`, `y`: the top-left cell of the cells it covers (spec 22-01). `flip`: mirrored left to right
- *   before it is turned. `skip`: not a waypoint (spec 21-01). `item`: what
- *   lies on the road (spec 27-01)
+ *   before it is turned. `item`: what
+ *   lies on the road (spec 27-01). `gate`: a checkpoint gate at its entry, on a cross at its
+ *   first pass; `gateAgain`: at a cross's second (spec 36-01)
  * @typedef {{ cols: number, rows: number, tiles: Tile[], open?: boolean, boosts?: boolean,
  *   spots?: import("./spots.js").Spot[] }} Track
  *   `open`: an open table. `boosts`: random boosts. `spots`: what lies anywhere on the table
@@ -320,13 +321,14 @@ export function writeTrack(track) {
     cols: track.cols,
     rows: track.rows,
     ...extrasOf(track),
-    tiles: track.tiles.map(({ x, y, type, rotation, flip, skip, item }) => ({
+    tiles: track.tiles.map(({ x, y, type, rotation, flip, gate, gateAgain, item }) => ({
       x,
       y,
       type,
       rotation,
       ...(flip === true && { flip }),
-      ...(skip === true && !alwaysPassed(type) && { skip }),
+      ...(gate === true && { gate }),
+      ...(gateAgain === true && type === "cross" && { gateAgain }),
       ...(isItem(item) && holdsItem(type) && { item }),
     })),
   });
@@ -400,7 +402,8 @@ export function readTrack(text) {
     /** @type {Tile} */
     const tile = { x: t.x, y: t.y, type: t.type, rotation };
     if (t.flip === true) tile.flip = true;
-    if (t.skip === true && !alwaysPassed(t.type)) tile.skip = true;
+    if (t.gate === true) tile.gate = true;
+    if (t.gateAgain === true && t.type === "cross") tile.gateAgain = true;
     if (isItem(t.item) && holdsItem(t.type)) tile.item = t.item;
     if (isRetired(t.item)) retired = true;
     const cells = footprint(tile);

@@ -1,7 +1,8 @@
-// A track's waypoints on the phone (spec 21-05): saved, shared by link and raced, with its best
-// times kept true to them.
+// A track's gates on the phone (spec 36-04): saved, shared by link and raced, with its best times
+// kept true to them.
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
+import { withGates } from "../src/game/gates.js";
 import { writeGhost } from "../src/game/ghost.js";
 import { writeLayers } from "../src/game/layers.js";
 import { RULES_VERSION } from "../src/game/rules.js";
@@ -13,18 +14,14 @@ const API = "http://127.0.0.1:4174";
 const CODE = String(writeCode(KITCHEN, "laps"));
 const checked = checkTrack(KITCHEN, "laps");
 if (!checked.ok) throw new Error("not a track");
-/** KITCHEN with a corner of the race order removed. */
-const CUT = {
-  ...KITCHEN,
-  tiles: KITCHEN.tiles.map((t) =>
-    [7, 8, 9].includes(checked.path.indexOf(t)) ? { ...t, skip: true } : t,
-  ),
-};
+/** KITCHEN with two gates of its own. */
+const PLACES = [8, 14];
+const CUT = withGates(KITCHEN, checked, PLACES);
 const LAYERS = String(writeLayers(CUT, "laps"));
 const LINK = `#t=${CODE}.${LAYERS}`;
 const BEST = `tabletop-racers:best:${CODE}:laps:1`;
 const GHOST = `tabletop-racers:ghost:${CODE}:laps:1`;
-/** Times set on the layout with every waypoint. */
+/** Times set on the layout with the default gates. */
 const TIMES = {
   [BEST]: "900",
   [GHOST]: writeGhost({ time: 900, samples: new Int16Array(451 * 4) }, 1),
@@ -83,7 +80,7 @@ const saved = (page) =>
 const question = (/** @type {import("@playwright/test").Page} */ page) =>
   page.locator("#confirm-text");
 
-test("a link with a removed corner adds it so, and a race skips it after a reload too", async ({
+test("a link with its own gates adds it so, and a race has them after a reload too", async ({
   page,
 }) => {
   await openWith(page, { hash: LINK });
@@ -96,22 +93,16 @@ test("a link with a removed corner adds it so, and a race skips it after a reloa
   await ready(page);
   const { name } = await saved(page);
   await race(page, name, 1);
-  const crossed = await page.evaluate((source) => {
+  const gates = await page.evaluate((source) => {
     const pilot = new Function(`return ${source}`)();
     const r = window.__game.race();
-    // The corner itself, where the track sits on this phone's grid.
-    const { x, y } = r.path[8];
     while (r.state.phase === "countdown") window.__game.step(null);
-    let on = false;
-    for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) {
-      window.__game.step(pilot(r));
-      on ||= Math.floor(r.state.car.x) === x && Math.floor(r.state.car.y) === y;
-    }
-    return on;
+    for (let i = 0; i < 40000 && r.state.phase !== "finished"; i++) window.__game.step(pilot(r));
+    return r.course.gates;
   }, autopilot.toString());
   await expect(page.locator("#finish")).toBeVisible();
   await expect(page.locator("#finish-time")).toHaveText(/\d/);
-  expect(crossed, "the removed corner was cut").toBe(false);
+  expect(gates).toEqual(PLACES);
   expect(JSON.parse(String(await item(page, `tabletop-racers:layers:${CODE}`))).layers).toBe(
     LAYERS,
   );
@@ -156,13 +147,13 @@ test("cleared times stay gone: no own ghost is fetched, also once deleted and ad
   expect(fetched).toEqual([]);
 });
 
-test("a race whose waypoints changed while it ran keeps no time", async ({ page }) => {
+test("a race whose gates changed while it ran keeps no time", async ({ page }) => {
   await openWith(page, { hash: LINK });
   await tapId(page, "#confirm-ok");
   await expect(page.locator("#menu-message")).toContainText("New track from a link");
   const { name } = await saved(page);
   await race(page, name, 1);
-  // Changed elsewhere meanwhile: every tile is a waypoint again.
+  // Changed elsewhere meanwhile: the default gates again.
   await page.evaluate(() => {
     for (const key of Object.keys(localStorage)) {
       if (!key.startsWith("tabletop-racers:track:")) continue;

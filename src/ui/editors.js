@@ -1,9 +1,9 @@
 // The screens that work on the grid: the manual builder with its palette of recent pieces (spec
-// 34-05), and the waypoint and obstacle screens (spec 34-06). All three are the `#builder` section,
+// 34-05), and the checkpoint and obstacle screens (spec 34-06). All three are the `#builder` section,
 // told apart by its `data-tool`.
-import { flip, tileAt, toggleWaypoint } from "../game/builder.js";
+import { flip, gateMarks, markAt, tileAt, toggleGate } from "../game/builder.js";
 import { canFlip, isBend } from "../game/pieces.js";
-import { isWaypoint } from "../game/layers.js";
+import { gatesOf } from "../game/gates.js";
 import { generateSpots } from "../game/obstacles.js";
 import { guide, placeStart, turnStart } from "../game/guide.js";
 import { paletteOf, toFront } from "../game/palette.js";
@@ -33,24 +33,13 @@ const NO_START = "No room for a start line here";
 const CLEAN_LINE = "No cup or cereal on the start or finish";
 const NO_MORE_SPOTS = "No more room for spills";
 /** The name beside the back arrow, for each tool the builder's screen holds (#485). */
-const TITLES = { manual: "Manual builder", waypoints: "Waypoints", obstacles: "Obstacles" };
+const TITLES = { manual: "Manual builder", gates: "Checkpoints", obstacles: "Obstacles" };
 export const UNCOVERED = "A cup or cereal under the start or finish was removed";
 /** How long after a piece lands the next tap is ignored, so a double tap places one (spec 26-03). */
 const PLACE_PAUSE = 300;
 /** The palette shows 8 pieces, or 6 on a screen too low for 8 with 44 pixel buttons (spec 34-05). */
 const PALETTE_FIT = { most: 8, fewer: 6, height: 244 };
-/** Why a tile's waypoint cannot be changed. */
-const LOCKED = {
-  empty: "",
-  locked: "The start and finish are always waypoints",
-  last: "A lap needs one waypoint besides the start/finish",
-};
-/** Why a piece that is always a waypoint stays one. @type {Partial<Record<TileType, string>>} */
-const ALWAYS = {
-  jump: "A jump is always a waypoint",
-  cross: "A cross is always a waypoint",
-  junction: "A junction is always a waypoint",
-};
+const KEEP_ONE = "Every way round needs a checkpoint";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -107,7 +96,7 @@ export function createEditors({
   const moreButton = buttonById("build-pieces");
   const stepsButton = buttonById("build-steps");
   const raceButton = buttonById("manual-race");
-  const waypointsButton = buttonById("build-waypoints");
+  const gatesButton = buttonById("build-gates");
   const obstaclesButton = buttonById("build-obstacles");
   const generateButton = buttonById("build-generate");
   const scatterButton = buttonById("build-scatter");
@@ -148,7 +137,7 @@ export function createEditors({
     palette: pieces,
     on: {
       step: tapStep,
-      waypoint: (x, y) => void tapWaypoint(x, y),
+      gate: (x, y) => void tapGate(x, y),
       flip: tapFlip,
       edit: (next, placed) => {
         const changed = next !== edit.current().track;
@@ -244,12 +233,12 @@ export function createEditors({
       ? stepLine(on)
       : `${name || "New track"}: ${messages.join(" · ") || "ready to race"}`;
     const manual = now === "manual";
-    for (const b of [waypointsButton, obstaclesButton, generateButton, stepsButton, raceButton]) {
+    for (const b of [gatesButton, obstaclesButton, generateButton, stepsButton, raceButton]) {
       b.hidden = !manual;
     }
     scatterButton.hidden = now !== "obstacles";
-    // Only a track that can be raced has waypoints and obstacles.
-    for (const b of [waypointsButton, obstaclesButton, raceButton, scatterButton]) {
+    // Only a track that can be raced has checkpoints and obstacles.
+    for (const b of [gatesButton, obstaclesButton, raceButton, scatterButton]) {
       b.disabled = !check.ok;
     }
     for (const b of itemButtons) b.disabled = !check.ok;
@@ -285,27 +274,29 @@ export function createEditors({
     step(flip(edit.current().track, tile.x, tile.y));
   }
 
-  /** @param {number} x @param {number} y */
-  async function tapWaypoint(x, y) {
+  /** A tap on the Checkpoints screen. @param {number} x @param {number} y in tiles */
+  async function tapGate(x, y) {
     if (asking) return;
     const before = edit.current();
-    if (!checkTrack(before.track, before.mode).ok) return;
+    if (!markAt(gateMarks(before.track, before.mode), x, y)) return;
     const mine = saving.publishedSame();
     if (mine) {
       asking = true;
       const yours = await saving.author();
       asking = false;
-      if (yours === undefined || tool() !== "waypoints") return;
+      if (yours === undefined || tool() !== "gates") return;
       if (yours === false) return note(NOT_AUTHOR);
       if (yours === null) return note(syncing() ? NOT_SAVED : SYNC_OFF);
     }
     const { track, mode } = edit.current();
-    const tile = tileAt(track, x, y);
+    const mark = markAt(gateMarks(track, mode), x, y);
+    if (!mark) return;
     // A published removal is for good; one not yet saved can be tapped back.
-    const gone = mine && tileAt(mine.track, x, y);
-    if (tile && gone && !isWaypoint(gone) && !isWaypoint(tile)) return note(NOT_ADDED);
-    const result = toggleWaypoint(track, mode === "laps" ? "laps" : "aToB", x, y);
-    if (!result.ok) return note((tile && ALWAYS[tile.type]) ?? LOCKED[result.reason]);
+    if (mine && mark.number === null && !gatesOf(mine.track, mine.mode)?.includes(mark.place)) {
+      return note(NOT_ADDED);
+    }
+    const result = toggleGate(track, mode, mark.place);
+    if (!result.ok) return note(KEEP_ONE);
     step(result.track);
   }
   /** A published track whose author is not known is asked about, as Rename does. */

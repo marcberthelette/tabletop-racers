@@ -2,7 +2,7 @@
 // questions asked first, and what the phone keeps once the server has said yes. The rules of what is
 // offered are in src/game/publishing.js.
 import { publishActions } from "../game/publishing.js";
-import { waypointsOf, writeLayers } from "../game/layers.js";
+import { routeOf, writeLayers } from "../game/layers.js";
 import { checkTrack } from "../game/track.js";
 import { ask } from "./dialog.js";
 
@@ -142,7 +142,7 @@ export function createPublishing(deps) {
   async function send(id, code, how) {
     const at = player();
     const t = find(id);
-    const layers = waypointsOf((t && writeLayers(t.track, t.mode)) ?? "");
+    const layers = routeOf((t && writeLayers(t.track, t.mode)) ?? "");
     const result = await sync.publish(code, { ...how, layers });
     if (!result.ok) {
       if (result.reason === "taken") return { taken: result.suggestion };

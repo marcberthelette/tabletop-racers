@@ -1,4 +1,8 @@
 // Spec 31-03: the tournament in the lobby's rules.
+import { withGates } from "../../src/game/gates.js";
+import { writeLayers } from "../../src/game/layers.js";
+import { checkTrack } from "../../src/game/track.js";
+import { SHORT_LOOP } from "../../src/game/tracks.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { writeCode } from "../../src/game/code.js";
@@ -160,6 +164,21 @@ test("old legs: every tournament message uses up the held ones", () => {
   w.send("a", set({ laps: 9 }));
   legs(w, 1);
   assert.deepEqual(w.send("a", set()).replies, []);
+});
+
+test("a leg carries its gates to the race", () => {
+  const own = {
+    ...SHORT_LOOP,
+    tiles: SHORT_LOOP.tiles.map((t) => (t.type === "startFinish" ? { ...t, rotation: 90 } : t)),
+  };
+  const check = checkTrack(own, "laps");
+  assert.ok(check.ok);
+  const gates = String(writeLayers(withGates(own, check, [5, 12]), "laps"));
+  const { w } = room(2);
+  legs(w, 4);
+  w.send("a", { type: "leg", i: 0, track: String(writeCode(own, "laps")), layers: gates });
+  w.send("a", set());
+  assert.equal(w.lobby.tournament?.legs[0].layers, gates);
 });
 
 test("a leg that does not read is refused bad_track and empties its slot", () => {

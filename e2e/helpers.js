@@ -1,4 +1,5 @@
 // What the browser tests share: holding the phone, opening the game and starting a race.
+import { gateMarks } from "../src/game/builder.js";
 import { expect } from "@playwright/test";
 import { emptyTrack } from "../src/game/builder.js";
 import { writeCode } from "../src/game/code.js";
@@ -199,9 +200,6 @@ const SIZE_VALUES = ["small", "normal", "large", "xlarge"];
 /** In Settings, choose a Button size by its name. */
 export const sizeTo = (page, name) =>
   tapId(page, `#settings [data-button-size="${SIZE_VALUES[SIZE_NAMES.indexOf(name)]}"]`);
-
-/** In Settings, choose Next tile: 0 is Off, -30 Dim and 30 Tint. */
-export const tintTo = (page, percent) => tapId(page, `#settings [data-tint="${percent}"]`);
 
 /** In the open picker, tap the Built in or saved card with this name. */
 export async function pickCard(page, name) {
@@ -413,4 +411,26 @@ export const builderLine = (page) =>
 export async function pickTable(page, table) {
   await toBuilderMenu(page);
   await tapId(page, `[data-table="${table}"]`);
+}
+
+/**
+ * On the Checkpoints screen, tap the seam of a place, or so far beside it, in tiles.
+ * @param {import("@playwright/test").Page} page @param {any} track the track on the grid
+ */
+export async function tapSeam(page, track, place, beside = { x: 0, y: 0 }) {
+  const mark = gateMarks(track, "laps").find((m) => m.place === place);
+  if (!mark) throw new Error(`no seam at ${place}`);
+  await page.waitForFunction(() => !window.__game.guarded());
+  await page.evaluate(
+    ([x, y]) => {
+      const grid = document.getElementById("grid");
+      const box = grid?.querySelector('[data-x="0"][data-y="0"]')?.getBoundingClientRect();
+      if (!grid || !box) throw new Error("no grid");
+      const at = { clientX: box.left + x * box.width, clientY: box.top + y * box.height };
+      const touch = { bubbles: true, pointerType: "touch", isPrimary: true, ...at };
+      grid.dispatchEvent(new PointerEvent("pointerdown", touch));
+      grid.dispatchEvent(new PointerEvent("pointerup", touch));
+    },
+    [mark.line.x + beside.x, mark.line.y + beside.y],
+  );
 }

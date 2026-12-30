@@ -1,6 +1,9 @@
 // A cross in the real game (specs 32-08 and 32-09): racing it, keeping it and building it.
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
+import { withGates } from "../src/game/gates.js";
+import { writeLayers } from "../src/game/layers.js";
+import { checkTrack } from "../src/game/track.js";
 import { autopilot } from "../tests/autopilot.js";
 import { EIGHT } from "../tests/crosses.js";
 import {
@@ -13,54 +16,55 @@ import {
   skipCountdown,
   tap,
   tapId,
-  tintTo,
   toBuilder,
   touch,
 } from "./helpers.js";
 
+// A gate where each pass leads into the cross (spec 36-01: places 5 and 13).
+const checked = checkTrack(EIGHT, "laps");
+if (!checked.ok) throw new Error("the track");
+const PASSES = [5, 13];
 const CODE = String(writeCode(EIGHT, "laps"));
+const LINK = `${CODE}.${writeLayers(withGates(EIGHT, checked, PASSES), "laps")}`;
 
-/** Let the test driver run until this piece of the race order is next. */
-const driveTo = (page, next) =>
+/** Let the test driver run until this place, or the line, is the one awaited; give what is drawn. */
+const driveTo = (page, place) =>
   page.evaluate(
     async ([source, wanted]) => {
       const pilot = new Function(`return ${source}`)();
       const game = window.__game;
-      for (let i = 0; i < 2000 && game.race().state.next !== wanted; i++) {
+      const awaited = () => game.scene().gates.find((g) => g.colour === "next")?.place;
+      const frame = () => new Promise((done) => requestAnimationFrame(() => done(undefined)));
+      for (let i = 0; i < 2000 && awaited() !== wanted; i++) {
         game.step(pilot(game.race()));
+        if (i % 5 === 4) await frame();
       }
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      const piece = game.race().path[game.race().state.next];
-      return { type: piece?.type, tint: game.scene().tint };
+      return game.scene().gates.filter((g) => g.colour === "next");
     },
-    [autopilot.toString(), next],
+    [autopilot.toString(), place],
   );
 
-test("race, link and keep: an eight from a link is raced, the cross tinted when it is next", async ({
+test("race, link and keep: an eight from a link is raced, a gate on each pass of the cross", async ({
   page,
 }) => {
   await hold(page, "landscape");
-  await page.goto(`/?test#t=${CODE}`);
+  await page.goto(`/?test#t=${LINK}`);
   await ready(page);
   await tapId(page, "#confirm-ok");
   expect(await page.evaluate(() => window.__game.code())).toBe(CODE);
 
-  await tap(page, "Settings");
-  await tintTo(page, 30);
-  await tap(page, "Back");
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   await skipCountdown(page);
   const passes = await page.evaluate(() =>
     window.__game.race().path.flatMap((t, i) => (t.type === "cross" ? [i] : [])),
   );
-  expect(passes).toHaveLength(2);
-  for (const pass of passes) {
-    const at = await driveTo(page, pass);
-    expect(at.type).toBe("cross");
-    const cross = await page.evaluate((i) => window.__game.race().path[i], pass);
-    expect(at.tint).toMatchObject({ x: cross.x, y: cross.y });
-  }
+  expect(passes).toEqual(PASSES);
+  // Each pass's gate is orange in its turn, then the line's.
+  expect(await driveTo(page, 5)).toEqual([{ place: 5, colour: "next" }]);
+  expect(await driveTo(page, 13)).toEqual([{ place: 13, colour: "next" }]);
+  expect(await driveTo(page, 0)).toEqual([{ place: 0, colour: "next", finish: true }]);
 
   await page.reload();
   await ready(page);
@@ -104,10 +108,6 @@ test("build: a cross dragged into an eight races, and a tap leaves it", async ({
   await expect(cell(page, 3, 3)).not.toHaveAttribute("data-type", "cross");
   await tapId(page, "#build-redo");
 
-  await tap(page, "Waypoints");
-  await touch(page, cell(page, 3, 3));
-  await expect(line(page)).toHaveText("A cross is always a waypoint");
-  await tapId(page, "#tool-back");
   await tap(page, "Flip");
   await touch(page, cell(page, 3, 3));
   await expect(line(page)).toHaveText("This piece looks the same flipped");

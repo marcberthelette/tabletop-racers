@@ -143,7 +143,7 @@ test("Settings has no racer name and no Sync control; What's new and Account are
   await expect(page.getByText("Racer name")).toBeHidden();
   await expect(page.locator("#settings").getByText("Sync")).toHaveCount(0);
   await expect(page.locator("#settings").getByRole("link", { name: "Privacy" })).toHaveCount(0);
-  for (const name of ["Button size", "On-screen controls", "Next tile"]) {
+  for (const name of ["Button size", "On-screen controls"]) {
     await expect(page.locator("#settings-rows").getByText(name).first()).toBeVisible();
   }
   // The head bar holds Back, What's new and Account, in that order, and no Leaderboard.

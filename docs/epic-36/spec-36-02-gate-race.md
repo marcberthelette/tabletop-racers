@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "36"
 updated: 2026-12-30
 ---
 # Spec 36-02: racing through gates
 
-**Status:** Specified — 2026-12-30
+**Status:** Built — the browser tests run with the rest of the epic — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped
 **Deliverable:** rules: the race, the run check and live places in `src/game/`
@@ -55,6 +55,10 @@ Provides:
 - The run check of the 10-minute ghost takes at most 1 second.
 - Browser tests that read `state.next` as the next tile (junction, cross, jump, next-tile) are updated here.
 
+- A computer car takes a gate 0.25 tile wider than a player's: it runs wide in bends, and its times go on no board.
+- Past a gate it has not passed, a computer car goes back two pieces; past the end of an A to B track beside its line, it goes back to cross it.
+- A crossing of the line after a gate counted only by the slack is tried both ways, so the check never forces a lap the race did not count.
+
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
@@ -79,6 +83,6 @@ Provides:
 - **Two splits.** Given two splits in a row, one with a gate-free way, then the gates of each are asked for correctly.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/racing.md` and `driving.md` describe the gate rules: counting, falls, splits, jumps, the start grid
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/racing.md` and `driving.md` describe the gate rules: counting, falls, splits, jumps, the start grid
 - [ ] `make check` passes
