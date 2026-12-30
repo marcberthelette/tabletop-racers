@@ -11,6 +11,7 @@ import {
   tapId,
   wait,
   ready,
+  toHome,
 } from "./helpers.js";
 
 const screen = (page) => page.evaluate(() => window.__game.screen());
@@ -285,4 +286,17 @@ test("other racers' names: a saved value nobody knows shows Big", async ({ page 
   await open(page);
   await tapId(page, "#open-settings");
   await expect(page.locator('[data-names="big"]')).toHaveAttribute("aria-pressed", "true");
+});
+
+test("all four rows show above the preview on a 360 high phone", async ({ page }) => {
+  await open(page);
+  await page.setViewportSize({ width: 800, height: 360 });
+  await toHome(page);
+  await tap(page, "Settings");
+  for (const row of ["#size-row", "#controls-row", "#names-row", "#tint-row"]) {
+    await expect(page.locator(row)).toBeInViewport({ ratio: 1 });
+  }
+  // The preview's buttons stay their true size.
+  const gas = await page.locator('#settings-preview [data-look="gas"]').boundingBox();
+  expect(Math.round(gas.height)).toBe(99);
 });

@@ -422,7 +422,7 @@ export function createLobbyScreen(options) {
     if (button("lobby-end").disabled || panel.quiet()) return;
     if (await behind("End the tournament?", "End", "Cancel")) client?.setTournament(0);
   });
-  for (const id of ["lobby-leave", "lobby-room-back"]) onTap(button(id), () => void leave());
+  onTap(button("lobby-room-back"), () => void leave());
   onTap(button("lobby-notice-menu"), close);
   addEventListener("pagehide", () => client?.close());
 
@@ -472,7 +472,7 @@ export function createLobbyScreen(options) {
           v === "join"
             ? "lobby-join-back"
             : v === "room"
-              ? "lobby-leave"
+              ? "lobby-room-back"
               : v === "notice"
                 ? "lobby-notice-menu"
                 : "lobby-entry-back",
