@@ -1,5 +1,5 @@
 // The art files (spec 35-02): fetched once, before anything is drawn. The pictures put a file's
-// text inside their own SVG; the race draws the texture made from it here, once, at start.
+// text inside their own SVG; the race draws the texture made from it here, once, when first used.
 import { CanvasSource, Texture } from "pixi.js";
 
 /** The files of each art folder under `src/assets/`, without `.svg`. */
@@ -66,7 +66,7 @@ export const PIXELS_PER_TILE = 512;
 /** How long one file may take to arrive, in milliseconds, before it counts as failed. */
 const FETCH_LIMIT = 15000;
 
-/** @typedef {{ text: string, box: [number, number, number, number], texture: Texture | null }} Art
+/** @typedef {{ text: string, box: [number, number, number, number], image: HTMLImageElement | null, texture: Texture | null }} Art
  *   box: the view box, in tiles */
 /** @type {Map<string, Art>} */
 const loaded = new Map();
@@ -85,10 +85,10 @@ async function fetchArt(key) {
 }
 
 /**
- * The race's texture of a file, with mipmaps so a small drawing does not shimmer.
+ * A file as an image the size of its texture, so a file that is no picture fails at the start.
  * @param {string} text @param {Art["box"]} box
  */
-async function rasterise(text, [, , w, h]) {
+async function decode(text, [, , w, h]) {
   const [width, height] = [w, h].map((tiles) => Math.ceil(tiles * PIXELS_PER_TILE));
   const sized = text.replace(/<svg\b[^>]*>/, (root) =>
     root
@@ -103,15 +103,23 @@ async function rasterise(text, [, , w, h]) {
       image.onerror = () => reject(new Error("not a picture"));
       image.src = url;
     });
-    const canvas = document.createElement("canvas");
-    [canvas.width, canvas.height] = [width, height];
-    canvas.getContext("2d")?.drawImage(image, 0, 0, width, height);
-    return new Texture({
-      source: new CanvasSource({ resource: canvas, autoGenerateMipmaps: true }),
-    });
+    return image;
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/**
+ * The race's texture of a decoded file, with mipmaps so a small drawing does not shimmer.
+ * @param {HTMLImageElement} image
+ */
+function rasterise(image) {
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [image.width, image.height];
+  canvas.getContext("2d")?.drawImage(image, 0, 0);
+  return new Texture({
+    source: new CanvasSource({ resource: canvas, autoGenerateMipmaps: true }),
+  });
 }
 
 /** @param {string} key @param {(key: string) => Promise<string> | string} read */
@@ -121,9 +129,9 @@ async function load(key, read) {
     /viewBox="([^"]*)"/.exec(text)?.[1].split(" ").map(Number)
   );
   if (!box) throw new Error(`${key}: no view box`);
-  // With no page (the unit tests) there is no race, so no texture.
-  const texture = typeof document === "undefined" ? null : await rasterise(text, box);
-  loaded.set(key, { text, box, texture });
+  // With no page (the unit tests) there is no race, so no image.
+  const image = typeof document === "undefined" ? null : await decode(text, box);
+  loaded.set(key, { text, box, image, texture: null });
 }
 
 /**
@@ -163,7 +171,12 @@ export const artSvg = (folder, name) => art(folder, name).text;
 export const artBox = (folder, name) => art(folder, name).box;
 
 /** The race's texture of a file. @param {string} folder @param {string} name */
-export const artTexture = (folder, name) => /** @type {Texture} */ (art(folder, name).texture);
+export function artTexture(folder, name) {
+  const found = art(folder, name);
+  // Made on first use: most races use a few of the files, and a large texture is slow to draw.
+  found.texture ??= rasterise(/** @type {HTMLImageElement} */ (found.image));
+  return found.texture;
+}
 
 /**
  * A file as part of a picture: its root placed at its view box, in tiles, and recoloured where a

@@ -123,9 +123,11 @@ const lamps = [...shown.lights.querySelectorAll(".lamp")];
 
 const keys = readControls(document);
 const controls = keys.controls;
-const scene = await createScene(host);
-// The art is there before anything draws a car or a track.
-await loadArtOrAsk([...CARS.map((c) => `cars/${c.art}`), ...WORLDS.map((w) => `worlds/${w.art}`)]);
+// The art is there before anything draws a car or a track; it loads while the scene starts.
+const [scene] = await Promise.all([
+  createScene(host),
+  loadArtOrAsk([...CARS.map((c) => `cars/${c.art}`), ...WORLDS.map((w) => `worlds/${w.art}`)]),
+]);
 const confetti = createConfetti($("#finish"));
 // The world and car for now; the browser tests may swap in test-only ones under ?test.
 let world = BREAKFAST;
