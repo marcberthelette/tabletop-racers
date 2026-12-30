@@ -82,7 +82,8 @@ test("fits: with 8 members on 568x320, Ready or Start and Leave are wholly on sc
   await expect(a.page.locator("#lobby-count")).toHaveText("1/8 ready");
   for (const page of [a.page, b]) {
     await page.setViewportSize({ width: 568, height: 320 });
-    for (const id of ["#lobby-leave", page === b ? "#lobby-ready" : "#lobby-start"]) {
+    await expect(page.getByRole("button", { name: "Leave", exact: true })).toHaveCount(0);
+    for (const id of ["#lobby-room-back", page === b ? "#lobby-ready" : "#lobby-start"]) {
       const box = await page.locator(id).boundingBox();
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.y).toBeGreaterThanOrEqual(0);

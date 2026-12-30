@@ -200,7 +200,7 @@ test("leave: the member goes to the menu, and the others are told and the next h
 }, testInfo) => {
   const a = await host(browser, testInfo);
   const b = await guest(browser, testInfo, a.code);
-  await tapId(a.page, "#lobby-leave");
+  await tapId(a.page, "#lobby-room-back");
   await expect(a.page.locator("#confirm")).toBeVisible();
   await tapId(a.page, "#confirm-ok");
   await expect(a.page.locator("#home")).toBeVisible();
@@ -543,7 +543,7 @@ test("room buttons: from the menu, Account's Back reaches the menu, with no Lead
   browser,
 }, testInfo) => {
   const a = await host(browser, testInfo);
-  await tapId(a.page, "#lobby-leave");
+  await tapId(a.page, "#lobby-room-back");
   await tapId(a.page, "#confirm-ok");
   await tapId(a.page, "#home-account");
   await expect(a.page.locator("#account-board")).toHaveCount(0);
@@ -557,7 +557,7 @@ test("leave question: the room stays behind it; Stay and Esc keep the lobby, Lea
 }, testInfo) => {
   const a = await host(browser, testInfo);
   const b = await guest(browser, testInfo, a.code);
-  await tapId(a.page, "#lobby-leave");
+  await tapId(a.page, "#lobby-room-back");
   await expect(a.page.locator("#confirm-text")).toHaveText("Leave the lobby?");
   await expect(a.page.locator("#lobby-code-big")).toBeVisible();
   await expect(a.page.locator("#home")).toBeHidden();
@@ -566,12 +566,12 @@ test("leave question: the room stays behind it; Stay and Esc keep the lobby, Lea
   }
   await tapId(a.page, "#confirm-cancel");
   await stillIn(a.page, 2);
-  await tapId(a.page, "#lobby-leave");
+  await tapId(a.page, "#lobby-room-back");
   await a.page.waitForFunction(() => !window.__game.guarded());
   await a.page.keyboard.press("Escape");
   await expect(a.page.locator("#confirm")).toBeHidden();
   await stillIn(a.page, 2);
-  await tapId(a.page, "#lobby-leave");
+  await tapId(a.page, "#lobby-room-back");
   await tapId(a.page, "#confirm-ok");
   await expect(a.page.locator("#home")).toBeVisible();
   await expect(names(b)).toHaveCount(1);
@@ -587,7 +587,7 @@ test("the race wins: a start closes Settings and the leave question", async ({
   await ready(c);
   await tapId(b, "#lobby-settings");
   await expect(b.locator("#settings")).toBeVisible();
-  await tapId(c, "#lobby-leave");
+  await tapId(c, "#lobby-room-back");
   await tapId(a.page, "#lobby-start");
   for (const page of [b, c]) {
     await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");

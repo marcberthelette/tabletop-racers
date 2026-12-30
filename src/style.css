@@ -3240,3 +3240,70 @@ body[data-cup] #restart,
 #home-laps {
   font-size: 14px;
 }
+
+/* The manual builder's back arrow and name (#485), in one row so the side column is no taller. */
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 96px;
+}
+
+#tool-title {
+  margin: 0;
+  color: var(--panel-text);
+  font-size: 11px;
+  line-height: 13px;
+}
+
+#builder .build-side button.icon.back {
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  border-color: var(--race);
+  border-radius: 50%;
+  color: var(--race);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+#builder #palette .glyph {
+  width: 28px;
+  height: 28px;
+}
+
+/* Settings (#486): the preview and the body's edges are tight, so all four rows fit a 360 high
+   phone; the buttons keep their true size. */
+#settings .full-body {
+  padding-block: 4px;
+}
+
+#settings #settings-preview {
+  margin-bottom: 4px;
+  padding-block: 4px;
+}
+
+/* With opponents the place is the news: large, with no label to read (#486). */
+#finish #finish-place {
+  justify-content: center;
+}
+
+#finish #finish-place dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#finish #finish-place dd {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@media (max-height: 340px) {
+  #finish #finish-place dd {
+    font-size: 22px;
+  }
+}

@@ -62,7 +62,7 @@ async function lobby(browser, testInfo, { own = null } = {}) {
   const code = (await first.locator("#lobby-code-big").textContent()).trim();
   const second = await guest(browser, testInfo, code);
   if (own) {
-    await tapId(second, "#lobby-leave");
+    await tapId(second, "#lobby-room-back");
     await tapId(second, "#confirm-ok");
     await save(second, "Sticky Toast", own);
     await tapMultiplayer(second);

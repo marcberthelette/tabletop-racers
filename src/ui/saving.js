@@ -167,15 +167,15 @@ export function createSaving({
 
   // The four boxes of a name: one or two words before the noun, the noun, and an optional last
   // word. Optional boxes start on a dash, for none.
-  /** @param {HTMLSelectElement} box @param {readonly string[]} words @param {boolean} optional */
-  const fill = (box, words, optional) => {
-    if (optional) box.append(new Option("—", ""));
+  /** @param {HTMLSelectElement} box @param {readonly string[]} words @param {string} none what an optional box reads while empty */
+  const fill = (box, words, none) => {
+    if (none) box.append(new Option(none, ""));
     for (const word of words) box.append(new Option(word, word));
   };
-  fill(prefix1, BREAKFAST_NAMES.prefixes, false);
-  fill(prefix2, BREAKFAST_NAMES.prefixes, true);
-  fill(noun, BREAKFAST_NAMES.nouns, false);
-  fill(postfix, BREAKFAST_NAMES.postfixes, true);
+  fill(prefix1, BREAKFAST_NAMES.prefixes, "");
+  fill(prefix2, BREAKFAST_NAMES.prefixes, "+ Word");
+  fill(noun, BREAKFAST_NAMES.nouns, "");
+  fill(postfix, BREAKFAST_NAMES.postfixes, "+ Ending");
   /** The name the boxes show. */
   const picked = () =>
     joinName({

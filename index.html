@@ -50,6 +50,12 @@
           d="M2 20c0-3.9 3.1-6 7-6s7 2.1 7 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.5.8 4 2.7 4 5.5"
         />
       </symbol>
+      <symbol id="icon-more" viewBox="0 0 24 24">
+        <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6" />
+      </symbol>
+      <symbol id="icon-flip" viewBox="0 0 24 24">
+        <path d="M12 3v3M12 10.5v3M12 18v3M9 7l-6 5 6 5zM15 7l6 5-6 5z" />
+      </symbol>
       <symbol id="icon-builder" viewBox="0 0 24 24">
         <path d="M3 21v-9a9 9 0 0 1 9-9h9v6h-9a3 3 0 0 0-3 3v9zM3 15h6M15 3v6" />
       </symbol>
@@ -488,7 +494,9 @@
         <button type="button" data-piece="jump" aria-label="Jump"></button>
         <button type="button" data-piece="cross" aria-label="Cross"></button>
         <button type="button" data-piece="junction" aria-label="Junction"></button>
-        <button type="button" id="build-pieces" aria-label="More pieces" hidden>…</button>
+        <button type="button" id="build-pieces" aria-label="More pieces" hidden>
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-more" /></svg>
+        </button>
         <button
           type="button"
           data-item="honey"
@@ -526,7 +534,7 @@
         ></button>
         <button type="button" data-item="cup" aria-label="Cup" aria-pressed="false" hidden></button>
         <button type="button" id="build-flip" aria-label="Flip" aria-pressed="false">
-          <span aria-hidden="true">⇋</span>
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-flip" /></svg>
         </button>
         <button type="button" id="build-done" hidden>Done</button>
       </div>
@@ -543,7 +551,10 @@
         </div>
       </div>
       <div class="build-side card">
-        <button type="button" id="tool-back"><span aria-hidden="true">← </span>Back</button>
+        <div class="side-head">
+          <button type="button" id="tool-back" class="icon back" aria-label="Back">←</button>
+          <h1 id="tool-title"></h1>
+        </div>
         <div id="manual-tools" class="tool-column">
           <button type="button" id="build-waypoints">Waypoints</button>
           <button type="button" id="build-obstacles">Obstacles</button>
@@ -1034,7 +1045,6 @@
             <button type="button" id="lobby-end" hidden>End tournament</button>
             <button type="button" id="lobby-collision"></button>
             <button type="button" id="lobby-spectate" hidden>Spectate</button>
-            <button type="button" id="lobby-leave">Leave</button>
             <button type="button" id="lobby-ready" class="main" aria-pressed="false">Ready</button>
             <button type="button" id="lobby-start" class="main" hidden>▶ Start</button>
           </div>

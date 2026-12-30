@@ -119,6 +119,21 @@ export function tileSvg(type, world, flip = false, table = null) {
   return `<svg viewBox="0 0 ${cols} ${rows}" aria-hidden="true">${paths}${cereal}</svg>`;
 }
 
+/**
+ * A piece as its palette button shows it: a jump is three cells long and unreadably small whole, so
+ * its button shows the ramp of its last cell alone (#485).
+ * @param {import("../game/track.js").TileType} type
+ * @param {import("../game/worlds.js").World} world
+ * @param {"piece" | "grid" | null} table
+ */
+export function paletteSvg(type, world, table) {
+  const svg = tileSvg(type, world, false, table);
+  // Clipped, or the other ramp would lie over the button above.
+  return type === "jump"
+    ? svg.replace(/viewBox="[^"]*"/, 'viewBox="0 2 1 1" style="overflow: hidden"')
+    : svg;
+}
+
 /** How much larger than the race's a loop is drawn in the builder, to show in a 24 pixel cell. */
 const LOOP_SHOWN = 2.4;
 
