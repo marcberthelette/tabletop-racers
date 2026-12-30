@@ -8,6 +8,9 @@ import { BREAKFAST } from "../../src/game/worlds.js";
 import { tileSvg, trackSvg } from "../../src/render/tiles.js";
 import { createTracks } from "../../src/storage.js";
 import { WIDE_LAP } from "../wide.js";
+import { loadTestArt } from "../art.js";
+
+await loadTestArt("worlds/breakfast");
 
 const TRACK = { ...WIDE_LAP, cols: 12 };
 

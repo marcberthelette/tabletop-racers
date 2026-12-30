@@ -2,10 +2,10 @@
 // server for what it never does on cue (a late or early start, a stalled sender, a dropped socket).
 import { TILES_HIGH } from "../src/game/camera.js";
 import { expect, test } from "@playwright/test";
-import { makeCar } from "../src/game/cars.js";
 import { writeCode } from "../src/game/code.js";
 import { SHORT_LOOP } from "../src/game/tracks.js";
 import { autopilot } from "../tests/autopilot.js";
+import { drawnOf } from "../tests/car-look.js";
 import { pickLaps, tapId } from "./helpers.js";
 import {
   accountName,
@@ -371,7 +371,6 @@ test("names: Big by default; Small and Off apply at once, from the pause panel",
 
 const RED = { primary: "red", secondary: "white", pattern: "single" };
 const scene = (page) => page.evaluate(() => window.__game.scene());
-const partsOf = (look) => makeCar(look).parts;
 
 test("looks: every phone draws every car in the look the lobby gave it, no two alike", async ({
   browser,
@@ -382,11 +381,11 @@ test("looks: every phone draws every car in the look the lobby gave it, no two a
   for (const page of pages) await racing(page);
   const given = ["white", "yellow", "black"].map((secondary) => ({ ...RED, secondary }));
   given.push({ ...RED, secondary: "black", pattern: "double" });
-  const expected = given.map(partsOf);
+  const expected = given.map(drawnOf);
   for (const [i, page] of pages.entries()) {
     const drawn = await scene(page);
-    expect(drawn.carParts).toEqual(expected[i]);
-    expect(drawn.remoteParts).toEqual(expected.filter((_, j) => j !== i));
+    expect(drawn.carArt).toEqual(expected[i]);
+    expect(drawn.remoteArt).toEqual(expected.filter((_, j) => j !== i));
   }
 });
 

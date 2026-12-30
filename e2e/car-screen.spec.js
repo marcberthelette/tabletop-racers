@@ -1,6 +1,6 @@
 // The Car screen (spec 13-03): from the Account screen (the look is kept with the account), pick the look; it is kept and drawn in the next race.
 import { expect, test } from "@playwright/test";
-import { makeCar } from "../src/game/cars.js";
+import { drawnOf, fillsOf } from "../tests/car-look.js";
 import { open, race, skipCountdown, tap, ready } from "./helpers.js";
 
 const scene = (page) => page.evaluate(() => window.__game.scene());
@@ -35,7 +35,7 @@ test("open and back: the car large with the three rows and today's look marked; 
   for (const name of ["Red", "White", "Single"]) expect(await pressed(page, name)).toBe("true");
   for (const name of ["Green", "Blue", "Violet", "Black", "Yellow", "None", "Double", "Cross"])
     expect(await pressed(page, name)).toBe("false");
-  await expect(page.locator("#car-preview svg")).toBeVisible();
+  await expect(page.locator("#car-preview > svg")).toBeVisible();
   await settle(page);
   await tap(page, "Back");
   await expect(page.locator("#account")).toBeVisible();
@@ -55,8 +55,9 @@ test("primary: tapping green makes the large car's body green and marks green", 
   await tap(page, "Green");
   expect(await pressed(page, "Green")).toBe("true");
   expect(await pressed(page, "Red")).toBe("false");
-  const want = makeCar({ primary: "green", secondary: "white", pattern: "single" }).parts;
-  expect(await fills(page)).toEqual(want.map((p) => "#" + p.colour.toString(16).padStart(6, "0")));
+  expect(await fills(page)).toEqual(
+    fillsOf({ primary: "green", secondary: "white", pattern: "single" }),
+  );
 });
 
 test("secondary and pattern: blue and double, then black turns the stripes black", async ({
@@ -67,8 +68,7 @@ test("secondary and pattern: blue and double, then black turns the stripes black
   await tap(page, "Double");
   await tap(page, "Black");
   const look = { primary: "blue", secondary: "black", pattern: "double" };
-  const want = makeCar(look).parts.map((p) => "#" + p.colour.toString(16).padStart(6, "0"));
-  expect(await fills(page)).toEqual(want);
+  expect(await fills(page)).toEqual(fillsOf(look));
 });
 
 test("none: no stripe, the secondary row marked unused, and kept for the next pattern", async ({
@@ -78,9 +78,7 @@ test("none: no stripe, the secondary row marked unused, and kept for the next pa
   await tap(page, "Yellow");
   await tap(page, "None");
   expect(await fills(page)).toEqual(
-    makeCar({ primary: "red", secondary: "yellow", pattern: "none" }).parts.map(
-      (p) => "#" + p.colour.toString(16).padStart(6, "0"),
-    ),
+    fillsOf({ primary: "red", secondary: "yellow", pattern: "none" }),
   );
   await expect(page.locator("#car-secondary")).toHaveAttribute("data-unused", "true");
   expect(await pressed(page, "Yellow")).toBe("true");
@@ -97,17 +95,17 @@ test("in the race: violet, yellow and cross chosen are the car in the race, and 
   await tap(page, "Violet");
   await tap(page, "Yellow");
   await tap(page, "Cross");
-  const violet = makeCar({ primary: "violet", secondary: "yellow", pattern: "cross" }).parts;
+  const violet = drawnOf({ primary: "violet", secondary: "yellow", pattern: "cross" });
   await settle(page);
   await tap(page, "Back");
   await settle(page);
   await tap(page, "Back");
   await race(page);
   await skipCountdown(page);
-  expect((await scene(page)).carParts).toEqual(violet);
+  expect((await scene(page)).carArt).toEqual(violet);
   await page.reload();
   await ready(page);
-  expect((await scene(page)).carParts).toEqual(violet);
+  expect((await scene(page)).carArt).toEqual(violet);
   await tap(page, "Account");
   await settle(page);
   await tap(page, "Car");

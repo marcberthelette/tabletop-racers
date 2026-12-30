@@ -8,7 +8,7 @@ export const TEST_WORLD = {
   ...BREAKFAST,
   id: "test",
   name: "Test world",
-  colours: { ...BREAKFAST.colours, table: 0x1b3a5c, grain: 0x234a72, rim: 0x0f2238 },
+  colours: { ...BREAKFAST.colours, table: 0x1b3a5c, rim: 0x0f2238 },
   panel: {
     background: 0xe4eefb,
     text: 0x10243d,

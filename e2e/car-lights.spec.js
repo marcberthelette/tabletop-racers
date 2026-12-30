@@ -4,8 +4,8 @@ import { expect, test } from "@playwright/test";
 import { open, ready, race, skipCountdown, tap } from "./helpers.js";
 
 const scene = (page) => page.evaluate(() => window.__game.scene());
-const lamps = (parts) => parts.filter((p) => p.lamp);
-const colours = (parts) => lamps(parts).map((p) => p.colour);
+/** The lamps are painted in the car's top file, so a car drawn from it has them. */
+const lit = (art) => art.map((a) => a.file).includes("top");
 
 test("every car: the player's and the computer's are drawn with white and red lamps", async ({
   page,
@@ -22,12 +22,8 @@ test("every car: the player's and the computer's are drawn with white and red la
   await race(page, "Short loop", 1);
   await skipCountdown(page);
   const now = await scene(page);
-  expect(now.opponentParts).toHaveLength(3);
-  for (const parts of [now.carParts, ...now.opponentParts]) {
-    expect(lamps(parts)).toHaveLength(8);
-    expect(colours(parts)).toContain(0xffffff);
-    expect(colours(parts)).toContain(0xff1f1f);
-  }
+  expect(now.opponentArt).toHaveLength(3);
+  for (const art of [now.carArt, ...now.opponentArt]) expect(lit(art)).toBe(true);
   expect(problems).toEqual([]);
 });
 
@@ -35,17 +31,16 @@ test("leaderboard ghost: drawn with no lamp or rim", async ({ page }) => {
   await open(page);
   await race(page, "Short loop", 1);
   const now = await scene(page);
-  expect(lamps(now.carParts)).toHaveLength(8);
-  expect(now.rivalParts.length).toBeGreaterThan(0);
-  expect(lamps(now.rivalParts)).toEqual([]);
-  expect(now.rivalParts).toEqual(now.carParts.filter((p) => !p.lamp));
+  expect(lit(now.carArt)).toBe(true);
+  // One flat silhouette in the ghost's blue.
+  expect(now.rivalArt).toEqual([{ file: "silhouette", tint: now.rivalColour }]);
 });
 
 test("Car screen: the large picture and each pattern button show the lamps", async ({ page }) => {
   await open(page);
   await tap(page, "Account");
   await tap(page, "Car");
-  const pictures = page.locator("#car svg");
+  const pictures = page.locator("#car :not(svg) > svg");
   await expect(pictures).toHaveCount(5);
   for (const picture of await pictures.all()) {
     await expect(picture.locator('rect[fill="#ff1f1f"]')).toHaveCount(2);

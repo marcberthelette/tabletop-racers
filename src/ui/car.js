@@ -66,10 +66,10 @@ export function createCarScreen({ look, onChange, onBack }) {
       el.setAttribute("aria-pressed", String(current[part] === el.dataset.word));
       if (part === "pattern")
         el.innerHTML = carSvg(
-          makeCar({ ...current, pattern: /** @type {Look["pattern"]} */ (el.dataset.word) }).parts,
+          makeCar({ ...current, pattern: /** @type {Look["pattern"]} */ (el.dataset.word) }),
         );
     }
-    const car = carSvg(makeCar(current).parts);
+    const car = carSvg(makeCar(current));
     preview.innerHTML = car
       .replace("<svg ", '<svg role="img" aria-label="Your car" ')
       .replace(' aria-hidden="true"', "");

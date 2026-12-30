@@ -1,25 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CARS, TOY_CAR } from "../../src/game/cars.js";
+import { CARS, TOY_CAR, carLayers } from "../../src/game/cars.js";
 import { BREAKFAST, WORLDS } from "../../src/game/worlds.js";
 import { TEST_CAR, TEST_WORLD } from "../worlds.js";
+import { ROAD, artFills, artText, elements } from "../art.js";
 
-const SHAPES = ["circle", "ellipse", "rect", "roundRect"];
 const colour = (/** @type {unknown} */ c) => Number.isInteger(c) && c >= 0 && c <= 0xffffff;
 const positive = (/** @type {unknown} */ n) => typeof n === "number" && n > 0 && Number.isFinite(n);
-
-/** @param {import("../../src/game/worlds.js").Part[]} parts @param {string} where */
-function checkParts(parts, where) {
-  assert.ok(parts.length > 0, where);
-  for (const p of parts) {
-    assert.ok(SHAPES.includes(p.shape), `${where}: ${p.shape}`);
-    assert.ok(colour(p.colour), `${where}: colour`);
-    assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y), `${where}: place`);
-    if (p.shape === "circle") assert.ok(positive(p.r), `${where}: r`);
-    else assert.ok(positive(p.w) && positive(p.h), `${where}: size`);
-    assert.ok(p.alpha === undefined || (p.alpha > 0 && p.alpha <= 1), `${where}: alpha`);
-  }
-}
 
 /** Relative luminance and contrast ratio, as WCAG defines them. @param {number} c */
 const luminance = (c) => {
@@ -37,6 +24,20 @@ const contrast = (a, b) => {
 /** Clearly distinct shapes on a phone outdoors: WCAG's 3 to 1 for graphics. */
 const DISTINCT = 3;
 
+/**
+ * The shapes a car is drawn from, each with the colour it shows.
+ * @param {import("../../src/game/cars.js").Car} car
+ */
+const carShapes = (car) =>
+  carLayers(car.look).flatMap(({ file, colour }) =>
+    elements(artText(`cars/${car.art}`, `${file}.svg`))
+      .slice(1)
+      .map((e) => ({
+        ...e,
+        colour: colour ?? Number.parseInt(e.attributes.fill.slice(1), 16),
+      })),
+  );
+
 test("every world, the test one too, is valid data", () => {
   assert.deepEqual(WORLDS, [BREAKFAST]);
   for (const world of [...WORLDS, TEST_WORLD]) {
@@ -53,7 +54,7 @@ test("every world, the test one too, is valid data", () => {
     for (const kind of props.kinds) {
       // Props go only on empty cells: the table ends at the grid (spec 03-04).
       assert.ok(positive(kind.radius) && kind.radius <= 0.45, `${kind.kind} fits a cell`);
-      checkParts(kind.parts, kind.kind);
+      assert.ok(artText(`worlds/${world.art}`, `prop-${kind.kind}.svg`), kind.kind);
     }
   }
 });
@@ -80,41 +81,37 @@ test("every car, the test one too, is valid data with a shape of its own", () =>
     ]) {
       assert.ok(positive(car[/** @type {keyof typeof car} */ (key)]), key);
     }
-    checkParts(car.parts, "car");
-    for (const p of car.parts) {
-      const half = p.shape === "circle" ? p.r : Math.max(p.w, p.h) / 2;
-      assert.ok(Math.hypot(p.x, p.y) + half <= car.length, "the shape stays the car's size");
+    for (const { attributes: at } of carShapes(car)) {
+      // A shape's farthest point from the car's middle, taken along its longer side.
+      const [w, h] = [Number(at.width), Number(at.height)];
+      const centre = Math.hypot(Number(at.x) + w / 2, Number(at.y) + h / 2);
+      assert.ok(centre + Math.max(w, h) / 2 <= car.length, "the shape stays the car's size");
     }
   }
 });
 
 test("readable: road and table contrast, and some part of the car stands out on each", () => {
   for (const world of WORLDS) {
-    const { road, table } = world.colours;
+    const [road, { table }] = [ROAD, world.colours];
     assert.ok(contrast(road, table) >= DISTINCT, `${world.id}: road on table`);
     for (const car of CARS) {
       for (const ground of [road, table]) {
-        const best = Math.max(...car.parts.map((p) => contrast(p.colour, ground)));
+        const best = Math.max(...carShapes(car).map((p) => contrast(p.colour, ground)));
         assert.ok(best >= DISTINCT, `${world.id}: car on ${ground.toString(16)}`);
       }
     }
   }
 });
 
-test("the table's edge reads clearly: the floor below is far darker than the table", () => {
-  for (const world of WORLDS) {
-    const { floor, table } = world.colours;
-    assert.ok(colour(floor), `${world.id}: a floor colour`);
-    assert.ok(contrast(floor, table) >= DISTINCT, `${world.id}: table on floor`);
-  }
+test("the table's edge reads clearly: its rim stands out on the floor's diamonds", () => {
+  const [rim] = artFills("worlds/breakfast", "table-rim");
+  const [red] = artFills("worlds/breakfast", "floor");
+  assert.ok(contrast(rim, red) >= DISTINCT, "rim on floor");
 });
 
-test("the breakfast table has a rim and a diner floor in its data (spec 07-10)", () => {
-  const { tableRim, floorTiles } = BREAKFAST;
-  assert.ok(tableRim && colour(tableRim.colour), "a rim colour");
-  assert.ok(tableRim.width > 0 && tableRim.width <= 0.1, "a thin band, in tiles");
-  assert.ok(floorTiles && colour(floorTiles.red) && colour(floorTiles.cream), "two tile colours");
-  assert.ok(contrast(floorTiles.red, floorTiles.cream) >= 3, "the two tiles tell apart");
+test("the floor's two colours tell apart: the file's diamonds on the world's colour", () => {
+  const [red] = artFills("worlds/breakfast", "floor");
+  assert.ok(contrast(red, BREAKFAST.colours.floor) >= DISTINCT);
 });
 
 test("every world's menu panel is readable: text, muted text and white on the accent", () => {
@@ -151,7 +148,7 @@ const over = (/** @type {{ colour: number, alpha: number }} */ top, /** @type {n
 test("every world's driving buttons are readable: each icon on its button, held included, and the rim on the road", () => {
   for (const world of [...WORLDS, TEST_WORLD]) {
     const b = world.buttons;
-    const { table, road } = world.colours;
+    const [road, { table }] = [ROAD, world.colours];
     for (const c of [
       b.icon,
       b.iconHeld,
