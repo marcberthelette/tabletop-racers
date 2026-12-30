@@ -9,3 +9,6 @@ updated: 2026-12-30
 
 ## #505
 - `e2e/gates.spec.js` (renamed from `e2e/waypoints.spec.js`): the guard reports **security**, because the test seeds a made-up account token. It is the same test value as before; nothing about sign-in changes.
+
+## #508
+- `.github/workflows/check.yml`: the `iphone` job's limit goes from 30 to 45 minutes, as the lab job's did, with the owner's approval: the epic's tests no longer fit in 30. `tests/gates/ci.test.js` now holds that number.
