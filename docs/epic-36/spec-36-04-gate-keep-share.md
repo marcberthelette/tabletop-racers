@@ -11,6 +11,7 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: storage, links and the calls to the server
 **Guarded:** no
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: big
 
 ## Outcome
 A track's gates stay with it when it is saved, shared by a link or published, and best times set before gates are still there.
@@ -20,7 +21,7 @@ The builder screen ([[spec-36-07-gate-builder]]).
 
 ## Contract
 Needs: [[spec-36-01-gate-format]] (`routeOf`, `onlyRemovesGates`, the layers), `checkRun` of [[spec-36-02-gate-race]] and [[spec-36-03-gate-server]].
-Provides to [[spec-36-07-gate-builder]] and the race: the track from storage carries `gate` and `gateAgain` flags; `tracks.layersOf`, `tracks.timesLayers`, `tracks.setTimesLayers`, `tracks.published` and `sync.removeWaypoints` keep their names and arguments, their layers holding the `G1`; `timesLayers` answers the `G1` alone or `""`, never a `W1`; saving a track whose gate set differs from the one its times were set with clears them, as waypoints do today. No storage key or entry version changes; a saved entry's `layers` may hold `G1`.
+Provides to [[spec-36-07-gate-builder]] and the race: the track from storage carries `gate` and `gateAgain` flags; `tracks.layersOf`, `tracks.timesLayers`, `tracks.setTimesLayers`, `tracks.published` and `sync.removeWaypoints` keep their names and arguments, their layers holding the `G1`; `timesLayers` answers the `G1` alone or `""`, never a `W1`, and still `null` when the code has no times; saving a track whose gate set differs from the one its times were set with clears them, as waypoints do today. No storage key or entry version changes; a saved entry's `layers` may hold `G1`.
 
 ## Business rules
 - Best times, ghosts and boards from before this epic are kept: a record holding only `W1` counts as the default gates.
@@ -31,18 +32,24 @@ Provides to [[spec-36-07-gate-builder]] and the race: the track from storage car
 - When a change of gates clears times the player reads "Its checkpoints changed: your best times were cleared".
 - A ghost that does not pass the current gates is not shown, a stored one included; a downloaded one is not kept either.
 - The first run through every gate replaces such a stored ghost, even when slower; the best time stays on the phone.
-- A time is sent only with the ghost it was set with. When the best time has none that passes the gates, the ghost's own run is sent instead, once, so the board may show a slower time than the phone.
+- A time is sent only with the ghost it was set with. When the best time has none that passes the gates, the ghost's own run is sent instead, once, when it is slower than the best and was driven on this phone, so the board may show a slower time than the phone.
 
 ## Decided by the agent
 - In `src/ui/saving.js` and `src/ui/publishing.js` only the comparison and the string sent change; the screen and its wording are [[spec-36-07-gate-builder]].
 - A leaderboard ghost that misses a gate keeps today's "Not available right now".
-- An older game open in another tab may drop the flags of an unfinished track; accepted.
+- An older game open in another tab may drop the flags of an unfinished track, or clear the times of an unsaved online track with custom gates; accepted.
 - An unfinished track keeps `gate` flags on its tiles; its `skip` flags are dropped.
 - A hidden ghost stays in storage until a run replaces it.
 - Every downloaded ghost is checked against the gates, on tracks with default gates too; one of your own that misses a gate is not fetched again that visit unless the gates change.
 - The ghost store is told whether the stored ghost fits; it runs no race check itself.
 - A track whose best misses a gate can still be published; its board starts without that time.
 - Until [[spec-36-07-gate-builder]] is built, custom gates are tested through storage and links. Old tests of removed tiles are replaced by gate tests, not weakened.
+- A downloaded ghost is marked as already sent (today's `synced:` mark), so one account's run never goes up as another's. The mark holds the time sent, and making room for ghosts compares with that run.
+- Publishing a track clears the mark as today, so the run goes up again then.
+- A best time with no ghost that passes, and no other run, is not sent.
+- When the stored ghost misses a gate the server is asked as if the phone had none, and a valid answer replaces it even when slower.
+- An unsent run is judged by the saved track's gates, else those kept beside its times, else the default.
+- A ghost is checked once for each set of gates and the answer remembered, never at the start of a race. A hidden ghost gives no message.
 
 ## Answered by the owner
 | # | Question | Answer |

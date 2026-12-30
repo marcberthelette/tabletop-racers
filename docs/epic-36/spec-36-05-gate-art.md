@@ -11,6 +11,7 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped
 **Deliverable:** art assets
 **Guarded:** no
+**Reviewed:** 2026-12-30 · Model: Haiku · Effort: low · Size: small
 
 ## Outcome
 The gate is SVG files a theme can replace.

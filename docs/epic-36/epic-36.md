@@ -19,7 +19,7 @@ Checkpoints are gates over the road, between two pieces, as in a typical racing 
 3. [[spec-36-03-gate-server]]: published gates and the run check on the server (`guarded`: the API contract).
 4. [[spec-36-04-gate-keep-share]]: gates saved, shared and published from the phone.
 5. [[spec-36-05-gate-art]]: the gate's art files.
-6. [[spec-36-06-gate-drawing]]: gates in the race.
+6. [[spec-36-06-gate-drawing]]: gates in the race (`guarded`: deletes `nextTiles` from `src/game/`).
 7. [[spec-36-07-gate-builder]]: the builder's Checkpoints screen (`guarded`: deletes the old waypoint code the server runs).
 
 Built after [[epic-35]], whose art loader 36-06 uses. The server is updated (`make server`) before the game is published.

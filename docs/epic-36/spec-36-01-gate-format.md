@@ -11,6 +11,7 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped (replaces waypoints)
 **Deliverable:** rules: the gate format and geometry in `src/game/`
 **Guarded:** yes: architecture (`src/game/` runs on the server)
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: big
 
 ## Outcome
 A track says where its checkpoint gates are. A track that says nothing has gates anyway, so every track kept or published today has them.
@@ -22,6 +23,7 @@ Counting gates in a race ([[spec-36-02-gate-race]]) and any screen.
 Pure, in `src/game/`. A **place** is an index into the race order (`waysOf(check).flat()`: the main way, then each side way). The gate at place `p` stands on the seam by which that place is entered.
 - A tile may have `gate: true`: a gate at its entry; on a cross, at the entry of its first pass. A cross may also have `gateAgain: true`: a gate at the entry of its second pass. `writeTrack` and `readTrack` keep both, `gateAgain` on a cross only.
 - `gatesOf(track, mode)`: the places with a gate, ascending: the flagged ones, or the default set when those leave a route with no gate; null when `checkTrack` refuses the track.
+- `everyRouteGated(track, mode, places)`: whether those places leave no route without a gate, for the reader, the writer and the builder.
 - `gateLine(track, mode, place)`: `{ x, y, dx, dy, half }`: the middle of the seam, the race direction across it, and half the gate's width (the road's half width there plus `GATE_MARGIN`, 0.12 tile: 0.37 on narrow road, 0.87 on wide). Null for a place that can have no gate or a track that cannot be raced.
 - `crossesGate(line, from, to, slack = 0)`: whether the straight segment `from`-`to` crosses the gate forwards: from behind the line to on it or past it, at most `half + slack` from its middle. All in tiles; `dx`, `dy` is a unit vector.
 - Layers: a new section `G1`, written right after `W1` and before `S1`: bit `i` (from 0, six to a character, as `W1`) is 1 for a gate at place `i + 1`; trailing zero characters are cut. It is written only when the set differs from the default.
@@ -61,6 +63,8 @@ Needs: nothing. Provides to every other spec of [[epic-36]].
 - `n` counts places, so a cross passed twice counts twice; "when that is none" looks at the spacing alone, before the split's gates are added.
 - `crossesGate` needs `from` strictly behind the line, so a car that stops on it counts once.
 - `onlyRemovesGates` is false when either string does not read.
+- A string with both a `W1` and a `G1` is valid and the `G1` alone decides the gates.
+- `crossesGate` measures the distance from the middle where the segment meets the line.
 
 ## Answered by the owner
 | # | Question | Answer |

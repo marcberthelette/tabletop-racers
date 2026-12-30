@@ -11,6 +11,7 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: drawing and settings
 **Guarded:** yes: architecture (deletes `nextTiles` from `src/game/`, which the server runs)
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 
 ## Outcome
 In a race a chequered bar on two posts stands over each gate and a bigger one over the finish line; the car drives under them. The next one has its own colour.

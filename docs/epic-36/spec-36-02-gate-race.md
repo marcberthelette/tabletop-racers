@@ -11,6 +11,7 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped
 **Deliverable:** rules: the race, the run check and live places in `src/game/`
 **Guarded:** yes: architecture (`src/game/` runs on the server)
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: high · Size: big
 
 ## Outcome
 A race asks for the gates in order and then the finish. Between gates the car may go any way it likes.

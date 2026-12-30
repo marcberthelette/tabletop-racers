@@ -11,6 +11,7 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the builder
 **Guarded:** yes: architecture (deletes the waypoint code in `src/game/`, which the server runs)
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: big
 
 ## Outcome
 A player places and removes gates between pieces in the builder, where each is numbered in race order.
@@ -19,7 +20,7 @@ A player places and removes gates between pieces in the builder, where each is n
 Numbers in a race, gates in track pictures, and gates on other builder screens.
 
 ## Contract
-Needs: `gatesOf`, `gateLine`, `routeOf` and `onlyRemovesGates` of [[spec-36-01-gate-format]]; `tracks.timesLayers`, `tracks.published` and `sync.removeWaypoints` of [[spec-36-04-gate-keep-share]]; the removal call of [[spec-36-03-gate-server]]; the files of [[spec-36-05-gate-art]] through `artSvg` of [[spec-35-02-car-from-files]]; the world's `gate.other` colour and the gate's shape of [[spec-36-06-gate-drawing]]; and [[spec-36-02-gate-race]] and [[spec-36-06-gate-drawing]], which leave the waypoint code without other callers.
+Needs: `gatesOf`, `gateLine`, `everyRouteGated`, `routeOf` and `onlyRemovesGates` of [[spec-36-01-gate-format]]; `tracks.timesLayers`, `tracks.published` and `sync.removeWaypoints` of [[spec-36-04-gate-keep-share]]; the removal call of [[spec-36-03-gate-server]]; the files of [[spec-36-05-gate-art]] through `artSvg` of [[spec-35-02-car-from-files]]; the world's `gate.other` colour and the gate's shape of [[spec-36-06-gate-drawing]]; and [[spec-36-02-gate-race]] and [[spec-36-06-gate-drawing]], which leave the waypoint code without other callers.
 Replaces the waypoint screen: every button and heading that says Waypoints says **Checkpoints**. Provides nothing. Being the last user of the waypoint code named in [[spec-36-01-gate-format]], it deletes that code.
 
 ## Business rules

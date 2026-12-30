@@ -11,6 +11,7 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped
 **Deliverable:** backend: `server/`, the lobby rules in `src/game/lobby.js` and `api/openapi.json`
 **Guarded:** yes: architecture (the API contract) and the run check
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: big
 
 ## Outcome
 The server keeps a published track's gates, lets its author remove some, and accepts runs that go through them.
