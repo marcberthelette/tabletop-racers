@@ -19,7 +19,7 @@ From the Account screen a player, guest or logged in, picks the track theme, the
 A combo list, the themes' sample tracks, a theme choice anywhere else.
 
 ## Contract
-**Needs:** [[spec-37-02-car-themes]] (the look's `style`, `carSvg`) and [[spec-37-03-track-themes]] (`THEMES`, the `theme` setting and its world).
+**Needs:** [[spec-37-01-style-server]] (`STYLES`), [[spec-37-02-car-themes]] (the look's `style`, `carSvg`) and [[spec-37-03-track-themes]] (`THEMES`, the `theme` setting and its world).
 
 ## Business rules
 - It is today's Car screen ([[spec-13-03-car-screen]]), extended. In this order: track theme, car theme, colours.

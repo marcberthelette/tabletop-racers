@@ -7,6 +7,7 @@ updated: 2026-12-30
 # Spec 37-01: car theme on the server
 
 **Status:** Specified — 2026-12-30
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-37]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** backend: the car theme in the look, on the account and in the lobby
@@ -41,6 +42,10 @@ The track theme, drawing anything, the phone's side and a database change (the l
 ## Decided by the agent
 - A theme's ID is its folder's name; today's car is `classic`.
 - The lobby never changes a joiner's theme, only colours and pattern.
+- A joiner moved to another body colour gets the next in `PRIMARIES` order, wrapping, with their own second colour and pattern tried first.
+- A `style` that is null or not text counts as unknown.
+- `strictLook` stays the one validator: strict on `style` for the server's calls, dropping it for the lobby, stored looks and what the phone receives.
+- Theme names are written in `src/game/cars.js`; the server never reads `theme.json` at run time.
 
 ## Answered by the owner
 | # | Question | Answer |
