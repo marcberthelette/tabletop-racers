@@ -9,12 +9,12 @@ updated: 2026-12-30
 **Status:** Specified — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped
-**Deliverable:** frontend: storage, links and the calls to the server
+**Deliverable:** frontend: storage, links and what the phone sends to the server and the lobby
 **Guarded:** no
 **Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: big
 
 ## Outcome
-A track's gates stay with it when it is saved, shared by a link or published, and best times set before gates are still there.
+A track's gates stay with it when it is saved, shared by a link, published or raced in a room or tournament, and best times set before gates are still there.
 
 ## Out of scope
 The builder screen ([[spec-36-07-gate-builder]]).
@@ -28,6 +28,7 @@ Provides to [[spec-36-07-gate-builder]] and the race: the track from storage car
 - A saved or linked track with `W1` has the default gates; storage drops `skip` before it writes, so a save holds no `W1`.
 - Gate sets are compared through `routeOf`, never as raw strings, wherever layers are compared: the kept record, server answers, the last raced track and tournament choices.
 - A link with custom gates is `#t=<code>.<layers>`; an older game says it needs a newer version.
+- A track the phone sends to a lobby room (create, a track picked, a suggestion) or uses in a tournament, alone or in a room, goes with its gates: `routeOf` in place of `waypointsOf`. A change of laps alone sends the room's, as today.
 - The published gates replace the phone's when they first arrive; after that only an answer that removes more is taken.
 - When a change of gates clears times the player reads "Its checkpoints changed: your best times were cleared".
 - A ghost that does not pass the current gates is not shown, a stored one included; a downloaded one is not kept either.
@@ -43,7 +44,7 @@ Provides to [[spec-36-07-gate-builder]] and the race: the track from storage car
 - Every downloaded ghost is checked against the gates, on tracks with default gates too; one of your own that misses a gate is not fetched again that visit unless the gates change.
 - The ghost store is told whether the stored ghost fits; it runs no race check itself.
 - A track whose best misses a gate can still be published; its board starts without that time.
-- Until [[spec-36-07-gate-builder]] is built, custom gates are tested through storage and links. Old tests of removed tiles are replaced by gate tests, not weakened.
+- Until [[spec-36-07-gate-builder]] is built, custom gates are tested through storage and links. Old tests of removed tiles, `e2e/lobby-waypoints.spec.js` included, are replaced by gate tests, not weakened.
 - A downloaded ghost is marked as already sent (today's `synced:` mark), so one account's run never goes up as another's. The mark holds the time sent, and making room for ghosts compares with that run.
 - Publishing a track clears the mark as today, so the run goes up again then.
 - A best time with no ghost that passes, and no other run, is not sent.
@@ -58,6 +59,7 @@ Provides to [[spec-36-07-gate-builder]] and the race: the track from storage car
 | 15 | May a slower run replace an old ghost that misses a gate? | Yes; the best time stays (design review) |
 | 14 | Which run goes to the board when the best time misses a gate? | The run through every gate; an old time that misses one never goes up (design review) |
 | 5 | Old best times and boards? | Kept |
+| 16 | Who makes the phone send gates to rooms and tournaments? | This spec (epic review) |
 
 ## Acceptance scenarios
 - **Kept times.** Given a best time on a track with removed tiles, when the game updates, then the time is still shown.
@@ -70,6 +72,8 @@ Provides to [[spec-36-07-gate-builder]] and the race: the track from storage car
 - **Published.** Given an answer that removes a gate, then the saved copy has it removed and keeps its times.
 - **Sent.** Given an unsent best that misses a gate and a slower run through every gate, when times are sent, then only the slower run goes, with its ghost, and it is not sent again.
 - **Same answer twice.** Given a published answer already taken, when it comes again, then nothing is written.
+- **Room.** Given a saved track with custom gates, when it is sent to a room, then every phone in it races those gates.
+- **Tournament.** Given a tournament that holds that track, when its race starts, then it has those gates.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first

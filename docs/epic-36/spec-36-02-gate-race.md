@@ -60,6 +60,7 @@ Provides:
 | --- | --- | --- |
 | 3 | What must a car do? | Every gate in order, then the finish, any route between, grass included |
 | 13 | May phones on the old game keep sending times? | Yes; the run check takes gates a little wider, the race does not (design review) |
+| 17 | Which spec updates the docs on the race rules? | This one; 36-06 adds the drawing (epic review) |
 
 ## Acceptance scenarios
 - **Cut.** Given a track, when the car cuts over the grass between two gates and goes through every gate, then the lap counts.
@@ -79,4 +80,5 @@ Provides:
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
+- [ ] `docs/current/racing.md` and `driving.md` describe the gate rules: counting, falls, splits, jumps, the start grid
 - [ ] `make check` passes

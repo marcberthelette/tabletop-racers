@@ -7,14 +7,14 @@ updated: 2026-12-30
 # Epic 36: checkpoint gates
 
 **Status:** Specified — 2026-12-30
-**Epic review:** pending
+**Epic review:** done 2026-12-30
 **Kind:** Feature
 
 ## Goal
 Checkpoints are gates over the road, between two pieces, as in a typical racing game: a race asks for the gates in order and any route between them. They replace the tile waypoints of [[epic-21]].
 
 ## Specs, in build order
-1. [[spec-36-01-gate-format]]: where gates are and how a track keeps them.
+1. [[spec-36-01-gate-format]]: where gates are and how a track keeps them (`guarded`: the server runs it).
 2. [[spec-36-02-gate-race]]: racing and checking through gates (`guarded`: the server runs it).
 3. [[spec-36-03-gate-server]]: published gates and the run check on the server (`guarded`: the API contract).
 4. [[spec-36-04-gate-keep-share]]: gates saved, shared and published from the phone.
@@ -37,7 +37,13 @@ The request: replace waypoints on tiles with the gates of typical racing games, 
 | 6 | Can a published track's gates change? | Its author can remove gates, never add them |
 | 7 | A banner on the finish line? | Yes, a bigger chequered one without a number |
 | 8 | The Next tile setting? | Removed; the gate colours show what is next |
-| 9 to 15 | From the design review | In the specs they change |
+| 9 to 17 | From the design and epic reviews | In the specs they change |
+
+## Epic review
+- 36-04 also sends a track's gates to lobby rooms and tournaments.
+- 36-07 names every spec that must come before the waypoint code is deleted.
+- 36-02 updates `racing.md` and `driving.md`.
+- The list above marks 36-01 `guarded`.
 
 ## Out of scope
 Gate times or splits, solid posts, gates that add time, sound, and gates in track pictures.
