@@ -213,7 +213,8 @@ body .pad button[data-look="gas"] {
   top: calc(env(safe-area-inset-top) + 16px);
   font-size: 22px;
   font-variant-numeric: tabular-nums;
-  padding: 2px 14px;
+  /* No padding above or below: on a short screen the start lights hang just under it. */
+  padding: 0 14px;
   border-radius: 999px;
   /* A dark pill: white digits on the light oak were hard to read. */
   background: var(--btn-glass);
