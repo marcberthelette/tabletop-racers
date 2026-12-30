@@ -11,7 +11,6 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped
 **Deliverable:** art assets
 **Guarded:** no
-**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 
 ## Outcome
 The table, floor, spills, objects and decorations exist as SVG files that look like today's.
@@ -25,7 +24,7 @@ Provides: [[spec-35-06-table-items-from-files]] draws from these files. Needs: n
 | File | View box | Use |
 | --- | --- | --- |
 | `table.svg` | `0 0 1 1.15` | repeated over the table |
-| `floor.svg` | `0 0 1 1` | cream and red diamonds, repeated |
+| `floor.svg` | `0 0 1 1` | the red diamonds only, on transparent (the cream is the screen's clear colour, A-071), repeated |
 | `table-rim.svg` | `0 0 1 0.05` | repeated along each side |
 | `table-shadow.svg` | `0 0 2 2` | the drop's soft shadow, stretched in nine slices with 0.8 borders; it covers the table grown by 0.5 on each side, its middle 1 by 1 being the table |
 | `spill-<type>.svg` | the box of the type's circles, from the spot's point | one for each of the 3 honey, 3 milk, 3 juice and 2 crumbs spot types |
@@ -45,7 +44,7 @@ Shapes and colours are those of `src/render/scene.js`, `src/render/items.js` and
 
 ## Decided by the agent
 - One file per spill type: there are only 11, and a shipped shape never changes.
-- `floor.svg` has red quarter-diamonds in its corners and cream in the middle, repeated from a whole-tile point.
+- `floor.svg` has red quarter-diamonds in its corners and nothing in the middle, repeated from a whole-tile point.
 - `table-rim.svg` has its light line at the top: used unrotated for the top and bottom, turned -90 degrees for the sides.
 - The spill test reads a spill file's first shape as its outline and checks the 0.02 limit both ways.
 - The files pass the plain-shapes test of 35-03 and count toward the folder limit of 35-02.
