@@ -11,6 +11,7 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped
 **Deliverable:** art assets
 **Guarded:** no
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 
 ## Outcome
 Every track piece exists as an SVG file that looks like today's code-drawn piece.
@@ -37,6 +38,8 @@ Provides: [[spec-35-04-track-from-files]] draws from these files. Needs: none. F
 - The "Joins" test may limit road paths to a form it can read.
 - A line turned 90 or 270 degrees may swap its chequer colours compared with today.
 - Flipped and turned pieces reuse one file, mirrored then turned, as the data says.
+- Seams are drawn at about 0.55 opacity, since the next piece's overrun covers one of the two seams of a joint.
+- At a jump's ends the road is as wide as `jumpShapes` draws it (half width 0.30), and the "Joins" test expects that; raised edges run past a side with the road.
 
 ## Answered by the owner
 | # | Question | Answer |

@@ -21,7 +21,7 @@ New or better art (a later epic), a theme picker, interface art (buttons, icons,
 ## Contract
 Needs: [[spec-35-03-track-art]] gives the files; [[spec-35-02-car-from-files]] gives the loader. Provides: none.
 
-A piece is placed with its view box at its cell less 0.125, mirrored if `flip`, then turned by `rotation` about the middle of the cells it covers.
+A piece's unturned view box is centred on the middle of the cells it covers, then mirrored if `flip` and turned by `rotation` about that point. A file's 256 pixels a tile is its nominal size: the loader rasterises larger where the screen needs it.
 
 ## Business rules
 - The builder and track pictures take the race's look: seams between pieces and the race's start and finish lines (owner, [[spec-35-03-track-art]]).
