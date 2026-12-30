@@ -20,7 +20,7 @@ Checkpoints are gates over the road, between two pieces, as in a typical racing 
 4. [[spec-36-04-gate-keep-share]]: gates saved, shared and published from the phone.
 5. [[spec-36-05-gate-art]]: the gate's art files.
 6. [[spec-36-06-gate-drawing]]: gates in the race.
-7. [[spec-36-07-gate-builder]]: the builder's Checkpoints screen.
+7. [[spec-36-07-gate-builder]]: the builder's Checkpoints screen (`guarded`: deletes the old waypoint code the server runs).
 
 Built after [[epic-35]], whose art loader 36-06 uses. The server is updated (`make server`) before the game is published.
 
@@ -37,6 +37,7 @@ The request: replace waypoints on tiles with the gates of typical racing games, 
 | 6 | Can a published track's gates change? | Its author can remove gates, never add them |
 | 7 | A banner on the finish line? | Yes, a bigger chequered one without a number |
 | 8 | The Next tile setting? | Removed; the gate colours show what is next |
+| 9 to 15 | From the design review | In the specs they change |
 
 ## Out of scope
 Gate times or splits, solid posts, gates that add time, sound, and gates in track pictures.

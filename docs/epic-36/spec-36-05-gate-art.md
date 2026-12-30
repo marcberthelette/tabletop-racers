@@ -19,19 +19,21 @@ The gate is SVG files a theme can replace.
 Drawing them ([[spec-36-06-gate-drawing]]), better art, and the number badge, which is interface.
 
 ## Contract
-Folder `src/assets/worlds/breakfast/`, under the rules of [[spec-35-01-car-art]] (plain shapes) and the folder limit of [[spec-35-02-car-from-files]]. Provides to [[spec-36-06-gate-drawing]] and [[spec-36-07-gate-builder]]:
+Needs: [[spec-35-01-car-art]], [[spec-35-02-car-from-files]] and [[spec-35-03-track-art]]. Folder `src/assets/worlds/breakfast/`, `width` and `height` 256 pixels a tile, under the rules of [[spec-35-01-car-art]] (plain shapes) and the folder limit of [[spec-35-02-car-from-files]]; the three names join that folder's list in `src/render/art.js`. Provides to [[spec-36-06-gate-drawing]] and [[spec-36-07-gate-builder]]:
 
 | File | View box | Use |
 | --- | --- | --- |
 | `gate-bar.svg` | `0 0 1 1` | the chequered bar, 2 rows of 12 squares, `#ffffff` and `#1d2129`; stretched over the gate's width and the bar's height; `#ffffff` takes the colour |
-| `gate-post.svg` | `0 0 0.13 1` | one post, foot at the bottom, stretched along the post |
-| `gate-foot.svg` | `-0.09 -0.09 0.18 0.18` | the round foot on the table |
+| `gate-post.svg` | `0 0 0.13 1` | one post, foot at the bottom, stretched along the post: `#1d2129`, with a `#3b414d` band from x 0.02 to 0.11 |
+| `gate-foot.svg` | `-0.09 -0.09 0.18 0.18` | the round foot on the table: a circle of radius 0.085, `#2c3036` |
 
 ## Business rules
-- The files look like mock C of the design.
+- Only the bar's `#ffffff` is recoloured, by tinting the whole file: the dark squares stay nearly black. This is the one recoloured file allowed a second colour.
+- Posts and feet keep their colours whatever the gate's.
 - The finish banner uses the same files, drawn bigger: no file of its own.
 
 ## Decided by the agent
+- Each file is at most 10 KB; the squares may stretch out of square on wide gates.
 - The ground line and shadow are drawn by code, as their shape follows the road's width.
 - Built after [[spec-35-03-track-art]], whose plain-shapes test it extends.
 
@@ -41,7 +43,7 @@ Folder `src/assets/worlds/breakfast/`, under the rules of [[spec-35-01-car-art]]
 | 2 | Which look? | Mock C, a slim chequered bar on two posts |
 
 ## Acceptance scenarios
-- **Complete.** Given the world folder, then the three files exist with their view boxes and hold plain shapes only.
+- **Complete.** Given the world folder, then the three files exist with their view boxes and hold plain shapes in the colours above only, the bar 24 squares.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first

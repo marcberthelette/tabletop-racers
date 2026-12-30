@@ -19,25 +19,31 @@ A track's gates stay with it when it is saved, shared by a link or published, an
 The builder screen ([[spec-36-07-gate-builder]]).
 
 ## Contract
-Needs: [[spec-36-01-gate-format]] (`routeOf`, `onlyRemovesGates`, the layers) and [[spec-36-03-gate-server]].
-Provides to [[spec-36-07-gate-builder]] and the race: the track from storage carries `gate` flags; `layersOf(code)` answers the kept `G1` and surfaces; saving a track whose gate set differs from the one its times were set with clears them, as waypoints do today. No storage key or entry version changes; a saved entry's `layers` may hold `G1`.
+Needs: [[spec-36-01-gate-format]] (`routeOf`, `onlyRemovesGates`, the layers), `checkRun` of [[spec-36-02-gate-race]] and [[spec-36-03-gate-server]].
+Provides to [[spec-36-07-gate-builder]] and the race: the track from storage carries `gate` and `gateAgain` flags; `tracks.layersOf`, `tracks.timesLayers`, `tracks.setTimesLayers`, `tracks.published` and `sync.removeWaypoints` keep their names and arguments, their layers holding the `G1`; saving a track whose gate set differs from the one its times were set with clears them, as waypoints do today. No storage key or entry version changes; a saved entry's `layers` may hold `G1`.
 
 ## Business rules
 - Best times, ghosts and boards from before this epic are kept: a record holding only `W1` counts as the default gates.
-- A saved or linked track with `W1` has the default gates; a save writes no `W1`.
+- A saved or linked track with `W1` has the default gates; storage drops `skip` before it writes, so a save holds no `W1`.
+- Gate sets are compared through `routeOf`, never as raw strings, wherever layers are compared: the kept record, server answers, the last raced track and tournament choices.
 - A link with custom gates is `#t=<code>.<layers>`; an older game says it needs a newer version.
 - The published gates replace the phone's when they first arrive; after that only an answer that removes more is taken.
 - When a change of gates clears times the player reads "Its checkpoints changed: your best times were cleared".
-- A downloaded ghost that does not pass the current gates is neither shown nor kept.
+- A ghost that does not pass the current gates is not shown, a stored one included; a downloaded one is not kept either.
+- The first run through every gate replaces such a stored ghost, even when slower; the best time stays.
 
 ## Decided by the agent
+- In `src/ui/saving.js` and `src/ui/publishing.js` only the comparison and the string sent change; the screen and its wording are [[spec-36-07-gate-builder]].
+- A leaderboard ghost that misses a gate keeps today's "Not available right now".
+- An older game open in another tab may drop the flags of an unfinished track; accepted.
 - An unfinished track keeps `gate` flags on its tiles; its `skip` flags are dropped.
-- An old ghost that cut past a default gate is no longer shown; its time stays.
+- A hidden ghost stays in storage until a run replaces it.
 
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
 | 4 | Old choices of removed tiles? | Dropped |
+| 15 | May a slower run replace an old ghost that misses a gate? | Yes; the best time stays (design review) |
 | 5 | Old best times and boards? | Kept |
 
 ## Acceptance scenarios
@@ -45,6 +51,9 @@ Provides to [[spec-36-07-gate-builder]] and the race: the track from storage car
 - **Save and load.** Given custom gates, when saved and reloaded, then they are the same.
 - **Link.** Given custom gates, when the link is opened on another phone, then it has them.
 - **Changed.** Given times set with other gates, when the track is saved, then the times are cleared and the player is told.
+- **Still saving.** Given a kept record that holds a `W1`, when a faster run finishes, then its time and ghost are saved.
+- **Old ghost.** Given a stored ghost that misses a gate, then it is not shown, and a slower run through every gate becomes the ghost while the best time stays.
+- **Cross and surfaces.** Given a track with surfaces and a gate on a cross's second pass, when saved, linked and reloaded, then both are there.
 - **Published.** Given an answer that removes a gate, then the saved copy has it removed and keeps its times.
 
 ## Definition of done
