@@ -6,7 +6,7 @@ updated: 2026-12-30
 ---
 # Spec 36-07: the Checkpoints screen
 
-**Status:** Built — `make check` runs with the rest of the epic — 2026-12-30
+**Status:** Built — the browser tests on WebKit and CI are still owed — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the builder
