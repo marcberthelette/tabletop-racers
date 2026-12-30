@@ -15,6 +15,25 @@ export const ART_FILES = /** @type {Record<string, string[]>} */ ({
     "top",
     "wheels",
   ],
+  "worlds/breakfast": [
+    "line-finish",
+    "line-start",
+    "line-wide",
+    "piece-cross",
+    "piece-curve",
+    "piece-finish",
+    "piece-innerTurn",
+    "piece-jump",
+    "piece-junction",
+    "piece-outerTurn",
+    "piece-start",
+    "piece-startFinish",
+    "piece-straight",
+    "piece-wideCurve",
+    "piece-wideStartFinish",
+    "piece-wideStraight",
+    "piece-widen",
+  ],
 });
 /** A texture's size: enough for the closest camera on a dense screen. */
 const PIXELS_PER_TILE = 512;
@@ -134,3 +153,16 @@ export function artNested(folder, name, colour) {
     ? nested
     : nested.replaceAll('"#ffffff"', `"#${colour.toString(16).padStart(6, "0")}"`);
 }
+
+/**
+ * The line file a start or finish piece carries, or none for any other.
+ * @param {import("../game/track.js").TileType} type
+ */
+export const lineFile = (type) =>
+  type === "start"
+    ? "line-start"
+    : type === "finish" || type === "startFinish"
+      ? "line-finish"
+      : type === "wideStartFinish"
+        ? "line-wide"
+        : null;

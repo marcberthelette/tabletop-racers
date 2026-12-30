@@ -4,21 +4,31 @@ import { test } from "node:test";
 import { cardTitle, mineOrder } from "../../src/game/find.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { boxOf } from "../../src/game/code.js";
+import { sizeOf } from "../../src/game/pieces.js";
 import { LONG_LOOP, TRACKS } from "../../src/game/tracks.js";
 import { trackSvg } from "../../src/render/tiles.js";
+import { loadTestArt } from "../art.js";
+
+await loadTestArt("worlds/breakfast");
 
 test("a drawing has each tile in its place, turned as laid, cropped to the layout", () => {
   for (const { track } of TRACKS) {
     const svg = trackSvg(track, BREAKFAST);
     const box = boxOf(track);
     assert.ok(svg.includes(`viewBox="${box.x} ${box.y} ${box.cols} ${box.rows}"`));
-    const placed = [...svg.matchAll(/translate\((\d+) (\d+)\) rotate\((\d+) \.5 \.5\)/g)];
+    const placed = [
+      ...svg.matchAll(/class="(?:piece|jump)"[^>]*translate\(([\d.]+) ([\d.]+)\) rotate\((\d+)\)/g),
+    ];
     assert.deepEqual(
       placed.map((m) => m.slice(1).map(Number)),
-      track.tiles.map((t) => [t.x, t.y, t.rotation]),
+      // Each about the middle of the cells it covers.
+      track.tiles.map((t) => {
+        const { cols, rows } = sizeOf(t);
+        return [t.x + cols / 2, t.y + rows / 2, t.rotation];
+      }),
     );
   }
-  assert.ok(!trackSvg(LONG_LOOP, BREAKFAST).slice(4).includes("<svg"));
+  assert.doesNotMatch(trackSvg(LONG_LOOP, BREAKFAST), /item-/);
 });
 
 test("an online card's title: the phone's own name, else the author's track", () => {

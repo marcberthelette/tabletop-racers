@@ -38,7 +38,7 @@ import {
 import { checkRun } from "./game/check.js";
 import { menuStops } from "./game/stops.js";
 import { TRACKS } from "./game/tracks.js";
-import { BREAKFAST } from "./game/worlds.js";
+import { BREAKFAST, WORLDS } from "./game/worlds.js";
 import { readControls } from "./input/controls.js";
 import { onTap, press } from "./input/tap.js";
 import { mulberry32 } from "./game/rng.js";
@@ -124,8 +124,8 @@ const lamps = [...shown.lights.querySelectorAll(".lamp")];
 const keys = readControls(document);
 const controls = keys.controls;
 const scene = await createScene(host);
-// The car's art is there before anything draws a car.
-await loadArtOrAsk(CARS.map((c) => `cars/${c.art}`));
+// The art is there before anything draws a car or a track.
+await loadArtOrAsk([...CARS.map((c) => `cars/${c.art}`), ...WORLDS.map((w) => `worlds/${w.art}`)]);
 const confetti = createConfetti($("#finish"));
 // The world and car for now; the browser tests may swap in test-only ones under ?test.
 let world = BREAKFAST;

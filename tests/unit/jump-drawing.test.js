@@ -6,52 +6,55 @@ import { createObjects } from "../../src/game/objects.js";
 import { TOY_CAR } from "../../src/game/cars.js";
 import { placeProps } from "../../src/game/props.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
-import { jumpShapes } from "../../src/render/items.js";
-import { tileSvg, trackSvg } from "../../src/render/tiles.js";
+import { css, tileSvg, trackSvg } from "../../src/render/tiles.js";
 import { createTracks } from "../../src/storage.js";
+import { artText, elements, loadTestArt } from "../art.js";
 import { BARE_GAP_LAP, GAP_ROAD_LAP } from "../jumps.js";
 
-/** @typedef {import("../../src/game/track.js").Tile} Tile */
+await loadTestArt("worlds/breakfast");
 
-/** @param {number} rotation @returns {Tile} */
-const jump = (rotation) =>
-  /** @type {Tile} */ ({ x: 2, y: 1, type: "jump", rotation: /** @type {0} */ (rotation) });
-/** The points of a shape. */
-const points = (/** @type {any} */ s) => s.points ?? [{ x: s.x, y: s.y }];
+/** The shapes of the jump's file, each with the box round its points; unturned, 1 by 3. */
+const shapes = () =>
+  elements(artText("worlds/breakfast", "piece-jump.svg"))
+    .slice(1)
+    .map(({ name, attributes: a }) => {
+      const xy =
+        name === "rect"
+          ? [a.x, a.y, +a.x + +a.width, +a.y + +a.height].map(Number)
+          : (a.d.match(/-?[\d.]+/g) ?? []).map(Number);
+      const xs = xy.filter((_, i) => i % 2 === 0);
+      const ys = xy.filter((_, i) => i % 2 === 1);
+      return { name, attributes: a, xs, ys };
+    });
+const hex = (/** @type {number} */ c) => css(c);
 
-test("the picture draws the two ramps and nothing in the gap, upright and level", () => {
-  for (const rotation of [0, 90]) {
-    const shapes = jumpShapes(jump(rotation), BREAKFAST);
-    const along = rotation === 0 ? "y" : "x";
-    const start = rotation === 0 ? 1 : 2;
-    for (const shape of shapes) {
-      const at = points(shape).map((/** @type {any} */ p) => p[along] - start);
-      const low = at.every((/** @type {number} */ a) => a <= 1.01);
-      const high = at.every((/** @type {number} */ a) => a >= 1.99);
-      assert.ok(low || high, `${rotation}: ${at}`);
-    }
-    // Two chevrons on each ramp.
-    assert.equal(shapes.filter((s) => s.kind === "line" && s.points.length === 3).length, 4);
+test("the file draws the two ramps and nothing in the gap, with two chevrons on each", () => {
+  const all = shapes();
+  for (const { ys } of all) {
+    assert.ok(ys.every((y) => y <= 1.011) || ys.every((y) => y >= 1.989), `${ys}`);
   }
+  const chevrons = all.filter((s) => s.attributes.stroke === "#ffd400");
+  assert.equal(chevrons.length, 4);
 });
 
 test("a ramp is drawn raised: it widens to the gap, with kerbs, posts and a shadow (#456)", () => {
   const { shadow } = BREAKFAST.colours;
-  const shapes = jumpShapes(jump(0), BREAKFAST);
-  // The upper ramp, in the cell at 2,1: its road ends to the south, at the gap.
-  const upper = shapes.filter((s) => points(s).every((/** @type {any} */ p) => p.y <= 2.01));
+  // The upper ramp: its road ends to the south, at the gap.
+  const upper = shapes().filter((s) => s.ys.every((y) => y <= 1.011));
   const widest = (/** @type {number} */ from, /** @type {number} */ to) =>
     Math.max(
       ...upper
-        .filter((s) => s.kind === "area" && s.colour !== shadow)
-        .flatMap(points)
-        .filter((/** @type {any} */ p) => p.y >= from && p.y <= to)
-        .map((/** @type {any} */ p) => Math.abs(p.x - 2.5)),
+        .filter((s) => s.name === "path" && s.attributes.fill !== "none")
+        .filter((s) => s.attributes.fill !== hex(shadow))
+        .flatMap((s) => s.xs.filter((_, i) => s.ys[i] >= from && s.ys[i] <= to))
+        .map((x) => Math.abs(x - 0.5)),
     );
-  assert.ok(widest(1.6, 2) > widest(1, 1.1) + 0.05, "wider at the lip than where it starts");
-  assert.ok(upper.filter((s) => s.colour === 0xd7342c).length >= 6, "red kerbs on both sides");
-  assert.ok(upper.some((s) => s.kind === "area" && s.colour === shadow && s.alpha >= 0.8));
-  const posts = upper.filter((s) => s.kind === "line" && s.points[0].x === s.points[1].x);
+  assert.ok(widest(0.6, 1) > widest(0, 0.1) + 0.05, "wider at the lip than where it starts");
+  assert.ok(upper.filter((s) => s.attributes.fill === "#d7342c").length >= 6, "red kerbs");
+  assert.ok(upper.some((s) => s.attributes.fill === hex(shadow) && +s.attributes.opacity >= 0.8));
+  const posts = upper.filter(
+    (s) => s.attributes.stroke && s.xs.length === 2 && s.xs[0] === s.xs[1],
+  );
   assert.equal(posts.length, 3, "three posts under the lip");
 });
 

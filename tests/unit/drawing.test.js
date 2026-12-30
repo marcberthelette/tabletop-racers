@@ -8,6 +8,9 @@ import { SHORT_LOOP } from "../../src/game/tracks.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { spillShapes } from "../../src/render/items.js";
 import { css, spotSvg, spotsSvg, trackSvg } from "../../src/render/tiles.js";
+import { loadTestArt } from "../art.js";
+
+await loadTestArt("worlds/breakfast");
 
 /** @typedef {import("../../src/game/spots.js").Spot} Spot */
 
@@ -87,7 +90,7 @@ test("picture: the card shows the spots, and its crop widens to them, not past t
 });
 
 test("picture: an open track has no road, only the line and the course in small dots", () => {
-  const road = `stroke="${css(BREAKFAST.colours.road)}"`;
+  const road = `fill="${css(BREAKFAST.colours.road)}"`;
   assert.ok(trackSvg(SHORT_LOOP, BREAKFAST).includes(road));
   const open = trackSvg({ ...SHORT_LOOP, open: true }, BREAKFAST);
   assert.ok(!open.includes(road));

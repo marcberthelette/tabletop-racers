@@ -15,6 +15,7 @@
  * @typedef {object} World
  * @property {string} id
  * @property {string} name
+ * @property {string} art its art folder, under `src/assets/worlds/`
  * @property {{ table: number, grain: number, rim: number, road: number, edge: number,
  *   line: number, shadow: number, floor: number, joint: number }} colours rim: the builder's grid
  *   border; floor and joint: the tiled floor far below the table's edge
@@ -48,6 +49,7 @@
 export const BREAKFAST = {
   id: "breakfast",
   name: "Breakfast table",
+  art: "breakfast",
   colours: {
     table: 0xc8935a,
     grain: 0xb98552,

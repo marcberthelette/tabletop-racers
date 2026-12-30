@@ -8,9 +8,12 @@ import { BREAKFAST } from "../../src/game/worlds.js";
 import { tileSvg, trackSvg } from "../../src/render/tiles.js";
 import { createTracks } from "../../src/storage.js";
 import { wideStartLoop } from "../wide.js";
+import { loadTestArt } from "../art.js";
+
+await loadTestArt("worlds/breakfast");
 
 const TRACK = { ...wideStartLoop(0), cols: 12, rows: 8 };
-const LINE = /<path d="M[\d.]+ [\d.]+L[\d.]+ [\d.]+" stroke="#[0-9a-f]{6}" stroke-width=".06"\/>/;
+const LINE = /data-file="line-wide"/;
 
 const memory = () => {
   /** @type {Map<string, string>} */
@@ -57,7 +60,7 @@ test("a version 11 entry is kept, reported as newer and never deleted", () => {
 });
 
 test("pictures draw the start line across the whole wide road, at every rotation", () => {
-  assert.match(tileSvg("wideStartFinish", BREAKFAST), /M0\.25 0\.5L1\.75 0\.5/);
+  assert.match(tileSvg("wideStartFinish", BREAKFAST), LINE);
   assert.doesNotMatch(tileSvg("wideStraight", BREAKFAST), LINE);
   for (const run of /** @type {const} */ ([0, 90, 180, 270])) {
     assert.match(trackSvg(wideStartLoop(run), BREAKFAST), LINE, String(run));

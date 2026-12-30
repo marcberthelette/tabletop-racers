@@ -6,22 +6,18 @@ import { TOY_CAR } from "../../src/game/cars.js";
 import { createObjects } from "../../src/game/objects.js";
 import { edges } from "../../src/game/track.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
-import { css, tileSvg, trackSvg } from "../../src/render/tiles.js";
+import { tileSvg, trackSvg } from "../../src/render/tiles.js";
 import { createTracks } from "../../src/storage.js";
+import { loadTestArt } from "../art.js";
 import { SPLIT_LAP } from "../junctions.js";
 
-const ROADS = "M.5 0V1M.5 1A.5 .5 0 0 1 1 .5";
+await loadTestArt("worlds/breakfast");
 
-test("the picture is one cell, both roads over both edges, mirrored when flipped", () => {
+test("the picture is one cell of the junction's file, mirrored when flipped", () => {
   const svg = tileSvg("junction", BREAKFAST);
-  assert.match(svg, /viewBox="0 0 1 1"/);
-  const paths = [...svg.matchAll(/<path d="([^"]+)"[^>]*stroke="(#\w+)"/g)];
-  assert.deepEqual(
-    paths.map((m) => m[2]),
-    [css(BREAKFAST.colours.edge), css(BREAKFAST.colours.road)],
-  );
-  for (const [, d] of paths) assert.equal(d, ROADS);
-  assert.ok(!svg.includes(css(BREAKFAST.colours.line)), "no line and no arrow");
+  assert.match(svg, /^<svg viewBox="0 0 1 1"/);
+  assert.match(svg, /data-file="piece-junction"/);
+  assert.doesNotMatch(svg, /start-line/);
   assert.doesNotMatch(svg, /scale\(-1 1\)/);
   assert.match(tileSvg("junction", BREAKFAST, true), /scale\(-1 1\)/);
 });

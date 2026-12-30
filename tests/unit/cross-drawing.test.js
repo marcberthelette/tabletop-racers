@@ -7,24 +7,29 @@ import { createObjects } from "../../src/game/objects.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { css, tileSvg, trackSvg } from "../../src/render/tiles.js";
 import { createTracks } from "../../src/storage.js";
+import { artText, elements, loadTestArt } from "../art.js";
 import { EIGHT } from "../crosses.js";
 
-test("the picture is one cell, both roads drawn over both edges", () => {
+await loadTestArt("worlds/breakfast");
+
+test("the picture is one cell of the cross's file, with no line", () => {
   const svg = tileSvg("cross", BREAKFAST);
-  assert.match(svg, /viewBox="0 0 1 1"/);
-  const paths = [...svg.matchAll(/<path d="([^"]+)"[^>]*stroke="(#\w+)"/g)];
-  assert.deepEqual(
-    paths.map((m) => m[2]),
-    [css(BREAKFAST.colours.edge), css(BREAKFAST.colours.road)],
-  );
-  for (const [, d] of paths) assert.equal(d, "M.5 0V1M0 .5H1");
-  assert.ok(!svg.includes(css(BREAKFAST.colours.line)), "no line on it");
+  assert.match(svg, /^<svg viewBox="0 0 1 1"/);
+  assert.match(svg, /data-file="piece-cross"/);
+  assert.doesNotMatch(svg, /start-line/);
 });
 
-test("a track picture draws the cross on the table and on an open one", () => {
-  assert.match(trackSvg(EIGHT, BREAKFAST), /M\.5 0V1M0 \.5H1/);
-  const open = trackSvg({ ...EIGHT, open: true }, BREAKFAST);
-  assert.doesNotMatch(open, /M\.5 0V1M0 \.5H1/);
+test("the cross's file draws both roads over both edges", () => {
+  const fills = elements(artText("worlds/breakfast", "piece-cross.svg"))
+    .filter((e) => e.name === "rect")
+    .map((e) => e.attributes.fill);
+  const { edge, road } = BREAKFAST.colours;
+  assert.ok(fills.lastIndexOf(css(edge)) < fills.indexOf(css(road)), "every edge under every road");
+});
+
+test("a track picture draws the cross on the table and not on an open one", () => {
+  assert.match(trackSvg(EIGHT, BREAKFAST), /data-file="piece-cross"/);
+  assert.doesNotMatch(trackSvg({ ...EIGHT, open: true }, BREAKFAST), /piece-cross/);
 });
 
 test("an open table's cereal marks the corners and leaves both roads clear", () => {

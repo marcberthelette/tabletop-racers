@@ -16,19 +16,10 @@ import { TILES_HIGH, fit, view } from "../game/camera.js";
 import { OPPONENT_CARS, brakeParts, carLayers, makeCar, reverseParts } from "../game/cars.js";
 import { OTHERS } from "../game/liverace.js";
 import { POOL } from "../game/marks.js";
-import { artBox, artTexture } from "./art.js";
+import { artBox, artTexture, lineFile } from "./art.js";
 import { strength } from "./flames.js";
-import { borders, isWide, ports, sizeOf } from "../game/pieces.js";
-import { edges, isLine } from "../game/track.js";
-import {
-  jumpShapes,
-  loopShapes,
-  pickupShapes,
-  roadShapes,
-  spillsOf,
-  thingShapes,
-} from "./items.js";
-import { LANE } from "./tiles.js";
+import { sizeOf } from "../game/pieces.js";
+import { loopShapes, pickupShapes, roadShapes, spillsOf, thingShapes } from "./items.js";
 
 /**
  * @typedef {import("../game/track.js").Track} Track
@@ -46,12 +37,6 @@ const FLOOR_TILE = 0.5;
 const DROP = 0.25;
 /** Where the light comes from: shadows fall this far down and right, in tiles. */
 const SHADOW = { x: 0.035, y: 0.05 };
-const MID = [
-  [0.5, 0],
-  [1, 0.5],
-  [0.5, 1],
-  [0, 0.5],
-];
 
 /**
  * Small shapes are drawn this many times larger and scaled back down: PixiJS chooses how many
@@ -262,136 +247,22 @@ function drawTable(track, world) {
 }
 
 /**
- * One toy-track piece: a road with raised edges, a joint where it meets the next piece, and a
- * line where a race starts or ends.
- * @param {Graphics} g @param {import("../game/track.js").Tile} tile @param {World} world
+ * A piece's file, or its line's, as a sprite where the piece lies: centred on the cells it covers,
+ * mirrored if it is flipped, then turned.
+ * @param {import("../game/track.js").Tile} tile @param {World} world @param {string} file
  */
-function drawTile(g, tile, world) {
-  if (tile.type === "jump") return drawShapes(g, jumpShapes(tile, world), 0, 0, 1);
-  if (isWide(tile.type)) {
-    drawWide(g, tile, world);
-    return drawStartLine(g, tile, world);
-  }
-  const { road, edge, shadow } = world.colours;
-  const open = edges(tile);
-  const { x, y } = tile;
-  const outer = LANE + 2 * world.track.edge;
-  // Filled shapes with square ends, so pieces meet with no seam: the edges first, then the road.
-  for (const [width, color] of /** @type {const} */ ([
-    [outer, edge],
-    [LANE, road],
-  ])) {
-    const half = width / 2;
-    /** A quarter ring round the corner between two open edges. @param {number[]} between */
-    const ring = (between) => {
-      const cx = x + (between.includes(1) ? 1 : 0);
-      const cy = y + (between.includes(2) ? 1 : 0);
-      const [a, b] = between.map((d) => Math.atan2(y + MID[d][1] - cy, x + MID[d][0] - cx));
-      const back = (((b - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) > Math.PI;
-      g.moveTo(cx + (0.5 + half) * Math.cos(a), cy + (0.5 + half) * Math.sin(a))
-        .arc(cx, cy, 0.5 + half, a, b, back)
-        .lineTo(cx + (0.5 - half) * Math.cos(b), cy + (0.5 - half) * Math.sin(b))
-        .arc(cx, cy, 0.5 - half, b, a, !back)
-        .closePath()
-        .fill(color);
-    };
-    if (tile.type === "curve") {
-      ring(open);
-      continue;
-    }
-    let arms = open;
-    if (tile.type === "junction") {
-      // Its side road, from the stem to the side arm, then its straight road.
-      const [stem, straight, side] = ports(tile).map((p) => p.dir);
-      ring([stem, side]);
-      arms = [stem, straight];
-    }
-    // From the middle of the tile to each open edge; end pieces get a round end in the middle.
-    for (const d of arms) {
-      const [ex, ey] = MID[d];
-      const [w, h] = d % 2 === 0 ? [width, 0.5] : [0.5, width];
-      g.rect(x + (ex + 0.5) / 2 - w / 2, y + (ey + 0.5) / 2 - h / 2, w, h).fill(color);
-    }
-    if (open.length === 1) g.circle(x + 0.5, y + 0.5, half).fill(color);
-  }
-  // Joints: a thin seam across the road at each open edge, as between toy pieces.
-  for (const d of open) {
-    const [ex, ey] = MID[d];
-    const [ax, ay] = d % 2 === 0 ? [LANE / 2, 0] : [0, LANE / 2];
-    g.moveTo(x + ex - ax, y + ey - ay)
-      .lineTo(x + ex + ax, y + ey + ay)
-      .stroke({ width: 0.015, color: shadow, alpha: 0.35 });
-  }
-  drawStartLine(g, tile, world);
-}
-
-/**
- * The line across a start or finish piece, and nothing on any other. Drawn again above the spills.
- * @param {Graphics} g @param {import("../game/track.js").Tile} tile @param {World} world
- */
-function drawStartLine(g, tile, world) {
-  if (!isLine(tile.type)) return;
-  if (tile.type === "wideStartFinish") {
-    // 24 squares of the narrow start's size reach across the whole wide road.
-    const { cols, rows } = sizeOf(tile);
-    const across = tile.rotation % 180 === 0 ? [1, 0] : [0, 1];
-    drawLine(g, tile.x + cols / 2, tile.y + rows / 2, across, 24, true, world);
-    return;
-  }
-  // Across the lane at the middle: chequered for a finish, plain for a start.
-  const across = edges(tile)[0] % 2 === 0 ? [1, 0] : [0, 1];
-  drawLine(g, tile.x + 0.5, tile.y + 0.5, across, 8, tile.type !== "start", world);
-}
-
-/**
- * A line across the road, two squares deep and `squares` wide, centred on a point.
- * @param {Graphics} g @param {number} x @param {number} y @param {number[]} across [1, 0] or [0, 1]
- * @param {number} squares @param {boolean} chequered @param {World} world
- */
-function drawLine(g, x, y, across, squares, chequered, world) {
-  const { line, shadow } = world.colours;
-  const size = LANE / 8;
-  for (let i = 0; i < squares; i++) {
-    for (let row = 0; row < 2; row++) {
-      const dark = chequered && (i + row) % 2 === 1;
-      const u = (i - squares / 2) * size;
-      const v = row === 0 ? -size : 0;
-      g.rect(x + across[0] * u + across[1] * v, y + across[1] * u + across[0] * v, size, size).fill(
-        dark ? shadow : line,
-      );
-    }
-  }
-}
-
-/**
- * A piece bigger than a cell: its road between its borders, the raised edges along them, and the
- * seam of a joint across each end, as wide as the road there.
- * @param {Graphics} g @param {import("../game/track.js").Tile} tile @param {World} world
- */
-function drawWide(g, tile, world) {
-  const { road, edge, shadow } = world.colours;
-  const [left, right] = borders(tile);
-  // Each edge is stroked first, and the road covers its inner half.
-  for (const side of [left, right]) {
-    g.moveTo(side[0].x, side[0].y);
-    for (const p of side.slice(1)) g.lineTo(p.x, p.y);
-    g.stroke({ width: 2 * world.track.edge, color: edge });
-  }
-  g.poly([...left, ...[...right].reverse()]).fill(road);
-  for (const port of ports(tile)) {
-    // The two border ends that lie on this port's side.
-    const side = port.dir % 2 === 0 ? "y" : "x";
-    const at =
-      port.dir === 0 || port.dir === 3
-        ? Math.min(...port.cells.map((c) => c[side]))
-        : Math.max(...port.cells.map((c) => c[side])) + 1;
-    const [a, b] = [left, right].map((list) =>
-      Math.abs(list[0][side] - at) < Math.abs(list[list.length - 1][side] - at)
-        ? list[0]
-        : list[list.length - 1],
-    );
-    g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.015, color: shadow, alpha: 0.35 });
-  }
+function pieceSprite(tile, world, file) {
+  const folder = `worlds/${world.art}`;
+  const sprite = new Sprite(artTexture(folder, file));
+  const [, , width, height] = artBox(folder, file);
+  const { cols, rows } = sizeOf(tile);
+  sprite.anchor.set(0.5);
+  [sprite.width, sprite.height] = [width, height];
+  if (tile.flip) sprite.scale.x *= -1;
+  sprite.position.set(tile.x + cols / 2, tile.y + rows / 2);
+  sprite.rotation = (tile.rotation * Math.PI) / 180;
+  sprite.label = file;
+  return sprite;
 }
 
 /**
@@ -563,16 +434,17 @@ export async function createScene(host) {
       floor.label = "floor";
       const table = drawTable(track, world);
       table.label = "table";
-      const pieces = new Graphics();
+      const pieces = new Container();
       pieces.label = "track";
-      // An open table has no road: only the start and finish lines, and its cereal.
+      // An open table has no road: only the start and finish lines, and its cereal. A jump's ramps
+      // are drawn on it too.
       road = track.open !== true;
       for (const tile of track.tiles) {
-        // A jump's ramps are drawn on an open table too.
-        (road || tile.type === "jump" ? drawTile : drawStartLine)(pieces, tile, world);
+        if (road || tile.type === "jump")
+          pieces.addChild(pieceSprite(tile, world, `piece-${tile.type}`));
       }
-      // Puddles over road and table, then the lines again, then the speed boost pads: all under
-      // the tyre marks and the next-tile mark.
+      // Puddles over road and table, then the lines, then the speed boost pads: all under the tyre
+      // marks and the next-tile mark.
       const puddles = spillsOf(track);
       const pads = roadShapes(track, mode);
       spills = [...puddles, ...pads].map((p) => p.item);
@@ -584,9 +456,11 @@ export async function createScene(host) {
         // Nothing is drawn past the table's edge.
         const clip = new Graphics().rect(0, 0, track.cols, track.rows).fill(0xffffff);
         g.mask = clip;
-        const lines = new Graphics();
-        for (const tile of track.tiles) drawStartLine(lines, tile, world);
-        pieces.addChild(clip, g, lines);
+        pieces.addChild(clip, g);
+      }
+      for (const tile of track.tiles) {
+        const file = lineFile(tile.type);
+        if (file) pieces.addChild(pieceSprite(tile, world, file));
       }
       if (pads.length) {
         const g = new Graphics();
