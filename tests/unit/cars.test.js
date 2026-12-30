@@ -10,22 +10,10 @@ import {
   SHADES,
   TOY_CAR,
   brakeParts,
-  lampsAt,
+  carLayers,
   makeCar,
   reverseParts,
 } from "../../src/game/cars.js";
-
-const BODY = { shape: "roundRect", x: 0, y: 0, w: 0.18, h: 0.32, r: 0.05 };
-// The last parts are the four lamps, each a rim then its lamp; the windscreens come just before them.
-const WINDSCREENS = TOY_CAR.parts.slice(-10, -8);
-const LAMPS = TOY_CAR.parts.slice(-8);
-const WHEELS = TOY_CAR.parts.slice(0, 4);
-/** The parts of a car between its body and its windscreens: the pattern. */
-const pattern = (/** @type {import("../../src/game/cars.js").Car} */ car) =>
-  car.parts.slice(5, -10);
-const stripes = (/** @type {number} */ colour) => [
-  { shape: "rect", x: 0, y: 0, w: 0.04, h: 0.3, colour },
-];
 
 test("the words: 4 primaries, 3 secondaries, 4 patterns, each with a shade", () => {
   assert.deepEqual(PRIMARIES, ["red", "green", "blue", "violet"]);
@@ -43,42 +31,39 @@ test("the default look is red, white, single and builds today's car exactly", ()
   assert.deepEqual(makeCar(), TOY_CAR);
 });
 
-test("all 48 looks build a car with the right body colour and pattern parts", () => {
+test("all 48 looks are drawn from the car's files, each file in its colour", () => {
   let count = 0;
   for (const primary of PRIMARIES)
     for (const secondary of SECONDARIES)
-      for (const pat of PATTERNS) {
+      for (const pattern of PATTERNS) {
         count++;
-        const car = makeCar({ primary, secondary, pattern: pat });
-        const colour = SHADES[secondary];
-        assert.deepEqual(car.parts.slice(0, 4), WHEELS);
-        assert.deepEqual(car.parts[4], { ...BODY, colour: SHADES[primary] });
-        assert.deepEqual(car.parts.slice(-10, -8), WINDSCREENS);
-        assert.deepEqual(car.parts.slice(-8), LAMPS);
-        const expected = {
-          none: [],
-          single: stripes(colour),
-          double: [-0.04, 0.04].map((x) => ({ shape: "rect", x, y: 0, w: 0.03, h: 0.3, colour })),
-          cross: [...stripes(colour), { shape: "rect", x: 0, y: 0.02, w: 0.16, h: 0.03, colour }],
-        }[pat];
-        assert.deepEqual(pattern(car), expected, `${primary} ${secondary} ${pat}`);
+        const look = { primary, secondary, pattern };
+        assert.deepEqual(makeCar(look).look, look);
+        const stripes =
+          pattern === "none" ? [] : [{ file: `pattern-${pattern}`, colour: SHADES[secondary] }];
+        assert.deepEqual(carLayers(look), [
+          { file: "wheels" },
+          { file: "body", colour: SHADES[primary] },
+          ...stripes,
+          { file: "top" },
+        ]);
       }
   assert.equal(count, 48);
 });
 
 test("with pattern none the secondary changes nothing", () => {
   assert.deepEqual(
-    makeCar({ primary: "blue", secondary: "black", pattern: "none" }),
-    makeCar({ primary: "blue", secondary: "yellow", pattern: "none" }),
+    carLayers({ primary: "blue", secondary: "black", pattern: "none" }),
+    carLayers({ primary: "blue", secondary: "yellow", pattern: "none" }),
   );
 });
 
 test("a look changes only the drawing: handling and size are the toy car's, whatever the look", () => {
-  const withoutParts = (/** @type {import("../../src/game/cars.js").Car} */ car) =>
-    Object.fromEntries(Object.entries(car).filter(([key]) => key !== "parts"));
+  const withoutLook = (/** @type {import("../../src/game/cars.js").Car} */ car) =>
+    Object.fromEntries(Object.entries(car).filter(([key]) => key !== "look"));
   for (const primary of PRIMARIES) {
     const made = makeCar({ primary, secondary: "black", pattern: "cross" });
-    assert.deepEqual(withoutParts(made), withoutParts(TOY_CAR));
+    assert.deepEqual(withoutLook(made), withoutLook(TOY_CAR));
   }
   assert.equal(makeCar({ primary: "violet", secondary: "yellow", pattern: "double" }).length, 0.32);
 });
@@ -100,43 +85,24 @@ test("the rules never read the look", () => {
   }
 });
 
-test("front and back: two white lamps at the nose, two red at the tail, each on a dark rim", () => {
-  const rim = (/** @type {number} */ x, /** @type {number} */ y) => ({
-    shape: "roundRect",
-    x,
-    y,
-    w: 0.062,
-    h: 0.047,
-    r: 0.016,
-    colour: 0x111111,
-    lamp: true,
-  });
-  const lamp = (
-    /** @type {number} */ x,
-    /** @type {number} */ y,
-    /** @type {number} */ colour,
-  ) => ({ shape: "roundRect", x, y, w: 0.05, h: 0.035, r: 0.01, colour, lamp: true });
+test("front and back: two lamps at the nose and two at the tail, inside the car", () => {
+  const { lamps, width, length } = TOY_CAR;
   // Nose up: the front is -y.
-  assert.deepEqual(LAMPS, [
-    rim(-0.05, -0.132),
-    lamp(-0.05, -0.132, 0xffffff),
-    rim(0.05, -0.132),
-    lamp(0.05, -0.132, 0xffffff),
-    rim(-0.05, 0.132),
-    lamp(-0.05, 0.132, 0xff1f1f),
-    rim(0.05, 0.132),
-    lamp(0.05, 0.132, 0xff1f1f),
-  ]);
-  for (const p of LAMPS) {
-    assert.ok(p.shape === "roundRect");
-    assert.ok(Math.abs(p.x) + p.w / 2 <= TOY_CAR.width / 2, "inside the width");
-    assert.ok(Math.abs(p.y) + p.h / 2 <= TOY_CAR.length / 2, "inside the length");
+  assert.deepEqual(
+    lamps.front.map(([x]) => x),
+    [-0.05, 0.05],
+  );
+  assert.ok(lamps.front.every(([, y]) => y < 0));
+  assert.ok(lamps.rear.every(([, y]) => y > 0));
+  assert.equal(lamps.rear.length, 2);
+  for (const [x, y] of [...lamps.front, ...lamps.rear]) {
+    assert.ok(Math.abs(x) + lamps.w / 2 <= width / 2, "inside the width");
+    assert.ok(Math.abs(y) + lamps.h / 2 <= length / 2, "inside the length");
   }
-  assert.equal(TOY_CAR.parts.filter((p) => p.lamp).length, 8);
 });
 
 test("the computer's cars have the lamps too", () => {
-  for (const car of OPPONENT_CARS) assert.deepEqual(car.parts.slice(-8), LAMPS);
+  for (const car of OPPONENT_CARS) assert.deepEqual(car.lamps, TOY_CAR.lamps);
 });
 
 test("the lamps leave the car's size and handling as they were", () => {
@@ -147,22 +113,24 @@ test("the lamps leave the car's size and handling as they were", () => {
   );
 });
 
+const NO_LAMPS = { front: [], rear: [], w: 0, h: 0, r: 0 };
+
 test("brake lights: a glow and a brighter lamp over each rear lamp", () => {
-  const parts = brakeParts(TOY_CAR.parts);
+  const parts = brakeParts(TOY_CAR.lamps);
   const lit = parts.filter((p) => p.shape === "roundRect");
   assert.deepEqual(
     lit.map((p) => [p.x, p.y]),
-    lampsAt(TOY_CAR.parts, "rear").map((p) => [p.x, p.y]),
+    TOY_CAR.lamps.rear,
   );
   assert.equal(lit.length, 2);
   const glow = parts.filter((p) => p.shape === "circle");
   assert.ok(glow.length >= 2 && glow.every((p) => p.y > 0 && (p.alpha ?? 1) < 0.5));
-  assert.deepEqual(brakeParts([]), []);
+  assert.deepEqual(brakeParts(NO_LAMPS), []);
 });
 
 test("reversing lights: the brake lights' shapes over each rear lamp, white and half as strong", () => {
-  const parts = reverseParts(TOY_CAR.parts);
-  const brake = brakeParts(TOY_CAR.parts);
+  const parts = reverseParts(TOY_CAR.lamps);
+  const brake = brakeParts(TOY_CAR.lamps);
   const shape = (/** @type {import("../../src/game/worlds.js").Part} */ p) => ({
     ...p,
     colour: 0,
@@ -177,14 +145,5 @@ test("reversing lights: the brake lights' shapes over each rear lamp, white and 
   assert.ok(glow(parts).every((p) => p.colour === 0xffffff));
   // The lamps are a soft white, not the headlights' pure one.
   assert.ok(parts.filter((p) => p.shape === "roundRect").every((p) => p.colour === 0xd8d8d8));
-  assert.deepEqual(reverseParts([]), []);
-});
-
-test("lamps: two at the nose and two at the tail", () => {
-  assert.deepEqual(
-    lampsAt(TOY_CAR.parts, "front").map((p) => p.x),
-    [-0.05, 0.05],
-  );
-  assert.ok(lampsAt(TOY_CAR.parts, "front").every((p) => p.y < 0));
-  assert.ok(lampsAt(TOY_CAR.parts, "rear").every((p) => p.y > 0));
+  assert.deepEqual(reverseParts(NO_LAMPS), []);
 });

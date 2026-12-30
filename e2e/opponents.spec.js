@@ -39,9 +39,9 @@ test("three opponents wait on the line, then drive while the player holds nothin
   await expect.poll(async () => (await bots(page)).length).toBe(3);
   const before = await bots(page);
   const scene = await page.evaluate(() => window.__game.scene());
-  expect(scene.opponentParts).toHaveLength(3);
+  expect(scene.opponentArt).toHaveLength(3);
   [0x2f7de1, 0xffd60a, 0x2a9d44].forEach((colour, i) =>
-    expect(scene.opponentParts[i].map((p) => p.colour)).toContain(colour),
+    expect(scene.opponentArt[i]).toContainEqual({ file: "body", tint: colour }),
   );
   await skipCountdown(page);
   await expect

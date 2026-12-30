@@ -3307,3 +3307,24 @@ body[data-cup] #restart,
     font-size: 22px;
   }
 }
+
+/* An art file did not load (spec 35-02): over everything, since nothing can be drawn yet. */
+#art-failure {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: #101820;
+  color: #fff;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#art-failure button {
+  font: inherit;
+  padding: 0.75rem 2rem;
+}

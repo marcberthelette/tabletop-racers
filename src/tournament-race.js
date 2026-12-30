@@ -1,7 +1,7 @@
 // A tournament against the computer (spec 31-02): the card before each race, the races, and the
 // standings after each. What the rules decide is in src/game/tournament.js.
 import { freeLap } from "./game/grid.js";
-import { OPPONENT_CARS } from "./game/cars.js";
+import { OPPONENT_CARS, SHADES } from "./game/cars.js";
 import { checkTrack } from "./game/track.js";
 import {
   addRace,
@@ -159,4 +159,5 @@ export function createCup(deps) {
 }
 
 /** @param {number} slot the computer car's body colour, as CSS */
-const carColour = (slot) => `#${OPPONENT_CARS[slot].parts[4].colour.toString(16).padStart(6, "0")}`;
+const carColour = (slot) =>
+  `#${SHADES[OPPONENT_CARS[slot].look.primary].toString(16).padStart(6, "0")}`;

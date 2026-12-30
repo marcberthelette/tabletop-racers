@@ -32,7 +32,7 @@ export const isLoneStart = (track) =>
  * @param {{
  *   palette: HTMLElement, grid: HTMLElement, cells: () => HTMLElement[][],
  *   world: import("../game/worlds.js").World,
- *   car: () => import("../game/worlds.js").Part[],
+ *   car: () => import("../game/cars.js").Car,
  *   onPick: (choice: Choice) => void,
  * }} options
  */

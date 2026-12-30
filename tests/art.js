@@ -2,6 +2,7 @@
 // page's own SVG and a theme cannot bring code or outside links with it.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { loadArt } from "../src/render/art.js";
 
 const ELEMENTS = new Set(["svg", "g", "rect", "circle", "ellipse", "path", "polygon"]);
 const ATTRIBUTES = new Set(
@@ -48,3 +49,7 @@ export function frame(text) {
   const { viewBox, width, height } = elements(text)[0].attributes;
   return { viewBox, width: Number(width), height: Number(height) };
 }
+
+/** Load art as the game does, from the disk: the unit tests draw pictures of it. @param {...string} folders */
+export const loadTestArt = (...folders) =>
+  loadArt(folders, (key) => readFileSync(new URL(`../src/assets/${key}`, import.meta.url), "utf8"));

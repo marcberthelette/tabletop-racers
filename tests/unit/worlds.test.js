@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CARS, TOY_CAR } from "../../src/game/cars.js";
+import { CARS, TOY_CAR, carLayers } from "../../src/game/cars.js";
 import { BREAKFAST, WORLDS } from "../../src/game/worlds.js";
 import { TEST_CAR, TEST_WORLD } from "../worlds.js";
+import { artText, elements } from "../art.js";
 
 const SHAPES = ["circle", "ellipse", "rect", "roundRect"];
 const colour = (/** @type {unknown} */ c) => Number.isInteger(c) && c >= 0 && c <= 0xffffff;
@@ -36,6 +37,20 @@ const contrast = (a, b) => {
 };
 /** Clearly distinct shapes on a phone outdoors: WCAG's 3 to 1 for graphics. */
 const DISTINCT = 3;
+
+/**
+ * The shapes a car is drawn from, each with the colour it shows.
+ * @param {import("../../src/game/cars.js").Car} car
+ */
+const carShapes = (car) =>
+  carLayers(car.look).flatMap(({ file, colour }) =>
+    elements(artText(`cars/${car.art}`, `${file}.svg`))
+      .slice(1)
+      .map((e) => ({
+        ...e,
+        colour: colour ?? Number.parseInt(e.attributes.fill.slice(1), 16),
+      })),
+  );
 
 test("every world, the test one too, is valid data", () => {
   assert.deepEqual(WORLDS, [BREAKFAST]);
@@ -80,10 +95,11 @@ test("every car, the test one too, is valid data with a shape of its own", () =>
     ]) {
       assert.ok(positive(car[/** @type {keyof typeof car} */ (key)]), key);
     }
-    checkParts(car.parts, "car");
-    for (const p of car.parts) {
-      const half = p.shape === "circle" ? p.r : Math.max(p.w, p.h) / 2;
-      assert.ok(Math.hypot(p.x, p.y) + half <= car.length, "the shape stays the car's size");
+    for (const { attributes: at } of carShapes(car)) {
+      // A shape's farthest point from the car's middle, taken along its longer side.
+      const [w, h] = [Number(at.width), Number(at.height)];
+      const centre = Math.hypot(Number(at.x) + w / 2, Number(at.y) + h / 2);
+      assert.ok(centre + Math.max(w, h) / 2 <= car.length, "the shape stays the car's size");
     }
   }
 });
@@ -94,7 +110,7 @@ test("readable: road and table contrast, and some part of the car stands out on 
     assert.ok(contrast(road, table) >= DISTINCT, `${world.id}: road on table`);
     for (const car of CARS) {
       for (const ground of [road, table]) {
-        const best = Math.max(...car.parts.map((p) => contrast(p.colour, ground)));
+        const best = Math.max(...carShapes(car).map((p) => contrast(p.colour, ground)));
         assert.ok(best >= DISTINCT, `${world.id}: car on ${ground.toString(16)}`);
       }
     }

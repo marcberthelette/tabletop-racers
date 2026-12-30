@@ -2,7 +2,7 @@
 // pausing and saving.
 import { findBuilt } from "./game/builder.js";
 import { readOff, readOrder } from "./game/palette.js";
-import { RACE_BUTTON, makeCar } from "./game/cars.js";
+import { CARS, RACE_BUTTON, makeCar } from "./game/cars.js";
 import { boxOf, writeCode } from "./game/code.js";
 import { makeBurst } from "./game/confetti.js";
 import { placeProps } from "./game/props.js";
@@ -44,6 +44,7 @@ import { onTap, press } from "./input/tap.js";
 import { mulberry32 } from "./game/rng.js";
 import { createConfetti } from "./render/confetti.js";
 import { createScene } from "./render/scene.js";
+import { loadArtOrAsk } from "./ui/art-failure.js";
 import { css, useWorldColours } from "./render/tiles.js";
 import {
   bestKey,
@@ -123,6 +124,8 @@ const lamps = [...shown.lights.querySelectorAll(".lamp")];
 const keys = readControls(document);
 const controls = keys.controls;
 const scene = await createScene(host);
+// The car's art is there before anything draws a car.
+await loadArtOrAsk(CARS.map((c) => `cars/${c.art}`));
 const confetti = createConfetti($("#finish"));
 // The world and car for now; the browser tests may swap in test-only ones under ?test.
 let world = BREAKFAST;
@@ -927,7 +930,7 @@ const builder = createBuilder({
     [1, 2, 3, 4, 5].some((n) => bests.get(bestKey(code, mode, mode === "laps" ? n : 1)) !== null),
   isPublished: (code) => published.published(code),
   random: nameRandom,
-  car: () => currentCar().parts,
+  car: () => currentCar(),
   length: () => settings.genLength ?? "medium",
   onLength: (genLength) => keep({ genLength }),
   size: () => settings.table ?? "medium",

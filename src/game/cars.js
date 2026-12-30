@@ -1,4 +1,4 @@
-// Cars are data, handling and shape, so a later car only adds an entry here. Distances are in tiles, time in seconds.
+// Cars are data, handling and the art they are drawn from, so a later car only adds an entry here. Distances are in tiles, time in seconds.
 
 /**
  * @typedef {object} Car
@@ -17,21 +17,13 @@
  * @property {number} boostSpeed top speed while boosted, as a multiple of normal, on and off road
  * @property {number} length from nose to tail, in tiles
  * @property {number} width side to side, in tiles
- * @property {import("./worlds.js").Part[]} parts its shape seen from above, nose up, in tiles
+ * @property {string} art its art folder, under `src/assets/cars/`
+ * @property {Look} look its colours and pattern
+ * @property {Lamps} lamps
  */
 
-/**
- * A lamp on its dark rim, which keeps it apart from any body colour.
- * @param {number} x @param {number} y @param {number} colour
- * @returns {import("./worlds.js").Part[]}
- */
-function lamp(x, y, colour) {
-  const at = { shape: /** @type {const} */ ("roundRect"), x, y, lamp: true };
-  return [
-    { ...at, w: 0.062, h: 0.047, r: 0.016, colour: 0x111111 },
-    { ...at, w: 0.05, h: 0.035, r: 0.01, colour },
-  ];
-}
+/** @typedef {{ front: number[][], rear: number[][], w: number, h: number, r: number }} Lamps
+ *   the lamps' middles in tiles from the car's, nose up, and their size */
 
 /** The glow round a lit rear lamp, widest first: radius and strength. */
 const GLOW = [
@@ -46,49 +38,52 @@ const REVERSE_LIT = 0xd8d8d8;
 const REVERSE_GLOW = 0.5;
 
 /**
- * Where a car's lamps are, at the nose or the tail: none for a car without lamps.
- * @param {import("./worlds.js").Part[]} parts @param {"front" | "rear"} end
- */
-export const lampsAt = (parts, end) =>
-  parts
-    // Each lamp lies on a wider rim, which is near black.
-    .filter((p) => "lamp" in p && p.colour !== 0x111111)
-    .filter((p) => (end === "front" ? p.y < 0 : p.y > 0));
-
-/**
  * A soft glow round each rear lamp, and the lamp again in its lit colour.
- * @param {import("./worlds.js").Part[]} parts the car's
+ * @param {Lamps} lamps the car's
  * @param {number} glow @param {number} lit @param {number} [strength] of the glow
  * @returns {import("./worlds.js").Part[]}
  */
-function litRear(parts, glow, lit, strength = 1) {
-  const rear = lampsAt(parts, "rear");
+function litRear({ rear, w, h, r }, glow, lit, strength = 1) {
   return [
-    ...rear.flatMap(({ x, y }) =>
-      GLOW.map(([r, alpha]) => ({
+    ...rear.flatMap(([x, y]) =>
+      GLOW.map(([radius, alpha]) => ({
         shape: /** @type {const} */ ("circle"),
         x,
         y,
-        r,
+        r: radius,
         colour: glow,
         alpha: alpha * strength,
       })),
     ),
-    ...rear.map((p) => ({ ...p, colour: lit })),
+    ...rear.map(([x, y]) => ({
+      shape: /** @type {const} */ ("roundRect"),
+      x,
+      y,
+      w,
+      h,
+      r,
+      colour: lit,
+    })),
   ];
 }
 
 /**
  * What is drawn over a car while it brakes (spec 29-02): the rear lamps lit brighter red.
- * @param {import("./worlds.js").Part[]} parts the car's
+ * @param {Lamps} lamps the car's
  */
-export const brakeParts = (parts) => litRear(parts, 0xff1f1f, BRAKE_LIT);
+export const brakeParts = (lamps) => litRear(lamps, 0xff1f1f, BRAKE_LIT);
 
 /**
  * What is drawn over a car while it backs up: the rear lamps lit white.
- * @param {import("./worlds.js").Part[]} parts the car's
+ * @param {Lamps} lamps the car's
  */
-export const reverseParts = (parts) => litRear(parts, 0xffffff, REVERSE_LIT, REVERSE_GLOW);
+export const reverseParts = (lamps) => litRear(lamps, 0xffffff, REVERSE_LIT, REVERSE_GLOW);
+
+/**
+ * Today's car: red, white, single.
+ * @type {Look}
+ */
+export const DEFAULT_LOOK = { primary: "red", secondary: "white", pattern: "single" };
 
 /** @type {Car} */
 export const TOY_CAR = {
@@ -106,21 +101,22 @@ export const TOY_CAR = {
   boostSpeed: 1.25,
   length: 0.32,
   width: 0.18,
-  parts: [
-    { shape: "roundRect", x: -0.09, y: -0.1, w: 0.05, h: 0.07, r: 0.015, colour: 0x111111 },
-    { shape: "roundRect", x: 0.09, y: -0.1, w: 0.05, h: 0.07, r: 0.015, colour: 0x111111 },
-    { shape: "roundRect", x: -0.09, y: 0.1, w: 0.05, h: 0.07, r: 0.015, colour: 0x111111 },
-    { shape: "roundRect", x: 0.09, y: 0.1, w: 0.05, h: 0.07, r: 0.015, colour: 0x111111 },
-    { shape: "roundRect", x: 0, y: 0, w: 0.18, h: 0.32, r: 0.05, colour: 0xe63946 },
-    { shape: "rect", x: 0, y: 0, w: 0.04, h: 0.3, colour: 0xffffff },
-    { shape: "roundRect", x: 0, y: -0.06, w: 0.14, h: 0.06, r: 0.015, colour: 0x1d3557 },
-    { shape: "roundRect", x: 0, y: 0.09, w: 0.14, h: 0.04, r: 0.015, colour: 0x1d3557 },
-    // Lights (spec 24-01), last so they draw on top: white at the nose, red at the tail.
-    ...lamp(-0.05, -0.132, 0xffffff),
-    ...lamp(0.05, -0.132, 0xffffff),
-    ...lamp(-0.05, 0.132, 0xff1f1f),
-    ...lamp(0.05, 0.132, 0xff1f1f),
-  ],
+  art: "toy",
+  look: DEFAULT_LOOK,
+  // Where the lamps are painted in the art's `top.svg`; the glow and the beams come from here.
+  lamps: {
+    front: [
+      [-0.05, -0.132],
+      [0.05, -0.132],
+    ],
+    rear: [
+      [-0.05, 0.132],
+      [0.05, 0.132],
+    ],
+    w: 0.05,
+    h: 0.035,
+    r: 0.01,
+  },
 };
 
 /** The words of a look: a body colour, the colour of the pattern, and the pattern (spec 13-01). */
@@ -141,12 +137,6 @@ export const SHADES = {
 };
 
 /**
- * Today's car: red, white, single.
- * @type {Look}
- */
-export const DEFAULT_LOOK = { primary: "red", secondary: "white", pattern: "single" };
-
-/**
  * A look that is exactly three known words, or null: for what comes from outside (the server's
  * answer, a call to the server). Only the known words match, whatever else the value holds.
  * @param {unknown} value
@@ -165,39 +155,28 @@ export function strictLook(value) {
     : null;
 }
 
-/** The pattern's parts on the body, nose up, in tiles, for one colour. @param {Look["pattern"]} pattern @param {number} colour @returns {import("./worlds.js").Part[]} */
-function patternParts(pattern, colour) {
-  const stripe = (/** @type {number} */ x, /** @type {number} */ w) =>
-    /** @type {import("./worlds.js").Part} */ ({ shape: "rect", x, y: 0, w, h: 0.3, colour });
-  if (pattern === "single") return [stripe(0, 0.04)];
-  if (pattern === "double") return [stripe(-0.04, 0.03), stripe(0.04, 0.03)];
-  if (pattern === "cross")
-    return [stripe(0, 0.04), { shape: "rect", x: 0, y: 0.02, w: 0.16, h: 0.03, colour }];
-  return [];
+/**
+ * The files of a car in a look, in drawing order, each with the colour its white takes; a file with
+ * none keeps its own colours.
+ * @param {Look} look
+ * @returns {{ file: string, colour?: number }[]}
+ */
+export function carLayers({ primary, secondary, pattern }) {
+  return [
+    { file: "wheels" },
+    { file: "body", colour: SHADES[primary] },
+    ...(pattern === "none" ? [] : [{ file: `pattern-${pattern}`, colour: SHADES[secondary] }]),
+    { file: "top" },
+  ];
 }
 
 /**
- * The toy car in a look: the body and the pattern change, every other part and number is the toy car's, so
- * the look is drawing only. Pure; the toy car itself is not changed.
+ * The toy car in a look: only the look changes, so it is drawing only. Pure; the toy car itself is
+ * not changed.
  * @param {Look} [look]
  * @returns {Car}
  */
-export function makeCar(look = DEFAULT_LOOK) {
-  const [wheels, body, windscreens] = [
-    TOY_CAR.parts.slice(0, 4),
-    TOY_CAR.parts[4],
-    TOY_CAR.parts.slice(6),
-  ];
-  return {
-    ...TOY_CAR,
-    parts: [
-      ...wheels,
-      { ...body, colour: SHADES[look.primary] },
-      ...patternParts(look.pattern, SHADES[look.secondary]),
-      ...windscreens,
-    ],
-  };
-}
+export const makeCar = (look = DEFAULT_LOOK) => ({ ...TOY_CAR, look: { ...look } });
 
 /**
  * The computer's cars (spec 16-02): the toy car in three other body colours, in start-slot order.

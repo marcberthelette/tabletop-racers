@@ -3,11 +3,20 @@
 // The fixed parts are built once when a race or the builder opens and destroyed when the next one
 // opens; each frame only the car and the camera move, so drawing allocates nothing per frame.
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
-import { Application, Container, Graphics, GraphicsContext, RenderLayer, Text } from "pixi.js";
+import {
+  Application,
+  Container,
+  Graphics,
+  GraphicsContext,
+  RenderLayer,
+  Sprite,
+  Text,
+} from "pixi.js";
 import { TILES_HIGH, fit, view } from "../game/camera.js";
-import { OPPONENT_CARS, brakeParts, lampsAt, makeCar, reverseParts } from "../game/cars.js";
+import { OPPONENT_CARS, brakeParts, carLayers, makeCar, reverseParts } from "../game/cars.js";
 import { OTHERS } from "../game/liverace.js";
 import { POOL } from "../game/marks.js";
+import { artBox, artTexture } from "./art.js";
 import { strength } from "./flames.js";
 import { borders, isWide, ports, sizeOf } from "../game/pieces.js";
 import { edges, isLine } from "../game/track.js";
@@ -55,8 +64,8 @@ const TINT = 0xffd166;
 const DIM = 0x000000;
 /** A tyre mark: one short dash, in tiles, along the way the car pointed. */
 const DASH = { w: 0.025, h: 0.07, colour: 0x1a1a1a };
-/** A flame puff: its width and length as shares of the car's, and its two colours. */
-const FLAME = { w: 1 / 3, h: 1 / 4, outer: 0xff8c1a, inner: 0xffe066 };
+/** A flame puff's length as a share of the car's: how far behind the tail its middle sits. */
+const FLAME_LONG = 1 / 4;
 /** How see-through the ghost car is: 40% opaque. */
 const GHOST_ALPHA = 0.4;
 /** A board ghost to race against (spec 09-02): the same car in one flat light blue, a bit stronger. */
@@ -102,10 +111,10 @@ function drawParts(parts, fade = 1, colour = undefined) {
   return g;
 }
 
-/** The beams of a car, in tiles about its middle, nose up. @param {Part[]} parts */
-function beamShape(parts) {
+/** The beams of a car, in tiles about its middle, nose up. @param {Car["lamps"]} lamps */
+function beamShape({ front }) {
   const g = new GraphicsContext();
-  for (const { x, y } of lampsAt(parts, "front")) {
+  for (const [x, y] of front) {
     for (let i = 1; i <= BEAM.bands; i++) {
       const share = i / BEAM.bands;
       const [far, half] = [y - BEAM.length * share, BEAM.from + BEAM.spread * share];
@@ -119,12 +128,12 @@ function beamShape(parts) {
 
 /**
  * A car's lit rear lamps, red for braking and white for backing up, both out until then.
- * @param {Part[]} parts
+ * @param {Car["lamps"]} lamps
  */
-function rearLights(parts) {
+function rearLights(lamps) {
   const root = new Container();
-  const brake = drawParts(brakeParts(parts));
-  const reverse = drawParts(reverseParts(parts));
+  const brake = drawParts(brakeParts(lamps));
+  const reverse = drawParts(reverseParts(lamps));
   brake.visible = reverse.visible = false;
   root.addChild(brake, reverse);
   return {
@@ -138,6 +147,34 @@ function rearLights(parts) {
     },
   };
 }
+
+/**
+ * One art file of a car as a sprite, where its view box says, its label the file's name.
+ * @param {string} art the car's @param {string} file @param {number} [colour] its white takes it
+ * @param {number} [alpha]
+ */
+function carSprite(art, file, colour = 0xffffff, alpha = 1) {
+  const folder = `cars/${art}`;
+  const sprite = new Sprite(artTexture(folder, file));
+  const [x, y, width, height] = artBox(folder, file);
+  sprite.position.set(x, y);
+  [sprite.width, sprite.height] = [width, height];
+  Object.assign(sprite, { label: file, tint: colour, alpha });
+  return sprite;
+}
+
+/**
+ * A car's body in its look, about its middle, nose up.
+ * @param {Car} model @param {number} [fade] the opacity of each file, so a ghost shows its layers
+ */
+function carBody({ art, look }, fade = 1) {
+  const root = new Container();
+  root.addChild(...carLayers(look).map((l) => carSprite(art, l.file, l.colour, fade)));
+  return root;
+}
+
+/** What a body was drawn from, for the browser tests. @param {Container} body */
+const drawnFrom = (body) => body.children.map((s) => ({ file: s.label, tint: s.tint }));
 
 /** The floor far below the table, with the table's shadow on it. @param {Track} track @param {World} world */
 function drawFloor(track, world) {
@@ -408,14 +445,14 @@ export async function createScene(host) {
   let floorColour = 0;
   const car = {
     root: new Container(),
-    shadow: new Graphics(),
-    body: new Graphics(),
-    lights: rearLights([]),
+    shadow: new Container(),
+    body: new Container(),
+    lights: rearLights({ front: [], rear: [], w: 0, h: 0, r: 0 }),
   };
   // The ghost: the same car, see-through and with no shadow, below the player's car.
   const ghost = { root: new Container() };
   // The computer's cars (spec 16-02), made only for a race that has some.
-  /** @type {{ root: Container, shadow: Graphics, body: Graphics, lights: ReturnType<typeof rearLights> }[]} */
+  /** @type {{ root: Container, shadow: Container, body: Container, lights: ReturnType<typeof rearLights> }[]} */
   let bots = [];
   // A board ghost, in its own colour, under the player's own ghost.
   const rival = { root: new Container() };
@@ -487,12 +524,8 @@ export async function createScene(host) {
   /** Where the car is on the screen and how long, in pixels: the menu keeps it beside its card. */
   let carOnScreen = { x: 0, y: 0, size: 0 };
   let carLength = 0;
-  /** The parts the car, the ghost and the board ghost were drawn from, for the browser tests. @type {Part[]} */
-  let carParts = [];
-  /** What the board ghost was drawn from: the car's parts without its lamps. @type {Part[]} */
-  let rivalParts = [];
-  /** @type {import("../game/worlds.js").Part[][]} */
-  let remoteParts = [];
+  /** The cars of a live race, by slot, as the lobby gave their looks. @type {Car[]} */
+  let remoteCars = [];
   // The cups and cereal of the track (spec 27-04), and where each is drawn.
   /** @type {Graphics[]} */
   let things = [];
@@ -631,54 +664,32 @@ export async function createScene(host) {
       car.root.label = "car";
       const { length, width } = model;
       carLength = length;
-      // A soft shadow: a wider, fainter shape under a darker one.
-      const shade = world.colours.shadow;
-      const soft = () =>
-        drawParts([
-          {
-            shape: "roundRect",
-            x: 0,
-            y: 0,
-            w: width + 0.04,
-            h: length + 0.04,
-            r: 0.07,
-            colour: shade,
-            alpha: 0.12,
-          },
-          {
-            shape: "roundRect",
-            x: 0,
-            y: 0,
-            w: width,
-            h: length,
-            r: 0.05,
-            colour: shade,
-            alpha: 0.2,
-          },
-        ]);
+      const soft = () => {
+        const root = new Container();
+        root.addChild(carSprite(model.art, "shadow"));
+        root.position.set(SHADOW.x, SHADOW.y);
+        return root;
+      };
       car.shadow = soft();
-      car.shadow.position.set(SHADOW.x, SHADOW.y);
-      carParts = model.parts;
-      car.body = drawParts(model.parts);
-      car.lights = rearLights(model.parts);
+      car.body = carBody(model);
+      car.lights = rearLights(model.lamps);
       car.root.addChild(car.shadow, car.body, car.lights.root);
       ghost.root = new Container();
       ghost.root.label = "ghost";
-      ghost.root.addChild(drawParts(model.parts, GHOST_ALPHA));
+      ghost.root.addChild(carBody(model, GHOST_ALPHA));
       ghost.root.visible = false;
       rival.root = new Container();
       rival.root.label = "rival";
       // No lamps: in one see-through colour they would only show as darker patches.
-      rivalParts = model.parts.filter((p) => !("lamp" in p));
-      rival.root.addChild(drawParts(rivalParts, RIVAL_ALPHA, RIVAL));
+      rival.root.addChild(carSprite(model.art, "silhouette", RIVAL, RIVAL_ALPHA));
       rival.root.visible = false;
       // The other cars: all made now, shown only in a live race.
-      remoteParts = [];
+      remoteCars = [];
       remotes = Array.from({ length: OTHERS }, (_, slot) => {
         const body = new Container();
         body.label = `remote-${slot}`;
-        body.addChild(drawParts(model.parts, REMOTE_ALPHA));
-        const lights = rearLights(model.parts);
+        body.addChild(carBody(model, REMOTE_ALPHA));
+        const lights = rearLights(model.lamps);
         body.addChild(lights.root);
         body.visible = false;
         const tag = new Text({
@@ -703,28 +714,22 @@ export async function createScene(host) {
       flames = new Container();
       flames.label = "flames";
       for (const side of [-1, 1]) {
-        const w = width * FLAME.w;
-        const h = length * FLAME.h;
-        const puff = new Graphics()
-          .ellipse(0, 0, w / 2, h / 2)
-          .fill({ color: FLAME.outer })
-          .ellipse(0, -h * 0.1, w / 4, h / 4)
-          .fill({ color: FLAME.inner });
-        puff.position.set(side * width * 0.25, length / 2 + h / 2);
+        const puff = new Container();
+        puff.addChild(carSprite(model.art, "flame"));
+        puff.position.set(side * width * 0.25, length / 2 + (length * FLAME_LONG) / 2);
         flames.addChild(puff);
       }
       flames.visible = false;
       bots = OPPONENT_CARS.slice(0, opponents).map((bot) => {
         const root = new Container();
         const shadow = soft();
-        shadow.position.set(SHADOW.x, SHADOW.y);
-        const body = drawParts(bot.parts);
-        const lights = rearLights(bot.parts);
+        const body = carBody(bot);
+        const lights = rearLights(bot.lamps);
         root.addChild(shadow, body, lights.root);
         return { root, shadow, body, lights };
       });
       // Every car's beam, drawn once: the lamps are where they are on any look.
-      const shape = beamShape(model.parts);
+      const shape = beamShape(model.lamps);
       const beam = () => {
         const g = new Graphics(shape);
         g.visible = false;
@@ -865,7 +870,7 @@ export async function createScene(host) {
       car.lights.show(brakes?.car ?? false, brakes?.back.car ?? false);
       // In the air the car grows over a shadow that stays on the ground, and has no beams.
       const air = pose.air ?? 0;
-      car.body.scale.set(lifted(air) / FINE);
+      car.body.scale.set(lifted(air));
       car.lights.root.scale.set(lifted(air));
       fly(car.root, air);
       aim(beams.car, watch || air > 0 ? null : pose);
@@ -963,7 +968,7 @@ export async function createScene(host) {
         b.lights.show(brakes?.computer[i] ?? false, brakes?.back.computer[i] ?? false);
         const up = c?.air ?? 0;
         aim(beams.bots[i], up > 0 ? null : c);
-        b.body.scale.set(lifted(up) / FINE);
+        b.body.scale.set(lifted(up));
         b.lights.root.scale.set(lifted(up));
         fly(b.root, up);
         if (!c) continue;
@@ -996,13 +1001,13 @@ export async function createScene(host) {
      * @param {import("../game/cars.js").Look[]} list
      */
     setLooks(list) {
-      remoteParts = list.map((look) => makeCar(look).parts);
+      remoteCars = list.map((look) => makeCar(look));
       remotes.forEach((r, i) => {
-        const parts = remoteParts[i];
-        if (!parts) return;
-        for (const old of r.body.removeChildren()) old.destroy();
-        r.lights = rearLights(parts);
-        r.body.addChild(drawParts(parts, REMOTE_ALPHA), r.lights.root);
+        const other = remoteCars[i];
+        if (!other) return;
+        for (const old of r.body.removeChildren()) old.destroy({ children: true });
+        r.lights = rearLights(other.lamps);
+        r.body.addChild(carBody(other, REMOTE_ALPHA), r.lights.root);
       });
       drawn = null;
     },
@@ -1036,8 +1041,11 @@ export async function createScene(host) {
           const size = g.scale.x * FINE;
           return { x: g.x, y: g.y, ...(size < 0.999 ? { size, visible: g.visible } : {}) };
         }),
-        carParts,
-        remoteParts: remoteParts.filter((_, i) => remotes[i]?.body.visible),
+        carArt: drawnFrom(car.body),
+        remoteArt: remotes
+          .slice(0, remoteCars.length)
+          .filter((r) => r.body.visible)
+          .map((r) => drawnFrom(/** @type {Container} */ (r.body.children[0]))),
         ghostAlpha: GHOST_ALPHA,
         brakeLights: lit("brake"),
         reverseLights: lit("reverse"),
@@ -1064,9 +1072,9 @@ export async function createScene(host) {
             heading: body.rotation,
             scale: root.scale.x,
           })),
-        opponentParts: OPPONENT_CARS.slice(0, bots.length).map((c) => c.parts),
+        opponentArt: bots.map((b) => drawnFrom(b.body)),
         rivalColour: RIVAL,
-        rivalParts,
+        rivalArt: drawnFrom(rival.root),
         remotes: remotes.filter((r) => r.body.visible).map((r) => r.body.label),
         remoteNames: remotes.filter((r) => r.body.visible).map((r) => r.tag.text),
         remoteNameTags: remotes
@@ -1087,7 +1095,7 @@ export async function createScene(host) {
         tint: tintOf(markers[0]),
         tints: markers.map(tintOf).filter((t) => t !== null),
         /** How much bigger the player's car is drawn: 1 on the ground. */
-        lift: car.body.scale.x * FINE,
+        lift: car.body.scale.x,
         objects: count(app.stage),
         tableColour,
         floorColour,
