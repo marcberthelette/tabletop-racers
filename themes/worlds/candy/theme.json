@@ -1,0 +1,11 @@
+{
+  "name": "Candy land",
+  "colours": {
+    "table": 16766694,
+    "rim": 16774392,
+    "edge": 16774112,
+    "shadow": 0,
+    "floor": 16770030
+  },
+  "road": 7027236
+}

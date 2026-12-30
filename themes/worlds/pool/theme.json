@@ -1,0 +1,11 @@
+{
+  "name": "Pool hall",
+  "colours": {
+    "table": 3119720,
+    "rim": 14921321,
+    "edge": 15722708,
+    "shadow": 0,
+    "floor": 12819064
+  },
+  "road": 1910579
+}

@@ -1,0 +1,42 @@
+{
+  "name": "Ski Run",
+  "mode": "laps",
+  "cols": 12,
+  "rows": 8,
+  "tiles": [
+    { "x": 2, "y": 7, "type": "startFinish", "rotation": 90 },
+    { "x": 3, "y": 7, "type": "straight", "rotation": 90 },
+    { "x": 4, "y": 7, "type": "straight", "rotation": 90 },
+    { "x": 5, "y": 7, "type": "straight", "rotation": 90 },
+    { "x": 6, "y": 7, "type": "straight", "rotation": 90 },
+    { "x": 7, "y": 7, "type": "straight", "rotation": 90 },
+    { "x": 8, "y": 7, "type": "straight", "rotation": 90 },
+    { "x": 9, "y": 7, "type": "straight", "rotation": 90 },
+    { "x": 10, "y": 6, "type": "outerTurn", "rotation": 90, "flip": true },
+    { "x": 10, "y": 5, "type": "wideStraight", "rotation": 0 },
+    { "x": 10, "y": 4, "type": "wideStraight", "rotation": 0 },
+    { "x": 10, "y": 3, "type": "wideStraight", "rotation": 0 },
+    { "x": 10, "y": 2, "type": "wideStraight", "rotation": 0 },
+    { "x": 10, "y": 0, "type": "wideCurve", "rotation": 90 },
+    { "x": 9, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 8, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 7, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 6, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 5, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 4, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 2, "y": 0, "type": "innerTurn", "rotation": 0 },
+    { "x": 3, "y": 2, "type": "straight", "rotation": 0 },
+    { "x": 3, "y": 3, "type": "curve", "rotation": 180 },
+    { "x": 2, "y": 3, "type": "straight", "rotation": 90 },
+    { "x": 1, "y": 3, "type": "curve", "rotation": 0 },
+    { "x": 1, "y": 4, "type": "straight", "rotation": 0 },
+    { "x": 1, "y": 5, "type": "straight", "rotation": 0 },
+    { "x": 1, "y": 6, "type": "straight", "rotation": 0 },
+    { "x": 1, "y": 7, "type": "curve", "rotation": 270 }
+  ],
+  "spots": [
+    { "type": "milk-l", "x": 11, "y": 3.5 },
+    { "type": "milk-m", "x": 6.5, "y": 1 },
+    { "type": "crumbs-s", "x": 5.5, "y": 7.5 }
+  ]
+}

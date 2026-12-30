@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.125 -0.125 1.25 1.25" width="320" height="320">
+<path d="M0.2 1A0.8 0.8 0 0 1 1 0.2L1 0.8A0.2 0.2 0 0 0 0.8 1Z" fill="#ddd5c3"/>
+<rect x="0.2" y="0.5" width="0.6" height="0.5" fill="#ddd5c3"/>
+<rect x="0.2" y="0" width="0.6" height="0.5" fill="#ddd5c3"/>
+<rect x="0.2" y="-0.01" width="0.6" height="0.01" fill="#ddd5c3"/>
+<rect x="1" y="0.2" width="0.01" height="0.6" fill="#ddd5c3"/>
+<rect x="0.2" y="1" width="0.6" height="0.01" fill="#ddd5c3"/>
+<path d="M0.25 1A0.75 0.75 0 0 1 1 0.25L1 0.75A0.25 0.25 0 0 0 0.75 1Z" fill="#4c3526"/>
+<rect x="0.25" y="0.5" width="0.5" height="0.5" fill="#4c3526"/>
+<rect x="0.25" y="0" width="0.5" height="0.5" fill="#4c3526"/>
+<rect x="0.25" y="-0.01" width="0.5" height="0.01" fill="#4c3526"/>
+<rect x="1" y="0.25" width="0.01" height="0.5" fill="#4c3526"/>
+<rect x="0.25" y="1" width="0.5" height="0.01" fill="#4c3526"/>
+<path d="M0.689 0.054h0M0.75 0.746h0M0.426 0.037h0M0.608 0.596h0M0.479 0.972h0M0.745 0.64h0M0.515 0.791h0M0.62 0.564h0M0.397 0.677h0M0.559 0.875h0M0.617 0.092h0M0.747 0.739h0M0.499 0.545h0M0.851 0.513h0M0.57 0.972h0M0.507 0.878h0M0.526 0.694h0M0.405 0.914h0M0.311 0.437h0M0.883 0.346h0M0.513 0.318h0M0.522 0.928h0M0.391 0.367h0M0.913 0.516h0M0.433 0.067h0M0.472 0.611h0" fill="none" stroke="#c9a77c" stroke-width="0.02" opacity="0.45" stroke-linecap="round"/>
+<path d="M0.306 0.692h0M0.904 0.731h0M0.399 0.176h0M0.49 0.825h0M0.478 0.96h0M0.92 0.72h0M0.37 0.378h0M0.748 0.641h0M0.345 0.887h0M0.755 0.58h0M0.301 0.487h0M0.935 0.343h0M0.499 0.708h0M0.717 0.373h0M0.667 0.499h0M0.619 0.765h0M0.482 0.558h0M0.562 0.937h0M0.513 0.61h0M0.41 0.899h0M0.568 0.851h0M0.651 0.951h0M0.338 0.279h0M0.817 0.761h0M0.529 0.723h0M0.431 0.837h0" fill="none" stroke="#1f1209" stroke-width="0.028" opacity="0.35" stroke-linecap="round"/>
+<path d="M0.5 0.833h0M0.5 0.5h0M0.5 0.167h0" fill="none" stroke="#7d7466" stroke-width="0.13" stroke-linecap="round"/>
+<path d="M0.5 0.833h0M0.5 0.5h0M0.5 0.167h0" fill="none" stroke="#cfc7b4" stroke-width="0.1" stroke-linecap="round"/>
+<path d="M0.475 0.792L0.495 0.792M0.475 0.5L0.495 0.5M0.475 0.167L0.495 0.167" fill="none" stroke="#ffffff" stroke-width="0.02" opacity="0.5" stroke-linecap="round"/>
+<path d="M0.25 0L0.75 0" fill="none" stroke="#000000" stroke-width="0.015" opacity="0.3"/>
+<path d="M1 0.25L1 0.75" fill="none" stroke="#000000" stroke-width="0.015" opacity="0.3"/>
+<path d="M0.25 1L0.75 1" fill="none" stroke="#000000" stroke-width="0.015" opacity="0.3"/>
+</svg>

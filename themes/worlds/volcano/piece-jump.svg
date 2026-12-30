@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.125 -0.125 1.25 3.25" width="320" height="832">
+<path d="M0.8 0.3L0.98 1L0.02 1L0.2 0.3Z" fill="#000000" opacity="0.2"/>
+<path d="M0.86 0.72L0.86 0.94L0.14 0.94L0.14 0.72Z" fill="#000000" opacity="0.85"/>
+<path d="M0.77 0.72L0.77 0.93" fill="none" stroke="#ffb02e" stroke-width="0.05" stroke-linecap="round"/>
+<path d="M0.5 0.72L0.5 0.93" fill="none" stroke="#ffb02e" stroke-width="0.05" stroke-linecap="round"/>
+<path d="M0.23 0.72L0.23 0.93" fill="none" stroke="#ffb02e" stroke-width="0.05" stroke-linecap="round"/>
+<path d="M0.8 0L0.86 0.72L0.14 0.72L0.2 0Z" fill="#a89a90"/>
+<path d="M0.825 0.3L0.86 0.72L0.14 0.72L0.175 0.3Z" fill="#ffffff" opacity="0.07"/>
+<path d="M0.842 0.5L0.86 0.72L0.14 0.72L0.158 0.5Z" fill="#ffffff" opacity="0.12"/>
+<path d="M0.8 0L0.81 0.12L0.735 0.12L0.735 0Z" fill="#e03c1f"/>
+<path d="M0.81 0.12L0.82 0.24L0.745 0.24L0.745 0.12Z" fill="#ffffff"/>
+<path d="M0.82 0.24L0.83 0.36L0.755 0.36L0.755 0.24Z" fill="#e03c1f"/>
+<path d="M0.83 0.36L0.84 0.48L0.765 0.48L0.765 0.36Z" fill="#ffffff"/>
+<path d="M0.84 0.48L0.85 0.6L0.775 0.6L0.775 0.48Z" fill="#e03c1f"/>
+<path d="M0.85 0.6L0.86 0.72L0.785 0.72L0.785 0.6Z" fill="#ffffff"/>
+<path d="M0.2 0L0.19 0.12L0.265 0.12L0.265 0Z" fill="#e03c1f"/>
+<path d="M0.19 0.12L0.18 0.24L0.255 0.24L0.255 0.12Z" fill="#ffffff"/>
+<path d="M0.18 0.24L0.17 0.36L0.245 0.36L0.245 0.24Z" fill="#e03c1f"/>
+<path d="M0.17 0.36L0.16 0.48L0.235 0.48L0.235 0.36Z" fill="#ffffff"/>
+<path d="M0.16 0.48L0.15 0.6L0.225 0.6L0.225 0.48Z" fill="#e03c1f"/>
+<path d="M0.15 0.6L0.14 0.72L0.215 0.72L0.215 0.6Z" fill="#ffffff"/>
+<path d="M0.6 0.18L0.5 0.28L0.4 0.18" fill="none" stroke="#ffd60a" stroke-width="0.055" stroke-linecap="round"/>
+<path d="M0.63 0.42L0.5 0.52L0.37 0.42" fill="none" stroke="#ffd60a" stroke-width="0.065" stroke-linecap="round"/>
+<path d="M0.85 0.72L0.15 0.72" fill="none" stroke="#ffffff" stroke-width="0.045" stroke-linecap="round"/>
+<path d="M0.75 0L0.25 0" fill="none" stroke="#000000" stroke-width="0.015" opacity="0.3" stroke-linecap="round"/>
+<path d="M0.2 2.7L0.02 2L0.98 2L0.8 2.7Z" fill="#000000" opacity="0.2"/>
+<path d="M0.14 2.28L0.14 2.06L0.86 2.06L0.86 2.28Z" fill="#000000" opacity="0.85"/>
+<path d="M0.23 2.28L0.23 2.07" fill="none" stroke="#ffb02e" stroke-width="0.05" stroke-linecap="round"/>
+<path d="M0.5 2.28L0.5 2.07" fill="none" stroke="#ffb02e" stroke-width="0.05" stroke-linecap="round"/>
+<path d="M0.77 2.28L0.77 2.07" fill="none" stroke="#ffb02e" stroke-width="0.05" stroke-linecap="round"/>
+<path d="M0.2 3L0.14 2.28L0.86 2.28L0.8 3Z" fill="#a89a90"/>
+<path d="M0.175 2.7L0.14 2.28L0.86 2.28L0.825 2.7Z" fill="#ffffff" opacity="0.07"/>
+<path d="M0.158 2.5L0.14 2.28L0.86 2.28L0.842 2.5Z" fill="#ffffff" opacity="0.12"/>
+<path d="M0.2 3L0.19 2.88L0.265 2.88L0.265 3Z" fill="#e03c1f"/>
+<path d="M0.19 2.88L0.18 2.76L0.255 2.76L0.255 2.88Z" fill="#ffffff"/>
+<path d="M0.18 2.76L0.17 2.64L0.245 2.64L0.245 2.76Z" fill="#e03c1f"/>
+<path d="M0.17 2.64L0.16 2.52L0.235 2.52L0.235 2.64Z" fill="#ffffff"/>
+<path d="M0.16 2.52L0.15 2.4L0.225 2.4L0.225 2.52Z" fill="#e03c1f"/>
+<path d="M0.15 2.4L0.14 2.28L0.215 2.28L0.215 2.4Z" fill="#ffffff"/>
+<path d="M0.8 3L0.81 2.88L0.735 2.88L0.735 3Z" fill="#e03c1f"/>
+<path d="M0.81 2.88L0.82 2.76L0.745 2.76L0.745 2.88Z" fill="#ffffff"/>
+<path d="M0.82 2.76L0.83 2.64L0.755 2.64L0.755 2.76Z" fill="#e03c1f"/>
+<path d="M0.83 2.64L0.84 2.52L0.765 2.52L0.765 2.64Z" fill="#ffffff"/>
+<path d="M0.84 2.52L0.85 2.4L0.775 2.4L0.775 2.52Z" fill="#e03c1f"/>
+<path d="M0.85 2.4L0.86 2.28L0.785 2.28L0.785 2.4Z" fill="#ffffff"/>
+<path d="M0.4 2.82L0.5 2.72L0.6 2.82" fill="none" stroke="#ffd60a" stroke-width="0.055" stroke-linecap="round"/>
+<path d="M0.37 2.58L0.5 2.48L0.63 2.58" fill="none" stroke="#ffd60a" stroke-width="0.065" stroke-linecap="round"/>
+<path d="M0.15 2.28L0.85 2.28" fill="none" stroke="#ffffff" stroke-width="0.045" stroke-linecap="round"/>
+<path d="M0.25 3L0.75 3" fill="none" stroke="#000000" stroke-width="0.015" opacity="0.3" stroke-linecap="round"/>
+<rect x="0.2" y="-0.01" width="0.6" height="0.01" fill="#a89a90"/>
+<rect x="0.2" y="-0.01" width="0.07" height="0.01" fill="#e03c1f"/>
+<rect x="0.73" y="-0.01" width="0.07" height="0.01" fill="#e03c1f"/>
+<rect x="0.2" y="3" width="0.6" height="0.01" fill="#a89a90"/>
+<rect x="0.2" y="3" width="0.07" height="0.01" fill="#e03c1f"/>
+<rect x="0.73" y="3" width="0.07" height="0.01" fill="#e03c1f"/>
+</svg>

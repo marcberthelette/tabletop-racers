@@ -1,0 +1,11 @@
+{
+  "name": "Space station",
+  "colours": {
+    "table": 1317688,
+    "rim": 13227246,
+    "edge": 7333631,
+    "shadow": 0,
+    "floor": 6714268
+  },
+  "road": 8556715
+}

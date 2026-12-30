@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -0.5 1 1" width="256" height="256">
+<rect x="-0.43" y="-0.09" width="0.3" height="0.18" fill="#2f6fd0" stroke="#c9d4ee" stroke-width="0.014"/>
+<rect x="0.13" y="-0.09" width="0.3" height="0.18" fill="#2f6fd0" stroke="#c9d4ee" stroke-width="0.014"/>
+<path d="M-0.33 -0.085L-0.33 0.085" fill="none" stroke="#c9d4ee" stroke-width="0.008" stroke-linecap="round"/>
+<path d="M-0.23 -0.085L-0.23 0.085" fill="none" stroke="#c9d4ee" stroke-width="0.008" stroke-linecap="round"/>
+<path d="M0.23 -0.085L0.23 0.085" fill="none" stroke="#c9d4ee" stroke-width="0.008" stroke-linecap="round"/>
+<path d="M0.33 -0.085L0.33 0.085" fill="none" stroke="#c9d4ee" stroke-width="0.008" stroke-linecap="round"/>
+<path d="M-0.13 0L0.13 0" fill="none" stroke="#c9d4ee" stroke-width="0.025" stroke-linecap="round"/>
+<rect x="-0.09" y="-0.14" width="0.18" height="0.28" rx="0.05" fill="#e8edf8"/>
+<rect x="-0.09" y="-0.02" width="0.18" height="0.045" fill="#d4a72c"/>
+<circle cx="0" cy="-0.075" r="0.035" fill="#6fe6ff"/>
+<path d="M0 -0.14L0 -0.26" fill="none" stroke="#c9d4ee" stroke-width="0.012" stroke-linecap="round"/>
+<circle cx="0" cy="-0.27" r="0.025" fill="#ff4fa0"/>
+</svg>

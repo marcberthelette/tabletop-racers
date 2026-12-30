@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -0.5 1 1" width="256" height="256">
+<rect x="-0.005" y="-0.1" width="0.06" height="0.5" rx="0.03" fill="#000000" opacity="0.16"/>
+<rect x="-0.03" y="-0.14" width="0.06" height="0.48" rx="0.02" fill="#f2c14e"/>
+<rect x="-0.09" y="0.3" width="0.18" height="0.1" rx="0.04" fill="none" stroke="#e23b3b" stroke-width="0.045"/>
+<path d="M-0.13 -0.14L0.13 -0.14L0.11 -0.34Q0 -0.45 -0.11 -0.34Z" fill="#e23b3b"/>
+<path d="M-0.085 -0.17L0.085 -0.17L0.072 -0.31Q0 -0.38 -0.072 -0.31Z" fill="#f26a5a"/>
+<circle transform="translate(-0.05 -0.32)" cx="0.029" cy="0.07" r="0.01" fill="#ecca86" opacity="1"/>
+<circle transform="translate(-0.05 -0.32)" cx="0.062" cy="0.067" r="0.012" fill="#ecca86" opacity="1"/>
+<circle transform="translate(-0.05 -0.32)" cx="0.069" cy="0.039" r="0.012" fill="#ecca86" opacity="1"/>
+<circle transform="translate(-0.05 -0.32)" cx="0.024" cy="0.061" r="0.008" fill="#ecca86" opacity="1"/>
+<circle transform="translate(-0.05 -0.32)" cx="0.054" cy="0.038" r="0.009" fill="#ecca86" opacity="1"/>
+<circle transform="translate(-0.05 -0.32)" cx="0.077" cy="0.075" r="0.008" fill="#ecca86" opacity="1"/>
+<circle transform="translate(-0.05 -0.32)" cx="0.028" cy="0.023" r="0.013" fill="#ecca86" opacity="1"/>
+<circle transform="translate(-0.05 -0.32)" cx="0.047" cy="0.08" r="0.015" fill="#ecca86" opacity="1"/>
+<circle transform="translate(-0.05 -0.32)" cx="0.022" cy="0.056" r="0.011" fill="#ecca86" opacity="1"/>
+<circle transform="translate(-0.05 -0.32)" cx="0.05" cy="0.046" r="0.012" fill="#ecca86" opacity="1"/>
+<circle transform="translate(-0.05 -0.32)" cx="0.027" cy="0.089" r="0.01" fill="#ecca86" opacity="1"/>
+<circle transform="translate(-0.05 -0.32)" cx="0.064" cy="0.092" r="0.012" fill="#ecca86" opacity="1"/>
+</svg>
