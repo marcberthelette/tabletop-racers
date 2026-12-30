@@ -706,7 +706,7 @@ export function createApp({
       throw new Refusal(400, "bad code");
     }
     // The gates (spec 36-03), kept only when this layout is first published.
-    if (!isWaypoints(sized, read.mode, layers)) counted(id, true, [400, "bad layers"]);
+    if (!isGates(sized, read.mode, layers)) counted(id, true, [400, "bad layers"]);
     const plan = names.publish(
       fingerprint,
       id,
@@ -791,7 +791,7 @@ export function createApp({
     if (row.author !== id) return deny([403, "not author"]);
     const stored = String(row.layers);
     const read = readTrackId(String(row.code));
-    if (!read.ok || !isWaypoints(read.track, read.mode, layers)) return deny([400, "bad layers"]);
+    if (!read.ok || !isGates(read.track, read.mode, layers)) return deny([400, "bad layers"]);
     const next = /** @type {string} */ (layers);
     if (!onlyRemovesGates(read.track, read.mode, stored, next)) {
       return deny([409, "adds waypoint", { layers: stored }]);
@@ -1050,7 +1050,7 @@ const databaseBytes = (db) =>
  * @param {import("../src/game/track.js").Track} track @param {import("../src/game/track.js").Mode} mode
  * @param {unknown} layers
  */
-const isWaypoints = (track, mode, layers) =>
+const isGates = (track, mode, layers) =>
   typeof layers === "string" && surfacesOf(layers) === "" && readLayers(track, mode, layers).ok;
 
 /**
