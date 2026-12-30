@@ -660,6 +660,18 @@ test("look: the car theme goes with the account to another phone", async ({
   await context.close();
 });
 
+test("look: the track theme stays on the phone, whatever is sent", async ({ page }) => {
+  const calls = await openSynced(page);
+  await openAccount(page);
+  await createAccount(page);
+  await expect.poll(() => accountOf(page).then((a) => a.token)).toBeTruthy();
+  await tap(page, "Back");
+  await pickLook(page, "Next track theme", "Next car theme");
+  await expect.poll(() => looks(calls).length).toBe(1);
+  expect(looks(calls)[0].body.style).toBe("army");
+  expect(JSON.stringify(calls)).not.toMatch(/theme|cartoon/i);
+});
+
 test("look: an offline change stays owed and goes up with the next call that works", async ({
   page,
 }) => {

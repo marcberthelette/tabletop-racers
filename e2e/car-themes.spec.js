@@ -43,6 +43,24 @@ test("themed race: the car is drawn from its theme's files, design and all", asy
   expect([...folders].sort()).toEqual(["pixel", "toy"]);
 });
 
+test("computer cars and the own ghost wear the theme", async ({ page }) => {
+  await openWith(page, PIXEL);
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, JSON.stringify(value)),
+    [SETTINGS, { v: 1, look: PIXEL, opponents: 3 }],
+  );
+  await page.reload();
+  await ready(page);
+  await race(page);
+  await skipCountdown(page);
+  const now = await scene(page);
+  expect(now.opponentArt).toHaveLength(3);
+  for (const art of now.opponentArt) {
+    expect(art.map((f) => f.file)).toEqual(drawnOf(PIXEL).map((f) => f.file));
+  }
+  expect(now.ghostArt).toEqual(drawnOf(PIXEL));
+});
+
 test("only when needed: a Classic look asks for no themed file", async ({ page }) => {
   const folders = asked(page);
   await openWith(page, PLAIN);

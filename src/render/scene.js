@@ -801,6 +801,7 @@ export async function createScene(host) {
         opponentArt: bots.map((b) => drawnFrom(b.body)),
         rivalColour: RIVAL,
         rivalArt: drawnFrom(rival.root),
+        ghostArt: ghost.root.children.flatMap((body) => drawnFrom(/** @type {Container} */ (body))),
         remotes: remotes.filter((r) => r.body.visible).map((r) => r.body.label),
         remoteNames: remotes.filter((r) => r.body.visible).map((r) => r.tag.text),
         remoteNameTags: remotes
