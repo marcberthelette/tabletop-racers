@@ -113,7 +113,10 @@ body .pad button[data-look="gas"] {
   border: 2px solid var(--btn-rim);
   border-radius: calc(var(--pad-size) * 0.28);
   background: var(--btn-glass);
-  box-shadow: 0 4px 0 rgb(0 0 0 / 30%);
+  /* A dark line outside the light rim, so a button stands out on the cream floor too. */
+  box-shadow:
+    0 0 0 2px rgb(0 0 0 / 60%),
+    0 4px 0 2px rgb(0 0 0 / 35%);
   transition: transform 80ms;
 }
 
@@ -210,6 +213,11 @@ body .pad button[data-look="gas"] {
   top: calc(env(safe-area-inset-top) + 16px);
   font-size: 22px;
   font-variant-numeric: tabular-nums;
+  /* No padding above or below: on a short screen the start lights hang just under it. */
+  padding: 0 14px;
+  border-radius: 999px;
+  /* A dark pill: white digits on the light oak were hard to read. */
+  background: var(--btn-glass);
 }
 
 #lap {

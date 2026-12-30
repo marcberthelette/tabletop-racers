@@ -1,5 +1,6 @@
 // The live race (spec 14-04): two or three emulated phones against the local server, and a fake
 // server for what it never does on cue (a late or early start, a stalled sender, a dropped socket).
+import { TILES_HIGH } from "../src/game/camera.js";
 import { expect, test } from "@playwright/test";
 import { makeCar } from "../src/game/cars.js";
 import { writeCode } from "../src/game/code.js";
@@ -458,7 +459,7 @@ test("spectator: the start lights, no other HUD or button, and the whole track w
   expect(view.x + (box.x + box.cols + 1) * view.scale).toBeLessThanOrEqual(width + 0.5);
   expect(view.y + (box.y + box.rows + 1) * view.scale).toBeLessThanOrEqual(height + 0.5);
   // The name is as large on screen as a racer sees it.
-  expect(seen.remoteNameTags[0].scale * view.scale).toBeCloseTo(height / 4, 0);
+  expect(seen.remoteNameTags[0].scale * view.scale).toBeCloseTo(height / TILES_HIGH, 0);
   await server.close();
 });
 
