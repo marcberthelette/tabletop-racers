@@ -5,6 +5,7 @@ import { writeCode } from "../src/game/code.js";
 import { writeGhost, writeSamples } from "../src/game/ghost.js";
 import { RULES_VERSION } from "../src/game/rules.js";
 import { SHORT_LOOP } from "../src/game/tracks.js";
+import { drivenSamples } from "./ghost-run.js";
 import { hold, loops, pick, pickLaps, race, tap, ready } from "./helpers.js";
 
 const API = "http://127.0.0.1:4174";
@@ -14,9 +15,8 @@ const SHORT_PRINT = "/ghosts/";
 const MESSAGE = "Downloading latest ghost...";
 const SYNCED = { token: "t".repeat(43), choice: "sync" };
 
-/** A ghost that sits still for `time` steps, starting on the table's middle. @param {number} time */
-const samples = (time) =>
-  Int16Array.from({ length: (Math.floor(time / 2) + 1) * 4 }, (_, i) => (i % 4 < 2 ? 300 : 0));
+/** A ghost of one lap of Short loop that takes `time` steps. @param {number} time */
+const samples = (time) => drivenSamples(SHORT_LOOP, 1, time);
 /** The server's answer for a ghost of `time` steps. @param {number} time */
 const found = (time) => ({
   status: 200,

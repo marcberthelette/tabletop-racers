@@ -2,6 +2,7 @@
 // spec 07-07). Best times are keyed by a track's code (spec 10-03): these tests seed one more best
 // under a made-up code, `best:<code>:<mode>:<laps>`, next to the best the race itself saves.
 import { expect, test } from "@playwright/test";
+import { EVERY, FIELDS, writeGhost } from "../src/game/ghost.js";
 import { autopilot } from "../tests/autopilot.js";
 import { NONE, hold, race, tap, tapId, ready } from "./helpers.js";
 
@@ -49,12 +50,20 @@ export async function openSynced(page, account) {
 /** The phone's account as the game keeps it. @param {import("@playwright/test").Page} page */
 export const accountOf = (page) => page.evaluate(() => window.__game.account());
 
-/** A best time on a track keyed by its code, as spec 10-03 keys them. */
-export const saveCodedBest = (page, time = 500, laps = 3, code = CODE) =>
-  page.evaluate(
-    ([c, t, l]) => localStorage.setItem(`tabletop-racers:best:${c}:laps:${l}`, String(t)),
-    [code, time, laps],
+/**
+ * A best time on a track keyed by its code, as spec 10-03 keys them, with the ghost it was set
+ * with: a time goes up only with one (spec 36-04). The code is made up, so no gates judge it.
+ */
+export const saveCodedBest = (page, time = 500, laps = 3, code = CODE) => {
+  const samples = new Int16Array((Math.floor(time / EVERY) + 1) * FIELDS);
+  return page.evaluate(
+    ([c, t, l, ghost]) => {
+      localStorage.setItem(`tabletop-racers:best:${c}:laps:${l}`, String(t));
+      localStorage.setItem(`tabletop-racers:ghost:${c}:laps:${l}`, ghost);
+    },
+    [code, time, laps, writeGhost({ time, samples }, 1)],
   );
+};
 
 /** Race Short loop for one lap to the finish panel. @param {import("@playwright/test").Page} page */
 export async function finishRace(page) {
@@ -63,8 +72,9 @@ export async function finishRace(page) {
     ([source, none]) => {
       const pilot = new Function(`return ${source}`)();
       const r = window.__game.race();
-      while (r.state.phase === "countdown") r.step(none);
-      for (let i = 0; i < 20000 && r.state.phase !== "finished"; i++) r.step(pilot(r));
+      // Through the game's own step, which records the ghost the time is sent with.
+      while (r.state.phase === "countdown") window.__game.step(none);
+      for (let i = 0; i < 20000 && r.state.phase !== "finished"; i++) window.__game.step(pilot(r));
     },
     [autopilot.toString(), NONE],
   );
