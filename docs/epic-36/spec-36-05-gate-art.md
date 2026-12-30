@@ -19,7 +19,7 @@ The gate is SVG files a theme can replace.
 Drawing them ([[spec-36-06-gate-drawing]]), better art, and the number badge, which is interface.
 
 ## Contract
-Needs: [[spec-35-01-car-art]], [[spec-35-02-car-from-files]] and [[spec-35-03-track-art]]. Folder `src/assets/worlds/breakfast/`, `width` and `height` 256 pixels a tile, under the rules of [[spec-35-01-car-art]] (plain shapes) and the folder limit of [[spec-35-02-car-from-files]]; the three names join that folder's list in `src/render/art.js`. Provides to [[spec-36-06-gate-drawing]] and [[spec-36-07-gate-builder]]:
+Needs: [[spec-35-01-car-art]], [[spec-35-02-car-from-files]] and [[spec-35-03-track-art]], and the folder's list as [[spec-35-04-track-from-files]] and [[spec-35-06-table-items-from-files]] leave it. Folder `src/assets/worlds/breakfast/`, `width` and `height` 256 pixels a tile (fractions allowed), under the rules of [[spec-35-01-car-art]] (plain shapes) and the folder limit of [[spec-35-02-car-from-files]]; the three names join that folder's list in `src/render/art.js`. Provides to [[spec-36-06-gate-drawing]] and [[spec-36-07-gate-builder]]:
 
 | File | View box | Use |
 | --- | --- | --- |
@@ -36,6 +36,8 @@ Needs: [[spec-35-01-car-art]], [[spec-35-02-car-from-files]] and [[spec-35-03-tr
 - Each file is at most 10 KB; the squares may stretch out of square on wide gates.
 - The ground line and shadow are drawn by code, as their shape follows the road's width.
 - Built after [[spec-35-03-track-art]], whose plain-shapes test it extends.
+- The bar is 24 `rect`s filling its view box, a dark one at the top left; the test allows the second colour by that file's name only.
+- The post's band runs its full height.
 
 ## Answered by the owner
 | # | Question | Answer |

@@ -47,6 +47,12 @@ Provides:
 - An old run that left the road and came back past a gate beyond the tile's edge is refused; it is rare.
 - Live places keep today's rule that a lap counts with half the gates seen, as positions come only 10 times a second.
 - The tests of the old waypoint rules are replaced by tests of these, not weakened.
+- A car that starts behind the line counts no gate until it has first crossed the line, so no start grid place gets a lap free.
+- `state.sideNext` is an index within its own side way, as today; only `nextGates` answers in the places of 36-01. The state may gain a field that says which split it is on.
+- Without `course`, `createRemotes` and `progressOf` work piece by piece as today; without `car`, `progressOf` answers the last gate's place. Gate lines are worked out once per track.
+- During the countdown `nextGates` answers as at the start. `freeLap` and `startPlace` take the track and mode too.
+- The run check of the 10-minute ghost takes at most 1 second.
+- Browser tests that read `state.next` as the next tile (junction, cross, jump, next-tile) are updated here.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -67,6 +73,8 @@ Provides:
 - **Computer.** Given a race with 3 computer cars and collision on, then each passes every gate and finishes.
 - **Check.** Given recorded runs that use shortcuts, then `checkRun` accepts them, and refuses one that misses a gate.
 - **Places.** Given two cars between the same gates, then the one further along the road is ahead.
+- **Back of the grid.** Given a gate between grid place 7 and the line, when that car crosses both, then no lap counts.
+- **Two splits.** Given two splits in a row, one with a gate-free way, then the gates of each are asked for correctly.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first

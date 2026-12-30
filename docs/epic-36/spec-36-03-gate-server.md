@@ -36,6 +36,10 @@ Needs: [[spec-36-01-gate-format]] (`G1`, `onlyRemovesGates`, `joinLayers`) and [
 ## Decided by the agent
 - The stored string of a track published with `W1` is left as it is; it reads as the default gates.
 - No new lobby capability: a member on an older game races by tiles, so its race asks for slightly different things; a lobby race keeps no time. A room with custom gates already reads as "Update the game" to it. `PROTOCOL` is unchanged.
+- The longest `layers` in the API is 97 characters (48 for `W1`, a dot, 48 for `G1`); the API goes from 1.14.0 to 1.15.0 and the operation keeps its name.
+- On a track with no stored `G1`, a `W1` call is stored and echoed as today, so an older game sees its change accepted. Sending `""` over a stored `W1` now answers 200, as both are the default gates.
+- Tests that rely on `W1` shortcuts are rewritten with gates, not weakened.
+- A test holds the largest lobby `create`, with full layers and surfaces, under the server's 1,024 bytes.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -53,7 +57,7 @@ Needs: [[spec-36-01-gate-format]] (`G1`, `onlyRemovesGates`, `joinLayers`) and [
 - **Surfaces.** Given a published Large track with a boost pad and custom gates, then a run through them is accepted and a lobby room opens on it.
 - **Not the author.** Given another player, when they remove a gate, then 403; the author sending the same removal twice changes nothing the second time.
 - **Kept.** Given a board entry from before, then it is still listed.
-- **Lobby.** Given `create` with a `G1`, then `state` carries it to every member.
+- **Lobby.** Given `create`, `track`, `suggest` or a tournament leg with a `G1`, then `state` carries it to every member.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
