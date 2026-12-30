@@ -1,0 +1,42 @@
+{
+  "name": "Big Breakfast",
+  "mode": "laps",
+  "cols": 12,
+  "rows": 8,
+  "tiles": [
+    { "x": 2, "y": 6, "type": "wideStartFinish", "rotation": 90 },
+    { "x": 3, "y": 6, "type": "wideStraight", "rotation": 90 },
+    { "x": 4, "y": 6, "type": "wideStraight", "rotation": 90 },
+    { "x": 5, "y": 6, "type": "wideStraight", "rotation": 90 },
+    { "x": 6, "y": 6, "type": "wideStraight", "rotation": 90 },
+    { "x": 7, "y": 6, "type": "wideStraight", "rotation": 90 },
+    { "x": 8, "y": 6, "type": "wideStraight", "rotation": 90 },
+    { "x": 9, "y": 6, "type": "wideStraight", "rotation": 90 },
+    { "x": 10, "y": 6, "type": "wideCurve", "rotation": 180 },
+    { "x": 10, "y": 5, "type": "wideStraight", "rotation": 0 },
+    { "x": 10, "y": 4, "type": "wideStraight", "rotation": 0 },
+    { "x": 10, "y": 3, "type": "wideStraight", "rotation": 0 },
+    { "x": 10, "y": 2, "type": "wideStraight", "rotation": 0 },
+    { "x": 10, "y": 0, "type": "wideCurve", "rotation": 90 },
+    { "x": 9, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 8, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 7, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 6, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 5, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 4, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 3, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 2, "y": 0, "type": "wideStraight", "rotation": 90 },
+    { "x": 0, "y": 0, "type": "wideCurve", "rotation": 0 },
+    { "x": 0, "y": 2, "type": "wideStraight", "rotation": 0 },
+    { "x": 0, "y": 3, "type": "wideStraight", "rotation": 0 },
+    { "x": 0, "y": 4, "type": "wideStraight", "rotation": 0 },
+    { "x": 0, "y": 5, "type": "wideStraight", "rotation": 0 },
+    { "x": 0, "y": 6, "type": "wideCurve", "rotation": 270 }
+  ],
+  "spots": [
+    { "type": "milk-s", "x": 6, "y": 6.5 },
+    { "type": "juice-s", "x": 11, "y": 4 },
+    { "type": "milk-s", "x": 5, "y": 1.4 },
+    { "type": "honey-s", "x": 1, "y": 3 }
+  ]
+}

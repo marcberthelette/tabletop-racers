@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -0.5 1 1" width="256" height="256">
+<circle cx="0" cy="0" r="0.36" fill="#000000" opacity="0.16" transform="translate(0.02 0.028)"/>
+<circle cx="0" cy="0" r="0.29" fill="#000000" opacity="0.16" transform="translate(0.02 0.028)"/>
+<circle cx="-0.1" cy="-0.1" r="0.07" fill="#000000" opacity="0.16" transform="translate(0.02 0.028)"/>
+<rect x="0.035" y="-0.39" width="0.09" height="0.44" rx="0.04" fill="#000000" opacity="0.16" transform="translate(0.02 0.028)"/>
+<rect x="0.035" y="-0.305" width="0.09" height="0.05" fill="#000000" opacity="0.16" transform="translate(0.02 0.028)"/>
+<rect x="0.035" y="-0.165" width="0.09" height="0.05" fill="#000000" opacity="0.16" transform="translate(0.02 0.028)"/>
+<circle cx="-0.21" cy="0.18" r="0.12" fill="#000000" opacity="0.16" transform="translate(0.02 0.028)"/>
+<circle cx="-0.21" cy="0.18" r="0.095" fill="#000000" opacity="0.16" transform="translate(0.02 0.028)"/>
+<circle cx="-0.21" cy="0.18" r="0.07" fill="#000000" opacity="0.16" transform="translate(0.02 0.028)"/>
+<rect x="-0.28" y="0.172" width="0.14" height="0.015" fill="#000000" opacity="0.16" transform="translate(0.02 0.028)"/>
+<rect x="-0.217" y="0.11" width="0.015" height="0.14" fill="#000000" opacity="0.16" transform="translate(0.02 0.028)"/>
+<circle cx="0" cy="0" r="0.36" fill="#000000" opacity="0.2" transform="translate(0.009 0.012)"/>
+<circle cx="0" cy="0" r="0.29" fill="#000000" opacity="0.2" transform="translate(0.009 0.012)"/>
+<circle cx="-0.1" cy="-0.1" r="0.07" fill="#000000" opacity="0.2" transform="translate(0.009 0.012)"/>
+<rect x="0.035" y="-0.39" width="0.09" height="0.44" rx="0.04" fill="#000000" opacity="0.2" transform="translate(0.009 0.012)"/>
+<rect x="0.035" y="-0.305" width="0.09" height="0.05" fill="#000000" opacity="0.2" transform="translate(0.009 0.012)"/>
+<rect x="0.035" y="-0.165" width="0.09" height="0.05" fill="#000000" opacity="0.2" transform="translate(0.009 0.012)"/>
+<circle cx="-0.21" cy="0.18" r="0.12" fill="#000000" opacity="0.2" transform="translate(0.009 0.012)"/>
+<circle cx="-0.21" cy="0.18" r="0.095" fill="#000000" opacity="0.2" transform="translate(0.009 0.012)"/>
+<circle cx="-0.21" cy="0.18" r="0.07" fill="#000000" opacity="0.2" transform="translate(0.009 0.012)"/>
+<rect x="-0.28" y="0.172" width="0.14" height="0.015" fill="#000000" opacity="0.2" transform="translate(0.009 0.012)"/>
+<rect x="-0.217" y="0.11" width="0.015" height="0.14" fill="#000000" opacity="0.2" transform="translate(0.009 0.012)"/>
+<circle cx="0.04" cy="0.04" r="0.36" fill="#000000" opacity="0.15"/>
+<circle cx="0" cy="0" r="0.36" fill="#ebeff4" opacity="0.8"/>
+<circle cx="0" cy="0" r="0.36" fill="none" opacity="0.18" stroke="#000000" stroke-width="0.058"/>
+<path d="M-0.245 -0.043Q-0.223 -0.223 -0.036 -0.245" fill="none" stroke="#ffffff" stroke-width="0.058" opacity="0.6" stroke-linecap="round"/>
+<circle cx="0" cy="0" r="0.29" fill="#eb9c30"/>
+<circle cx="0" cy="0" r="0.29" fill="none" stroke="#000000" stroke-width="0.046" opacity="0.18"/>
+<path d="M-0.197 -0.035Q-0.18 -0.18 -0.029 -0.197" fill="none" stroke="#ffffff" stroke-width="0.046" opacity="0.6" stroke-linecap="round"/>
+<circle cx="-0.1" cy="-0.1" r="0.07" fill="#f3c887"/>
+<circle cx="-0.1" cy="-0.1" r="0.07" fill="none" stroke="#000000" stroke-width="0.011" opacity="0.18"/>
+<path d="M-0.148 -0.108Q-0.143 -0.143 -0.107 -0.148" fill="none" stroke="#ffffff" stroke-width="0.011" opacity="0.6" stroke-linecap="round"/>
+<rect x="0.035" y="-0.39" width="0.09" height="0.44" rx="0.04" fill="#ba3434"/>
+<rect x="0.035" y="-0.39" width="0.09" height="0.44" rx="0.04" fill="none" stroke="#000000" stroke-width="0.006" opacity="0.18"/>
+<rect x="0.035" y="-0.305" width="0.09" height="0.05" fill="#ebeff4"/>
+<rect x="0.035" y="-0.165" width="0.09" height="0.05" fill="#ebeff4"/>
+<circle cx="-0.21" cy="0.18" r="0.12" fill="#c76b1c"/>
+<circle cx="-0.21" cy="0.18" r="0.12" fill="none" stroke="#000000" stroke-width="0.019" opacity="0.18"/>
+<path d="M-0.292 0.166Q-0.284 0.106 -0.222 0.098" fill="none" stroke="#ffffff" stroke-width="0.019" opacity="0.6" stroke-linecap="round"/>
+<circle cx="-0.21" cy="0.18" r="0.095" fill="#f9eac6"/>
+<circle cx="-0.21" cy="0.18" r="0.095" fill="none" stroke="#000000" stroke-width="0.015" opacity="0.18"/>
+<path d="M-0.275 0.169Q-0.269 0.121 -0.22 0.115" fill="none" stroke="#ffffff" stroke-width="0.015" opacity="0.6" stroke-linecap="round"/>
+<circle cx="-0.21" cy="0.18" r="0.07" fill="#e08225"/>
+<circle cx="-0.21" cy="0.18" r="0.07" fill="none" stroke="#000000" stroke-width="0.011" opacity="0.18"/>
+<path d="M-0.258 0.172Q-0.253 0.137 -0.217 0.132" fill="none" stroke="#ffffff" stroke-width="0.011" opacity="0.6" stroke-linecap="round"/>
+<rect x="-0.28" y="0.172" width="0.14" height="0.015" fill="#f9eac6"/>
+<rect x="-0.217" y="0.11" width="0.015" height="0.14" fill="#f9eac6"/>
+</svg>

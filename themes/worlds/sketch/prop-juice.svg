@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -0.5 1 1" width="256" height="256">
+<circle cx="0.04" cy="0.04" r="0.36" fill="#000000" opacity="0.15"/>
+<circle cx="0" cy="0" r="0.36" fill="#f3f1eb" opacity="0.8"/>
+<circle cx="0" cy="0" r="0.36" fill="none" opacity="0.8" stroke="#3a3640" stroke-width="0.007" transform="translate(0.006 -0.004)"/>
+<circle cx="0" cy="0" r="0.36" fill="none" opacity="0.7" stroke="#3a3640" stroke-width="0.004" transform="translate(-0.007 0.005)"/>
+<circle cx="0" cy="0" r="0.29" fill="#f9c579"/>
+<circle cx="0" cy="0" r="0.29" fill="none" stroke="#3a3640" stroke-width="0.007" transform="translate(0.006 -0.004)"/>
+<circle cx="0" cy="0" r="0.29" fill="none" stroke="#3a3640" stroke-width="0.004" opacity="0.7" transform="translate(-0.007 0.005)"/>
+<circle cx="-0.1" cy="-0.1" r="0.07" fill="#f9dcad"/>
+<circle cx="-0.1" cy="-0.1" r="0.07" fill="none" stroke="#3a3640" stroke-width="0.007" transform="translate(0.006 -0.004)"/>
+<circle cx="-0.1" cy="-0.1" r="0.07" fill="none" stroke="#3a3640" stroke-width="0.004" opacity="0.7" transform="translate(-0.007 0.005)"/>
+<rect x="0.035" y="-0.39" width="0.09" height="0.44" rx="0.04" fill="#e27f77"/>
+<rect x="0.035" y="-0.39" width="0.09" height="0.44" rx="0.04" fill="none" stroke="#3a3640" stroke-width="0.007" transform="translate(0.006 -0.004)"/>
+<rect x="0.035" y="-0.39" width="0.09" height="0.44" rx="0.04" fill="none" stroke="#3a3640" stroke-width="0.004" opacity="0.7" transform="translate(-0.007 0.005)"/>
+<rect x="0.035" y="-0.305" width="0.09" height="0.05" fill="#f3f1eb"/>
+<rect x="0.035" y="-0.305" width="0.09" height="0.05" fill="none" stroke="#3a3640" stroke-width="0.007" transform="translate(0.006 -0.004)"/>
+<rect x="0.035" y="-0.305" width="0.09" height="0.05" fill="none" stroke="#3a3640" stroke-width="0.004" opacity="0.7" transform="translate(-0.007 0.005)"/>
+<rect x="0.035" y="-0.165" width="0.09" height="0.05" fill="#f3f1eb"/>
+<rect x="0.035" y="-0.165" width="0.09" height="0.05" fill="none" stroke="#3a3640" stroke-width="0.007" transform="translate(0.006 -0.004)"/>
+<rect x="0.035" y="-0.165" width="0.09" height="0.05" fill="none" stroke="#3a3640" stroke-width="0.004" opacity="0.7" transform="translate(-0.007 0.005)"/>
+<circle cx="-0.21" cy="0.18" r="0.12" fill="#eca767"/>
+<circle cx="-0.21" cy="0.18" r="0.12" fill="none" stroke="#3a3640" stroke-width="0.007" transform="translate(0.006 -0.004)"/>
+<circle cx="-0.21" cy="0.18" r="0.12" fill="none" stroke="#3a3640" stroke-width="0.004" opacity="0.7" transform="translate(-0.007 0.005)"/>
+<circle cx="-0.21" cy="0.18" r="0.095" fill="#f9eed4"/>
+<circle cx="-0.21" cy="0.18" r="0.095" fill="none" stroke="#3a3640" stroke-width="0.007" transform="translate(0.006 -0.004)"/>
+<circle cx="-0.21" cy="0.18" r="0.095" fill="none" stroke="#3a3640" stroke-width="0.004" opacity="0.7" transform="translate(-0.007 0.005)"/>
+<circle cx="-0.21" cy="0.18" r="0.07" fill="#f3b572"/>
+<circle cx="-0.21" cy="0.18" r="0.07" fill="none" stroke="#3a3640" stroke-width="0.007" transform="translate(0.006 -0.004)"/>
+<circle cx="-0.21" cy="0.18" r="0.07" fill="none" stroke="#3a3640" stroke-width="0.004" opacity="0.7" transform="translate(-0.007 0.005)"/>
+<rect x="-0.28" y="0.172" width="0.14" height="0.015" fill="#f9eed4"/>
+<rect x="-0.28" y="0.172" width="0.14" height="0.015" fill="none" stroke="#3a3640" stroke-width="0.007" transform="translate(0.006 -0.004)"/>
+<rect x="-0.28" y="0.172" width="0.14" height="0.015" fill="none" stroke="#3a3640" stroke-width="0.004" opacity="0.7" transform="translate(-0.007 0.005)"/>
+<rect x="-0.217" y="0.11" width="0.015" height="0.14" fill="#f9eed4"/>
+<rect x="-0.217" y="0.11" width="0.015" height="0.14" fill="none" stroke="#3a3640" stroke-width="0.007" transform="translate(0.006 -0.004)"/>
+<rect x="-0.217" y="0.11" width="0.015" height="0.14" fill="none" stroke="#3a3640" stroke-width="0.004" opacity="0.7" transform="translate(-0.007 0.005)"/>
+</svg>

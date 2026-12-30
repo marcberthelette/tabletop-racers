@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1.15" width="256" height="294.4">
+<rect x="0" y="0" width="1" height="1.15" fill="#1a1430"/>
+<rect x="0" y="0.1" width="1" height="0.012" fill="#3a2a6a" opacity="0.5"/>
+<rect x="0" y="0.33" width="1" height="0.024" fill="#3a2a6a" opacity="0.5"/>
+<rect x="0" y="0.56" width="1" height="0.036" fill="#3a2a6a" opacity="0.5"/>
+<rect x="0" y="0.79" width="1" height="0.018" fill="#3a2a6a" opacity="0.5"/>
+<rect x="0" y="1.02" width="1" height="0.03" fill="#3a2a6a" opacity="0.5"/>
+<rect x="0" y="0.1" width="1" height="0.004" fill="#38f0ff" opacity="0.5"/>
+<rect x="0" y="0.33" width="1" height="0.004" fill="#38f0ff" opacity="0.5"/>
+<rect x="0" y="0.56" width="1" height="0.004" fill="#38f0ff" opacity="0.5"/>
+<rect x="0" y="0.79" width="1" height="0.004" fill="#38f0ff" opacity="0.5"/>
+<rect x="0" y="1.02" width="1" height="0.004" fill="#38f0ff" opacity="0.5"/>
+<path d="M0.25 0L0.25 1.15" fill="none" stroke="#ff3fd0" stroke-width="0.004" opacity="0.3" stroke-linecap="butt"/>
+<path d="M0.75 0L0.75 1.15" fill="none" stroke="#ff3fd0" stroke-width="0.004" opacity="0.3" stroke-linecap="butt"/>
+<path d="M0.678 0.872h0M0.237 0.709h0M0.11 0.675h0M0.707 0.529h0M0.881 0.28h0M0.763 0.837h0M0.651 0.045h0M0.467 0.357h0M0.873 0.344h0M0.74 0.819h0M0.268 0.051h0M0.776 0.257h0M0.286 0.164h0M0.472 1.111h0M0.261 0.118h0M0.828 0.376h0M0.413 1.104h0M0.286 0.451h0M0.234 0.977h0M0.709 0.988h0M0.511 0.908h0M0.64 0.182h0M0.628 0.66h0M0.326 0.879h0M0.603 0.039h0M0.906 0.402h0" fill="none" stroke="#38f0ff" stroke-width="0.008" opacity="0.8" stroke-linecap="round"/>
+<path d="M0.12 0.44h0.12l0.05 0.05h0.14M0.62 0.92h0.1l0.05 -0.05h0.12" fill="none" stroke="#ff3fd0" stroke-width="0.007" opacity="0.8" stroke-linecap="round"/>
+</svg>

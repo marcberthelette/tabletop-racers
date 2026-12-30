@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1.15" width="256" height="294.4">
+<rect x="0" y="0" width="1" height="1.15" fill="#e9c995"/>
+<rect x="0" y="0" width="1" height="0.008" fill="#8a5a2b"/>
+<path d="M0 0.09C0.2 0.06 0.3 0.06 0.5 0.09S0.8 0.12 1 0.09" fill="none" stroke="#c99a5c" stroke-width="0.008" opacity="0.8" stroke-linecap="butt"/>
+<path d="M0 0.18C0.2 0.205 0.3 0.205 0.5 0.18S0.8 0.155 1 0.18" fill="none" stroke="#c99a5c" stroke-width="0.005" opacity="0.8" stroke-linecap="butt"/>
+<circle cx="0.06" cy="0.14" r="0.018" fill="#a8743c" stroke="#7a4a22" stroke-width="0.005"/>
+<circle cx="0.94" cy="0.14" r="0.018" fill="#a8743c" stroke="#7a4a22" stroke-width="0.005"/>
+<rect x="0" y="0.287" width="1" height="0.008" fill="#8a5a2b"/>
+<path d="M0 0.377C0.2 0.347 0.3 0.347 0.5 0.377S0.8 0.407 1 0.377" fill="none" stroke="#c99a5c" stroke-width="0.008" opacity="0.8" stroke-linecap="butt"/>
+<path d="M0 0.467C0.2 0.492 0.3 0.492 0.5 0.467S0.8 0.442 1 0.467" fill="none" stroke="#c99a5c" stroke-width="0.005" opacity="0.8" stroke-linecap="butt"/>
+<circle cx="0.06" cy="0.427" r="0.018" fill="#a8743c" stroke="#7a4a22" stroke-width="0.005"/>
+<circle cx="0.94" cy="0.427" r="0.018" fill="#a8743c" stroke="#7a4a22" stroke-width="0.005"/>
+<rect x="0" y="0.575" width="1" height="0.008" fill="#8a5a2b"/>
+<path d="M0 0.665C0.2 0.635 0.3 0.635 0.5 0.665S0.8 0.695 1 0.665" fill="none" stroke="#c99a5c" stroke-width="0.008" opacity="0.8" stroke-linecap="butt"/>
+<path d="M0 0.755C0.2 0.78 0.3 0.78 0.5 0.755S0.8 0.73 1 0.755" fill="none" stroke="#c99a5c" stroke-width="0.005" opacity="0.8" stroke-linecap="butt"/>
+<circle cx="0.06" cy="0.715" r="0.018" fill="#a8743c" stroke="#7a4a22" stroke-width="0.005"/>
+<circle cx="0.94" cy="0.715" r="0.018" fill="#a8743c" stroke="#7a4a22" stroke-width="0.005"/>
+<rect x="0" y="0.863" width="1" height="0.008" fill="#8a5a2b"/>
+<path d="M0 0.953C0.2 0.923 0.3 0.923 0.5 0.953S0.8 0.983 1 0.953" fill="none" stroke="#c99a5c" stroke-width="0.008" opacity="0.8" stroke-linecap="butt"/>
+<path d="M0 1.042C0.2 1.067 0.3 1.067 0.5 1.042S0.8 1.017 1 1.042" fill="none" stroke="#c99a5c" stroke-width="0.005" opacity="0.8" stroke-linecap="butt"/>
+<circle cx="0.06" cy="1.002" r="0.018" fill="#a8743c" stroke="#7a4a22" stroke-width="0.005"/>
+<circle cx="0.94" cy="1.002" r="0.018" fill="#a8743c" stroke="#7a4a22" stroke-width="0.005"/>
+</svg>

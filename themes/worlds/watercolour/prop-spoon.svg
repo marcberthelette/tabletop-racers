@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -0.5 1 1" width="256" height="256">
+<rect x="-0.035" y="-0.11" width="0.07" height="0.5" rx="0.035" fill="#cccfd3" opacity="0.3" transform="translate(0.02 0.012)"/>
+<rect x="-0.035" y="-0.11" width="0.07" height="0.5" rx="0.035" fill="#cccfd3" opacity="0.8"/>
+<rect x="-0.035" y="-0.11" width="0.07" height="0.5" rx="0.035" fill="none" stroke="#8f96a0" stroke-width="0.006" opacity="0.75" transform="translate(-0.004 0.003)"/>
+<ellipse cx="0" cy="-0.22" rx="0.11" ry="0.15" fill="#cccfd3" opacity="0.3" transform="translate(0.02 0.012)"/>
+<ellipse cx="0" cy="-0.22" rx="0.11" ry="0.15" fill="#cccfd3" opacity="0.8"/>
+<ellipse cx="0" cy="-0.22" rx="0.11" ry="0.15" fill="none" stroke="#8f96a0" stroke-width="0.006" opacity="0.75" transform="translate(-0.004 0.003)"/>
+<ellipse cx="0" cy="-0.22" rx="0.07" ry="0.105" fill="#b6bbc0" opacity="0.3" transform="translate(0.02 0.012)"/>
+<ellipse cx="0" cy="-0.22" rx="0.07" ry="0.105" fill="#b6bbc0" opacity="0.8"/>
+<ellipse cx="0" cy="-0.22" rx="0.07" ry="0.105" fill="none" stroke="#79838d" stroke-width="0.006" opacity="0.75" transform="translate(-0.004 0.003)"/>
+<path d="M-0.075 -0.233Q-0.068 -0.288 -0.011 -0.295" fill="none" stroke="#ffffff" stroke-width="0.018" opacity="0.55" stroke-linecap="round"/>
+<path d="M-0.048 -0.228Q-0.043 -0.263 -0.007 -0.268" fill="none" stroke="#ffffff" stroke-width="0.011" opacity="0.55" stroke-linecap="round"/>
+</svg>
