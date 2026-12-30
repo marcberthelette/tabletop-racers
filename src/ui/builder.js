@@ -237,7 +237,7 @@ export function createBuilder(options) {
     b.type = "button";
     b.dataset.tile = type;
     const always = !(/** @type {readonly string[]} */ (OPTIONAL_PIECES).includes(type));
-    b.innerHTML = `${tileSvg(type, world)}<span>${names.get(type)}</span>${always ? "<small>always on</small>" : ""}`;
+    b.innerHTML = `<span>${names.get(type)}</span>${always ? "<small>always on</small>" : ""}`;
     if (always) b.setAttribute("aria-disabled", "true");
     tilesList.append(b);
     onButton(b, () => {
@@ -249,9 +249,18 @@ export function createBuilder(options) {
     });
     return b;
   });
+  /** The theme the tiles' pictures are drawn in; they are drawn again for another. */
+  let tilesArt = "";
   function renderTiles() {
     const hidden = off();
+    const redraw = tilesArt !== world.art;
+    tilesArt = world.art;
     for (const b of tileButtons) {
+      if (redraw) {
+        b.querySelector("svg")?.remove();
+        const type = /** @type {TileType} */ (b.dataset.tile);
+        b.insertAdjacentHTML("afterbegin", tileSvg(type, world));
+      }
       b.setAttribute("aria-pressed", String(!hidden.has(/** @type {string} */ (b.dataset.tile))));
     }
   }

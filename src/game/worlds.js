@@ -100,3 +100,49 @@ export const BREAKFAST = {
 
 /** Every world that ships. */
 export const WORLDS = [BREAKFAST];
+
+/** The track themes, today's kitchen first (spec 37-03). An ID is its art folder's name. */
+export const THEMES = Object.freeze([
+  { id: "classic", name: "Classic" },
+  { id: "cartoon", name: "Cartoon kitchen" },
+  { id: "clay", name: "Modelling clay kitchen" },
+  { id: "comic", name: "Comic book kitchen" },
+  { id: "cyberpunk", name: "Cyberpunk kitchen" },
+  { id: "pixel", name: "Pixel kitchen" },
+  { id: "realistic", name: "Realistic kitchen" },
+  { id: "retro", name: "Seventies kitchen" },
+  { id: "sketch", name: "Pencil sketch kitchen" },
+  { id: "watercolour", name: "Watercolour kitchen" },
+  { id: "wood", name: "Wooden toy kitchen" },
+]);
+
+/**
+ * What each theme colours: the flat table and its border, the open table's course dots (dark where
+ * the table is light) and what is under the floor art.
+ * @type {Record<string, { table: number, rim: number, edge: number, floor: number }>}
+ */
+const THEME_COLOURS = {
+  cartoon: { table: 0xffc36b, rim: 0xffe29a, edge: 0x4b4f66, floor: 0xfff0b8 },
+  clay: { table: 0xf0a868, rim: 0xffd08a, edge: 0x57506a, floor: 0xffe6b0 },
+  comic: { table: 0xffd24a, rim: 0xfff06a, edge: 0x2c2f55, floor: 0xfff6c8 },
+  cyberpunk: { table: 0x1a1430, rim: 0xb9c6ff, edge: 0x38f0ff, floor: 0xff3fd0 },
+  pixel: { table: 0xc98f52, rim: 0xf0c080, edge: 0xe8ecf4, floor: 0xffe0a3 },
+  realistic: { table: 0xb07a48, rim: 0xd9b084, edge: 0xcfd3d6, floor: 0xe8dcc0 },
+  retro: { table: 0xe6c47e, rim: 0xf2d9a0, edge: 0x4a2c1c, floor: 0xf0b544 },
+  sketch: { table: 0xf1ead8, rim: 0xf6f0de, edge: 0x5d5b66, floor: 0xf6f0de },
+  watercolour: { table: 0xf7efe2, rim: 0xf6dfbd, edge: 0x55678a, floor: 0xfbeede },
+  wood: { table: 0xe9c995, rim: 0xf0d3a0, edge: 0x6b4322, floor: 0xf3dcae },
+};
+
+/**
+ * The world of a theme: the breakfast table drawn from the theme's files, in its colours. Nothing
+ * about driving changes. Classic, and an unknown ID, give the breakfast table itself.
+ * @param {string | undefined} id
+ * @returns {World}
+ */
+export function themedWorld(id) {
+  const colours = Object.hasOwn(THEME_COLOURS, id ?? "") ? THEME_COLOURS[String(id)] : null;
+  return colours
+    ? { ...BREAKFAST, art: String(id), colours: { ...BREAKFAST.colours, ...colours } }
+    : BREAKFAST;
+}

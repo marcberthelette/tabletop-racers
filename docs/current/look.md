@@ -28,6 +28,9 @@ What the game looks like today. The rules: [[spec-02-05-breakfast-table]].
 - **Random boosts** ([[spec-30-04-drawing]]): the boost arrows, small, pointing the way of the race, over the spills and under the cars. In its last 1.5 s it blinks every 10 steps; with the system's reduced motion it fades instead.
 - A speed boost ([[spec-28-03-speed-boost-screens]]) is two yellow arrows with a dark edge in the middle of its piece, pointing the way of the race along the road (upright when there is no race direction and on its palette button); they do not move.
 
+## Track themes
+The floor, table, road, items and track pictures are drawn in one of 11 themes: Classic (the breakfast table) and 10 art styles ([[spec-37-03-track-themes]]), listed in `THEMES` with `themedWorld(id)` in `src/game/worlds.js`; the choice is kept on the phone (`theme` in the settings) and never sent. A theme changes drawing only: its files (`src/assets/worlds/<id>/`, the same names as breakfast's) and the table's colours. Menus, buttons, start lights, confetti and gates stay Classic. A theme's files are fetched only when it is chosen; while they are not there the table is the breakfast one and the next scene tries again.
+
 ## Car themes
 A car is drawn in one of 21 themes: Classic (today's car) and 20 art styles ([[spec-37-02-car-themes]]), listed in `STYLES` (`src/game/cars.js`) and kept as `style` in the look. A theme changes drawing only. A themed car has one design, `livery.svg`, in place of the three patterns: pattern none draws it off. Computer cars wear the player's theme in their own colours, the own ghost takes it, and the board ghost stays the Classic shape. A theme's files (`src/assets/cars/<style>/`) are fetched only for the player's look and a lobby member's; while they are not there the car is Classic in the same colours, and the next scene tries again.
 

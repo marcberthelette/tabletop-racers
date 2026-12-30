@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "37"
 updated: 2026-12-30
 ---
 # Spec 37-03: track themes
 
-**Status:** Specified — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-37]]
 **Pass:** later: changes something shipped
@@ -43,7 +43,7 @@ The files move from `themes/worlds/<id>/` to `src/assets/worlds/<id>/`, the same
 - 60 KB gzipped per track theme.
 - `THEMES` entries are `{ id, name }`, with each name from its `theme.json` and "Classic"; themed worlds stay out of `WORLDS`, which is loaded at start.
 - The chosen theme is loaded before the first scene that uses it, files and colours together, and a failure is tried again at the next scene.
-- Where the open table's course dots, the countdown text or the builder's grid are hard to see on a light theme, its `edge` colour is darkened or a shadow added.
+- Where the open table's course dots, the countdown text or the builder's grid are hard to see on a light theme, its `edge` colour is darkened or a shadow added: cartoon, clay, comic, retro, sketch, watercolour and wood take their road colour for the course dots.
 
 ## Acceptance scenarios
 - **Themed race.** Given `theme: "pixel"`, when a race starts, then the floor, table, pieces and items are drawn from `worlds/pixel`.
@@ -54,6 +54,6 @@ The files move from `themes/worlds/<id>/` to `src/assets/worlds/<id>/`, the same
 - **All themes.** Every theme's folder has the files the loader lists.
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first
-- [ ] `docs/current/look.md` describes the themes
-- [ ] `make check` passes
+- [x] each scenario passes as a test, written first
+- [x] `docs/current/look.md` describes the themes
+- [x] `make check` passes
