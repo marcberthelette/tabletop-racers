@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.125 -0.125 1.25 1.25" width="320" height="320">
+<path d="M0.2 1A0.8 0.8 0 0 1 1 0.2L1 0.8A0.2 0.2 0 0 0 0.8 1Z" fill="#38f0ff"/>
+<rect x="0.2" y="0.5" width="0.6" height="0.5" fill="#38f0ff"/>
+<rect x="0.2" y="0" width="0.6" height="0.5" fill="#38f0ff"/>
+<rect x="0.2" y="-0.01" width="0.6" height="0.01" fill="#38f0ff"/>
+<rect x="1" y="0.2" width="0.01" height="0.6" fill="#38f0ff"/>
+<rect x="0.2" y="1" width="0.6" height="0.01" fill="#38f0ff"/>
+<path d="M0.25 1A0.75 0.75 0 0 1 1 0.25L1 0.75A0.25 0.25 0 0 0 0.75 1Z" fill="#8388ad"/>
+<rect x="0.25" y="0.5" width="0.5" height="0.5" fill="#8388ad"/>
+<rect x="0.25" y="0" width="0.5" height="0.5" fill="#8388ad"/>
+<rect x="0.25" y="-0.01" width="0.5" height="0.01" fill="#8388ad"/>
+<rect x="1" y="0.25" width="0.01" height="0.5" fill="#8388ad"/>
+<rect x="0.25" y="1" width="0.5" height="0.01" fill="#8388ad"/>
+<path d="M0.25 0L0.75 0" fill="none" stroke="#000000" stroke-width="0.015" opacity="0.55"/>
+<path d="M1 0.25L1 0.75" fill="none" stroke="#000000" stroke-width="0.015" opacity="0.55"/>
+<path d="M0.25 1L0.75 1" fill="none" stroke="#000000" stroke-width="0.015" opacity="0.55"/>
+<path d="M0.5 0.955L0.5 0.917L0.5 0.875L0.5 0.845M0.5 0.755L0.5 0.75L0.5 0.708L0.5 0.667L0.5 0.645M0.5 0.555L0.5 0.542L0.5 0.5L0.5 0.458L0.5 0.445M0.5 0.355L0.5 0.333L0.5 0.292L0.5 0.25L0.5 0.245M0.5 0.155L0.5 0.125L0.5 0.083L0.5 0.045" fill="none" stroke="#1a1430" stroke-width="0.03" stroke-linecap="round"/>
+<path d="M0.5 0.955L0.5 0.917L0.5 0.875L0.5 0.845M0.5 0.755L0.5 0.75L0.5 0.708L0.5 0.667L0.5 0.645M0.5 0.555L0.5 0.542L0.5 0.5L0.5 0.458L0.5 0.445M0.5 0.355L0.5 0.333L0.5 0.292L0.5 0.25L0.5 0.245M0.5 0.155L0.5 0.125L0.5 0.083L0.5 0.045" fill="none" stroke="#ffe14f" stroke-width="0.012" stroke-linecap="round"/>
+</svg>

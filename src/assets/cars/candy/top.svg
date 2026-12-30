@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.14 -0.18 0.28 0.36" width="143.36" height="184.32">
+<path d="M0 -0.165C0.045 -0.165 0.082 -0.158 0.087 -0.125C0.092 -0.1 0.092 -0.075 0.084 -0.045C0.078 -0.015 0.078 0.02 0.084 0.05C0.094 0.08 0.094 0.115 0.088 0.14C0.082 0.16 0.045 0.163 0 0.163C-0.045 0.163 -0.082 0.16 -0.088 0.14C-0.094 0.115 -0.094 0.08 -0.084 0.05C-0.078 0.02 -0.078 -0.015 -0.084 -0.045C-0.092 -0.075 -0.092 -0.1 -0.087 -0.125C-0.082 -0.158 -0.045 -0.165 0 -0.165Z" fill="none" stroke="#ffffff" stroke-width="0.008" opacity="0.6"/>
+<path d="M-0.05 -0.03C-0.02 -0.04 0.02 -0.04 0.05 -0.03L0.05 0.064C0.02 0.072 -0.02 0.072 -0.05 0.064Z" fill="#fff0f6" stroke="#ff7bac" stroke-width="0.005" opacity="0.92"/>
+<rect transform="rotate(30 -0.02 -0.012)" x="-0.029" y="-0.015" width="0.018" height="0.006" rx="0.003" fill="#ff3f81"/>
+<rect transform="rotate(-40 0.018 0.002)" x="0.009" y="-0.001" width="0.018" height="0.006" rx="0.003" fill="#3fc1ff"/>
+<rect transform="rotate(-20 -0.012 0.026)" x="-0.021" y="0.023" width="0.018" height="0.006" rx="0.003" fill="#ffd23f"/>
+<rect transform="rotate(50 0.022 0.038)" x="0.013" y="0.035" width="0.018" height="0.006" rx="0.003" fill="#5fd068"/>
+<rect transform="rotate(70 -0.026 0.05)" x="-0.035" y="0.047" width="0.018" height="0.006" rx="0.003" fill="#9b5cff"/>
+<path d="M-0.06 -0.066C-0.03 -0.082 0.03 -0.082 0.06 -0.066L0.05 -0.03C0.02 -0.04 -0.02 -0.04 -0.05 -0.03Z" fill="#7a3b5e" stroke="#ffffff" stroke-width="0.006" stroke-linejoin="round"/>
+<path d="M-0.05 0.064C-0.02 0.072 0.02 0.072 0.05 0.064L0.058 0.09C0.03 0.1 -0.03 0.1 -0.058 0.09Z" fill="#7a3b5e" stroke="#ffffff" stroke-width="0.006" stroke-linejoin="round"/>
+<path d="M-0.064 -0.052L-0.056 -0.026L-0.056 0.06L-0.064 0.08Z" fill="#7a3b5e" stroke="#ffffff" stroke-width="0.006" stroke-linejoin="round"/>
+<path d="M0.064 -0.052L0.056 -0.026L0.056 0.06L0.064 0.08Z" fill="#7a3b5e" stroke="#ffffff" stroke-width="0.006" stroke-linejoin="round"/>
+<path d="M-0.066 -0.11C-0.076 -0.07 -0.066 -0.02 -0.068 0.03" fill="none" stroke="#ffffff" stroke-width="0.014" opacity="0.75" stroke-linecap="round"/>
+<circle cx="-0.066" cy="0.06" r="0.008" fill="#ffffff" opacity="0.75"/>
+<ellipse cx="-0.05" cy="-0.132" rx="0.026" ry="0.018" fill="#ffffff"/>
+<ellipse cx="-0.05" cy="-0.132" rx="0.022" ry="0.014" fill="#fff27a"/>
+<circle cx="-0.058" cy="-0.137" r="0.004" fill="#ffffff" opacity="0.8"/>
+<ellipse cx="0.05" cy="-0.132" rx="0.026" ry="0.018" fill="#ffffff"/>
+<ellipse cx="0.05" cy="-0.132" rx="0.022" ry="0.014" fill="#fff27a"/>
+<circle cx="0.042" cy="-0.137" r="0.004" fill="#ffffff" opacity="0.8"/>
+<ellipse cx="-0.05" cy="0.132" rx="0.026" ry="0.018" fill="#ffffff"/>
+<ellipse cx="-0.05" cy="0.132" rx="0.022" ry="0.014" fill="#ff3f81"/>
+<circle cx="-0.058" cy="0.127" r="0.004" fill="#ffffff" opacity="0.8"/>
+<ellipse cx="0.05" cy="0.132" rx="0.026" ry="0.018" fill="#ffffff"/>
+<ellipse cx="0.05" cy="0.132" rx="0.022" ry="0.014" fill="#ff3f81"/>
+<circle cx="0.042" cy="0.127" r="0.004" fill="#ffffff" opacity="0.8"/>
+</svg>

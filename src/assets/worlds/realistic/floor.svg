@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" width="256" height="256">
+<path d="M0 0L0.5 0L0 0.5Z" fill="#6e1f1f"/>
+<path d="M1 0L0.5 0L1 0.5Z" fill="#6e1f1f"/>
+<path d="M0 1L0.5 1L0 0.5Z" fill="#6e1f1f"/>
+<path d="M1 1L0.5 1L1 0.5Z" fill="#6e1f1f"/>
+<path d="M0 0L0.5 0L0 0.5Z" fill="none" stroke="#cdbf9c" stroke-width="0.012"/>
+<path d="M1 0L0.5 0L1 0.5Z" fill="none" stroke="#cdbf9c" stroke-width="0.012"/>
+<path d="M0 1L0.5 1L0 0.5Z" fill="none" stroke="#cdbf9c" stroke-width="0.012"/>
+<path d="M1 1L0.5 1L1 0.5Z" fill="none" stroke="#cdbf9c" stroke-width="0.012"/>
+<path d="M0.301 0.112h0M0.575 0.056h0M0.174 0.045h0M0.684 0.728h0M0.552 0.833h0M0.059 0.042h0M0.337 0.592h0M0.735 0.741h0M0.529 0.9h0M0.968 0.293h0M0.317 0.002h0M0.394 0.497h0M0.251 0.174h0M0.406 0.089h0M0.286 0.354h0M0.335 0.215h0M0.6 0.704h0M0.294 0.609h0M0.355 0.297h0M0.406 0.851h0M0.191 0.047h0M0.57 0.587h0M0.171 0.141h0M0.694 0.437h0M0.169 0.442h0M0.417 0.961h0M0.096 0.837h0M0.395 0.274h0M0.421 0.094h0M0.741 0.032h0M0.058 0.679h0M0.518 0.523h0M0.424 0.234h0M0.071 0.614h0M0.559 0.068h0M0.737 0.306h0M0.593 0.891h0M0.302 0.069h0M0.221 0.985h0M0.165 0.998h0" fill="none" stroke="#000000" stroke-width="0.01" opacity="0.12" stroke-linecap="round"/>
+<path d="M0.12 0.62Q0.3 0.5 0.42 0.64T0.8 0.7" fill="none" stroke="#8a3a34" stroke-width="0.006" opacity="0.5" stroke-linecap="round"/>
+</svg>

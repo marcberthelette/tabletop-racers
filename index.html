@@ -21,9 +21,9 @@
     <meta name="theme-color" content="#101820" />
     <title>Tabletop Racers</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css?v=0b45d4a" />
+    <link rel="stylesheet" href="./src/style.css?v=d891f76" />
     <script type="importmap">
-      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=0b45d4a" } }
+      { "imports": { "pixi.js": "./vendor/pixi/pixi.min.mjs?v=d891f76" } }
     </script>
   </head>
   <body data-screen="home">
@@ -824,11 +824,31 @@
     <section id="car" class="screen full">
       <header class="full-head">
         <button type="button" id="car-back" class="icon back" aria-label="Back">←</button>
-        <h2>Car</h2>
+        <h2>Themes</h2>
       </header>
       <div id="car-body">
-        <div id="car-preview"></div>
+        <div id="theme-preview">
+          <div id="car-preview"></div>
+          <div id="track-preview" role="img" aria-label="Your track theme"></div>
+          <p id="theme-status" role="status"></p>
+        </div>
         <div id="car-rows" class="full-body">
+          <div class="setting" role="group" aria-label="Track theme">
+            <span class="setting-name" aria-hidden="true">Track</span>
+            <div class="row cycle">
+              <button type="button" id="track-previous" aria-label="Previous track theme">‹</button>
+              <span id="track-name" class="theme-name" aria-live="polite"></span>
+              <button type="button" id="track-next" aria-label="Next track theme">›</button>
+            </div>
+          </div>
+          <div class="setting" role="group" aria-label="Car theme">
+            <span class="setting-name" aria-hidden="true">Car</span>
+            <div class="row cycle">
+              <button type="button" id="style-previous" aria-label="Previous car theme">‹</button>
+              <span id="style-name" class="theme-name" aria-live="polite"></span>
+              <button type="button" id="style-next" aria-label="Next car theme">›</button>
+            </div>
+          </div>
           <div class="setting" role="group" aria-label="Primary colour">
             <span class="setting-name" aria-hidden="true">Primary</span>
             <div class="row" id="car-primary"></div>
@@ -836,11 +856,18 @@
           <div class="setting" role="group" aria-label="Secondary colour" id="car-secondary">
             <span class="setting-name" aria-hidden="true">Secondary</span>
             <div class="row" id="car-secondary-buttons"></div>
-            <span class="car-unused">Not used with no pattern</span>
+            <span class="car-unused" id="car-unused"></span>
           </div>
-          <div class="setting" role="group" aria-label="Pattern">
+          <div class="setting" role="group" aria-label="Pattern" id="car-patterns">
             <span class="setting-name" aria-hidden="true">Pattern</span>
             <div class="row" id="car-pattern"></div>
+          </div>
+          <div class="setting" role="group" aria-label="Design" id="car-designs">
+            <span class="setting-name" aria-hidden="true">Design</span>
+            <div class="row">
+              <button type="button" id="design-on" aria-label="On">On</button>
+              <button type="button" id="design-off" aria-label="Off">Off</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1122,8 +1149,8 @@
           <strong id="account-name" dir="auto"></strong>
         </div>
         <div class="field">
-          <span class="setting-name">Car</span>
-          <button type="button" id="open-car" aria-label="Car">
+          <span class="setting-name">Themes</span>
+          <button type="button" id="open-car" aria-label="Themes">
             <span id="car-mini"></span> Change
           </button>
         </div>
@@ -1222,6 +1249,6 @@
       </div>
     </section>
     <div id="notice" hidden>Turn your phone</div>
-    <script type="module" src="./src/main.js?v=0b45d4a"></script>
+    <script type="module" src="./src/main.js?v=d891f76"></script>
   </body>
 </html>
