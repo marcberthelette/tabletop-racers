@@ -97,7 +97,7 @@ export function createGrid({ world, edit, view, palette, on }) {
   }
 
   /** The layer's picture, nothing at all with no spot. @param {Track} shown */
-  const spotsOf = (shown) => (shown.spots ? spotsSvg(shown) : "");
+  const spotsOf = (shown) => (shown.spots ? spotsSvg(shown, world) : "");
   /** @param {string} spots the layer's picture */
   const showSpots = (spots) => {
     if (spots !== spotsShown) spotLayer.innerHTML = spotsShown = spots;
@@ -142,7 +142,7 @@ export function createGrid({ world, edit, view, palette, on }) {
           ? `${tile.type} ${tile.rotation} ${tile.flip === true} ${now.open === true}`
           : "";
         // In the track's coordinates: a cup's side follows the way the race runs.
-        const items = tile ? pieceItemsSvg(now, mode, tile) : "";
+        const items = tile ? pieceItemsSvg(now, mode, tile, world) : "";
         if ((cell.dataset.shown ?? "") !== shown + items) {
           cell.dataset.shown = shown + items;
           cell.innerHTML = tile
@@ -185,7 +185,7 @@ export function createGrid({ world, edit, view, palette, on }) {
         else delete cell.dataset.problem;
       }
     }
-    const course = now.open ? courseLayerSvg(now) : "";
+    const course = now.open ? courseLayerSvg(now, world) : "";
     if (course !== courseShown) courseLayer.innerHTML = courseShown = course;
     showSpots(spotsOf(now));
   }

@@ -61,7 +61,7 @@ const buttonById = (id) => /** @type {HTMLButtonElement} */ (byId(id));
  *   hasTimes: (code: string, mode: Mode) => boolean,
  *   isPublished: (code: string) => boolean,
  *   random: () => number,
- *   car: () => import("../game/worlds.js").Part[],
+ *   car: () => import("../game/cars.js").Car,
  *   length: () => Length,
  *   onLength: (length: Length) => void,
  *   size: () => TableSize,

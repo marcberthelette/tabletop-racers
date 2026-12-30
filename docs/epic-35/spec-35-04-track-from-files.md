@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "35"
 updated: 2026-12-30
 ---
 # Spec 35-04: track drawn from the art files
 
-**Status:** Specified — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Epic:** [[epic-35]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend

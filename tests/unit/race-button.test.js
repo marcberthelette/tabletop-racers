@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { RACE_BUTTON, TOY_CAR } from "../../src/game/cars.js";
+import { RACE_BUTTON, SHADES, TOY_CAR } from "../../src/game/cars.js";
 
 /** Relative luminance, as WCAG defines it. @param {number} c */
 const luminance = (c) => {
@@ -21,7 +21,7 @@ test("readable: white text on the Race colour has at least 4.5 to 1 contrast", (
 });
 
 test("the Race colour is the toy car's red, darkened", () => {
-  const body = TOY_CAR.parts.find((p) => p.colour === 0xe63946)?.colour ?? 0xe63946;
+  const body = SHADES[TOY_CAR.look.primary];
   assert.ok(luminance(RACE_BUTTON) < luminance(body));
   assert.ok(RACE_BUTTON >> 16 > 0x90, "still clearly red");
 });

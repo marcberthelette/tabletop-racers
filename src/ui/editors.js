@@ -62,7 +62,7 @@ const buttonById = (id) => /** @type {HTMLButtonElement} */ (byId(id));
  *   edit: ReturnType<typeof import("./edit.js").createEdit>,
  *   saving: ReturnType<typeof import("./saving.js").createSaving>,
  *   world: import("../game/worlds.js").World,
- *   car: () => import("../game/worlds.js").Part[],
+ *   car: () => import("../game/cars.js").Car,
  *   publishing: ReturnType<typeof import("./publishing.js").createPublishing>,
  *   syncing: () => boolean,
  *   off: () => Set<string>,
@@ -339,7 +339,7 @@ export function createEditors({
 
   for (const b of itemButtons) {
     const item = /** @type {Pick} */ (b.dataset.item);
-    b.innerHTML = itemIconSvg(item);
+    b.innerHTML = itemIconSvg(item, world);
     onScreen(b, () => {
       if (b.disabled) return;
       pick = item;

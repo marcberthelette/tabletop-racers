@@ -322,11 +322,11 @@ test("the manual builder has the round back arrow and its name, and each piece b
     await expect(page.locator(id)).toHaveText("");
   }
   // The jump's button shows one ramp, filling it.
-  await expect(page.locator('#palette [data-piece="jump"] svg')).toHaveAttribute(
+  await expect(page.locator('#palette [data-piece="jump"] > svg')).toHaveAttribute(
     "viewBox",
     "0 2 1 1",
   );
-  await expect(page.locator('#palette [data-piece="jump"] svg')).toHaveCSS("overflow", "hidden");
+  await expect(page.locator('#palette [data-piece="jump"] > svg')).toHaveCSS("overflow", "hidden");
   await expectFits(page);
 });
 

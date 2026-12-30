@@ -71,7 +71,7 @@ test("full screen: the track's name, laps and drawing, and every row with its bu
   await open(page);
   await openBoard(page);
   await expect(page.locator("#board-track")).toHaveText("Short loop · 3 laps");
-  await expect(page.locator("#board-drawing svg")).toBeVisible();
+  await expect(page.locator("#board-drawing > svg")).toBeVisible();
   await expect(page.locator("#board-by")).toHaveText("by Tabletop Racers");
   for (const part of ["1", "Racer 1", "0:10.01", "1 try"]) {
     await expect(rows(page).first()).toContainText(part);

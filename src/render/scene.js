@@ -3,23 +3,24 @@
 // The fixed parts are built once when a race or the builder opens and destroyed when the next one
 // opens; each frame only the car and the camera move, so drawing allocates nothing per frame.
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
-import { Application, Container, Graphics, GraphicsContext, RenderLayer, Text } from "pixi.js";
+import {
+  Application,
+  Container,
+  Graphics,
+  GraphicsContext,
+  RenderLayer,
+  Sprite,
+  Text,
+} from "pixi.js";
 import { TILES_HIGH, fit, view } from "../game/camera.js";
-import { OPPONENT_CARS, brakeParts, lampsAt, makeCar, reverseParts } from "../game/cars.js";
+import { OPPONENT_CARS, brakeParts, carLayers, makeCar, reverseParts } from "../game/cars.js";
 import { OTHERS } from "../game/liverace.js";
 import { POOL } from "../game/marks.js";
+import { artBox, artTexture, lineFile } from "./art.js";
 import { strength } from "./flames.js";
-import { borders, isWide, ports, sizeOf } from "../game/pieces.js";
-import { edges, isLine } from "../game/track.js";
-import {
-  jumpShapes,
-  loopShapes,
-  pickupShapes,
-  roadShapes,
-  spillsOf,
-  thingShapes,
-} from "./items.js";
-import { LANE } from "./tiles.js";
+import { sizeOf } from "../game/pieces.js";
+import { padsOf, spillsOf, thingFile } from "./items.js";
+import { artSprite, drawFloor, drawTable } from "./table.js";
 
 /**
  * @typedef {import("../game/track.js").Track} Track
@@ -29,20 +30,8 @@ import { LANE } from "./tiles.js";
  * @typedef {import("../game/props.js").Prop} Prop
  */
 
-/** How far the floor reaches beyond the table, in tiles: further than the camera ever shows. */
-const FLOOR_BEYOND = 12;
-/** The size of a floor tile, in tiles of track: small, because the floor is far below. */
-const FLOOR_TILE = 0.5;
-/** How far the table's shadow falls on the floor, in tiles. */
-const DROP = 0.25;
 /** Where the light comes from: shadows fall this far down and right, in tiles. */
 const SHADOW = { x: 0.035, y: 0.05 };
-const MID = [
-  [0.5, 0],
-  [1, 0.5],
-  [0.5, 1],
-  [0, 0.5],
-];
 
 /**
  * Small shapes are drawn this many times larger and scaled back down: PixiJS chooses how many
@@ -55,8 +44,8 @@ const TINT = 0xffd166;
 const DIM = 0x000000;
 /** A tyre mark: one short dash, in tiles, along the way the car pointed. */
 const DASH = { w: 0.025, h: 0.07, colour: 0x1a1a1a };
-/** A flame puff: its width and length as shares of the car's, and its two colours. */
-const FLAME = { w: 1 / 3, h: 1 / 4, outer: 0xff8c1a, inner: 0xffe066 };
+/** A flame puff's length as a share of the car's: how far behind the tail its middle sits. */
+const FLAME_LONG = 1 / 4;
 /** How see-through the ghost car is: 40% opaque. */
 const GHOST_ALPHA = 0.4;
 /** A board ghost to race against (spec 09-02): the same car in one flat light blue, a bit stronger. */
@@ -102,10 +91,10 @@ function drawParts(parts, fade = 1, colour = undefined) {
   return g;
 }
 
-/** The beams of a car, in tiles about its middle, nose up. @param {Part[]} parts */
-function beamShape(parts) {
+/** The beams of a car, in tiles about its middle, nose up. @param {Car["lamps"]} lamps */
+function beamShape({ front }) {
   const g = new GraphicsContext();
-  for (const { x, y } of lampsAt(parts, "front")) {
+  for (const [x, y] of front) {
     for (let i = 1; i <= BEAM.bands; i++) {
       const share = i / BEAM.bands;
       const [far, half] = [y - BEAM.length * share, BEAM.from + BEAM.spread * share];
@@ -119,12 +108,12 @@ function beamShape(parts) {
 
 /**
  * A car's lit rear lamps, red for braking and white for backing up, both out until then.
- * @param {Part[]} parts
+ * @param {Car["lamps"]} lamps
  */
-function rearLights(parts) {
+function rearLights(lamps) {
   const root = new Container();
-  const brake = drawParts(brakeParts(parts));
-  const reverse = drawParts(reverseParts(parts));
+  const brake = drawParts(brakeParts(lamps));
+  const reverse = drawParts(reverseParts(lamps));
   brake.visible = reverse.visible = false;
   root.addChild(brake, reverse);
   return {
@@ -139,249 +128,51 @@ function rearLights(parts) {
   };
 }
 
-/** The floor far below the table, with the table's shadow on it. @param {Track} track @param {World} world */
-function drawFloor(track, world) {
-  const { floor, joint, shadow } = world.colours;
+/**
+ * One art file of a car as a sprite, where its view box says, its label the file's name.
+ * @param {string} art the car's @param {string} file @param {number} [colour] its white takes it
+ * @param {number} [alpha]
+ */
+function carSprite(art, file, colour = 0xffffff, alpha = 1) {
+  const folder = `cars/${art}`;
+  const sprite = new Sprite(artTexture(folder, file));
+  const [x, y, width, height] = artBox(folder, file);
+  sprite.position.set(x, y);
+  [sprite.width, sprite.height] = [width, height];
+  Object.assign(sprite, { label: file, tint: colour, alpha });
+  return sprite;
+}
+
+/**
+ * A car's body in its look, about its middle, nose up.
+ * @param {Car} model @param {number} [fade] the opacity of each file, so a ghost shows its layers
+ */
+function carBody({ art, look }, fade = 1) {
   const root = new Container();
-  const g = new Graphics();
-  const [left, top] = [-FLOOR_BEYOND, -FLOOR_BEYOND];
-  const [width, height] = [track.cols + 2 * FLOOR_BEYOND, track.rows + 2 * FLOOR_BEYOND];
-  if (world.floorTiles) {
-    // The world's floor art: red diamonds, a tile across, on the cream the screen is cleared to
-    // (see `show`), in a checker laid on the diagonal. Drawn once with the scene, not every frame.
-    const { red } = world.floorTiles;
-    const h = 0.5;
-    for (let j = 0; j * h <= height; j += 2) {
-      for (let i = 0; i * h <= width; i += 2) {
-        const [x, y] = [left + i * h, top + j * h];
-        g.moveTo(x, y - h)
-          .lineTo(x + h, y)
-          .lineTo(x, y + h)
-          .lineTo(x - h, y)
-          .closePath()
-          .fill(red);
-      }
-    }
-    root.addChild(g);
-  } else {
-    g.rect(left, top, width, height).fill(floor);
-    for (let x = left; x <= left + width; x += FLOOR_TILE) g.rect(x, top, 0.02, height).fill(joint);
-    for (let y = top; y <= top + height; y += FLOOR_TILE) g.rect(left, y, width, 0.02).fill(joint);
-    root.addChild(g);
-  }
-  // A soft shadow round the table: wider and fainter bands, so the drop reads as height.
-  const shade = new Graphics();
-  for (const [out, alpha] of [
-    [DROP * 2, 0.1],
-    [DROP, 0.15],
-    [DROP / 2, 0.2],
-  ]) {
-    shade
-      .rect(-out, -out, track.cols + 2 * out, track.rows + 2 * out)
-      .fill({ color: shadow, alpha });
-  }
-  root.addChild(shade);
+  root.addChild(...carLayers(look).map((l) => carSprite(art, l.file, l.colour, fade)));
   return root;
 }
 
-/** The table top with its grain: it ends at the grid's edge, with no rim. @param {Track} track @param {World} world */
-function drawTable(track, world) {
-  const { table, grain, edge } = world.colours;
-  const g = new Graphics();
-  g.rect(0, 0, track.cols, track.rows).fill(table);
-  // Long boards of grain: thin lines whose thickness follows a fixed pattern.
-  for (let i = 0, y = 0.1; y < track.rows; i++, y += 0.23) {
-    g.rect(0, y, track.cols, 0.012 + ((i * 7) % 5) * 0.006).fill({ color: grain, alpha: 0.6 });
-  }
-  // A thin light line where the top meets the edge, so the table's edge stands out.
-  g.rect(0, 0, track.cols, track.rows).stroke({
-    width: 0.03,
-    color: edge,
-    alpha: 0.35,
-    alignment: 1,
-  });
-  // The world's rim: a light band inside the grid's border, with a lighter line along its top.
-  if (world.tableRim) {
-    const { colour, width: w } = world.tableRim;
-    const [cols, rows] = [track.cols, track.rows];
-    const strips = [
-      [0, 0, cols, w],
-      [0, rows - w, cols, w],
-      [0, w, w, rows - 2 * w],
-      [cols - w, w, w, rows - 2 * w],
-    ];
-    for (const [x, y, sw, sh] of strips) g.rect(x, y, sw, sh).fill(colour);
-    const l = w / 4;
-    for (const [x, y, sw, sh] of [
-      [0, 0, cols, l],
-      [0, rows - w, cols, l],
-      [0, l, l, rows - 2 * l],
-      [cols - w, l, l, rows - 2 * l],
-    ]) {
-      g.rect(x, y, sw, sh).fill({ color: 0xffffff, alpha: 0.3 });
-    }
-  }
-  return g;
-}
+/** What a body was drawn from, for the browser tests. @param {Container} body */
+const drawnFrom = (body) => body.children.map((s) => ({ file: s.label, tint: s.tint }));
 
 /**
- * One toy-track piece: a road with raised edges, a joint where it meets the next piece, and a
- * line where a race starts or ends.
- * @param {Graphics} g @param {import("../game/track.js").Tile} tile @param {World} world
+ * A piece's file, or its line's, as a sprite where the piece lies: centred on the cells it covers,
+ * mirrored if it is flipped, then turned.
+ * @param {import("../game/track.js").Tile} tile @param {World} world @param {string} file
  */
-function drawTile(g, tile, world) {
-  if (tile.type === "jump") return drawShapes(g, jumpShapes(tile, world), 0, 0, 1);
-  if (isWide(tile.type)) {
-    drawWide(g, tile, world);
-    return drawStartLine(g, tile, world);
-  }
-  const { road, edge, shadow } = world.colours;
-  const open = edges(tile);
-  const { x, y } = tile;
-  const outer = LANE + 2 * world.track.edge;
-  // Filled shapes with square ends, so pieces meet with no seam: the edges first, then the road.
-  for (const [width, color] of /** @type {const} */ ([
-    [outer, edge],
-    [LANE, road],
-  ])) {
-    const half = width / 2;
-    /** A quarter ring round the corner between two open edges. @param {number[]} between */
-    const ring = (between) => {
-      const cx = x + (between.includes(1) ? 1 : 0);
-      const cy = y + (between.includes(2) ? 1 : 0);
-      const [a, b] = between.map((d) => Math.atan2(y + MID[d][1] - cy, x + MID[d][0] - cx));
-      const back = (((b - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) > Math.PI;
-      g.moveTo(cx + (0.5 + half) * Math.cos(a), cy + (0.5 + half) * Math.sin(a))
-        .arc(cx, cy, 0.5 + half, a, b, back)
-        .lineTo(cx + (0.5 - half) * Math.cos(b), cy + (0.5 - half) * Math.sin(b))
-        .arc(cx, cy, 0.5 - half, b, a, !back)
-        .closePath()
-        .fill(color);
-    };
-    if (tile.type === "curve") {
-      ring(open);
-      continue;
-    }
-    let arms = open;
-    if (tile.type === "junction") {
-      // Its side road, from the stem to the side arm, then its straight road.
-      const [stem, straight, side] = ports(tile).map((p) => p.dir);
-      ring([stem, side]);
-      arms = [stem, straight];
-    }
-    // From the middle of the tile to each open edge; end pieces get a round end in the middle.
-    for (const d of arms) {
-      const [ex, ey] = MID[d];
-      const [w, h] = d % 2 === 0 ? [width, 0.5] : [0.5, width];
-      g.rect(x + (ex + 0.5) / 2 - w / 2, y + (ey + 0.5) / 2 - h / 2, w, h).fill(color);
-    }
-    if (open.length === 1) g.circle(x + 0.5, y + 0.5, half).fill(color);
-  }
-  // Joints: a thin seam across the road at each open edge, as between toy pieces.
-  for (const d of open) {
-    const [ex, ey] = MID[d];
-    const [ax, ay] = d % 2 === 0 ? [LANE / 2, 0] : [0, LANE / 2];
-    g.moveTo(x + ex - ax, y + ey - ay)
-      .lineTo(x + ex + ax, y + ey + ay)
-      .stroke({ width: 0.015, color: shadow, alpha: 0.35 });
-  }
-  drawStartLine(g, tile, world);
-}
-
-/**
- * The line across a start or finish piece, and nothing on any other. Drawn again above the spills.
- * @param {Graphics} g @param {import("../game/track.js").Tile} tile @param {World} world
- */
-function drawStartLine(g, tile, world) {
-  if (!isLine(tile.type)) return;
-  if (tile.type === "wideStartFinish") {
-    // 24 squares of the narrow start's size reach across the whole wide road.
-    const { cols, rows } = sizeOf(tile);
-    const across = tile.rotation % 180 === 0 ? [1, 0] : [0, 1];
-    drawLine(g, tile.x + cols / 2, tile.y + rows / 2, across, 24, true, world);
-    return;
-  }
-  // Across the lane at the middle: chequered for a finish, plain for a start.
-  const across = edges(tile)[0] % 2 === 0 ? [1, 0] : [0, 1];
-  drawLine(g, tile.x + 0.5, tile.y + 0.5, across, 8, tile.type !== "start", world);
-}
-
-/**
- * A line across the road, two squares deep and `squares` wide, centred on a point.
- * @param {Graphics} g @param {number} x @param {number} y @param {number[]} across [1, 0] or [0, 1]
- * @param {number} squares @param {boolean} chequered @param {World} world
- */
-function drawLine(g, x, y, across, squares, chequered, world) {
-  const { line, shadow } = world.colours;
-  const size = LANE / 8;
-  for (let i = 0; i < squares; i++) {
-    for (let row = 0; row < 2; row++) {
-      const dark = chequered && (i + row) % 2 === 1;
-      const u = (i - squares / 2) * size;
-      const v = row === 0 ? -size : 0;
-      g.rect(x + across[0] * u + across[1] * v, y + across[1] * u + across[0] * v, size, size).fill(
-        dark ? shadow : line,
-      );
-    }
-  }
-}
-
-/**
- * A piece bigger than a cell: its road between its borders, the raised edges along them, and the
- * seam of a joint across each end, as wide as the road there.
- * @param {Graphics} g @param {import("../game/track.js").Tile} tile @param {World} world
- */
-function drawWide(g, tile, world) {
-  const { road, edge, shadow } = world.colours;
-  const [left, right] = borders(tile);
-  // Each edge is stroked first, and the road covers its inner half.
-  for (const side of [left, right]) {
-    g.moveTo(side[0].x, side[0].y);
-    for (const p of side.slice(1)) g.lineTo(p.x, p.y);
-    g.stroke({ width: 2 * world.track.edge, color: edge });
-  }
-  g.poly([...left, ...[...right].reverse()]).fill(road);
-  for (const port of ports(tile)) {
-    // The two border ends that lie on this port's side.
-    const side = port.dir % 2 === 0 ? "y" : "x";
-    const at =
-      port.dir === 0 || port.dir === 3
-        ? Math.min(...port.cells.map((c) => c[side]))
-        : Math.max(...port.cells.map((c) => c[side])) + 1;
-    const [a, b] = [left, right].map((list) =>
-      Math.abs(list[0][side] - at) < Math.abs(list[list.length - 1][side] - at)
-        ? list[0]
-        : list[list.length - 1],
-    );
-    g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.015, color: shadow, alpha: 0.35 });
-  }
-}
-
-/**
- * Draw shapes of items, `FINE` times their size, about (ox, oy) in tiles.
- * @param {Graphics} g @param {import("./items.js").Shape[]} shapes
- */
-function drawShapes(g, shapes, ox = 0, oy = 0, unit = FINE) {
-  const at = (/** @type {{ x: number, y: number }} */ p) =>
-    /** @type {[number, number]} */ ([(p.x - ox) * unit, (p.y - oy) * unit]);
-  for (const s of shapes) {
-    if (s.kind === "area") {
-      g.poly(s.points.flatMap(at)).fill({ color: s.colour, alpha: s.alpha });
-    } else if (s.kind === "line") {
-      const [first, ...rest] = s.points;
-      g.moveTo(...at(first));
-      for (const p of rest) g.lineTo(...at(p));
-      g.stroke({ width: s.width * unit, color: s.colour, alpha: s.alpha, cap: "round" });
-    } else if (s.kind === "dot") {
-      g.circle(...at(s), s.r * unit).fill({ color: s.colour, alpha: s.alpha });
-    } else {
-      g.circle(...at(s), s.r * unit).stroke({
-        width: s.width * unit,
-        color: s.colour,
-        alpha: s.alpha,
-      });
-    }
-  }
+function pieceSprite(tile, world, file) {
+  const folder = `worlds/${world.art}`;
+  const sprite = new Sprite(artTexture(folder, file));
+  const [, , width, height] = artBox(folder, file);
+  const { cols, rows } = sizeOf(tile);
+  sprite.anchor.set(0.5);
+  [sprite.width, sprite.height] = [width, height];
+  if (tile.flip) sprite.scale.x *= -1;
+  sprite.position.set(tile.x + cols / 2, tile.y + rows / 2);
+  sprite.rotation = (tile.rotation * Math.PI) / 180;
+  sprite.label = file;
+  return sprite;
 }
 
 /** @param {Container} node @returns {number} */
@@ -408,14 +199,14 @@ export async function createScene(host) {
   let floorColour = 0;
   const car = {
     root: new Container(),
-    shadow: new Graphics(),
-    body: new Graphics(),
-    lights: rearLights([]),
+    shadow: new Container(),
+    body: new Container(),
+    lights: rearLights({ front: [], rear: [], w: 0, h: 0, r: 0 }),
   };
   // The ghost: the same car, see-through and with no shadow, below the player's car.
   const ghost = { root: new Container() };
   // The computer's cars (spec 16-02), made only for a race that has some.
-  /** @type {{ root: Container, shadow: Graphics, body: Graphics, lights: ReturnType<typeof rearLights> }[]} */
+  /** @type {{ root: Container, shadow: Container, body: Container, lights: ReturnType<typeof rearLights> }[]} */
   let bots = [];
   // A board ghost, in its own colour, under the player's own ghost.
   const rival = { root: new Container() };
@@ -487,14 +278,10 @@ export async function createScene(host) {
   /** Where the car is on the screen and how long, in pixels: the menu keeps it beside its card. */
   let carOnScreen = { x: 0, y: 0, size: 0 };
   let carLength = 0;
-  /** The parts the car, the ghost and the board ghost were drawn from, for the browser tests. @type {Part[]} */
-  let carParts = [];
-  /** What the board ghost was drawn from: the car's parts without its lamps. @type {Part[]} */
-  let rivalParts = [];
-  /** @type {import("../game/worlds.js").Part[][]} */
-  let remoteParts = [];
+  /** The cars of a live race, by slot, as the lobby gave their looks. @type {Car[]} */
+  let remoteCars = [];
   // The cups and cereal of the track (spec 27-04), and where each is drawn.
-  /** @type {Graphics[]} */
+  /** @type {Container[]} */
   let things = [];
   /** The kinds of the puddles, then the speed boost pads, for the browser tests. @type {string[]} */
   let spills = [];
@@ -521,8 +308,8 @@ export async function createScene(host) {
         if (!r.tag.destroyed) r.tag.destroy();
       }
       remotesIn = false;
-      // The floor art is red diamonds on a cream clear, which costs less than painting both.
-      app.renderer.background.color = world.floorTiles?.cream ?? world.colours.floor;
+      // The floor art is red diamonds only: the cream under it is what the screen is cleared to.
+      app.renderer.background.color = world.colours.floor;
       tableColour = world.colours.table;
       floorColour = world.colours.floor;
 
@@ -530,37 +317,50 @@ export async function createScene(host) {
       floor.label = "floor";
       const table = drawTable(track, world);
       table.label = "table";
-      const pieces = new Graphics();
+      const pieces = new Container();
       pieces.label = "track";
-      // An open table has no road: only the start and finish lines, and its cereal.
+      // An open table has no road: only the start and finish lines, and its cereal. A jump's ramps
+      // are drawn on it too.
       road = track.open !== true;
       for (const tile of track.tiles) {
-        // A jump's ramps are drawn on an open table too.
-        (road || tile.type === "jump" ? drawTile : drawStartLine)(pieces, tile, world);
+        if (road || tile.type === "jump")
+          pieces.addChild(pieceSprite(tile, world, `piece-${tile.type}`));
       }
-      // Puddles over road and table, then the lines again, then the speed boost pads: all under
-      // the tyre marks and the next-tile mark.
+      // Puddles over road and table, then the lines, then the speed boost pads: all under the tyre
+      // marks and the next-tile mark.
       const puddles = spillsOf(track);
-      const pads = roadShapes(track, mode);
+      const pads = padsOf(track, mode);
       spills = [...puddles, ...pads].map((p) => p.item);
+      const folder = `worlds/${world.art}`;
+      /** An item's file with its view box's origin at its point. */
+      const item = (
+        /** @type {string} */ file,
+        /** @type {{ x: number, y: number }} */ at,
+        rotation = 0,
+      ) => {
+        const sprite = artSprite(folder, file);
+        sprite.position.set(at.x, at.y);
+        sprite.rotation = rotation;
+        return sprite;
+      };
       if (puddles.length) {
-        const g = new Graphics();
-        g.label = "spills";
-        for (const { shapes } of puddles) drawShapes(g, shapes);
-        g.scale.set(1 / FINE);
+        const layer = new Container();
+        layer.label = "spills";
+        layer.addChild(...puddles.map((p) => item(p.file, p)));
         // Nothing is drawn past the table's edge.
         const clip = new Graphics().rect(0, 0, track.cols, track.rows).fill(0xffffff);
-        g.mask = clip;
-        const lines = new Graphics();
-        for (const tile of track.tiles) drawStartLine(lines, tile, world);
-        pieces.addChild(clip, g, lines);
+        layer.mask = clip;
+        pieces.addChild(clip, layer);
+      }
+      for (const tile of track.tiles) {
+        const file = lineFile(tile.type);
+        if (file) pieces.addChild(pieceSprite(tile, world, file));
       }
       if (pads.length) {
-        const g = new Graphics();
-        g.label = "pads";
-        for (const { shapes } of pads) drawShapes(g, shapes);
-        g.scale.set(1 / FINE);
-        pieces.addChild(g);
+        const layer = new Container();
+        layer.label = "pads";
+        layer.addChild(...pads.flatMap((p) => p.arrows.map((a) => item(a.file, a, a.heading))));
+        pieces.addChild(layer);
       }
       // The tyre marks: above the track, below everything else, all made now and none later.
       const dash = new GraphicsContext()
@@ -593,37 +393,22 @@ export async function createScene(host) {
       }
       const layer = new Container();
       layer.label = "props";
-      const kinds = new Map(world.props.kinds.map((k) => [k.kind, k]));
-      for (const p of placed) {
-        const g = drawParts(kinds.get(p.kind)?.parts ?? []);
-        g.position.set(p.x, p.y);
-        g.rotation = p.rotation;
-        layer.addChild(g);
-      }
+      for (const p of placed) layer.addChild(item(`prop-${p.kind}`, p, p.rotation));
       props = placed.length;
-      // Cups and cereal above the props, below the cars; each is drawn once and then only moved.
+      // Cups and cereal above the props, below the cars; each is made once and then only moved.
       const solids = new Container();
       solids.label = "objects";
-      // Every loop of cereal is the same drawing, shared: an open table has hundreds.
-      const loop = new GraphicsContext();
-      const one = new Graphics(loop);
-      drawShapes(one, loopShapes(0, 0));
       things = objects.map((thing) => {
-        const g = thing.kind === "cereal" ? new Graphics(loop) : new Graphics();
-        if (thing.kind === "cup") drawShapes(g, thingShapes(thing), thing.x, thing.y);
-        g.scale.set(1 / FINE);
+        const g = new Container();
+        g.addChild(artSprite(folder, thingFile(thing)));
         g.position.set(thing.x, thing.y);
         solids.addChild(g);
         return g;
       });
-      one.destroy();
       // The random boost, above the spills and below the cars.
-      const arrows = new Graphics();
-      drawShapes(arrows, pickupShapes());
-      arrows.scale.set(1 / FINE);
       pickup = new Container();
       pickup.label = "pickup";
-      pickup.addChild(arrows);
+      pickup.addChild(artSprite(folder, "pickup"));
       pickup.visible = false;
 
       // The car last, so it is above everything; its shadow falls the same way whatever it faces.
@@ -631,54 +416,32 @@ export async function createScene(host) {
       car.root.label = "car";
       const { length, width } = model;
       carLength = length;
-      // A soft shadow: a wider, fainter shape under a darker one.
-      const shade = world.colours.shadow;
-      const soft = () =>
-        drawParts([
-          {
-            shape: "roundRect",
-            x: 0,
-            y: 0,
-            w: width + 0.04,
-            h: length + 0.04,
-            r: 0.07,
-            colour: shade,
-            alpha: 0.12,
-          },
-          {
-            shape: "roundRect",
-            x: 0,
-            y: 0,
-            w: width,
-            h: length,
-            r: 0.05,
-            colour: shade,
-            alpha: 0.2,
-          },
-        ]);
+      const soft = () => {
+        const root = new Container();
+        root.addChild(carSprite(model.art, "shadow"));
+        root.position.set(SHADOW.x, SHADOW.y);
+        return root;
+      };
       car.shadow = soft();
-      car.shadow.position.set(SHADOW.x, SHADOW.y);
-      carParts = model.parts;
-      car.body = drawParts(model.parts);
-      car.lights = rearLights(model.parts);
+      car.body = carBody(model);
+      car.lights = rearLights(model.lamps);
       car.root.addChild(car.shadow, car.body, car.lights.root);
       ghost.root = new Container();
       ghost.root.label = "ghost";
-      ghost.root.addChild(drawParts(model.parts, GHOST_ALPHA));
+      ghost.root.addChild(carBody(model, GHOST_ALPHA));
       ghost.root.visible = false;
       rival.root = new Container();
       rival.root.label = "rival";
       // No lamps: in one see-through colour they would only show as darker patches.
-      rivalParts = model.parts.filter((p) => !("lamp" in p));
-      rival.root.addChild(drawParts(rivalParts, RIVAL_ALPHA, RIVAL));
+      rival.root.addChild(carSprite(model.art, "silhouette", RIVAL, RIVAL_ALPHA));
       rival.root.visible = false;
       // The other cars: all made now, shown only in a live race.
-      remoteParts = [];
+      remoteCars = [];
       remotes = Array.from({ length: OTHERS }, (_, slot) => {
         const body = new Container();
         body.label = `remote-${slot}`;
-        body.addChild(drawParts(model.parts, REMOTE_ALPHA));
-        const lights = rearLights(model.parts);
+        body.addChild(carBody(model, REMOTE_ALPHA));
+        const lights = rearLights(model.lamps);
         body.addChild(lights.root);
         body.visible = false;
         const tag = new Text({
@@ -703,28 +466,22 @@ export async function createScene(host) {
       flames = new Container();
       flames.label = "flames";
       for (const side of [-1, 1]) {
-        const w = width * FLAME.w;
-        const h = length * FLAME.h;
-        const puff = new Graphics()
-          .ellipse(0, 0, w / 2, h / 2)
-          .fill({ color: FLAME.outer })
-          .ellipse(0, -h * 0.1, w / 4, h / 4)
-          .fill({ color: FLAME.inner });
-        puff.position.set(side * width * 0.25, length / 2 + h / 2);
+        const puff = new Container();
+        puff.addChild(carSprite(model.art, "flame"));
+        puff.position.set(side * width * 0.25, length / 2 + (length * FLAME_LONG) / 2);
         flames.addChild(puff);
       }
       flames.visible = false;
       bots = OPPONENT_CARS.slice(0, opponents).map((bot) => {
         const root = new Container();
         const shadow = soft();
-        shadow.position.set(SHADOW.x, SHADOW.y);
-        const body = drawParts(bot.parts);
-        const lights = rearLights(bot.parts);
+        const body = carBody(bot);
+        const lights = rearLights(bot.lamps);
         root.addChild(shadow, body, lights.root);
         return { root, shadow, body, lights };
       });
       // Every car's beam, drawn once: the lamps are where they are on any look.
-      const shape = beamShape(model.parts);
+      const shape = beamShape(model.lamps);
       const beam = () => {
         const g = new Graphics(shape);
         g.visible = false;
@@ -865,7 +622,7 @@ export async function createScene(host) {
       car.lights.show(brakes?.car ?? false, brakes?.back.car ?? false);
       // In the air the car grows over a shadow that stays on the ground, and has no beams.
       const air = pose.air ?? 0;
-      car.body.scale.set(lifted(air) / FINE);
+      car.body.scale.set(lifted(air));
       car.lights.root.scale.set(lifted(air));
       fly(car.root, air);
       aim(beams.car, watch || air > 0 ? null : pose);
@@ -953,7 +710,7 @@ export async function createScene(host) {
         const left = thing.scale ?? 1;
         things[i].position.set(thing.x, thing.y);
         // One that left the table shrinks, then is not drawn.
-        things[i].scale.set(left / FINE);
+        things[i].scale.set(left);
         things[i].visible = left > 0;
       }
       for (let i = 0; i < bots.length; i++) {
@@ -963,7 +720,7 @@ export async function createScene(host) {
         b.lights.show(brakes?.computer[i] ?? false, brakes?.back.computer[i] ?? false);
         const up = c?.air ?? 0;
         aim(beams.bots[i], up > 0 ? null : c);
-        b.body.scale.set(lifted(up) / FINE);
+        b.body.scale.set(lifted(up));
         b.lights.root.scale.set(lifted(up));
         fly(b.root, up);
         if (!c) continue;
@@ -996,13 +753,13 @@ export async function createScene(host) {
      * @param {import("../game/cars.js").Look[]} list
      */
     setLooks(list) {
-      remoteParts = list.map((look) => makeCar(look).parts);
+      remoteCars = list.map((look) => makeCar(look));
       remotes.forEach((r, i) => {
-        const parts = remoteParts[i];
-        if (!parts) return;
-        for (const old of r.body.removeChildren()) old.destroy();
-        r.lights = rearLights(parts);
-        r.body.addChild(drawParts(parts, REMOTE_ALPHA), r.lights.root);
+        const other = remoteCars[i];
+        if (!other) return;
+        for (const old of r.body.removeChildren()) old.destroy({ children: true });
+        r.lights = rearLights(other.lamps);
+        r.body.addChild(carBody(other, REMOTE_ALPHA), r.lights.root);
       });
       drawn = null;
     },
@@ -1033,11 +790,14 @@ export async function createScene(host) {
         pickup: pickup.visible ? { x: pickup.x, y: pickup.y, alpha: pickup.alpha } : null,
         // A size only for one that left the table.
         things: things.map((g) => {
-          const size = g.scale.x * FINE;
+          const size = g.scale.x;
           return { x: g.x, y: g.y, ...(size < 0.999 ? { size, visible: g.visible } : {}) };
         }),
-        carParts,
-        remoteParts: remoteParts.filter((_, i) => remotes[i]?.body.visible),
+        carArt: drawnFrom(car.body),
+        remoteArt: remotes
+          .slice(0, remoteCars.length)
+          .filter((r) => r.body.visible)
+          .map((r) => drawnFrom(/** @type {Container} */ (r.body.children[0]))),
         ghostAlpha: GHOST_ALPHA,
         brakeLights: lit("brake"),
         reverseLights: lit("reverse"),
@@ -1064,9 +824,9 @@ export async function createScene(host) {
             heading: body.rotation,
             scale: root.scale.x,
           })),
-        opponentParts: OPPONENT_CARS.slice(0, bots.length).map((c) => c.parts),
+        opponentArt: bots.map((b) => drawnFrom(b.body)),
         rivalColour: RIVAL,
-        rivalParts,
+        rivalArt: drawnFrom(rival.root),
         remotes: remotes.filter((r) => r.body.visible).map((r) => r.body.label),
         remoteNames: remotes.filter((r) => r.body.visible).map((r) => r.tag.text),
         remoteNameTags: remotes
@@ -1087,7 +847,7 @@ export async function createScene(host) {
         tint: tintOf(markers[0]),
         tints: markers.map(tintOf).filter((t) => t !== null),
         /** How much bigger the player's car is drawn: 1 on the ground. */
-        lift: car.body.scale.x * FINE,
+        lift: car.body.scale.x,
         objects: count(app.stage),
         tableColour,
         floorColour,
