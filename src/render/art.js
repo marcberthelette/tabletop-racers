@@ -16,9 +16,15 @@ export const ART_FILES = /** @type {Record<string, string[]>} */ ({
     "wheels",
   ],
   "worlds/breakfast": [
+    "boost-arrow",
+    "boost-arrow-wide",
+    "cup",
+    "floor",
     "line-finish",
     "line-start",
     "line-wide",
+    "loop",
+    "pickup",
     "piece-cross",
     "piece-curve",
     "piece-finish",
@@ -33,10 +39,27 @@ export const ART_FILES = /** @type {Record<string, string[]>} */ ({
     "piece-wideStartFinish",
     "piece-wideStraight",
     "piece-widen",
+    "prop-crumbs",
+    "prop-juice",
+    "prop-spoon",
+    "spill-crumbs-l",
+    "spill-crumbs-s",
+    "spill-honey-l",
+    "spill-honey-m",
+    "spill-honey-s",
+    "spill-juice-l",
+    "spill-juice-m",
+    "spill-juice-s",
+    "spill-milk-l",
+    "spill-milk-m",
+    "spill-milk-s",
+    "table",
+    "table-rim",
+    "table-shadow",
   ],
 });
 /** A texture's size: enough for the closest camera on a dense screen. */
-const PIXELS_PER_TILE = 512;
+export const PIXELS_PER_TILE = 512;
 /** How long one file may take to arrive, in milliseconds, before it counts as failed. */
 const FETCH_LIMIT = 15000;
 
