@@ -2,7 +2,7 @@
 // who only watches, when the host may start, how a race ends and what the results are, and how a phone turns the
 // server's start time into its own clock. Pure rules: no socket, clock or chance. The time and
 // random values come in as arguments, and every call takes the state and returns a new one.
-import { CLASSIC, DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES, keptLook } from "./cars.js";
+import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES, isThemed, keptLook } from "./cars.js";
 import { readCode, writeCode } from "./code.js";
 import { HIT_STRENGTHS, SKID_STEPS } from "./collision.js";
 import { readLayers, sizeOfLayers, sizeTrack, surfacesOf } from "./layers.js";
@@ -218,9 +218,6 @@ function cleanName(name) {
   return readName(text) ? text : "";
 }
 
-/** Is a car drawn from a theme other than today's? @param {import("./cars.js").Look} look */
-const themed = (look) => (look.style ?? CLASSIC) !== CLASSIC;
-
 /**
  * Do two cars look the same, whatever their themes? `none` draws no second colour, and a theme draws
  * one design for every pattern.
@@ -229,7 +226,10 @@ const themed = (look) => (look.style ?? CLASSIC) !== CLASSIC;
 function sameCar(a, b) {
   if (a.primary !== b.primary) return false;
   if (a.pattern === "none" || b.pattern === "none") return a.pattern === b.pattern;
-  return a.secondary === b.secondary && (a.pattern === b.pattern || themed(a) || themed(b));
+  return (
+    a.secondary === b.secondary &&
+    (a.pattern === b.pattern || isThemed(a.style) || isThemed(b.style))
+  );
 }
 
 /** The list from `from` on, wrapping. @template T @param {readonly T[]} list @param {number} from */
@@ -263,7 +263,7 @@ function* lookChoices(own) {
  */
 function freeLook(asked, members) {
   const own = { ...(keptLook(asked) ?? DEFAULT_LOOK) };
-  if (!themed(own)) delete own.style;
+  if (!isThemed(own.style)) delete own.style;
   for (const look of lookChoices(own)) {
     if (!members.some((m) => sameCar(m.look, look))) return look;
   }

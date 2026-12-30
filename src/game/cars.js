@@ -150,6 +150,8 @@ export const STYLES = Object.freeze([
 ]);
 /** Today's car. A look with no `style` is this one. */
 export const CLASSIC = "classic";
+/** Is this a theme other than today's car? @param {string | undefined} style */
+export const isThemed = (style) => style !== undefined && style !== CLASSIC;
 
 /** @typedef {{ primary: (typeof PRIMARIES)[number], secondary: (typeof SECONDARIES)[number], pattern: (typeof PATTERNS)[number], style?: string }} Look */
 
@@ -210,22 +212,28 @@ export function strictLook(value) {
  * @param {Look} look
  * @returns {{ file: string, colour?: number }[]}
  */
-export function carLayers({ primary, secondary, pattern }) {
+export function carLayers({ primary, secondary, pattern, style }) {
+  // A theme draws one design, its livery, for every pattern (spec 37-02).
+  const design = isThemed(style) ? "livery" : `pattern-${pattern}`;
   return [
     { file: "wheels" },
     { file: "body", colour: SHADES[primary] },
-    ...(pattern === "none" ? [] : [{ file: `pattern-${pattern}`, colour: SHADES[secondary] }]),
+    ...(pattern === "none" ? [] : [{ file: design, colour: SHADES[secondary] }]),
     { file: "top" },
   ];
 }
 
 /**
- * The toy car in a look: only the look changes, so it is drawing only. Pure; the toy car itself is
- * not changed.
+ * The toy car in a look: its theme picks the art folder, and nothing else changes, so it is drawing
+ * only. Pure; the toy car itself is not changed.
  * @param {Look} [look]
  * @returns {Car}
  */
-export const makeCar = (look = DEFAULT_LOOK) => ({ ...TOY_CAR, look: { ...look } });
+export const makeCar = (look = DEFAULT_LOOK) => ({
+  ...TOY_CAR,
+  art: isThemed(look.style) ? /** @type {string} */ (look.style) : TOY_CAR.art,
+  look: { ...look },
+});
 
 /**
  * The computer's cars (spec 16-02): the toy car in three other body colours, in start-slot order.

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { STYLES, isThemed } from "../../src/game/cars.js";
 import { writeCode } from "../../src/game/code.js";
 import { SPOT_TYPES } from "../../src/game/spots.js";
 import { checkTrack } from "../../src/game/track.js";
@@ -93,8 +94,8 @@ test("a world theme reads clearly: road on table, rim on floor, the floor's two 
 
 test("each car style has the car's files, with one livery for its patterns", () => {
   const today = artNames(CAR).filter((n) => !n.startsWith("pattern-"));
-  for (const style of list("cars")) {
-    const folder = themed(`cars/${style}`);
+  for (const { id: style } of STYLES.filter((s) => isThemed(s.id))) {
+    const folder = `cars/${style}`;
     const names = artNames(folder).filter((n) => n.endsWith(".svg"));
     assert.deepEqual(names, [...today, "livery.svg"].sort(), style);
     for (const name of names) {

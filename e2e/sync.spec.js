@@ -628,6 +628,38 @@ test("look: another phone that logs in to the account shows the same car", async
   await context.close();
 });
 
+test("look: the car theme goes with the account to another phone", async ({
+  page,
+  browser,
+}, testInfo) => {
+  await openSynced(page);
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await page.evaluate(
+    ([key, look]) => localStorage.setItem(key, JSON.stringify({ v: 1, look })),
+    [LOOK_KEY, { primary: "red", secondary: "white", pattern: "single", style: "pixel" }],
+  );
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
+  await openAccount(page);
+  await createAccount(page);
+  await expect.poll(() => accountOf(page).then((a) => a.token)).toBeTruthy();
+  const { name } = await accountOf(page);
+  expect((await heldLook(page, name))?.style).toBe("pixel");
+
+  const context = await browser.newContext(testInfo.project.use);
+  const second = await context.newPage();
+  await openSynced(second);
+  await openAccount(second);
+  await tapId(second, "#open-login");
+  const [adjective, noun] = name.split(" ");
+  await second.locator("#login-adjective").selectOption(adjective);
+  await second.locator("#login-noun").selectOption(noun);
+  await second.locator("#login-pin").fill(PIN);
+  await tapId(second, "#login-go");
+  await expect.poll(async () => (await keptLook(second))?.style).toBe("pixel");
+  await context.close();
+});
+
 test("look: an offline change stays owed and goes up with the next call that works", async ({
   page,
 }) => {

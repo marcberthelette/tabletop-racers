@@ -44,6 +44,7 @@ import { mulberry32 } from "./game/rng.js";
 import { createConfetti } from "./render/confetti.js";
 import { createScene } from "./render/scene.js";
 import { loadArtOrAsk } from "./ui/art-failure.js";
+import { loadLookArt } from "./render/art.js";
 import { css, useWorldColours } from "./render/tiles.js";
 import {
   bestKey,
@@ -142,7 +143,9 @@ useWorldColours(world);
  * @param {Track} track @param {boolean} props the builder shows neither props nor gates
  * @param {ReturnType<typeof currentCar>} [car]
  */
-const showTrack = (track, props, car = currentCar(), opponents = 0, mode = modeShown(track)) =>
+const showTrack = (track, props, car = currentCar(), opponents = 0, mode = modeShown(track)) => {
+  // A theme that failed to load is tried again, for the next scene.
+  void loadLookArt(car.look);
   scene.show({
     track,
     mode,
@@ -153,6 +156,7 @@ const showTrack = (track, props, car = currentCar(), opponents = 0, mode = modeS
     opponents,
     objects: createObjects(track, mode, car).objects(),
   });
+};
 /**
  * The way a track with no race about it is raced, by its pieces.
  * @param {Track} track @returns {Mode}
@@ -202,6 +206,7 @@ const sync = createSync({
     settings = { ...settings, look };
     saved.set({ look });
     carScreen.show(look);
+    void loadLookArt(look);
   },
 });
 /** After this many finished races the Racer name panel shows once. */
@@ -209,6 +214,8 @@ const PANEL_AFTER = 8;
 /** The settings now: kept in memory too, so a choice applies even when it cannot be saved. */
 document.documentElement.style.setProperty("--race", css(RACE_BUTTON));
 let settings = saved.get();
+// The kept theme, before anything is drawn; the game plays in today's art if it cannot be loaded.
+await loadLookArt(settings.look);
 document.body.dataset.size = settings.size;
 scene.setNameSize(settings.names);
 
@@ -2062,6 +2069,7 @@ const carScreen = createCarScreen({
   onChange: (look) => {
     settings = { ...settings, look };
     saved.set({ look });
+    void loadLookArt(look);
     // Owed to the account when logged in, and sent after a short wait so quick taps send once.
     sync.lookChanged();
     clearTimeout(lookTimer);

@@ -41,7 +41,7 @@ import {
 } from "./game/layers.js";
 import { ghostPasses } from "./game/check.js";
 import { TRACKS } from "./game/tracks.js";
-import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES } from "./game/cars.js";
+import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES, readStyle } from "./game/cars.js";
 
 /** @typedef {import("./game/track.js").Track} Track */
 /** @typedef {import("./game/track.js").Mode} Mode */
@@ -1304,14 +1304,21 @@ const DEFAULTS = {
 };
 
 /** A stored look: only the known words match, each part on its own, so anything else reads as today's. @param {any} stored @returns {import("./game/cars.js").Look} */
-const readLook = (stored) => ({
-  primary: PRIMARIES.find((w) => w === stored?.primary) ?? DEFAULT_LOOK.primary,
-  secondary: SECONDARIES.find((w) => w === stored?.secondary) ?? DEFAULT_LOOK.secondary,
-  pattern: PATTERNS.find((w) => w === stored?.pattern) ?? DEFAULT_LOOK.pattern,
-});
+const readLook = (stored) => {
+  const style = readStyle(stored?.style);
+  return {
+    primary: PRIMARIES.find((w) => w === stored?.primary) ?? DEFAULT_LOOK.primary,
+    secondary: SECONDARIES.find((w) => w === stored?.secondary) ?? DEFAULT_LOOK.secondary,
+    pattern: PATTERNS.find((w) => w === stored?.pattern) ?? DEFAULT_LOOK.pattern,
+    ...(style ? { style } : {}),
+  };
+};
 /** @param {import("./game/cars.js").Look} a @param {import("./game/cars.js").Look} b */
 const sameLook = (a, b) =>
-  a.primary === b.primary && a.secondary === b.secondary && a.pattern === b.pattern;
+  a.primary === b.primary &&
+  a.secondary === b.secondary &&
+  a.pattern === b.pattern &&
+  a.style === b.style;
 
 /**
  * The player's settings: one entry, `{ v: 1, size, controls, ghost, look, names, opponents, level, start, collision, hits, skid }`, and `genLength` once a length was chosen for Generate, `table`, the size last chosen for a track, `off`, the pieces switched off, `recent`, the palette's order, `genAmount` once Generate obstacles has, and `tournament` once a tournament was set up (spec 31-02). A value that is not one of the

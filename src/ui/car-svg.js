@@ -2,7 +2,7 @@
 // the pattern buttons and the builder's marker. The game's own car is drawn by src/render from the
 // same files.
 import { carLayers } from "../game/cars.js";
-import { artNested } from "../render/art.js";
+import { artNested, drawableCar } from "../render/art.js";
 
 /** The part of the car's world that shows: x, y, width and height in tiles, the wheels included. */
 export const VIEW = /** @type {const} */ ([-0.14, -0.18, 0.28, 0.36]);
@@ -13,7 +13,8 @@ export const VIEW = /** @type {const} */ ([-0.14, -0.18, 0.28, 0.36]);
  * @returns {string}
  */
 export function carSvg(car, label) {
-  const layers = carLayers(car.look).map((l) => artNested(`cars/${car.art}`, l.file, l.colour));
+  const { art, look } = drawableCar(car);
+  const layers = carLayers(look).map((l) => artNested(`cars/${art}`, l.file, l.colour));
   const name = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
   return `<svg viewBox="${VIEW.join(" ")}" ${name}>${layers.join("")}</svg>`;
 }

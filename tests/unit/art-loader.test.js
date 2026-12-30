@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { TOY_CAR } from "../../src/game/cars.js";
+import { STYLES, TOY_CAR, makeCar } from "../../src/game/cars.js";
 import { ART_FILES, artNested, artSvg, loadArt } from "../../src/render/art.js";
 import { artNames, artSize, artText, elements } from "../art.js";
 
@@ -37,13 +37,27 @@ test("in a picture a file sits at its view box, and its white takes the colour",
   assert.ok(!nested.includes("#ffffff"));
 });
 
-test("the car's lamp positions are where its art paints them", () => {
+/** Where a shape's middle is, in tiles; null for one this cannot tell (turned, or with arcs). */
+function middle(/** @type {ReturnType<typeof elements>[number]} */ { name, attributes: a }) {
+  if (a.transform || (name === "path" && /[aAhHvV]/.test(a.d))) return null;
+  if (name === "rect") return [+a.x + +a.width / 2, +a.y + +a.height / 2];
+  if (a.cx !== undefined) return [+a.cx, +a.cy];
+  const n = (a.d ?? a.points)?.match(/-?\d*\.?\d+/g)?.map(Number);
+  if (!n) return null;
+  return [0, 1].map((axis) => {
+    const along = n.filter((_, i) => i % 2 === axis);
+    return (Math.min(...along) + Math.max(...along)) / 2;
+  });
+}
+
+test("every theme's lamps are painted where the glow and beams come from", () => {
   const { lamps } = TOY_CAR;
-  const painted = elements(artText("cars/toy", "top.svg"))
-    .filter((e) => Number(e.attributes.width) === lamps.w)
-    .map(({ attributes: a }) => [
-      +(Number(a.x) + lamps.w / 2).toFixed(4),
-      +(Number(a.y) + lamps.h / 2).toFixed(4),
-    ]);
-  assert.deepEqual(painted, [...lamps.front, ...lamps.rear]);
+  for (const { id } of STYLES) {
+    const folder = `cars/${makeCar({ ...TOY_CAR.look, style: id }).art}`;
+    const middles = elements(artText(folder, "top.svg")).slice(1).map(middle);
+    for (const [x, y] of [...lamps.front, ...lamps.rear]) {
+      const near = middles.some((m) => m && Math.hypot(m[0] - x, m[1] - y) < 0.002);
+      assert.ok(near, `${folder}: no lamp at ${x}, ${y}`);
+    }
+  }
 });
