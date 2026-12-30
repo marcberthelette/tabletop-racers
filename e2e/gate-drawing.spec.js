@@ -93,7 +93,13 @@ const drawn = (page, shown) =>
 // and a phone's graphics chip is not measured. At one pixel a point the gates' own cost shows.
 test.use({ deviceScaleFactor: 1 });
 
-test("a gate on every seam of a Large track costs at most 5% of the frames", async ({ page }) => {
+test("a gate on every seam of a Large track costs at most 5% of the frames", async ({
+  page,
+  browserName,
+}) => {
+  // The owner's choice (spec 36-06): CI's WebKit draws without a graphics chip, where the gates'
+  // pixels alone cost more than the limit. Android, on the box's graphics card, holds it.
+  test.skip(browserName === "webkit", "measured on Android only");
   await hold(page, "landscape");
   await page.goto(`/?test#t=${LINK}`);
   await ready(page);

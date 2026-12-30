@@ -30,7 +30,7 @@ Provides: a world's data has `gate: { next, other, finish }` colours; with `?tes
 - The next gate is orange and every other blue; the finish is white, and orange when `nextGates` says `finish`. Every place in `gates` is orange, so two are on a split road. While the car falls none is.
 - Colours follow the player's race only and change in the step the gate counts.
 - No number or word is on a gate.
-- Gates are drawn with the scene; a race only re-tints them. With a gate on every seam of a Large track, frames drawn in 2 seconds are at least 95% of those with the gates hidden, in the same test run.
+- Gates are drawn with the scene; a race only re-tints them. With a gate on every seam of a Large track, frames drawn in 2 seconds are at least 95% of those with the gates hidden, in the same test run. The test runs on Android only (question 9).
 
 ## Decided by the agent
 - Orange is `0xffb224`, blue `0x4aa3df`, the finish white.
@@ -52,6 +52,7 @@ Provides: a world's data has `gate: { next, other, finish }` colours; with `?tes
 | 2 | Numbers and colours? | No numbers in a race; one colour for the next, another for the rest |
 | 7 | A banner on the finish? | Yes, bigger, chequered, no number |
 | 8 | Next tile setting? | Removed |
+| 9 | CI's WebKit draws without a graphics chip and loses 13–24% of frames to the gates: check the 5% there? | No, on Android only |
 
 ## Acceptance scenarios
 - **Shown.** Given Short loop in a race, then every gate and the finish banner are drawn, none with a number.
