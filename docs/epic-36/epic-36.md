@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "36"
 updated: 2026-12-30
 ---
 # Epic 36: checkpoint gates
 
-**Status:** Specified — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Epic review:** done 2026-12-30
 **Kind:** Feature
 
@@ -45,10 +45,13 @@ The request: replace waypoints on tiles with the gates of typical racing games, 
 - 36-02 updates `racing.md` and `driving.md`.
 - The list above marks 36-01 `guarded`.
 
+## Live checks
+The owner tried these on 2026-12-30, all good: racing with gates on phones, placing and removing checkpoints by touch in the builder, and publishing a track with custom gates to the real server.
+
 ## Out of scope
 Gate times or splits, solid posts, gates that add time, sound, and gates in track pictures.
 
 ## Definition of done
-- [ ] All seven specs are built and their scenarios pass as tests, written first
-- [ ] `docs/current/` describes checkpoint gates in place of waypoints and Next tile
-- [ ] `make check` passes
+- [x] All seven specs are built and their scenarios pass as tests, written first
+- [x] `docs/current/` describes checkpoint gates in place of waypoints and Next tile
+- [x] `make check` passes

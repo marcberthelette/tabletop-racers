@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "36"
 updated: 2026-12-30
 ---
 # Spec 36-07: the Checkpoints screen
 
-**Status:** Built — the browser tests on WebKit and CI are still owed — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the builder
@@ -71,4 +71,4 @@ Replaces the waypoint screen: every button and heading that says Waypoints says 
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/builder.md` and `tracks.md` describe checkpoints
 - [x] No `skip`, `isWaypoint`, `nextWaypoint`, `previousWaypoint`, `waypointsOf`, `onlyRemoves`, `toggleWaypoint` or writing of `W1` is left
-- [ ] `make check` passes
+- [x] `make check` passes
