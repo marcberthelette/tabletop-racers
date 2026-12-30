@@ -1,8 +1,9 @@
-// The game's side of lobby waypoints (spec 21-07): everyone races the host's.
+// Gates in a room and a tournament (spec 36-04): everyone races the host's.
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
+import { withGates } from "../src/game/gates.js";
 import { checkTrack } from "../src/game/track.js";
-import { loops, tapId } from "./helpers.js";
+import { loops, open, tap, tapId, toRace } from "./helpers.js";
 import {
   chooseTrack,
   confirmLaps,
@@ -21,11 +22,8 @@ const TRACK = loops(30)[29];
 const CODE = String(writeCode(TRACK, "laps"));
 const checked = checkTrack(TRACK, "laps");
 if (!checked.ok) throw new Error("not a track");
-/** TRACK with its second tile of the race order removed. */
-const CUT = {
-  ...TRACK,
-  tiles: TRACK.tiles.map((t) => (t === checked.path[2] ? { ...t, skip: true } : t)),
-};
+/** TRACK with one gate of its own. */
+const CUT = withGates(TRACK, checked, [5]);
 
 /** Save a track on a phone, as the builder keeps it. */
 async function save(page, name, track) {
@@ -46,10 +44,10 @@ async function save(page, name, track) {
   await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
 }
 
-/** The removed places of the race on screen. */
-const skipped = async (page) => {
-  await page.waitForFunction(() => window.__game.race()?.path);
-  return page.evaluate(() => window.__game.race().path.flatMap((t, i) => (t.skip ? [i] : [])));
+/** The gates of the race on screen, by their places. */
+const gates = async (page) => {
+  await page.waitForFunction(() => window.__game.race()?.course);
+  return page.evaluate(() => window.__game.race().course.gates);
 };
 
 /** A host in a new lobby, their saved track set for the room, and a guest, ready. */
@@ -83,7 +81,7 @@ async function start(first, second) {
   await tapId(first, "#lobby-start");
 }
 
-test("both phones skip the host's removed tile, and changing only the laps keeps it", async ({
+test("both phones race the host's gates, and changing only the laps keeps them", async ({
   browser,
 }, testInfo) => {
   const { first, second } = await lobby(browser, testInfo);
@@ -94,22 +92,22 @@ test("both phones skip the host's removed tile, and changing only the laps keeps
   await confirmLaps(first);
   await expect(second.locator("#lobby-track")).toContainText("4 laps");
   await start(first, second);
-  for (const page of [first, second]) expect(await skipped(page)).toEqual([2]);
+  for (const page of [first, second]) expect(await gates(page)).toEqual([5]);
 });
 
-test("a guest's saved copy with every waypoint is raced as the room says, and left alone", async ({
+test("a guest's saved copy with the default gates is raced as the room says, and left alone", async ({
   browser,
 }, testInfo) => {
   const { first, second } = await lobby(browser, testInfo, { own: TRACK });
   const before = await second.evaluate(() => localStorage.getItem("tabletop-racers:track:mine"));
   await start(first, second);
-  expect(await skipped(second)).toEqual([2]);
+  expect(await gates(second)).toEqual([5]);
   expect(await second.evaluate(() => localStorage.getItem("tabletop-racers:track:mine"))).toBe(
     before,
   );
 });
 
-test("a guest's suggestion with a removed tile, accepted, is raced so by both", async ({
+test("a guest's suggestion with its own gates, accepted, is raced so by both", async ({
   browser,
 }, testInfo) => {
   const first = await phone(browser, testInfo);
@@ -132,12 +130,10 @@ test("a guest's suggestion with a removed tile, accepted, is raced so by both", 
     .dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
   await expect(second.locator("#lobby-track")).toContainText("Sticky Toast");
   await start(first, second);
-  for (const page of [first, second]) expect(await skipped(page)).toEqual([2]);
+  for (const page of [first, second]) expect(await gates(page)).toEqual([5]);
 });
 
-test("a room whose waypoints do not read has Ready off and says why", async ({
-  browser,
-}, testInfo) => {
+test("a room whose gates do not read has Ready off and says why", async ({ browser }, testInfo) => {
   const server = await fake((socket, m) => {
     if (m.type !== "join") return;
     socket.send(
@@ -147,7 +143,7 @@ test("a room whose waypoints do not read has Ready off and says why", async ({
         you: "me",
         host: "boss",
         track: CODE,
-        layers: "O1AB",
+        layers: "G1A",
         laps: 2,
         phase: "room",
         members: [
@@ -165,4 +161,31 @@ test("a room whose waypoints do not read has Ready off and says why", async ({
   await expect(page.locator("#lobby-line")).toHaveText("Update the game to race this");
   await expect(page.locator("#lobby-ready")).toBeDisabled();
   await server.close();
+});
+
+test("a tournament that holds a track with its own gates races them", async ({ page }) => {
+  await page.addInitScript(
+    (entry) => localStorage.setItem("tabletop-racers:settings", JSON.stringify(entry)),
+    { v: 1, tournament: { laps: 1, choose: "pick" } },
+  );
+  await open(page);
+  await save(page, "Sticky Toast", CUT);
+  await toRace(page);
+  await tapId(page, "#open-tournament");
+  await expect(page.locator("#tournament")).toBeVisible();
+  for (let slot = 0; slot < 4; slot++) {
+    await page.waitForFunction(() => !window.__game.guarded());
+    await tapId(page, `#tournament-slots [data-slot="${slot}"]`);
+    await expect(page.locator("#picker")).toBeVisible();
+    await page.waitForFunction(() => !window.__game.guarded());
+    await tap(page, "Mine");
+    await page.waitForFunction(() => !window.__game.guarded());
+    await page.locator("#picker-cards button", { hasText: "Sticky Toast" }).dispatchEvent("click");
+    await expect(page.locator("#tournament")).toBeVisible();
+  }
+  await page.waitForFunction(() => !window.__game.guarded());
+  await tapId(page, "#tournament-confirm");
+  await page.waitForFunction(() => !window.__game.guarded());
+  await tapId(page, "#tour-start");
+  expect(await gates(page)).toEqual([5]);
 });

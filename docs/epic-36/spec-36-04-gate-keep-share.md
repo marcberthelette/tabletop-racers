@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Built
 epic: "36"
 updated: 2026-12-30
 ---
 # Spec 36-04: gates kept, shared and published from the phone
 
-**Status:** Specified — 2026-12-30
+**Status:** Built — `make check` runs with the rest of the epic — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: storage, links and what the phone sends to the server and the lobby
@@ -52,6 +52,8 @@ Provides to [[spec-36-07-gate-builder]] and the race: the track from storage car
 - An unsent run is judged by the saved track's gates, else those kept beside its times, else the default.
 - A ghost is checked once for each set of gates and the answer remembered, never at the start of a race. A hidden ghost gives no message.
 
+- A ghost of a track code the phone cannot read is sent and left for the server to judge.
+
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
@@ -76,6 +78,6 @@ Provides to [[spec-36-07-gate-builder]] and the race: the track from storage car
 - **Tournament.** Given a tournament that holds that track, when its race starts, then it has those gates.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/tracks.md` and `racing.md` say how gates are kept and shared and which ghost shows
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/tracks.md` and `racing.md` say how gates are kept and shared and which ghost shows
 - [ ] `make check` passes

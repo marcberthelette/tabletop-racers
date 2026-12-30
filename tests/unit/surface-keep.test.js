@@ -1,4 +1,5 @@
 // Spec 27-05: a surfaced track is kept, timed and shared by its id.
+import { withGates } from "../../src/game/gates.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { writeCode } from "../../src/game/code.js";
@@ -136,25 +137,23 @@ test("old game: a version 5 entry is never loaded as the plain track", () => {
   assert.equal(kept.code, BOOST);
 });
 
-test("waypoint records hold W1 alone, and a server's set keeps the items", () => {
+test("gate records hold G1 alone, and a server's set keeps the items", () => {
   const store = memory();
-  const at = path()[4];
-  const cut = {
-    ...boost(),
-    tiles: boost().tiles.map((t) => (t.x === at.x && t.y === at.y ? { ...t, skip: true } : t)),
-  };
+  const check = checkTrack(boost(), "laps");
+  assert.ok(check.ok);
+  const cut = withGates(boost(), check, [8]);
   const tracks = tab(store);
   const result = tracks.save({ name: "Sticky Toast", mode: "laps", track: cut });
   assert.ok(result.ok);
   assert.ok(!tracks.waypoints(BOOST).layers.includes("S1"));
   const server = tracks.waypoints(BOOST).layers;
-  assert.equal(server, "W1E");
+  assert.match(server, /^G1[^.]+$/);
   tracks.published(BOOST, server);
   assert.equal(tracks.list().tracks[0].code, BOOST);
   assert.equal(tracks.layersOf(BOOST), writeLayers(cut, "laps"));
   // A code nobody saved and never timed keeps nothing, as for a plain one.
   const other = tab(memory());
-  other.published(BOOST, "W1E");
+  other.published(BOOST, server);
   assert.equal(other.layersOf(BOOST), null);
 });
 

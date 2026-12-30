@@ -31,11 +31,11 @@ import {
   readLayers,
   readTrackId,
   trackId,
-  waypointsOf,
+  routeOf,
   writeLayers,
   plainCode,
 } from "./game/layers.js";
-import { checkRun } from "./game/check.js";
+import { ghostPasses } from "./game/check.js";
 import { menuStops } from "./game/stops.js";
 import { TRACKS } from "./game/tracks.js";
 import { BREAKFAST, WORLDS } from "./game/worlds.js";
@@ -56,6 +56,7 @@ import {
   createSettings,
   createTracks,
   ghostKey,
+  runOf,
   isGuest,
   MAX_TRACKS,
   isSyncing,
@@ -305,7 +306,7 @@ const tellCleared = () => {
   const { screen: on, dialog } = document.body.dataset;
   if (!clearedOwed || on === "race" || dialog || !$("#saves-notice").hidden) return;
   clearedOwed = false;
-  void tell("Its waypoints changed: your best times were cleared");
+  void tell("Its checkpoints changed: your best times were cleared");
 };
 const timesCleared = () => {
   clearedOwed = true;
@@ -507,19 +508,21 @@ const namesSeen = (seen) => {
   }
   if (changed) redrawNames();
 };
-/** The waypoints each online layout was last answered with. @type {Map<string, string>} */
+/** The gates each online layout was last answered with. @type {Map<string, string>} */
 const heard = new Map();
 /**
- * The waypoints a code is raced with now: the phone's own or the server's kept set, else what the
+ * The gates a code is raced with now: the phone's own or the server's kept set, else what the
  * server last said, else what it was last raced with. Its surfaces are those of its id.
  * @param {string} code
  */
 const currentLayers = (code) =>
   joinLayers(
-    tracks.layersOf(code) ??
-      heard.get(code) ??
-      (settings.last?.code === code ? settings.last.layers : undefined) ??
-      "",
+    routeOf(
+      tracks.layersOf(code) ??
+        heard.get(code) ??
+        (settings.last?.code === code ? settings.last.layers : undefined) ??
+        "",
+    ),
     code,
   );
 /** The track of a code as the phone would race it. @param {string} code */
@@ -532,23 +535,35 @@ const localTrack = (code) => {
   return { track: marked.ok ? marked.track : track, mode: read.mode };
 };
 /**
- * Whether a downloaded ghost passes the track's waypoints (spec 21-06). Checked only where one is
- * removed, or when `always`.
+ * Whether a ghost passes the gates of its code's track as it is now (spec 36-04).
  * @param {string} code @param {number} n laps
  * @param {{ time: number, samples: Int16Array, at: [number, number] | null }} found
- * @param {boolean} [always]
  */
-const ghostFits = (code, n, found, always = false) => {
+const ghostFits = (code, n, found) => {
   const local = localTrack(code);
-  if (!local || (!always && !local.track.tiles.some((t) => t.skip))) return true;
-  const { x, y } = boxOf(local.track);
-  const samples = found.at
-    ? shiftSamples(found.samples, x - found.at[0], y - found.at[1])
-    : found.samples;
-  return checkRun({ ...local, laps: n, time: found.time, samples }).ok;
+  return !local || ghostPasses(local.track, local.mode, n, found);
+};
+/** What a kept ghost's check answered, for each set of gates. @type {Map<string, boolean>} */
+const fitted = new Map();
+/**
+ * Whether the stored ghost passes the gates now, or there is none. Checked once for each set of
+ * gates, as its track is chosen, so a race does not wait for it.
+ * @param {string} key a ghost key
+ */
+const storedFits = (key) => {
+  const held = ghosts.read(key);
+  if (!held) return true;
+  const { code, laps: n } = runOf(key);
+  const id = `${key}:${held.time}:${routeOf(currentLayers(code))}`;
+  let fits = fitted.get(id);
+  if (fits === undefined) {
+    fits = ghostFits(code, n, held);
+    fitted.set(id, fits);
+  }
+  return fits;
 };
 /**
- * Waypoints an answer named: the phone takes the server's (spec 21-06).
+ * Gates an answer named: the phone takes the server's (spec 36-04).
  * @param {{ code: string, layers: string }[]} seen
  */
 const waypointsSeen = (seen) => {
@@ -600,19 +615,16 @@ const ghostNote = $("#ghost-note");
 /** With Sync on, a chosen track's ghost is brought up to date (spec 18-02). */
 const ghostCheck = createGhostCheck({
   wanted: () => settings.ghost && isSyncing(account.get()),
-  held: (key) => ghosts.time(key),
+  // One that misses a gate counts as none, so the server's replaces it even when slower.
+  held: (key) => (storedFits(key) ? ghosts.time(key) : null),
   fetch: (code, n, have) => sync.ownGhost(code, n, have),
   keep: (key, found) => {
     const at = found.at ? { x: found.at[0], y: found.at[1] } : undefined;
-    const [, , code, , n] = key.split(":");
-    // A track nobody published has only the phone to say what its waypoints are.
-    const own =
-      !published.published(code) &&
-      !tracks.waypoints(code).server &&
-      !BUILT_INS.some((t) => t.code === code);
-    if (!ghostFits(code, Number(n), found, own)) return void misfits.add(key);
-    keepWaypoints(code);
-    if (!ghosts.finish(key, found.time, found.samples, at)) return;
+    const { code, laps: n } = runOf(key);
+    if (!ghostFits(code, n, found)) return void misfits.add(misfit(key));
+    keepGates(code);
+    const stale = !storedFits(key);
+    if (!ghosts.finish(key, found.time, found.samples, at, { stale, downloaded: true })) return;
     // Before "Go" the race for that track draws it already.
     if (setup?.ghost !== key || race?.state.phase !== "countdown") return;
     ghost = ghosts.start(key, setup.at);
@@ -624,10 +636,12 @@ const ghostCheck = createGhostCheck({
     else if (menuMessage.textContent === FETCHING) write(menuMessage, "");
   },
 });
-/** Own ghosts that missed a waypoint: not downloaded again this visit. @type {Set<string>} */
+/** Own ghosts that missed a gate: not downloaded again this visit. @type {Set<string>} */
 const misfits = new Set();
-/** A downloaded ghost was run with its track's waypoints. @param {string} code */
-const keepWaypoints = (code) => {
+/** A ghost key with its track's gates, which a change forgets. @param {string} key */
+const misfit = (key) => `${key}:${routeOf(currentLayers(runOf(key).code))}`;
+/** A downloaded ghost was run with its track's gates. @param {string} code */
+const keepGates = (code) => {
   const read = readTrackId(code);
   if (!read.ok) return;
   const marked = readLayers(read.track, read.mode, currentLayers(code));
@@ -637,7 +651,9 @@ const keepWaypoints = (code) => {
 const checkGhost = (code, mode, n) => {
   // A code whose times were cleared here keeps the server's old ghost away (spec 21-05).
   const key = ghostKey(code, mode, n);
-  if (shipped && !tracks.waypoints(code).cleared && !misfits.has(key)) {
+  // The stored ghost is checked now, not at the start of a race.
+  storedFits(key);
+  if (shipped && !tracks.waypoints(code).cleared && !misfits.has(misfit(key))) {
     ghostCheck.choose(key, code, n);
   }
 };
@@ -809,15 +825,15 @@ const openLink = async () => {
       await tell("Your phone is full of tracks: delete one first");
       return;
     }
-    // The server's set of waypoints beats the link's (spec 21-05).
+    // The server's set of gates beats the link's (spec 21-05).
     const code = /** @type {string} */ (trackId(read.track, read.mode));
     const kept = tracks.waypoints(code);
-    const layers = kept.server ? joinLayers(kept.layers, code) : read.layers;
+    const layers = joinLayers(kept.server ? kept.layers : routeOf(read.layers), code);
     const marked = readLayers(read.track, read.mode, layers);
     const track = marked.ok ? marked.track : read.track;
     const clears = () => {
       const timed = tracks.timesLayers(code);
-      return timed !== null && timed !== waypointsOf(layers);
+      return timed !== null && timed !== routeOf(layers);
     };
     // The card shows the name the track will have, a random one from the lists.
     const sharedName = tracks.freeName(nameRandom);
@@ -899,7 +915,7 @@ const builder = createBuilder({
     rememberBuilt(undefined);
     toHome();
   },
-  // A built-in code is always raced with every waypoint.
+  // A built-in code is always raced with its default gates.
   onShare: (code, layers) => shareTrack(code, BUILT_INS.some((t) => t.code === code) ? "" : layers),
   onCleared: () => timesCleared(),
   publishing,
@@ -913,7 +929,7 @@ const builder = createBuilder({
       if (!answer.ok) return told("Its waypoints changed");
       const mine = savedFor(code);
       return told(
-        mine && waypointsOf(writeLayers(mine.track, mine.mode) ?? "") === answer.layers
+        mine && routeOf(writeLayers(mine.track, mine.mode) ?? "") === routeOf(answer.layers)
           ? null
           : "Removed for everyone, but this phone could not save it",
       );
@@ -1257,7 +1273,9 @@ const start = (entry) => {
     place: playerPlace,
   });
   // The best run so far plays beside this one; this one is recorded to maybe replace it.
-  ghost = next.ghost && !entered ? ghosts.start(next.ghost, next.at) : null;
+  // One that misses a gate is not shown.
+  ghost =
+    next.ghost && !entered && storedFits(next.ghost) ? ghosts.start(next.ghost, next.at) : null;
   recorder = next.ghost && !contacts ? createRecorder() : null;
   rival = entered ? null : rivalFor(next);
   // Leaderboard is a choice only while this race has that ghost.
@@ -1342,7 +1360,7 @@ const finish = (done) => {
   // With collision no time is saved, nor the track's waypoints touched (spec 23-02).
   const code = setup?.best && !contacts ? trackId(setup.track, setup.mode) : null;
   if (setup && code !== null) {
-    keep = currentLayers(code) === writeLayers(setup.track, setup.mode);
+    keep = routeOf(currentLayers(code)) === routeOf(writeLayers(setup.track, setup.mode) ?? "");
     // An online track's waypoints are the server's: a time on them keeps them so.
     const online = !BUILT_INS.some((t) => t.code === code) && !savedFor(code);
     if (keep && tracks.setTimesLayers(code, setup.track, setup.mode, online)) timesCleared();
@@ -1353,7 +1371,9 @@ const finish = (done) => {
       : { best: setup?.best && contacts ? bests.get(setup.best) : null, isNew: false };
   // Its own comparison with what is stored: saved even if the best time could not be.
   const run = setup?.ghost ? recorder?.samples(time) : null;
-  if (setup?.ghost && run && keep) ghosts.finish(setup.ghost, time, run, setup.at);
+  if (setup?.ghost && run && keep) {
+    ghosts.finish(setup.ghost, time, run, setup.at, { stale: !storedFits(setup.ghost) });
+  }
   $("#finish-track").textContent = setup?.name ?? "";
   $("#finish-time").textContent = formatTime(time);
   // A tournament places the computer's cars at once (spec 31-02).
@@ -1773,7 +1793,7 @@ const cup = createCup({
 const chosenTrack = (name, code) => ({
   name,
   code: plainCode(code),
-  layers: waypointsOf(currentLayers(code)),
+  layers: routeOf(currentLayers(code)),
   surfaces: surfacesOf(code),
 });
 const tourSetup = createTournamentSetup({
@@ -1802,7 +1822,7 @@ const tourSetup = createTournamentSetup({
     return {
       name: "New track",
       code: plainCode(id),
-      layers: waypointsOf(writeLayers(track, "laps") ?? ""),
+      layers: routeOf(writeLayers(track, "laps") ?? ""),
       surfaces: surfacesOf(id),
     };
   },
@@ -2225,9 +2245,9 @@ const lobbyScreen = createLobbyScreen({
   // Create starts with the last raced track and laps; Short loop when the phone does not have it.
   current: () => lastOwn() ?? choices[0],
   tracks: () => stops().filter((c) => c.valid && c.code !== null && c.mode === "laps"),
-  // A built-in track has every waypoint.
+  // A built-in track has its default gates.
   layersOf: (code) =>
-    BUILT_INS.some((t) => t.code === plainCode(code)) ? "" : waypointsOf(currentLayers(code)),
+    BUILT_INS.some((t) => t.code === plainCode(code)) ? "" : routeOf(currentLayers(code)),
   laps: () => lastRaced().laps,
   say: (text) => write(homeMessage, text),
   settled: () => void openLink(),

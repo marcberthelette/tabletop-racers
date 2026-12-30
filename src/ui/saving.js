@@ -1,7 +1,7 @@
 // Saving the track in edit: the Save card with its name boxes, publishing's use of that card, and
 // the waypoint removals of a published track (specs 19-04, 20-04, 20-06 and 21-08).
 import { nameKey, resurfaced, sameEdit, saveCase } from "../game/builder.js";
-import { isWaypoint, trackId, waypointsOf, writeLayers } from "../game/layers.js";
+import { isWaypoint, routeOf, trackId, writeLayers } from "../game/layers.js";
 import { BREAKFAST_NAMES, joinName, readTrackName } from "../game/track-names.js";
 import { tableSize } from "../game/track.js";
 import { onTap as onButton } from "../input/tap.js";
@@ -134,7 +134,7 @@ export function createSaving({
       const question = "Remove these waypoints for everyone? This cannot be undone";
       if (!(await ask(question, "Remove", "Cancel"))) return;
       const sent = edit.edits();
-      const layers = waypointsOf(writeLayers(edit.current().track, mode) ?? "");
+      const layers = routeOf(writeLayers(edit.current().track, mode) ?? "");
       const { accepted, problem } = await removeWaypoints(/** @type {string} */ (mine.pub), layers);
       // A late answer for another track leaves this one alone.
       if (edit.current().savedId !== at) return;
@@ -161,7 +161,7 @@ export function createSaving({
     const { track, mode } = edit.current();
     const code = trackId(track, mode);
     const timed = code === null ? null : tracks.timesLayers(code);
-    if (timed === null || timed === waypointsOf(writeLayers(track, mode) ?? "")) return false;
+    if (timed === null || timed === routeOf(writeLayers(track, mode) ?? "")) return false;
     return (await ask(CLEARS, "Save", "Cancel")) ? true : null;
   };
 
@@ -205,7 +205,7 @@ export function createSaving({
     const { track, mode } = edit.current();
     return tell(
       `This track already exists: ${name} · ${bestText(code, mode) ?? "no best time yet"}` +
-        (waypointsOf(writeLayers(track, mode) ?? "") ? " · your waypoints are not kept" : ""),
+        (routeOf(writeLayers(track, mode) ?? "") ? " · your checkpoints are not kept" : ""),
     );
   };
   /** What the card does when open for a publish or rename, instead of saving. @type {{ done: (name: string) => Promise<import("./publishing.js").Named>, resolve: (text: string | null) => void, sending: boolean } | null} */

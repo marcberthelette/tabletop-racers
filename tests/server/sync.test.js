@@ -67,6 +67,8 @@ function phone(server, name = "Goofy Taco", store = memory(), rules = null, extr
     newId: () => crypto.randomUUID(),
     newName: () => name,
     isName: (n) => readName(n) !== null,
+    // These runs are made up: the gates are tested in the storage tests.
+    passes: () => true,
   });
   const sync = createSync({ account, fetch: net, base, ...extra });
   return {

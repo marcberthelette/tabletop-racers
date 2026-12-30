@@ -79,6 +79,18 @@ export const surfacesOf = (layers) =>
     .split(".")
     .filter((s) => /^[SOP]1/.test(s))
     .join(".");
+/** A track with no tile marked removed: only an older version's "W1" marks one (spec 36-04). @param {Track} track */
+export const withoutSkips = (track) =>
+  track.tiles.some((t) => t.skip)
+    ? {
+        ...track,
+        tiles: track.tiles.map((t) => {
+          const tile = { ...t };
+          delete tile.skip;
+          return tile;
+        }),
+      }
+    : track;
 /** The "W1" section of a layers string alone, or "". @param {string} layers */
 export const waypointsOf = (layers) => section(layers, "W");
 /** The "G1" section of a layers string alone, or "": what of it is not identity (spec 36-01). @param {string} layers */

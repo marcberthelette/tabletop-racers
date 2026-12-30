@@ -8,8 +8,9 @@
 // line may or may not have passed it, and everything is taken in the run's favour. A careful fake
 // can still pass: that is the accepted cost of the light check, and cheating is handled by people
 // (`make reset-player`).
+import { boxOf } from "./code.js";
 import { courseOfRoad, crossesGate, nothingPassed, passGate, waiting } from "./gates.js";
-import { EVERY, FIELDS } from "./ghost.js";
+import { EVERY, FIELDS, shiftSamples } from "./ghost.js";
 import { sizeOf } from "./pieces.js";
 import { STEP, checkTrack } from "./track.js";
 
@@ -197,4 +198,17 @@ export function checkRun({ track, mode, laps, time, samples }) {
     if (done === target - 1 && waiting(course, passed).finish && atLine) return { ok: true };
   }
   return refuse("tiles");
+}
+
+/**
+ * Whether a kept or downloaded ghost passes every gate of a track, moved from where it was raced
+ * to where the track's layout sits (spec 36-04).
+ * @param {import("./track.js").Track} track @param {import("./track.js").Mode} mode
+ * @param {number} laps
+ * @param {{ time: number, samples: Int16Array, at: [number, number] | null }} ghost
+ */
+export function ghostPasses(track, mode, laps, { time, samples, at }) {
+  const { x, y } = boxOf(track);
+  const moved = at ? shiftSamples(samples, x - at[0], y - at[1]) : samples;
+  return checkRun({ track, mode, laps, time, samples: moved }).ok;
 }

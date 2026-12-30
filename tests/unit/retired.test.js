@@ -1,4 +1,5 @@
 // Saved tracks with the old spills and objects (spec 30-08): kept, marked, repaired on Save.
+import { writeGhost } from "../../src/game/ghost.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { boxOf, writeCode } from "../../src/game/code.js";
@@ -143,11 +144,16 @@ test("owed tries, a frozen batch and unsent times for retired ids are dropped", 
     }),
     [`tabletop-racers:best:${HONEY}:laps:3`]: "900",
     [`tabletop-racers:best:${CODE}:laps:3`]: "800",
+    [`tabletop-racers:ghost:${CODE}:laps:3`]: writeGhost(
+      { time: 800, samples: new Int16Array(1604) },
+      1,
+    ),
   });
   const account = createAccount(() => store, {
     newId: () => "x",
     newName: () => "Goofy Taco",
     isName: () => true,
+    passes: () => true,
   });
   assert.deepEqual(account.get().owed, { [`${CODE}:laps:3`]: 1 });
   assert.deepEqual(account.get().batch, {
