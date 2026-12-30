@@ -7,7 +7,7 @@ import { createObjects } from "../../src/game/objects.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { css, tileSvg, trackSvg } from "../../src/render/tiles.js";
 import { createTracks } from "../../src/storage.js";
-import { artText, elements, loadTestArt } from "../art.js";
+import { ROAD, artText, elements, loadTestArt } from "../art.js";
 import { EIGHT } from "../crosses.js";
 
 await loadTestArt("worlds/breakfast");
@@ -23,7 +23,7 @@ test("the cross's file draws both roads over both edges", () => {
   const fills = elements(artText("worlds/breakfast", "piece-cross.svg"))
     .filter((e) => e.name === "rect")
     .map((e) => e.attributes.fill);
-  const { edge, road } = BREAKFAST.colours;
+  const [{ edge }, road] = [BREAKFAST.colours, ROAD];
   assert.ok(fills.lastIndexOf(css(edge)) < fills.indexOf(css(road)), "every edge under every road");
 });
 

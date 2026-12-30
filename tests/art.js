@@ -50,6 +50,16 @@ export function frame(text) {
   return { viewBox, width: Number(width), height: Number(height) };
 }
 
+/** The colours a file fills its shapes with, in order. @param {string} folder @param {string} name */
+export const artFills = (folder, name) =>
+  elements(artText(folder, `${name}.svg`)).flatMap(({ attributes: { fill } }) =>
+    fill && fill !== "none" ? [Number.parseInt(fill.slice(1), 16)] : [],
+  );
+
+// The breakfast track's colours, read from its straight piece: edges under the road.
+const STRAIGHT = artFills("worlds/breakfast", "piece-straight");
+export const ROAD = /** @type {number} */ (STRAIGHT.at(-1));
+
 /** Load art as the game does, from the disk: the unit tests draw pictures of it. @param {...string} folders */
 export const loadTestArt = (...folders) =>
   loadArt(folders, (key) => readFileSync(new URL(`../src/assets/${key}`, import.meta.url), "utf8"));

@@ -2,6 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { BREAKFAST } from "../src/game/worlds.js";
 import { open, race, skipCountdown, state } from "./helpers.js";
+import { artFills } from "../tests/art.js";
 
 const scene = (page) => page.evaluate(() => window.__game.scene());
 const time = (page) => page.evaluate(() => window.__game.race().state.time);
@@ -82,7 +83,8 @@ test("the floor: past the table's edge the diner floor is drawn, red and cream o
   // screen, and the table's bottom edge is 0.4 tile below the car.
   const { width, height } = page.viewportSize();
   const tile = height / 4;
-  const { red, cream } = BREAKFAST.floorTiles;
+  const [red] = artFills("worlds/breakfast", "floor");
+  const cream = BREAKFAST.colours.floor;
   // Across the floor, well below the table's shadow, both tile colours show and nothing else
   // does (today's plain floor is neither).
   // A sample on the soft edge between two tiles is a blend of the two, so most must match.
@@ -109,7 +111,7 @@ test("the rim: a light band along the table's edge, over the table's top and und
   await faceTheEdge(page);
   const { width, height } = page.viewportSize();
   const tile = height / 4;
-  const { colour } = BREAKFAST.tableRim;
+  const [colour] = artFills("worlds/breakfast", "table-rim");
   // The edge is about 0.4 tile below the middle of the screen (the exact line depends on the
   // phone's screen), and the band is a few pixels: look down a short run of pixels across it.
   const edge = height / 2 + 0.4 * tile;

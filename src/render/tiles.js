@@ -8,7 +8,7 @@ import { createObjects, edgeLoops } from "../game/objects.js";
 import { kerbs, sizeOf, spaced } from "../game/pieces.js";
 import { SPOT_TYPES } from "../game/spots.js";
 import { artNested, lineFile } from "./art.js";
-import { roadShapes, spillsOf, thingShapes } from "./items.js";
+import { padsOf, spillsOf, thingFile } from "./items.js";
 
 /** @param {number} colour */
 export const css = (colour) => `#${colour.toString(16).padStart(6, "0")}`;
@@ -63,7 +63,7 @@ export function tileSvg(type, world, flip = false, table = null) {
     table && type !== "jump"
       ? lineSvg(unturned, world)
       : pieceSvg(unturned, world) + lineSvg(unturned, world);
-  const cereal = table === "piece" ? loopsGroup({ cols, rows, tiles: [unturned] }) : "";
+  const cereal = table === "piece" ? loopsGroup({ cols, rows, tiles: [unturned] }, world) : "";
   return `<svg viewBox="0 0 ${cols} ${rows}" aria-hidden="true">${paths}${cereal}</svg>`;
 }
 
@@ -85,71 +85,61 @@ export function paletteSvg(type, world, table) {
 /** How much larger than the race's a loop is drawn in the builder, to show in a 24 pixel cell. */
 const LOOP_SHOWN = 2.4;
 
-/** A loop's ring, larger. @param {import("./items.js").Shape} shape */
-const larger = (shape) =>
-  shape.kind === "ring"
-    ? { ...shape, r: shape.r * LOOP_SHOWN, width: shape.width * LOOP_SHOWN }
-    : shape;
+/**
+ * An item's file with its view box's origin at its point.
+ * @param {import("../game/worlds.js").World} world @param {string} file
+ * @param {number} x @param {number} y @param {string} [then] turned or scaled about the point
+ */
+const itemSvg = (world, file, x, y, then = "") =>
+  `<g data-file="${file}" transform="translate(${+x.toFixed(3)} ${+y.toFixed(3)})${then}">${artNested(`worlds/${world.art}`, file)}</g>`;
 
-/** The cereal along an open table's course. @param {import("../game/track.js").Track} track */
-const loopsGroup = (track) =>
+/** A group, its class naming its item. @param {string} item @param {string[]} parts */
+const group = (item, parts) => `<g class="item-${item}">${parts.join("")}</g>`;
+
+/** The cereal along an open table's course. @param {import("../game/track.js").Track} track @param {import("../game/worlds.js").World} world */
+const loopsGroup = (track, world) =>
   group(
     "cereal",
-    edgeLoops(track)
-      .flatMap((loop) => thingShapes(loop))
-      .map(larger),
+    edgeLoops(track).map((l) => itemSvg(world, "loop", l.x, l.y, ` scale(${LOOP_SHOWN})`)),
   );
 
 /**
  * The course of an open table as one layer over the builder's grid, its loops where the race puts
  * them.
- * @param {import("../game/track.js").Track} track
+ * @param {import("../game/track.js").Track} track @param {import("../game/worlds.js").World} world
  */
-export function courseLayerSvg(track) {
-  return `<svg class="course" viewBox="0 0 ${track.cols} ${track.rows}" preserveAspectRatio="none" aria-hidden="true">${loopsGroup(track)}</svg>`;
+export function courseLayerSvg(track, world) {
+  return `<svg class="course" viewBox="0 0 ${track.cols} ${track.rows}" preserveAspectRatio="none" aria-hidden="true">${loopsGroup(track, world)}</svg>`;
 }
 
-/** @param {import("./items.js").Shape} s */
-function shapeSvg(s) {
-  const n = (/** @type {number} */ v) => +v.toFixed(3);
-  const colour = css(s.colour);
-  if (s.kind === "area") {
-    return `<path d="M${s.points.map((p) => `${n(p.x)} ${n(p.y)}`).join("L")}Z" fill="${colour}" opacity="${s.alpha}"/>`;
-  }
-  if (s.kind === "line") {
-    return `<path d="M${s.points.map((p) => `${n(p.x)} ${n(p.y)}`).join("L")}" fill="none" stroke="${colour}" stroke-width="${s.width}" stroke-linecap="round" opacity="${s.alpha}"/>`;
-  }
-  const fill =
-    s.kind === "dot"
-      ? `fill="${colour}"`
-      : `fill="none" stroke="${colour}" stroke-width="${s.width}"`;
-  return `<circle cx="${n(s.x)}" cy="${n(s.y)}" r="${n(s.r)}" ${fill} opacity="${s.alpha}"/>`;
-}
-
-/** One group of shapes, its class naming its item. */
-const group = (/** @type {string} */ item, /** @type {import("./items.js").Shape[]} */ shapes) =>
-  `<g class="item-${item}">${shapes.map(shapeSvg).join("")}</g>`;
-
-/** @param {import("../game/track.js").Track} track */
-const spillsGroup = (track) =>
+/** @param {import("../game/track.js").Track} track @param {import("../game/worlds.js").World} world */
+const spillsGroup = (track, world) =>
   spillsOf(track)
-    .map(({ item, shapes }) => group(item, shapes))
+    .map(({ item, file, x, y }) => group(item, [itemSvg(world, file, x, y)]))
     .join("");
 
-/** The speed boost pads. @param {import("../game/track.js").Track} track @param {import("../game/track.js").Mode} mode */
-const padsGroup = (track, mode) =>
-  roadShapes(track, mode)
-    .map(({ item, shapes }) => group(item, shapes))
+/** The speed boost pads. @param {import("../game/track.js").Track} track @param {import("../game/track.js").Mode} mode @param {import("../game/worlds.js").World} world */
+const padsGroup = (track, mode, world) =>
+  padsOf(track, mode)
+    .map(({ item, arrows }) =>
+      group(
+        item,
+        arrows.map(({ file, x, y, heading }) =>
+          itemSvg(world, file, x, y, ` rotate(${+((heading * 180) / Math.PI).toFixed(3)})`),
+        ),
+      ),
+    )
     .join("");
 
 /**
  * The cups and heaps of the spots, without an open table's edges.
  * @param {import("../game/track.js").Track} track @param {import("../game/track.js").Mode} mode
+ * @param {import("../game/worlds.js").World} world
  */
-const thingsGroup = (track, mode) =>
+const thingsGroup = (track, mode, world) =>
   createObjects({ ...track, open: false }, mode, TOY_CAR)
     .objects()
-    .map((t) => group(t.kind, thingShapes(t)))
+    .map((t) => group(t.kind, [itemSvg(world, thingFile(t), t.x, t.y)]))
     .join("");
 
 /** A part of the table as its own picture, which cuts off what reaches past it. */
@@ -161,17 +151,17 @@ const clipped = (
 
 /**
  * The spots of a track as one layer over the whole table (spec 30-04), for the builder's grid.
- * @param {import("../game/track.js").Track} track
+ * @param {import("../game/track.js").Track} track @param {import("../game/worlds.js").World} world
  */
-export function spotsSvg(track) {
-  return `<svg class="spots" viewBox="0 0 ${track.cols} ${track.rows}" preserveAspectRatio="none" aria-hidden="true">${spillsGroup(track)}${thingsGroup(track, "laps")}</svg>`;
+export function spotsSvg(track, world) {
+  return `<svg class="spots" viewBox="0 0 ${track.cols} ${track.rows}" preserveAspectRatio="none" aria-hidden="true">${spillsGroup(track, world)}${thingsGroup(track, "laps", world)}</svg>`;
 }
 
 /**
  * One spot alone, as a picture cropped to its circles.
- * @param {import("../game/spots.js").SpotName} type
+ * @param {import("../game/spots.js").SpotName} type @param {import("../game/worlds.js").World} world
  */
-export function spotSvg(type) {
+export function spotSvg(type, world) {
   const { circles } = /** @type {typeof SPOT_TYPES[number]} */ (
     SPOT_TYPES.find((t) => t.type === type)
   );
@@ -179,7 +169,7 @@ export function spotSvg(type) {
   const sizes = [0, 1].map((i) => Math.max(...circles.map((c) => c[i] + c[2])) - lows[i]);
   const one = { cols: 1, rows: 1, tiles: [], spots: [{ type, x: 0, y: 0 }] };
   const view = [...lows, ...sizes].map((v) => +v.toFixed(3)).join(" ");
-  return `<svg viewBox="${view}" aria-hidden="true">${spillsGroup(one)}${thingsGroup(one, "laps")}</svg>`;
+  return `<svg viewBox="${view}" aria-hidden="true">${spillsGroup(one, world)}${thingsGroup(one, "laps", world)}</svg>`;
 }
 
 /**
@@ -187,9 +177,9 @@ export function spotSvg(type) {
  * the way the track is raced, so this is in the track's coordinates and is not turned by the page.
  * "" for a clean piece.
  * @param {import("../game/track.js").Track} track @param {import("../game/track.js").Mode} mode
- * @param {import("../game/track.js").Tile} tile
+ * @param {import("../game/track.js").Tile} tile @param {import("../game/worlds.js").World} world
  */
-export function pieceItemsSvg(track, mode, tile) {
+export function pieceItemsSvg(track, mode, tile, world) {
   if (!tile.item) return "";
   // The other pieces give the way the race runs; only this one keeps its item.
   const only = {
@@ -197,16 +187,17 @@ export function pieceItemsSvg(track, mode, tile) {
     tiles: track.tiles.map((t) => (t === tile ? t : { ...t, item: undefined })),
   };
   const { cols, rows } = sizeOf(tile);
-  return `<svg class="items" viewBox="${tile.x} ${tile.y} ${cols} ${rows}" aria-hidden="true">${padsGroup(only, mode)}</svg>`;
+  return `<svg class="items" viewBox="${tile.x} ${tile.y} ${cols} ${rows}" aria-hidden="true">${padsGroup(only, mode, world)}</svg>`;
 }
 
 /**
  * A kind of spot at its smallest, as on its palette button.
- * @param {import("../game/spots.js").SpotKind} kind
+ * @param {import("../game/spots.js").SpotKind} kind @param {import("../game/worlds.js").World} world
  */
-export const itemIconSvg = (kind) =>
+export const itemIconSvg = (kind, world) =>
   spotSvg(
     /** @type {(typeof SPOT_TYPES)[number]} */ (SPOT_TYPES.find((t) => t.kind === kind)).type,
+    world,
   );
 
 /**
@@ -251,17 +242,16 @@ function cropOf(track) {
 function drawing(track, world, mode) {
   const open = track.open === true;
   // A jump's ramps are drawn on an open table too.
-  // A jump's ramps are drawn on an open table too.
   const tiles = open
     ? [
         courseSvg(track, world),
         ...track.tiles.filter((t) => t.type === "jump").map((t) => pieceSvg(t, world)),
       ]
     : track.tiles.map((t) => pieceSvg(t, world));
-  const spills = spillsGroup(track);
+  const spills = spillsGroup(track, world);
   const lines = track.tiles.map((t) => lineSvg(t, world)).join("");
   const painted = spills ? clipped(track, spills) : "";
-  return `${tiles.join("")}${painted}${lines}${padsGroup(track, mode)}${thingsGroup(track, mode)}`;
+  return `${tiles.join("")}${painted}${lines}${padsGroup(track, mode, world)}${thingsGroup(track, mode, world)}`;
 }
 
 /**

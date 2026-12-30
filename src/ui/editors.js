@@ -339,7 +339,7 @@ export function createEditors({
 
   for (const b of itemButtons) {
     const item = /** @type {Pick} */ (b.dataset.item);
-    b.innerHTML = itemIconSvg(item);
+    b.innerHTML = itemIconSvg(item, world);
     onScreen(b, () => {
       if (b.disabled) return;
       pick = item;

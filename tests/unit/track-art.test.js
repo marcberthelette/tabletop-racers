@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { borders, isWide, ports, sizeOf } from "../../src/game/pieces.js";
 import { edges } from "../../src/game/track.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
-import { artSize, artText, assertPlain, elements, frame } from "../art.js";
+import { ROAD, artSize, artText, assertPlain, elements, frame } from "../art.js";
 
 const FOLDER = "worlds/breakfast";
 const TYPES = /** @type {import("../../src/game/track.js").TileType[]} */ (
@@ -16,7 +16,7 @@ const TYPES = /** @type {import("../../src/game/track.js").TileType[]} */ (
 const LINES = { "line-start": "start", "line-finish": "finish", "line-wide": "wideStartFinish" };
 const MARGIN = 0.125;
 const PAST = 0.01;
-const road = `#${BREAKFAST.colours.road.toString(16).padStart(6, "0")}`;
+const road = `#${ROAD.toString(16).padStart(6, "0")}`;
 const piece = (/** @type {import("../../src/game/track.js").TileType} */ type) => ({
   x: 0,
   y: 0,

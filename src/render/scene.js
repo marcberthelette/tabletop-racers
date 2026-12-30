@@ -19,7 +19,8 @@ import { POOL } from "../game/marks.js";
 import { artBox, artTexture, lineFile } from "./art.js";
 import { strength } from "./flames.js";
 import { sizeOf } from "../game/pieces.js";
-import { loopShapes, pickupShapes, roadShapes, spillsOf, thingShapes } from "./items.js";
+import { padsOf, spillsOf, thingFile } from "./items.js";
+import { artSprite, drawFloor, drawTable } from "./table.js";
 
 /**
  * @typedef {import("../game/track.js").Track} Track
@@ -29,12 +30,6 @@ import { loopShapes, pickupShapes, roadShapes, spillsOf, thingShapes } from "./i
  * @typedef {import("../game/props.js").Prop} Prop
  */
 
-/** How far the floor reaches beyond the table, in tiles: further than the camera ever shows. */
-const FLOOR_BEYOND = 12;
-/** The size of a floor tile, in tiles of track: small, because the floor is far below. */
-const FLOOR_TILE = 0.5;
-/** How far the table's shadow falls on the floor, in tiles. */
-const DROP = 0.25;
 /** Where the light comes from: shadows fall this far down and right, in tiles. */
 const SHADOW = { x: 0.035, y: 0.05 };
 
@@ -161,91 +156,6 @@ function carBody({ art, look }, fade = 1) {
 /** What a body was drawn from, for the browser tests. @param {Container} body */
 const drawnFrom = (body) => body.children.map((s) => ({ file: s.label, tint: s.tint }));
 
-/** The floor far below the table, with the table's shadow on it. @param {Track} track @param {World} world */
-function drawFloor(track, world) {
-  const { floor, joint, shadow } = world.colours;
-  const root = new Container();
-  const g = new Graphics();
-  const [left, top] = [-FLOOR_BEYOND, -FLOOR_BEYOND];
-  const [width, height] = [track.cols + 2 * FLOOR_BEYOND, track.rows + 2 * FLOOR_BEYOND];
-  if (world.floorTiles) {
-    // The world's floor art: red diamonds, a tile across, on the cream the screen is cleared to
-    // (see `show`), in a checker laid on the diagonal. Drawn once with the scene, not every frame.
-    const { red } = world.floorTiles;
-    const h = 0.5;
-    for (let j = 0; j * h <= height; j += 2) {
-      for (let i = 0; i * h <= width; i += 2) {
-        const [x, y] = [left + i * h, top + j * h];
-        g.moveTo(x, y - h)
-          .lineTo(x + h, y)
-          .lineTo(x, y + h)
-          .lineTo(x - h, y)
-          .closePath()
-          .fill(red);
-      }
-    }
-    root.addChild(g);
-  } else {
-    g.rect(left, top, width, height).fill(floor);
-    for (let x = left; x <= left + width; x += FLOOR_TILE) g.rect(x, top, 0.02, height).fill(joint);
-    for (let y = top; y <= top + height; y += FLOOR_TILE) g.rect(left, y, width, 0.02).fill(joint);
-    root.addChild(g);
-  }
-  // A soft shadow round the table: wider and fainter bands, so the drop reads as height.
-  const shade = new Graphics();
-  for (const [out, alpha] of [
-    [DROP * 2, 0.1],
-    [DROP, 0.15],
-    [DROP / 2, 0.2],
-  ]) {
-    shade
-      .rect(-out, -out, track.cols + 2 * out, track.rows + 2 * out)
-      .fill({ color: shadow, alpha });
-  }
-  root.addChild(shade);
-  return root;
-}
-
-/** The table top with its grain: it ends at the grid's edge, with no rim. @param {Track} track @param {World} world */
-function drawTable(track, world) {
-  const { table, grain, edge } = world.colours;
-  const g = new Graphics();
-  g.rect(0, 0, track.cols, track.rows).fill(table);
-  // Long boards of grain: thin lines whose thickness follows a fixed pattern.
-  for (let i = 0, y = 0.1; y < track.rows; i++, y += 0.23) {
-    g.rect(0, y, track.cols, 0.012 + ((i * 7) % 5) * 0.006).fill({ color: grain, alpha: 0.6 });
-  }
-  // A thin light line where the top meets the edge, so the table's edge stands out.
-  g.rect(0, 0, track.cols, track.rows).stroke({
-    width: 0.03,
-    color: edge,
-    alpha: 0.35,
-    alignment: 1,
-  });
-  // The world's rim: a light band inside the grid's border, with a lighter line along its top.
-  if (world.tableRim) {
-    const { colour, width: w } = world.tableRim;
-    const [cols, rows] = [track.cols, track.rows];
-    const strips = [
-      [0, 0, cols, w],
-      [0, rows - w, cols, w],
-      [0, w, w, rows - 2 * w],
-      [cols - w, w, w, rows - 2 * w],
-    ];
-    for (const [x, y, sw, sh] of strips) g.rect(x, y, sw, sh).fill(colour);
-    const l = w / 4;
-    for (const [x, y, sw, sh] of [
-      [0, 0, cols, l],
-      [0, rows - w, cols, l],
-      [0, l, l, rows - 2 * l],
-      [cols - w, l, l, rows - 2 * l],
-    ]) {
-      g.rect(x, y, sw, sh).fill({ color: 0xffffff, alpha: 0.3 });
-    }
-  }
-  return g;
-}
-
 /**
  * A piece's file, or its line's, as a sprite where the piece lies: centred on the cells it covers,
  * mirrored if it is flipped, then turned.
@@ -263,33 +173,6 @@ function pieceSprite(tile, world, file) {
   sprite.rotation = (tile.rotation * Math.PI) / 180;
   sprite.label = file;
   return sprite;
-}
-
-/**
- * Draw shapes of items, `FINE` times their size, about (ox, oy) in tiles.
- * @param {Graphics} g @param {import("./items.js").Shape[]} shapes
- */
-function drawShapes(g, shapes, ox = 0, oy = 0, unit = FINE) {
-  const at = (/** @type {{ x: number, y: number }} */ p) =>
-    /** @type {[number, number]} */ ([(p.x - ox) * unit, (p.y - oy) * unit]);
-  for (const s of shapes) {
-    if (s.kind === "area") {
-      g.poly(s.points.flatMap(at)).fill({ color: s.colour, alpha: s.alpha });
-    } else if (s.kind === "line") {
-      const [first, ...rest] = s.points;
-      g.moveTo(...at(first));
-      for (const p of rest) g.lineTo(...at(p));
-      g.stroke({ width: s.width * unit, color: s.colour, alpha: s.alpha, cap: "round" });
-    } else if (s.kind === "dot") {
-      g.circle(...at(s), s.r * unit).fill({ color: s.colour, alpha: s.alpha });
-    } else {
-      g.circle(...at(s), s.r * unit).stroke({
-        width: s.width * unit,
-        color: s.colour,
-        alpha: s.alpha,
-      });
-    }
-  }
 }
 
 /** @param {Container} node @returns {number} */
@@ -398,7 +281,7 @@ export async function createScene(host) {
   /** The cars of a live race, by slot, as the lobby gave their looks. @type {Car[]} */
   let remoteCars = [];
   // The cups and cereal of the track (spec 27-04), and where each is drawn.
-  /** @type {Graphics[]} */
+  /** @type {Container[]} */
   let things = [];
   /** The kinds of the puddles, then the speed boost pads, for the browser tests. @type {string[]} */
   let spills = [];
@@ -425,8 +308,8 @@ export async function createScene(host) {
         if (!r.tag.destroyed) r.tag.destroy();
       }
       remotesIn = false;
-      // The floor art is red diamonds on a cream clear, which costs less than painting both.
-      app.renderer.background.color = world.floorTiles?.cream ?? world.colours.floor;
+      // The floor art is red diamonds only: the cream under it is what the screen is cleared to.
+      app.renderer.background.color = world.colours.floor;
       tableColour = world.colours.table;
       floorColour = world.colours.floor;
 
@@ -446,28 +329,38 @@ export async function createScene(host) {
       // Puddles over road and table, then the lines, then the speed boost pads: all under the tyre
       // marks and the next-tile mark.
       const puddles = spillsOf(track);
-      const pads = roadShapes(track, mode);
+      const pads = padsOf(track, mode);
       spills = [...puddles, ...pads].map((p) => p.item);
+      const folder = `worlds/${world.art}`;
+      /** An item's file with its view box's origin at its point. */
+      const item = (
+        /** @type {string} */ file,
+        /** @type {{ x: number, y: number }} */ at,
+        rotation = 0,
+      ) => {
+        const sprite = artSprite(folder, file);
+        sprite.position.set(at.x, at.y);
+        sprite.rotation = rotation;
+        return sprite;
+      };
       if (puddles.length) {
-        const g = new Graphics();
-        g.label = "spills";
-        for (const { shapes } of puddles) drawShapes(g, shapes);
-        g.scale.set(1 / FINE);
+        const layer = new Container();
+        layer.label = "spills";
+        layer.addChild(...puddles.map((p) => item(p.file, p)));
         // Nothing is drawn past the table's edge.
         const clip = new Graphics().rect(0, 0, track.cols, track.rows).fill(0xffffff);
-        g.mask = clip;
-        pieces.addChild(clip, g);
+        layer.mask = clip;
+        pieces.addChild(clip, layer);
       }
       for (const tile of track.tiles) {
         const file = lineFile(tile.type);
         if (file) pieces.addChild(pieceSprite(tile, world, file));
       }
       if (pads.length) {
-        const g = new Graphics();
-        g.label = "pads";
-        for (const { shapes } of pads) drawShapes(g, shapes);
-        g.scale.set(1 / FINE);
-        pieces.addChild(g);
+        const layer = new Container();
+        layer.label = "pads";
+        layer.addChild(...pads.flatMap((p) => p.arrows.map((a) => item(a.file, a, a.heading))));
+        pieces.addChild(layer);
       }
       // The tyre marks: above the track, below everything else, all made now and none later.
       const dash = new GraphicsContext()
@@ -500,37 +393,22 @@ export async function createScene(host) {
       }
       const layer = new Container();
       layer.label = "props";
-      const kinds = new Map(world.props.kinds.map((k) => [k.kind, k]));
-      for (const p of placed) {
-        const g = drawParts(kinds.get(p.kind)?.parts ?? []);
-        g.position.set(p.x, p.y);
-        g.rotation = p.rotation;
-        layer.addChild(g);
-      }
+      for (const p of placed) layer.addChild(item(`prop-${p.kind}`, p, p.rotation));
       props = placed.length;
-      // Cups and cereal above the props, below the cars; each is drawn once and then only moved.
+      // Cups and cereal above the props, below the cars; each is made once and then only moved.
       const solids = new Container();
       solids.label = "objects";
-      // Every loop of cereal is the same drawing, shared: an open table has hundreds.
-      const loop = new GraphicsContext();
-      const one = new Graphics(loop);
-      drawShapes(one, loopShapes(0, 0));
       things = objects.map((thing) => {
-        const g = thing.kind === "cereal" ? new Graphics(loop) : new Graphics();
-        if (thing.kind === "cup") drawShapes(g, thingShapes(thing), thing.x, thing.y);
-        g.scale.set(1 / FINE);
+        const g = new Container();
+        g.addChild(artSprite(folder, thingFile(thing)));
         g.position.set(thing.x, thing.y);
         solids.addChild(g);
         return g;
       });
-      one.destroy();
       // The random boost, above the spills and below the cars.
-      const arrows = new Graphics();
-      drawShapes(arrows, pickupShapes());
-      arrows.scale.set(1 / FINE);
       pickup = new Container();
       pickup.label = "pickup";
-      pickup.addChild(arrows);
+      pickup.addChild(artSprite(folder, "pickup"));
       pickup.visible = false;
 
       // The car last, so it is above everything; its shadow falls the same way whatever it faces.
@@ -832,7 +710,7 @@ export async function createScene(host) {
         const left = thing.scale ?? 1;
         things[i].position.set(thing.x, thing.y);
         // One that left the table shrinks, then is not drawn.
-        things[i].scale.set(left / FINE);
+        things[i].scale.set(left);
         things[i].visible = left > 0;
       }
       for (let i = 0; i < bots.length; i++) {
@@ -912,7 +790,7 @@ export async function createScene(host) {
         pickup: pickup.visible ? { x: pickup.x, y: pickup.y, alpha: pickup.alpha } : null,
         // A size only for one that left the table.
         things: things.map((g) => {
-          const size = g.scale.x * FINE;
+          const size = g.scale.x;
           return { x: g.x, y: g.y, ...(size < 0.999 ? { size, visible: g.visible } : {}) };
         }),
         carArt: drawnFrom(car.body),

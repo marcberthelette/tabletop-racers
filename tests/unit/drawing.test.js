@@ -6,15 +6,13 @@ import { placeProps } from "../../src/game/props.js";
 import { SPOT_TYPES } from "../../src/game/spots.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
-import { spillShapes } from "../../src/render/items.js";
 import { css, spotSvg, spotsSvg, trackSvg } from "../../src/render/tiles.js";
-import { loadTestArt } from "../art.js";
+import { ROAD, artText, loadTestArt } from "../art.js";
 
 await loadTestArt("worlds/breakfast");
 
 /** @typedef {import("../../src/game/spots.js").Spot} Spot */
 
-const SPILLS = SPOT_TYPES.filter((t) => !["cereal", "cup"].includes(t.kind));
 const count = (/** @type {string} */ text, /** @type {string} */ part) =>
   text.split(part).length - 1;
 const view = (/** @type {string} */ svg) =>
@@ -22,33 +20,16 @@ const view = (/** @type {string} */ svg) =>
     .split(" ")
     .map(Number);
 
-test("a spill's outline is exactly its circles, as one shape", () => {
-  for (const { type, circles } of SPILLS) {
-    const shapes = spillShapes({ type, x: 2, y: 3 });
-    const areas = shapes.filter((s) => s.kind === "area");
-    assert.equal(areas.length, 1, type);
-    const [area] = areas;
-    assert.ok(area.kind === "area" && area.points.length >= 48);
-    for (const p of area.points) {
-      const inside = Math.max(
-        ...circles.map(([x, y, r]) => r - Math.hypot(p.x - 2 - x, p.y - 3 - y)),
-      );
-      assert.ok(Math.abs(inside) < 1e-6, `${type}: ${inside}`);
-    }
-  }
-});
-
 test("each kind looks different", () => {
   const looks = ["honey-s", "milk-s", "juice-s", "crumbs-s"].map((type) =>
-    JSON.stringify(spillShapes({ type: /** @type {Spot["type"]} */ (type), x: 0, y: 0 })),
+    artText("worlds/breakfast", `spill-${type}.svg`),
   );
   assert.equal(new Set(looks).size, 4);
-  assert.deepEqual(spillShapes({ type: "cup", x: 0, y: 0 }), []);
 });
 
 test("spotSvg is a whole picture of one spot, cropped to its circles", () => {
   for (const { type, circles } of SPOT_TYPES) {
-    const svg = spotSvg(type);
+    const svg = spotSvg(type, BREAKFAST);
     assert.ok(svg.startsWith("<svg") && svg.endsWith("</svg>"), type);
     const [x, y, w, h] = view(svg);
     for (const [dx, dy, r] of circles) {
@@ -65,17 +46,17 @@ test("spotsSvg: one layer over the table, spills, heaps and cups, none on the st
     { type: "cereal-s", x: 5, y: 5 },
   ]);
   const track = { ...SHORT_LOOP, spots };
-  const svg = spotsSvg(track);
+  const svg = spotsSvg(track, BREAKFAST);
   assert.deepEqual(view(svg), [0, 0, track.cols, track.rows]);
   assert.equal(count(svg, 'class="item-honey"'), 1);
   assert.equal(count(svg, 'class="item-cup"'), 1);
   assert.equal(count(svg, 'class="item-cereal"'), 5);
   const line = SHORT_LOOP.tiles.find((t) => t.type === "startFinish");
   assert.ok(line);
-  const on = spotsSvg({
-    ...SHORT_LOOP,
-    spots: [{ type: "cup", x: line.x + 0.5, y: line.y + 0.5 }],
-  });
+  const on = spotsSvg(
+    { ...SHORT_LOOP, spots: [{ type: "cup", x: line.x + 0.5, y: line.y + 0.5 }] },
+    BREAKFAST,
+  );
   assert.equal(count(on, "item-cup"), 0);
 });
 
@@ -90,7 +71,7 @@ test("picture: the card shows the spots, and its crop widens to them, not past t
 });
 
 test("picture: an open track has no road, only the line and the course in small dots", () => {
-  const road = `fill="${css(BREAKFAST.colours.road)}"`;
+  const road = `fill="${css(ROAD)}"`;
   assert.ok(trackSvg(SHORT_LOOP, BREAKFAST).includes(road));
   const open = trackSvg({ ...SHORT_LOOP, open: true }, BREAKFAST);
   assert.ok(!open.includes(road));
