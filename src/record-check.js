@@ -1,5 +1,6 @@
 // The track record on the Race screen (spec 19-02): with Sync on, a track and laps that stay chosen
 // for a second are asked for, and the answer is kept for the visit.
+// A guest has no Sync switch (#483), so the reason says to log in instead.
 import { noRecord, recordText } from "./game/race-screen.js";
 
 /** How long a choice must stay before it is asked. */
@@ -9,12 +10,13 @@ const SETTLE = 1000;
  * @typedef {import("./game/race-screen.js").RecordLine} RecordLine
  * @param {{
  *   syncing: () => boolean,
+ *   guest: () => boolean,
  *   ask: (code: string, laps: number) =>
  *     Promise<Parameters<typeof recordText>[0]>,
  *   show: (line: RecordLine) => void,
  * }} deps
  */
-export function createRecordCheck({ syncing, ask, show }) {
+export function createRecordCheck({ syncing, guest, ask, show }) {
   /** @type {Map<string, RecordLine>} */
   const kept = new Map();
   /** After a race on a track: its upload, which is waited for, and whose answer is not kept. */
@@ -36,7 +38,7 @@ export function createRecordCheck({ syncing, ask, show }) {
     choose(code, laps) {
       if (!syncing()) {
         cancel();
-        return show(noRecord("Turn Sync on"));
+        return show(noRecord(guest() ? "Log in to see it" : "Turn Sync on"));
       }
       const key = `${code}|${laps}`;
       const have = kept.get(key);

@@ -11,8 +11,10 @@ function make(t, answers) {
   const asked = [];
   const shown = [];
   let syncing = true;
+  let guest = false;
   const check = createRecordCheck({
     syncing: () => syncing,
+    guest: () => guest,
     ask: async (code, laps) => {
       asked.push(`${code} ${laps}`);
       return answers.shift() ?? { ok: false, reason: "unavailable" };
@@ -24,7 +26,14 @@ function make(t, answers) {
     t.mock.timers.tick(ms);
     await settle();
   };
-  return { check, asked, shown, wait, off: () => (syncing = false) };
+  return {
+    check,
+    asked,
+    shown,
+    wait,
+    off: () => (syncing = false),
+    asGuest: () => ((syncing = false), (guest = true)),
+  };
 }
 
 test("asked once the choice has stayed a second, then kept for the visit", async (t) => {
@@ -51,6 +60,15 @@ test("without Sync nothing is asked", async (t) => {
   await wait();
   assert.deepEqual(asked, []);
   assert.deepEqual(shown.at(-1), { time: "–", holder: "Turn Sync on" });
+});
+
+test("a guest has no Sync switch, so is told to log in", async (t) => {
+  const { check, asked, shown, wait, asGuest } = make(t, []);
+  asGuest();
+  check.choose("A", 3);
+  await wait();
+  assert.deepEqual(asked, []);
+  assert.deepEqual(shown.at(-1), { time: "–", holder: "Log in to see it" });
 });
 
 test("leaving cancels the wait; a late answer for an earlier choice is dropped", async (t) => {

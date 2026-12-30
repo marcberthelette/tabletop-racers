@@ -68,7 +68,7 @@ test("Nothing sent without Sync: the record is a dash", async ({ page }) => {
   await pick(page, "Long loop");
   await page.waitForTimeout(1500);
   await expect(record(page)).toHaveText("–");
-  await expect(holder(page)).toHaveText("Turn Sync on");
+  await expect(holder(page)).toHaveText("Log in to see it");
   expect(asked).toEqual([]);
 });
 
@@ -116,6 +116,8 @@ test("Change track: the card tapped is shown", async ({ page }) => {
 test("Race against: the number chosen races, and Settings has no opponents", async ({ page }) => {
   await open(page);
   await tapId(page, "#open-against");
+  // Rows below the edge are shown by the shade the other scrolling screens have (#483).
+  await expect(page.locator("#against-card")).toHaveCSS("background-image", /linear-gradient/);
   await tapId(page, '#against [data-opponents="2"]');
   await tapId(page, '#against [data-level="hard"]');
   await tapId(page, "#against-done");
