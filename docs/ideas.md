@@ -1,6 +1,6 @@
 ---
 type: ideas
-updated: 2026-12-26
+updated: 2026-12-30
 ---
 # Ideas
 
@@ -48,6 +48,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 
 Not bugs yet: the browser tests run on phone emulators on cloud machines we do not control, so a test that fails once and passes on retry or the next run is noted here. Open a bug only if one comes back often. Seen 2026-12-18:
 
+- `e2e/sync.spec.js`: "New claims the name, turns Sync on, sends the guest's bests…" (Android, seen 2026-12-30 in a cloud container, 2 of 8 runs alone on 613d28b: a late `GET players` and `GET boards` join the calls it expects).
 - `e2e/menu-panel.spec.js`: "the fade still plays when a slow frame holds the page up before the panel is drawn" (Android, failed once, passed on the next run).
 - `e2e/start-lights.spec.js`: "lights: a pause freezes them, and Restart starts over from none lit" (iPhone, flaky on retry).
 - `e2e/pause.spec.js`: "Restart asks: Cancel changes nothing and counts no try, Restart starts the race and counts one" (iPhone, failed twice, then fixed: it read the paused timer before the screen refreshed).
