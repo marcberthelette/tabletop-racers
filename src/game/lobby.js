@@ -2,7 +2,7 @@
 // who only watches, when the host may start, how a race ends and what the results are, and how a phone turns the
 // server's start time into its own clock. Pure rules: no socket, clock or chance. The time and
 // random values come in as arguments, and every call takes the state and returns a new one.
-import { DEFAULT_LOOK, PATTERNS, SECONDARIES, strictLook } from "./cars.js";
+import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES, isThemed, keptLook } from "./cars.js";
 import { readCode, writeCode } from "./code.js";
 import { HIT_STRENGTHS, SKID_STEPS } from "./collision.js";
 import { readLayers, sizeOfLayers, sizeTrack, surfacesOf } from "./layers.js";
@@ -218,40 +218,56 @@ function cleanName(name) {
   return readName(text) ? text : "";
 }
 
-/** Do two cars look the same? `none` draws no second colour. @param {import("./cars.js").Look} a @param {import("./cars.js").Look} b */
-const sameCar = (a, b) =>
-  a.primary === b.primary &&
-  a.pattern === b.pattern &&
-  (a.pattern === "none" || a.secondary === b.secondary);
+/**
+ * Do two cars look the same, whatever their themes? `none` draws no second colour, and a theme draws
+ * one design for every pattern.
+ * @param {import("./cars.js").Look} a @param {import("./cars.js").Look} b
+ */
+function sameCar(a, b) {
+  if (a.primary !== b.primary) return false;
+  if (a.pattern === "none" || b.pattern === "none") return a.pattern === b.pattern;
+  return (
+    a.secondary === b.secondary &&
+    (a.pattern === b.pattern || isThemed(a.style) || isThemed(b.style))
+  );
+}
 
 /** The list from `from` on, wrapping. @template T @param {readonly T[]} list @param {number} from */
 const turned = (list, from) => [...list.slice(from), ...list.slice(0, from)];
 
 /**
- * The look a joiner gets (spec 15-02): their own, else the next free second colour, else the next
- * pattern. A plain car that is taken gets a stripe first. A primary has 10 different looks, more
- * than a lobby has members, so one is always free.
+ * Every look to try for a joiner, their own first: the next second colour, then the next pattern,
+ * then the same with the next body colour. A plain car gets a stripe first. The theme never changes.
+ * @param {import("./cars.js").Look} own
+ * @returns {Generator<import("./cars.js").Look>}
+ */
+function* lookChoices(own) {
+  const plain = own.pattern === "none";
+  const from = SECONDARIES.indexOf(own.secondary);
+  const patterns = turned(PATTERNS, PATTERNS.indexOf(plain ? "single" : own.pattern));
+  for (const primary of turned(PRIMARIES, PRIMARIES.indexOf(own.primary))) {
+    yield { ...own, primary };
+    for (const [i, pattern] of patterns.entries()) {
+      // At the joiner's own pattern the colours follow theirs; at any other they start at black.
+      const colours =
+        i > 0 ? SECONDARIES : turned(SECONDARIES, plain ? from : (from + 1) % SECONDARIES.length);
+      for (const secondary of colours) yield { ...own, primary, secondary, pattern };
+    }
+  }
+}
+
+/**
+ * The look a joiner gets (specs 15-02, 37-01): the first of their choices that no member looks like.
  * @param {unknown} asked what the phone sent @param {Member[]} members who is in already
  * @returns {import("./cars.js").Look}
  */
 function freeLook(asked, members) {
-  const own = strictLook(asked) ?? DEFAULT_LOOK;
-  const free = (/** @type {import("./cars.js").Look} */ look) =>
-    !members.some((m) => sameCar(m.look, look));
-  if (free(own)) return { ...own };
-  const plain = own.pattern === "none";
-  const from = SECONDARIES.indexOf(own.secondary);
-  const patterns = turned(PATTERNS, PATTERNS.indexOf(plain ? "single" : own.pattern));
-  for (const [i, pattern] of patterns.entries()) {
-    // At the joiner's own pattern the colours follow theirs; at any other they start at black.
-    const colours =
-      i > 0 ? SECONDARIES : turned(SECONDARIES, plain ? from : (from + 1) % SECONDARIES.length);
-    for (const secondary of colours) {
-      const look = { primary: own.primary, secondary, pattern };
-      if (free(look)) return look;
-    }
+  const own = { ...(keptLook(asked) ?? DEFAULT_LOOK) };
+  if (!isThemed(own.style)) delete own.style;
+  for (const look of lookChoices(own)) {
+    if (!members.some((m) => sameCar(m.look, look))) return look;
   }
-  return { ...own };
+  return own;
 }
 
 /** @param {() => number} random @param {string} alphabet @param {number} length */

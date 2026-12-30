@@ -7,7 +7,7 @@
 
 import { sentAs, withId } from "./game/layers.js";
 import { isSyncing } from "./storage.js";
-import { strictLook } from "./game/cars.js";
+import { keptLook } from "./game/cars.js";
 import { MAX_STEPS, readSamples } from "./game/ghost.js";
 import { randomName } from "./game/names.js";
 import { RULES_VERSION } from "./game/rules.js";
@@ -545,7 +545,7 @@ export function createSync({
         if (answer.status !== 200) return { ok: false, reason: "wrong" };
         const { id, name: held, token } = answer.body;
         // The account's look wins when it has one; with none, the phone's goes up once.
-        const theirs = strictLook(answer.body.look);
+        const theirs = keptLook(answer.body.look);
         account.set({ id, name: held, token, choice: "sync", lookOwed: theirs === null });
         if (theirs) onLook(theirs);
         pin = null;

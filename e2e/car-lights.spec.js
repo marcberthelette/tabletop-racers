@@ -39,8 +39,8 @@ test("leaderboard ghost: drawn with no lamp or rim", async ({ page }) => {
 test("Car screen: the large picture and each pattern button show the lamps", async ({ page }) => {
   await open(page);
   await tap(page, "Account");
-  await tap(page, "Car");
-  const pictures = page.locator("#car :not(svg) > svg");
+  await tap(page, "Themes");
+  const pictures = page.locator("#car-preview > svg, #car-pattern button > svg");
   await expect(pictures).toHaveCount(5);
   for (const picture of await pictures.all()) {
     await expect(picture.locator('rect[fill="#ff1f1f"]')).toHaveCount(2);

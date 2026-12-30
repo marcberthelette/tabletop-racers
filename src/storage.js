@@ -1,6 +1,7 @@
 // Best times and saved tracks, kept only in this browser and never sent anywhere. The one place
 // the game reads or writes storage. Every key starts with the game's name: on github.io all of
 // the owner's sites share one storage (spec 02-03).
+import { THEMES } from "./game/worlds.js";
 import { readOff, readOrder } from "./game/palette.js";
 import { readLast } from "./game/race-screen.js";
 import { HIT_STRENGTHS, SKID_STEPS } from "./game/collision.js";
@@ -41,7 +42,7 @@ import {
 } from "./game/layers.js";
 import { ghostPasses } from "./game/check.js";
 import { TRACKS } from "./game/tracks.js";
-import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES } from "./game/cars.js";
+import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES, readStyle } from "./game/cars.js";
 
 /** @typedef {import("./game/track.js").Track} Track */
 /** @typedef {import("./game/track.js").Mode} Mode */
@@ -1286,7 +1287,7 @@ const GEN_LENGTHS = /** @type {const} */ (["small", "medium", "long"]);
 const GEN_AMOUNTS = /** @type {const} */ (["few", "some", "many"]);
 /** Where the player starts against the computer (spec 23-06). */
 export const START_CHOICES = /** @type {const} */ (["front", "back", "random"]);
-/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], ghost: boolean, look: import("./game/cars.js").Look, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef, genLength?: (typeof GEN_LENGTHS)[number], table?: import("./game/track.js").TableSize, off?: string[], recent?: import("./game/track.js").TileType[], genAmount?: (typeof GEN_AMOUNTS)[number], tournament?: import("./game/tournament.js").Setup }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
+/** @typedef {{ size: (typeof SIZES)[number], controls: (typeof CONTROL_MODES)[number], ghost: boolean, look: import("./game/cars.js").Look, theme?: string, names: (typeof NAME_SIZES)[number], opponents: number, level: (typeof OPPONENT_LEVELS)[number], start: (typeof START_CHOICES)[number], collision: boolean, hits: import("./game/collision.js").Hits, skid: import("./game/collision.js").Skid, last?: import("./game/race-screen.js").LastRaced, built?: import("./game/builder.js").BuiltRef, genLength?: (typeof GEN_LENGTHS)[number], table?: import("./game/track.js").TableSize, off?: string[], recent?: import("./game/track.js").TileType[], genAmount?: (typeof GEN_AMOUNTS)[number], tournament?: import("./game/tournament.js").Setup }} Settings `last` is the last track raced, absent until one is; `built` the track last opened or saved in the builder */
 const SETTINGS = `${PREFIX}settings`;
 /** @type {Settings} */
 const DEFAULTS = {
@@ -1304,14 +1305,21 @@ const DEFAULTS = {
 };
 
 /** A stored look: only the known words match, each part on its own, so anything else reads as today's. @param {any} stored @returns {import("./game/cars.js").Look} */
-const readLook = (stored) => ({
-  primary: PRIMARIES.find((w) => w === stored?.primary) ?? DEFAULT_LOOK.primary,
-  secondary: SECONDARIES.find((w) => w === stored?.secondary) ?? DEFAULT_LOOK.secondary,
-  pattern: PATTERNS.find((w) => w === stored?.pattern) ?? DEFAULT_LOOK.pattern,
-});
+const readLook = (stored) => {
+  const style = readStyle(stored?.style);
+  return {
+    primary: PRIMARIES.find((w) => w === stored?.primary) ?? DEFAULT_LOOK.primary,
+    secondary: SECONDARIES.find((w) => w === stored?.secondary) ?? DEFAULT_LOOK.secondary,
+    pattern: PATTERNS.find((w) => w === stored?.pattern) ?? DEFAULT_LOOK.pattern,
+    ...(style ? { style } : {}),
+  };
+};
 /** @param {import("./game/cars.js").Look} a @param {import("./game/cars.js").Look} b */
 const sameLook = (a, b) =>
-  a.primary === b.primary && a.secondary === b.secondary && a.pattern === b.pattern;
+  a.primary === b.primary &&
+  a.secondary === b.secondary &&
+  a.pattern === b.pattern &&
+  a.style === b.style;
 
 /**
  * The player's settings: one entry, `{ v: 1, size, controls, ghost, look, names, opponents, level, start, collision, hits, skid }`, and `genLength` once a length was chosen for Generate, `table`, the size last chosen for a track, `off`, the pieces switched off, `recent`, the palette's order, `genAmount` once Generate obstacles has, and `tournament` once a tournament was set up (spec 31-02). A value that is not one of the
@@ -1330,6 +1338,7 @@ export function createSettings(open) {
     }
     const size = SIZES.find((s) => s === data?.size);
     const controls = CONTROL_MODES.find((c) => c === data?.controls);
+    const theme = THEMES.find((t) => t.id === data?.theme)?.id;
     const last = readLast(data?.last);
     const built = readBuilt(data?.built);
     const genLength = GEN_LENGTHS.find((l) => l === data?.genLength);
@@ -1348,6 +1357,7 @@ export function createSettings(open) {
       collision: data?.collision === true,
       hits: HIT_CHOICES.find((h) => h === data?.hits) ?? DEFAULTS.hits,
       skid: SKID_CHOICES.find((k) => k === data?.skid) ?? DEFAULTS.skid,
+      ...(theme ? { theme } : {}),
       ...(last ? { last } : {}),
       ...(built ? { built } : {}),
       ...(genLength ? { genLength } : {}),
@@ -1383,6 +1393,7 @@ export function createSettings(open) {
           next.collision === now.collision &&
           next.hits === now.hits &&
           next.skid === now.skid &&
+          next.theme === now.theme &&
           next.genLength === now.genLength &&
           next.table === now.table &&
           String(next.off) === String(now.off) &&

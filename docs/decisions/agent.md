@@ -253,3 +253,6 @@ One entry per line: `A-N`, date, what, why, how to undo.
 - A-241 (2026-12-30): [[epic-37]] is four specs: server, car themes, track themes, screen. Why: the split by deliverable; the art already exists. Undo: merge specs before building.
 - A-242 (2026-12-30): themed art is downloaded only when picked or worn by a lobby member; the 500 KB check counts the rest, and each themed folder has its own limit (car 15 KB, track 60 KB gzipped). Why: all themes together would nearly fill the limit. Undo: one total limit and load everything.
 - A-243 (2026-12-30): the car theme is an optional `style` in the look, additive on the account and in the lobby; a `PUT` without it keeps the one held. Why: older phones keep working. Undo: the server drops the field.
+- A-244 (2026-12-30): epic 37 is built on the session's `claude/` branch with one pull request (as A-229). Undo: revert the pull request.
+- A-245 (2026-12-30): a theme's lamps are held by their position in `top.svg`, not by the Classic lamp's rectangle. Why: each art style draws its own lamp shape. Undo: redraw the themed lamps as rectangles and compare sizes.
+

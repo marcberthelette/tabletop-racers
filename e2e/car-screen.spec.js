@@ -18,7 +18,7 @@ async function openCar(page) {
   await open(page);
   await tap(page, "Account");
   await settle(page);
-  await tap(page, "Car");
+  await tap(page, "Themes");
   await expect(carScreen(page)).toBeVisible();
   await settle(page);
 }
@@ -29,7 +29,7 @@ test("open and back: the car large with the three rows and today's look marked; 
   const problems = await open(page);
   await tap(page, "Account");
   await settle(page);
-  await tap(page, "Car");
+  await tap(page, "Themes");
   await expect(carScreen(page)).toBeVisible();
   await expect(page.locator("#account")).toBeHidden();
   for (const name of ["Red", "White", "Single"]) expect(await pressed(page, name)).toBe("true");
@@ -41,7 +41,7 @@ test("open and back: the car large with the three rows and today's look marked; 
   await expect(page.locator("#account")).toBeVisible();
   await expect(carScreen(page)).toBeHidden();
   await settle(page);
-  await tap(page, "Car");
+  await tap(page, "Themes");
   await settle(page);
   await page.keyboard.press("Escape");
   await expect(page.locator("#account")).toBeVisible();
@@ -108,7 +108,7 @@ test("in the race: violet, yellow and cross chosen are the car in the race, and 
   expect((await scene(page)).carArt).toEqual(violet);
   await tap(page, "Account");
   await settle(page);
-  await tap(page, "Car");
+  await tap(page, "Themes");
   for (const name of ["Violet", "Yellow", "Cross"]) expect(await pressed(page, name)).toBe("true");
 });
 
@@ -116,11 +116,12 @@ test("a small phone: the rows scroll and every button is at least 44 by 44", asy
   await page.setViewportSize({ width: 640, height: 320 });
   await openCar(page);
   const sizes = await page
-    .locator("#car-rows button")
+    .locator("#car-rows button:visible")
     .evaluateAll((els) =>
       els.map((el) => [el.getAttribute("aria-label"), el.offsetWidth, el.offsetHeight]),
     );
-  expect(sizes).toHaveLength(11);
+  // The four theme arrows and the eleven colour and pattern buttons.
+  expect(sizes).toHaveLength(15);
   for (const [name, w, h] of sizes) {
     expect(w, name).toBeGreaterThanOrEqual(44);
     expect(h, name).toBeGreaterThanOrEqual(44);
@@ -136,9 +137,9 @@ test("a small phone: the rows scroll and every button is at least 44 by 44", asy
   ).toBeInViewport();
 });
 
-test("Settings has no Car row: the car is under Account", async ({ page }) => {
+test("Settings has no Themes row: they are under Account", async ({ page }) => {
   await open(page);
   await tap(page, "Settings");
   await expect(page.locator("#settings")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Car", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Themes", exact: true })).toHaveCount(0);
 });

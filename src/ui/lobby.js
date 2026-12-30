@@ -2,6 +2,8 @@
 // the room and the notice that ends a lobby. Full screens over the menu, one with four views. The socket
 // is `src/live.js`; this file opens it when Multiplayer is tapped and closes it when the player
 // leaves. Names come from other players and are only ever set as text.
+import { DEFAULT_LOOK, keptLook } from "../game/cars.js";
+import { loadLookArt } from "../render/art.js";
 import { plainCode, surfacesOf } from "../game/layers.js";
 import { CODE_LETTERS, roomTrack } from "../game/lobby.js";
 import { onTap, press } from "../input/tap.js";
@@ -177,6 +179,8 @@ export function createLobbyScreen(options) {
     last = state;
     starting = state.phase !== "room";
     const list = /** @type {any[]} */ (state.members);
+    // Friends' themes are fetched in the room, ready for the race (spec 37-02).
+    for (const m of list) void loadLookArt(keptLook(m.look) ?? DEFAULT_LOOK);
     const me = list.find((m) => m.id === state.you);
     const host = me?.id === state.host;
     const id = /** @type {string} */ (state.track);

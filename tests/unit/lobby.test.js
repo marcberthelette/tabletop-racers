@@ -1639,3 +1639,39 @@ test("table sizes: a game that says surfaces 3 is refused a Small track, one tha
   assert.equal(stateOf(made, "b").surfaces, SMALL);
   assert.deepEqual(w.send("c", join(stateOf(made, "b").code), w.now, 3).outdated, ["c"]);
 });
+
+// Car themes in a lobby (spec 37-01).
+const themed = (/** @type {string} */ style, /** @type {any} */ base = look("white")) => ({
+  ...base,
+  style,
+});
+
+test("themes: members carry their theme; a Classic or unknown one is left out", () => {
+  assert.deepEqual(looks(themed("pixel")), [themed("pixel")]);
+  assert.deepEqual(looks(themed("classic")), [look("white")]);
+  assert.deepEqual(looks(themed("gold", look("yellow", "cross", "blue"))), [
+    look("yellow", "cross", "blue"),
+  ]);
+});
+
+test("themes: the same colours in another theme are still taken, and the theme stays", () => {
+  const [, joiner] = looks(look("white"), themed("pixel"));
+  assert.equal(joiner.style, "pixel");
+  assert.notDeepEqual(joiner, themed("pixel"));
+});
+
+test("themes: a theme draws one design, so single and double are the same themed car", () => {
+  const [, second] = looks(themed("pixel"), look("white", "double"));
+  assert.notEqual(second.secondary, "white");
+});
+
+test("themes: when every look of a body colour is taken, another body colour", () => {
+  const red = themed("pixel");
+  const given = looks(...Array(5).fill(red));
+  assert.deepEqual(
+    given.slice(0, 4).map((/** @type {any} */ l) => l.primary),
+    Array(4).fill("red"),
+  );
+  assert.equal(given[4].primary, "green");
+  assert.equal(given[4].style, "pixel");
+});

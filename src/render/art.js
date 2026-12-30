@@ -1,9 +1,68 @@
 // The art files (spec 35-02): fetched once, before anything is drawn. The pictures put a file's
 // text inside their own SVG; the race draws the texture made from it here, once, when first used.
 import { CanvasSource, Texture } from "pixi.js";
+import { STYLES, TOY_CAR, isThemed, makeCar } from "../game/cars.js";
+import { THEMES } from "../game/worlds.js";
+
+/** A themed car's files: the toy car's, with one livery in place of its patterns (spec 37-02). */
+const THEMED_CAR = ["body", "flame", "livery", "shadow", "silhouette", "top", "wheels"];
+const THEMED_CARS = Object.fromEntries(
+  STYLES.filter((s) => isThemed(s.id)).map((s) => [`cars/${s.id}`, THEMED_CAR]),
+);
+
+/** The breakfast table's files; every track theme has the same (spec 37-03). */
+const TABLE = [
+  "boost-arrow",
+  "boost-arrow-wide",
+  "cup",
+  "floor",
+  "gate-bar",
+  "gate-foot",
+  "gate-post",
+  "line-finish",
+  "line-start",
+  "line-wide",
+  "loop",
+  "pickup",
+  "piece-cross",
+  "piece-curve",
+  "piece-finish",
+  "piece-innerTurn",
+  "piece-jump",
+  "piece-junction",
+  "piece-outerTurn",
+  "piece-start",
+  "piece-startFinish",
+  "piece-straight",
+  "piece-wideCurve",
+  "piece-wideStartFinish",
+  "piece-wideStraight",
+  "piece-widen",
+  "prop-crumbs",
+  "prop-juice",
+  "prop-spoon",
+  "spill-crumbs-l",
+  "spill-crumbs-s",
+  "spill-honey-l",
+  "spill-honey-m",
+  "spill-honey-s",
+  "spill-juice-l",
+  "spill-juice-m",
+  "spill-juice-s",
+  "spill-milk-l",
+  "spill-milk-m",
+  "spill-milk-s",
+  "table",
+  "table-rim",
+  "table-shadow",
+];
+const THEMED_WORLDS = Object.fromEntries(
+  THEMES.filter((t) => t.id !== "classic").map((t) => [`worlds/${t.id}`, TABLE]),
+);
 
 /** The files of each art folder under `src/assets/`, without `.svg`. */
 export const ART_FILES = /** @type {Record<string, string[]>} */ ({
+  ...THEMED_CARS,
   "cars/toy": [
     "body",
     "flame",
@@ -15,51 +74,8 @@ export const ART_FILES = /** @type {Record<string, string[]>} */ ({
     "top",
     "wheels",
   ],
-  "worlds/breakfast": [
-    "boost-arrow",
-    "boost-arrow-wide",
-    "cup",
-    "floor",
-    "gate-bar",
-    "gate-foot",
-    "gate-post",
-    "line-finish",
-    "line-start",
-    "line-wide",
-    "loop",
-    "pickup",
-    "piece-cross",
-    "piece-curve",
-    "piece-finish",
-    "piece-innerTurn",
-    "piece-jump",
-    "piece-junction",
-    "piece-outerTurn",
-    "piece-start",
-    "piece-startFinish",
-    "piece-straight",
-    "piece-wideCurve",
-    "piece-wideStartFinish",
-    "piece-wideStraight",
-    "piece-widen",
-    "prop-crumbs",
-    "prop-juice",
-    "prop-spoon",
-    "spill-crumbs-l",
-    "spill-crumbs-s",
-    "spill-honey-l",
-    "spill-honey-m",
-    "spill-honey-s",
-    "spill-juice-l",
-    "spill-juice-m",
-    "spill-juice-s",
-    "spill-milk-l",
-    "spill-milk-m",
-    "spill-milk-s",
-    "table",
-    "table-rim",
-    "table-shadow",
-  ],
+  "worlds/breakfast": TABLE,
+  ...THEMED_WORLDS,
 });
 /** A texture's size: enough for the closest camera on a dense screen. */
 export const PIXELS_PER_TILE = 512;
@@ -155,6 +171,37 @@ export async function loadArt(folders, read = fetchArt) {
   );
   const failed = keys.filter((_, i) => results[i].status === "rejected");
   if (failed.length > 0) throw new Error(failed.join(", "));
+}
+
+/** Is every file of this folder loaded? @param {string} folder */
+export const isArtLoaded = (folder) =>
+  ART_FILES[folder]?.every((name) => loaded.has(`${folder}/${name}.svg`)) === true;
+
+/**
+ * Load art the game can play without (a theme): false when it cannot be, and a later call tries
+ * again.
+ * @param {string[]} folders
+ */
+export const tryLoadArt = (folders) =>
+  loadArt(folders).then(
+    () => true,
+    () => false,
+  );
+
+/** The theme of a look, loaded if it can be. @param {import("../game/cars.js").Look} look */
+export const loadLookArt = (look) => tryLoadArt([`cars/${makeCar(look).art}`]);
+
+/**
+ * The car as it can be drawn now: itself, or today's car in its colours while its theme's files are
+ * not there.
+ * @param {import("../game/cars.js").Car} car
+ * @returns {import("../game/cars.js").Car}
+ */
+export function drawableCar(car) {
+  if (isArtLoaded(`cars/${car.art}`)) return car;
+  const colours = { ...car.look };
+  delete colours.style;
+  return { ...car, art: TOY_CAR.art, look: colours };
 }
 
 /** @param {string} folder @param {string} name */

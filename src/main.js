@@ -37,13 +37,14 @@ import {
 import { ghostPasses } from "./game/check.js";
 import { menuStops } from "./game/stops.js";
 import { TRACKS } from "./game/tracks.js";
-import { BREAKFAST, WORLDS } from "./game/worlds.js";
+import { BREAKFAST, WORLDS, themedWorld } from "./game/worlds.js";
 import { readControls } from "./input/controls.js";
 import { onTap, press } from "./input/tap.js";
 import { mulberry32 } from "./game/rng.js";
 import { createConfetti } from "./render/confetti.js";
 import { createScene } from "./render/scene.js";
 import { loadArtOrAsk } from "./ui/art-failure.js";
+import { loadLookArt, tryLoadArt } from "./render/art.js";
 import { css, useWorldColours } from "./render/tiles.js";
 import {
   bestKey,
@@ -130,7 +131,9 @@ const [scene] = await Promise.all([
 ]);
 const confetti = createConfetti($("#finish"));
 // The world and car for now; the browser tests may swap in test-only ones under ?test.
-let world = BREAKFAST;
+/** The player's world, one object so that all who draw it follow a change of theme (spec 37-03). */
+const playerWorld = { ...BREAKFAST };
+let world = playerWorld;
 /** A test-only car; the player's own is built from the look they keep (spec 13-01). @type {import("./game/cars.js").Car | null} */
 let testCar = null;
 /** The car for the next scene: the look kept on the phone, read when a scene is shown. */
@@ -142,7 +145,10 @@ useWorldColours(world);
  * @param {Track} track @param {boolean} props the builder shows neither props nor gates
  * @param {ReturnType<typeof currentCar>} [car]
  */
-const showTrack = (track, props, car = currentCar(), opponents = 0, mode = modeShown(track)) =>
+const showTrack = (track, props, car = currentCar(), opponents = 0, mode = modeShown(track)) => {
+  // A theme that failed to load is tried again, for the next scene.
+  void loadLookArt(car.look);
+  if (world === playerWorld && world.art !== themedWorld(settings.theme).art) void wearTheme();
   scene.show({
     track,
     mode,
@@ -153,6 +159,7 @@ const showTrack = (track, props, car = currentCar(), opponents = 0, mode = modeS
     opponents,
     objects: createObjects(track, mode, car).objects(),
   });
+};
 /**
  * The way a track with no race about it is raced, by its pieces.
  * @param {Track} track @returns {Mode}
@@ -201,7 +208,7 @@ const sync = createSync({
   onLook: (look) => {
     settings = { ...settings, look };
     saved.set({ look });
-    carScreen.show(look);
+    carScreen.show(look, settings.theme);
   },
 });
 /** After this many finished races the Racer name panel shows once. */
@@ -209,6 +216,18 @@ const PANEL_AFTER = 8;
 /** The settings now: kept in memory too, so a choice applies even when it cannot be saved. */
 document.documentElement.style.setProperty("--race", css(RACE_BUTTON));
 let settings = saved.get();
+/** Wear the kept track theme if its files can be loaded, else the breakfast table. */
+async function wearTheme() {
+  const { theme } = settings;
+  const wanted = themedWorld(theme);
+  const ok = await tryLoadArt([`worlds/${wanted.art}`]);
+  // A newer choice is on its way.
+  if (settings.theme !== theme) return;
+  Object.assign(playerWorld, ok ? wanted : BREAKFAST);
+  if (world === playerWorld) useWorldColours(world);
+}
+// The kept themes, before anything is drawn; the game plays in today's art if one cannot be loaded.
+await Promise.all([loadLookArt(settings.look), wearTheme()]);
 document.body.dataset.size = settings.size;
 scene.setNameSize(settings.names);
 
@@ -2059,9 +2078,17 @@ const LOOK_WAIT = 700;
 let lookTimer;
 const carScreen = createCarScreen({
   look: settings.look,
+  theme: settings.theme,
+  // The track theme stays on the phone (spec 37-04). What shows behind is redrawn once it is worn.
+  onTheme: (theme) => {
+    settings = { ...settings, theme };
+    saved.set({ theme });
+    void wearTheme().then(redrawBehind);
+  },
   onChange: (look) => {
     settings = { ...settings, look };
     saved.set({ look });
+    void loadLookArt(look).then(redrawBehind);
     // Owed to the account when logged in, and sent after a short wait so quick taps send once.
     sync.lookChanged();
     clearTimeout(lookTimer);
@@ -2069,10 +2096,14 @@ const carScreen = createCarScreen({
   },
   onBack: () => closeCar(),
 });
+/** Draw again the track and car that show behind the Account screen, when it is over a menu. */
+const redrawBehind = () => {
+  if (["home", "menu"].includes(document.body.dataset.screen ?? "")) fillMenu();
+};
 const openCar = () => {
   if (document.body.dataset.dialog !== "account") return;
   document.body.dataset.dialog = "car";
-  carScreen.show(settings.look);
+  carScreen.show(settings.look, settings.theme);
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   guardUntil = performance.now() + TAP_GUARD;
 };

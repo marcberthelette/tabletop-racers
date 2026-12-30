@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import {
   DEFAULT_LOOK,
@@ -10,6 +10,7 @@ import {
   SHADES,
   TOY_CAR,
   brakeParts,
+  STYLES,
   carLayers,
   makeCar,
   reverseParts,
@@ -146,4 +147,28 @@ test("reversing lights: the brake lights' shapes over each rear lamp, white and 
   // The lamps are a soft white, not the headlights' pure one.
   assert.ok(parts.filter((p) => p.shape === "roundRect").every((p) => p.colour === 0xd8d8d8));
   assert.deepEqual(reverseParts(NO_LAMPS), []);
+});
+
+test("the themes are today's car and one per art folder, and the API takes exactly these", () => {
+  const at = (/** @type {string} */ path) => new URL(`../../${path}`, import.meta.url);
+  const folders = readdirSync(at("src/assets/cars")).filter((f) => f !== "toy");
+  assert.deepEqual(
+    STYLES.map((s) => s.id),
+    ["classic", ...folders.sort()],
+  );
+  const api = JSON.parse(readFileSync(at("api/openapi.json"), "utf8"));
+  assert.deepEqual(
+    api.components.schemas.Look.properties.style.enum,
+    STYLES.map((s) => s.id),
+  );
+});
+
+test("a themed look is drawn from its folder, with one livery for every pattern", () => {
+  const look = { primary: "red", secondary: "white", pattern: "double", style: "pixel" };
+  const files = (/** @type {object} */ over) =>
+    carLayers(/** @type {any} */ ({ ...look, ...over })).map((l) => l.file);
+  assert.equal(makeCar(/** @type {any} */ (look)).art, "pixel");
+  assert.deepEqual(files({}), ["wheels", "body", "livery", "top"]);
+  assert.deepEqual(files({ pattern: "none" }), ["wheels", "body", "top"]);
+  assert.deepEqual(files({ style: "classic" }), ["wheels", "body", "pattern-double", "top"]);
 });

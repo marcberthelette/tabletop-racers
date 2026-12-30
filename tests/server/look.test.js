@@ -231,6 +231,47 @@ test("the look is in no board, no ghost and no log line; the log names the route
   );
 });
 
+// Car themes (spec 37-01).
+const PIXEL = { ...VIOLET, style: "pixel" };
+const login = (/** @type {Awaited<ReturnType<typeof start>>} */ s, /** @type {string} */ name) =>
+  s.call("POST", "/login", { body: { name, pin: PIN } });
+
+test("the theme is kept and answered at login, Classic included", async (t) => {
+  const s = await start(t);
+  const me = await s.claim("Goofy Taco");
+  assert.deepEqual((await put(s, me.id, PIXEL, me.token)).body, PIXEL);
+  assert.deepEqual((await login(s, me.name)).body.look, PIXEL);
+  const classic = { ...VIOLET, style: "classic" };
+  assert.deepEqual((await put(s, me.id, classic, me.token)).body, classic);
+  assert.deepEqual((await login(s, me.name)).body.look, classic);
+});
+
+test("a put with no theme changes the colours and keeps the theme held", async (t) => {
+  const s = await start(t);
+  const me = await s.claim("Goofy Taco");
+  await put(s, me.id, PIXEL, me.token);
+  const answer = await put(s, me.id, GREEN, me.token);
+  assert.deepEqual(answer.body, { ...GREEN, style: "pixel" });
+  assert.deepEqual(JSON.parse(held(s, me.id)), { ...GREEN, style: "pixel" });
+});
+
+test("an unknown theme is 400 on a put and a claim; a stored one is dropped, colours kept", async (t) => {
+  const s = await start(t);
+  const me = await s.claim("Goofy Taco");
+  await put(s, me.id, PIXEL, me.token);
+  for (const style of ["gold", null, 7]) {
+    assert.equal((await put(s, me.id, { ...VIOLET, style }, me.token)).status, 400, String(style));
+  }
+  assert.deepEqual(JSON.parse(held(s, me.id)), PIXEL);
+  const refused = await s.call("PUT", `/players/${newId()}`, {
+    body: { name: "Funky Pickle", pin: PIN, look: { ...VIOLET, style: "gold" } },
+  });
+  assert.equal(refused.status, 400);
+  const stored = JSON.stringify({ ...VIOLET, style: "gold" });
+  s.db.prepare("UPDATE players SET look = ? WHERE id = ?").run(stored, me.id);
+  assert.deepEqual((await login(s, me.name)).body.look, VIOLET);
+});
+
 test("a database of format 6 moves up with a look column, keeping its players", (t) => {
   const file = `${process.env.TMPDIR ?? "/tmp"}/racers-look-${process.pid}-${Date.now()}.sqlite`;
   t.after(() => import("node:fs").then((fs) => fs.rmSync(file, { force: true })));

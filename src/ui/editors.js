@@ -186,8 +186,10 @@ export function createEditors({
   let paletteTable = "";
   function drawPalette() {
     const table = grid.tableOf();
-    if (paletteTable !== String(table)) {
-      paletteTable = String(table);
+    if (paletteTable !== `${world.art} ${table}`) {
+      paletteTable = `${world.art} ${table}`;
+      for (const b of itemButtons)
+        b.innerHTML = itemIconSvg(/** @type {Pick} */ (b.dataset.item), world);
       for (const piece of pieces) {
         const type = /** @type {TileType} */ (piece.dataset.piece);
         piece.innerHTML = paletteSvg(type, world, table);
@@ -330,7 +332,6 @@ export function createEditors({
 
   for (const b of itemButtons) {
     const item = /** @type {Pick} */ (b.dataset.item);
-    b.innerHTML = itemIconSvg(item, world);
     onScreen(b, () => {
       if (b.disabled) return;
       pick = item;

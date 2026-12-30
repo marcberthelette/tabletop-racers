@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "37"
 updated: 2026-12-30
 ---
 # Spec 37-04: the theme screen
 
-**Status:** Specified — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-37]]
 **Pass:** later: changes something shipped
@@ -61,6 +61,6 @@ A combo list, the themes' sample tracks, a theme choice anywhere else.
 - **Fits.** At 568 by 320 every control is visible or reached by scrolling the screen, and Back stays visible.
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first
-- [ ] `docs/current/server.md`, `docs/current/settings.md` and `docs/current/look.md` name the screen
-- [ ] `make check` passes
+- [x] each scenario passes as a test, written first
+- [x] `docs/current/server.md`, `docs/current/settings.md` and `docs/current/look.md` name the screen
+- [x] `make check` passes

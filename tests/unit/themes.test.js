@@ -1,20 +1,34 @@
-// The art themes under `themes/`: each must be able to take the place of today's art.
+// The art themes: each must be able to take the place of today's art.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { STYLES, isThemed } from "../../src/game/cars.js";
 import { writeCode } from "../../src/game/code.js";
 import { SPOT_TYPES } from "../../src/game/spots.js";
 import { checkTrack } from "../../src/game/track.js";
+import { BREAKFAST, THEMES, themedWorld } from "../../src/game/worlds.js";
 import { artFills, artNames, artSize, artText, assertPlain, elements, frame } from "../art.js";
 
 const WORLD = "worlds/breakfast";
 const CAR = "cars/toy";
-/** The art helpers read under `src/assets/`. */
-const themed = (/** @type {string} */ path) => `../../themes/${path}`;
-const list = (/** @type {string} */ path) =>
-  readdirSync(new URL(`../../themes/${path}/`, import.meta.url)).sort();
-const info = (/** @type {string} */ path) =>
-  JSON.parse(readFileSync(new URL(`../../themes/${path}/theme.json`, import.meta.url), "utf8"));
+/** Each theme's road colour, as its pieces paint it. */
+const ROADS = {
+  cartoon: 0x4b4f66,
+  clay: 0x57506a,
+  comic: 0x2c2f55,
+  cyberpunk: 0x8388ad,
+  pixel: 0x3c4152,
+  realistic: 0x34373c,
+  retro: 0x4a2c1c,
+  sketch: 0x5d5b66,
+  watercolour: 0x55678a,
+  wood: 0x6b4322,
+};
+const WORLD_THEMES = THEMES.map((t) => t.id).filter((id) => id !== "classic");
+const info = (/** @type {string} */ theme) => ({
+  road: ROADS[/** @type {keyof typeof ROADS} */ (theme)],
+  colours: themedWorld(theme).colours,
+});
 
 const luminance = (/** @type {number} */ c) => {
   const [r, g, b] = [c >> 16, (c >> 8) & 0xff, c & 0xff].map((v) => {
@@ -43,8 +57,8 @@ function check(
 }
 
 test("each world theme has today's files, sizes, frames and plain shapes", () => {
-  for (const theme of list("worlds")) {
-    const folder = themed(`worlds/${theme}`);
+  for (const theme of WORLD_THEMES) {
+    const folder = `worlds/${theme}`;
     const names = artNames(folder).filter((n) => n.endsWith(".svg"));
     assert.deepEqual(names, artNames(WORLD), theme);
     for (const name of names) {
@@ -57,9 +71,9 @@ test("each world theme has today's files, sizes, frames and plain shapes", () =>
 });
 
 test("a world theme keeps where the road joins and where a spill lies", () => {
-  for (const theme of list("worlds")) {
-    const folder = themed(`worlds/${theme}`);
-    const { road } = info(`worlds/${theme}`);
+  for (const theme of WORLD_THEMES) {
+    const folder = `worlds/${theme}`;
+    const { road } = info(theme);
     for (const name of artNames(WORLD)) {
       if (name.startsWith("spill-")) {
         const outline = (/** @type {string} */ f) => elements(artText(f, name))[1].attributes.d;
@@ -79,9 +93,9 @@ test("a world theme keeps where the road joins and where a spill lies", () => {
 });
 
 test("a world theme reads clearly: road on table, rim on floor, the floor's two colours", () => {
-  for (const theme of list("worlds")) {
-    const folder = themed(`worlds/${theme}`);
-    const { road, colours } = info(`worlds/${theme}`);
+  for (const theme of WORLD_THEMES) {
+    const folder = `worlds/${theme}`;
+    const { road, colours } = info(theme);
     const [rim] = artFills(folder, "table-rim");
     const [floor] = artFills(folder, "floor");
     assert.equal(artFills(folder, "table")[0], colours.table, theme);
@@ -93,8 +107,8 @@ test("a world theme reads clearly: road on table, rim on floor, the floor's two 
 
 test("each car style has the car's files, with one livery for its patterns", () => {
   const today = artNames(CAR).filter((n) => !n.startsWith("pattern-"));
-  for (const style of list("cars")) {
-    const folder = themed(`cars/${style}`);
+  for (const { id: style } of STYLES.filter((s) => isThemed(s.id))) {
+    const folder = `cars/${style}`;
     const names = artNames(folder).filter((n) => n.endsWith(".svg"));
     assert.deepEqual(names, [...today, "livery.svg"].sort(), style);
     for (const name of names) {
@@ -113,7 +127,7 @@ test("each car style has the car's files, with one livery for its patterns", () 
 
 test("each world theme has a track of its own that the game can race and share", () => {
   const codes = new Set();
-  for (const theme of list("worlds")) {
+  for (const theme of WORLD_THEMES) {
     const layout = JSON.parse(
       readFileSync(new URL(`../../themes/worlds/${theme}/layout.json`, import.meta.url), "utf8"),
     );
@@ -129,5 +143,20 @@ test("each world theme has a track of its own that the game can race and share",
     }
   }
   assert.ok(!codes.has(null));
-  assert.equal(codes.size, list("worlds").length, "no two tracks alike");
+  assert.equal(codes.size, WORLD_THEMES.length, "no two tracks alike");
+});
+
+test("there is one art folder per track theme, and a theme changes no rule of the table", () => {
+  const folders = readdirSync(new URL("../../src/assets/worlds/", import.meta.url));
+  assert.deepEqual(folders.filter((f) => f !== "breakfast").sort(), [...WORLD_THEMES].sort());
+  assert.equal(themedWorld("classic"), BREAKFAST);
+  assert.equal(themedWorld("gold"), BREAKFAST);
+  assert.equal(themedWorld("toString"), BREAKFAST);
+  for (const id of WORLD_THEMES) {
+    const world = themedWorld(id);
+    assert.equal(world.art, id);
+    for (const key of /** @type {const} */ (["surface", "spills", "props", "track"])) {
+      assert.equal(world[key], BREAKFAST[key], `${id}: ${key}`);
+    }
+  }
 });

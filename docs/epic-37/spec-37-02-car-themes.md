@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "37"
 updated: 2026-12-30
 ---
 # Spec 37-02: car themes
 
-**Status:** Specified — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-37]]
 **Pass:** later: changes something shipped
@@ -49,6 +49,7 @@ The files move from `themes/cars/<style>/` to `src/assets/cars/<style>/`: those 
 - The stored-look comparison includes `style`, so a theme-only change is saved.
 - A login to an account whose look has no `style` gives Classic.
 - Flames come from the car's theme; the board ghost keeps the Classic silhouette.
+- A theme is loaded at the start of the game, when it is chosen or comes with a login, and for lobby members in the room; the start waits for it, at most the 15 s a file may take.
 
 ## Acceptance scenarios
 - **Themed race.** Given a kept look with `pixel`, when a race starts, then the car, the own ghost and computer cars are drawn from `cars/pixel`.
@@ -61,6 +62,6 @@ The files move from `themes/cars/<style>/` to `src/assets/cars/<style>/`: those 
 - **Size.** `make check` fails when a themed folder or the rest of the site passes its limit.
 
 ## Definition of done
-- [ ] each scenario passes as a test, written first
-- [ ] `docs/current/look.md` describes the themes
-- [ ] `make check` passes
+- [x] each scenario passes as a test, written first
+- [x] `docs/current/look.md` describes the themes
+- [x] `make check` passes

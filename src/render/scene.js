@@ -13,10 +13,17 @@ import {
   Text,
 } from "pixi.js";
 import { TILES_HIGH, fit, view } from "../game/camera.js";
-import { OPPONENT_CARS, brakeParts, carLayers, makeCar, reverseParts } from "../game/cars.js";
+import {
+  OPPONENT_CARS,
+  TOY_CAR,
+  brakeParts,
+  carLayers,
+  makeCar,
+  reverseParts,
+} from "../game/cars.js";
 import { OTHERS } from "../game/liverace.js";
 import { POOL } from "../game/marks.js";
-import { artBox, artTexture, lineFile } from "./art.js";
+import { artBox, artTexture, drawableCar, lineFile } from "./art.js";
 import { strength } from "./flames.js";
 import { createGateLayers } from "./gates.js";
 import { sizeOf } from "../game/pieces.js";
@@ -281,12 +288,13 @@ export async function createScene(host) {
       track,
       mode = "laps",
       world,
-      car: model,
+      car: asked,
       props: placed,
       opponents = 0,
       objects = [],
       gated = true,
     }) {
+      const model = drawableCar(asked);
       for (const child of stage.removeChildren()) child.destroy({ children: true });
       for (const r of remotes) {
         if (!r.body.destroyed) r.body.destroy({ children: true });
@@ -400,7 +408,7 @@ export async function createScene(host) {
       rival.root = new Container();
       rival.root.label = "rival";
       // No lamps: in one see-through colour they would only show as darker patches.
-      rival.root.addChild(carSprite(model.art, "silhouette", RIVAL, RIVAL_ALPHA));
+      rival.root.addChild(carSprite(TOY_CAR.art, "silhouette", RIVAL, RIVAL_ALPHA));
       rival.root.visible = false;
       // The other cars: all made now, shown only in a live race.
       remoteCars = [];
@@ -439,7 +447,10 @@ export async function createScene(host) {
         flames.addChild(puff);
       }
       flames.visible = false;
-      bots = OPPONENT_CARS.slice(0, opponents).map((bot) => {
+      // The computer's cars wear the player's theme, each in its own colour (spec 37-02).
+      const { style } = model.look;
+      bots = OPPONENT_CARS.slice(0, opponents).map((plain) => {
+        const bot = style ? drawableCar(makeCar({ ...plain.look, style })) : plain;
         const root = new Container();
         const shadow = soft();
         const body = carBody(bot);
@@ -709,7 +720,7 @@ export async function createScene(host) {
      * @param {import("../game/cars.js").Look[]} list
      */
     setLooks(list) {
-      remoteCars = list.map((look) => makeCar(look));
+      remoteCars = list.map((look) => drawableCar(makeCar(look)));
       remotes.forEach((r, i) => {
         const other = remoteCars[i];
         if (!other) return;

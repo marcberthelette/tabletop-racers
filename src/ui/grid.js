@@ -150,7 +150,7 @@ export function createGrid({ world, edit, view, palette, on }) {
         const covering = tileAt(now, x, y);
         const tile = covering?.x === x && covering.y === y ? covering : undefined;
         const shown = tile
-          ? `${tile.type} ${tile.rotation} ${tile.flip === true} ${now.open === true}`
+          ? `${world.art} ${tile.type} ${tile.rotation} ${tile.flip === true} ${now.open === true}`
           : "";
         // In the track's coordinates: a cup's side follows the way the race runs.
         const items = tile ? pieceItemsSvg(now, mode, tile, world) : "";
