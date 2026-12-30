@@ -31,6 +31,8 @@ export async function openSynced(page, account) {
   await hold(page, "landscape");
   await page.goto(`/?test&api=${API}`);
   if (account) {
+    // The game has started, so it no longer writes over what is put on the phone here.
+    await page.waitForFunction(() => window.__game && window.__game.frames() > 2);
     await page.evaluate(
       ([key, value]) => {
         const now = JSON.parse(localStorage.getItem(key) ?? "{}");

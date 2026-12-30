@@ -121,10 +121,14 @@ test("Built in shows every loop drawn, with the best for the screen's laps", asy
     await expect(cards(page).nth(i)).toContainText(name);
     const drawn = await cards(page)
       .nth(i)
-      .locator("svg > g")
-      .evaluateAll((all) => all.map((g) => g.getAttribute("transform")));
+      .locator("svg > .piece")
+      .evaluateAll((all) => all.map((g) => [g.dataset.file, g.getAttribute("transform")]));
     expect(drawn).toEqual(
-      track.tiles.map((t) => `translate(${t.x} ${t.y}) rotate(${t.rotation} .5 .5)`),
+      // Each piece's file, turned about the middle of its one cell.
+      track.tiles.map((t) => [
+        `piece-${t.type}`,
+        `translate(${t.x + 0.5} ${t.y + 0.5}) rotate(${t.rotation}) translate(-0.5 -0.5)`,
+      ]),
     );
   }
   await expect(cards(page).filter({ hasText: "Short loop" })).toContainText("0:10.00");

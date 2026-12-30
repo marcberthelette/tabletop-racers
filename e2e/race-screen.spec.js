@@ -56,7 +56,7 @@ test("first opened: Short loop, 3 laps, drawn, with no best and no options but L
   await expect(name(page)).toHaveText("Short loop");
   await expect(page.locator("#laps-value")).toHaveText("3");
   await expect(best(page)).toHaveText("–");
-  await expect(page.locator("#race-drawing svg > g")).toHaveCount(SHORT_LOOP.tiles.length);
+  await expect(page.locator("#race-drawing > svg > .piece")).toHaveCount(SHORT_LOOP.tiles.length);
   await expect(page.locator("#race-options .option")).toHaveCount(1);
   for (const hidden of ["Share", "Publish", "Track Builder", "Multiplayer"]) {
     await expect(page.getByRole("button", { name: hidden, exact: true })).toHaveCount(0);
@@ -110,7 +110,7 @@ test("Change track: the card tapped is shown", async ({ page }) => {
   await open(page);
   await pick(page, "Long loop");
   await expect(name(page)).toHaveText("Long loop");
-  await expect(page.locator("#race-drawing svg > g")).toHaveCount(LONG_LOOP.tiles.length);
+  await expect(page.locator("#race-drawing > svg > .piece")).toHaveCount(LONG_LOOP.tiles.length);
 });
 
 test("Race against: the number chosen races, and Settings has no opponents", async ({ page }) => {
