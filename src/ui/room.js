@@ -4,6 +4,7 @@
 import { readCode } from "../game/code.js";
 import { plainCode, readTrackId, surfacesOf } from "../game/layers.js";
 import { roomTrack } from "../game/lobby.js";
+import { lapsText } from "../game/race-screen.js";
 import { serverRows } from "../game/tournament.js";
 import { onTap, press } from "../input/tap.js";
 import { trackSvg } from "../render/tiles.js";
@@ -27,9 +28,6 @@ const RESULTS = {
   accepted: "Accepted",
   declined: "Declined",
 };
-
-/** @param {number} laps */
-const lapsText = (laps) => `${laps} ${laps === 1 ? "lap" : "laps"}`;
 
 /**
  * @typedef {{ id: number, name: string, track: string, layers?: string, laps: number, count: number, yours: boolean }} Item
@@ -175,7 +173,9 @@ export function createRoom(options) {
     const count = document.createElement("span");
     count.className = "count";
     count.setAttribute("aria-label", `${item.count} ${item.count === 1 ? "player" : "players"}`);
-    count.textContent = `👥 ${item.count}`;
+    count.innerHTML =
+      '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-people" /></svg> ';
+    count.append(String(item.count));
     const acts = document.createElement("span");
     acts.className = "acts";
     if (room.host) {
