@@ -165,6 +165,9 @@ test("on a 568 by 320 phone every choice and button can be reached", async ({ pa
   await page.setViewportSize({ width: 568, height: 320 });
   await setup(page, { races: 8, sources: ["builtIn", "fresh"], opponents: 3 });
   await expectFits(page);
+  // The back arrow is the red one of every other screen (#483).
+  const colour = (id) => page.locator(id).evaluate((el) => getComputedStyle(el).borderTopColor);
+  expect(await colour("#tournament-back")).toBe(await colour("#race-back"));
   await tapId(page, '#tournament [data-t-choose="pick"]');
   await expectFits(page);
   await tapId(page, '#tournament [data-t-choose="draw"]');

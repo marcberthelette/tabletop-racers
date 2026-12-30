@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
 import { LONG_LOOP, SHORT_LOOP } from "../src/game/tracks.js";
-import { hold, pick, syncOn, tap, tapId, toHome, toRace } from "./helpers.js";
+import { hold, openBuilderMenu, pick, syncOn, tap, tapId, toHome, toRace } from "./helpers.js";
 import { API } from "./lobby-helpers.js";
 
 async function open(page, address = "/?test") {
@@ -157,4 +157,36 @@ test("a lobby that connects after the player left is dropped", async ({ page }) 
   await page.waitForTimeout(2500);
   expect(await screen(page)).toBe("menu");
   await expect(page.locator("#lobby")).toBeHidden();
+});
+
+test("the tiles say what they are, the Race tile its laps, and the header icons are drawn", async ({
+  page,
+}) => {
+  await open(page);
+  await toRace(page);
+  await tapId(page, "#laps-less");
+  await toHome(page);
+  await expect(page.locator("#home-laps")).toHaveText("2 laps");
+  for (const id of ["#multiplayer", "#track-editor"]) {
+    await expect(page.locator(`${id} svg`)).toBeVisible();
+    await expect(page.locator(`${id} .tile-line`)).not.toBeEmpty();
+  }
+  // No colour emoji among the header icons (#484).
+  for (const id of ["#home-account", "#home-settings"]) {
+    await expect(page.locator(`${id} svg`)).toBeVisible();
+    await expect(page.locator(id)).toHaveText("");
+  }
+});
+
+test("More: Close is outlined like the other Close buttons, and New track takes its own row", async ({
+  page,
+}) => {
+  await open(page);
+  await toHome(page);
+  await openBuilderMenu(page);
+  await tap(page, "More");
+  const width = async (id) => (await page.locator(id).boundingBox()).width;
+  expect(await width("#build-new")).toBe(await width("#more-switches"));
+  await expect(page.locator("#more-close")).not.toHaveClass("main");
+  await expect(page.locator("#more-close")).toHaveCSS("border-radius", "12px");
 });

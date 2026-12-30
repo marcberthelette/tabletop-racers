@@ -82,7 +82,7 @@ import { API, createSync, newPlayerId } from "./sync.js";
 import { createRecordCheck } from "./record-check.js";
 import { createAgainst } from "./ui/against.js";
 import { createRaceScreen } from "./ui/race.js";
-import { stepLaps } from "./game/race-screen.js";
+import { lapsText, stepLaps } from "./game/race-screen.js";
 import { readSetup } from "./game/tournament.js";
 import { generateLap } from "./game/generate.js";
 import { emptyTrack } from "./game/builder.js";
@@ -290,6 +290,7 @@ const homeMessage = $("#home-message");
 const raceScreen = createRaceScreen();
 const records = createRecordCheck({
   syncing: () => isSyncing(account.get()),
+  guest: () => account.get().token === null,
   ask: (code, n) => sync.record(code, n),
   show: (line) => raceScreen.record(line),
 });
@@ -457,6 +458,7 @@ const showRecord = () => {
 const drawChoice = () => {
   const c = choice();
   write($("#home-track"), c.name);
+  write($("#home-laps"), c.mode === "laps" ? lapsText(laps) : "");
   raceScreen.show({
     name: c.name,
     track: c.track,

@@ -113,7 +113,10 @@ body .pad button[data-look="gas"] {
   border: 2px solid var(--btn-rim);
   border-radius: calc(var(--pad-size) * 0.28);
   background: var(--btn-glass);
-  box-shadow: 0 4px 0 rgb(0 0 0 / 30%);
+  /* A dark line outside the light rim, so a button stands out on the cream floor too. */
+  box-shadow:
+    0 0 0 2px rgb(0 0 0 / 60%),
+    0 4px 0 2px rgb(0 0 0 / 35%);
   transition: transform 80ms;
 }
 
@@ -210,6 +213,11 @@ body .pad button[data-look="gas"] {
   top: calc(env(safe-area-inset-top) + 16px);
   font-size: 22px;
   font-variant-numeric: tabular-nums;
+  /* No padding above or below: on a short screen the start lights hang just under it. */
+  padding: 0 14px;
+  border-radius: 999px;
+  /* A dark pill: white digits on the light oak were hard to read. */
+  background: var(--btn-glass);
 }
 
 #lap {
@@ -422,7 +430,7 @@ body:is(
   min-height: 48px;
   padding: 0 20px;
   border: 2px solid rgb(255 255 255 / 60%);
-  border-radius: 24px;
+  border-radius: 12px;
   background: transparent;
   color: #fff;
   font-size: 18px;
@@ -705,11 +713,11 @@ body[data-screen="builder"] #builder {
 }
 
 .screen.full .modes button:first-child {
-  border-radius: 22px 0 0 22px;
+  border-radius: 12px 0 0 12px;
 }
 
 .screen.full .modes button:last-child {
-  border-radius: 0 22px 22px 0;
+  border-radius: 0 12px 12px 0;
 }
 
 .screen.full .modes button:disabled {
@@ -801,6 +809,19 @@ body[data-screen="builder"] #builder {
   min-width: 0;
   padding: 0 4px;
   font-size: 14px;
+}
+
+/* Why Waypoints and Obstacles are greyed out (#483), in the grid's free cell. */
+#menu-why {
+  align-self: center;
+  margin: 0;
+  color: var(--panel-muted);
+  font-size: 12px;
+  line-height: 14px;
+}
+
+#menu-why[hidden] {
+  display: none;
 }
 
 /* Generate's four buttons, two by two. */
@@ -1180,6 +1201,7 @@ body:is(
     width: min(360px, calc(100vw - 48px));
   }
 
+  #more-card #build-new,
   #more-switches,
   #more-card #more-close {
     grid-column: 1 / -1;
@@ -1201,12 +1223,6 @@ body:is(
   border-color: var(--panel-accent);
   background: var(--panel-accent);
   color: #fff;
-}
-
-#more-card #more-close {
-  border-color: var(--panel-text);
-  background: var(--panel-text);
-  color: var(--panel-bg);
 }
 
 /* The choices behind Generate (spec 25-07): a small card like More. */
@@ -1343,7 +1359,7 @@ body[data-dialog="confirm"] #paused-card {
   min-height: 44px;
   padding: 0 12px;
   border: 2px solid var(--panel-border);
-  border-radius: 22px;
+  border-radius: 12px;
   background: transparent;
   color: var(--panel-text);
   font: inherit;
@@ -2422,11 +2438,16 @@ body[data-live] #paused-title {
   min-height: 0;
   overflow-y: auto;
   padding: 8px;
+}
+
+.full-body,
+#against-card {
   background:
     linear-gradient(var(--panel-bg) 30%, transparent) top / 100% 24px no-repeat local,
     linear-gradient(transparent, var(--panel-bg) 70%) bottom / 100% 24px no-repeat local,
     linear-gradient(rgb(0 0 0 / 22%), transparent) top / 100% 10px no-repeat scroll,
-    linear-gradient(transparent, rgb(0 0 0 / 22%)) bottom / 100% 10px no-repeat scroll;
+    linear-gradient(transparent, rgb(0 0 0 / 22%)) bottom / 100% 10px no-repeat scroll
+      var(--panel-bg);
 }
 
 .screen.full button {
@@ -3060,7 +3081,7 @@ body[data-live] #paused-title {
   color: #fff;
 }
 
-#tournament button,
+#tournament button:not(.back),
 #tour button {
   border-color: var(--panel-border);
   color: var(--panel-text);
@@ -3180,4 +3201,42 @@ body[data-cup] #restart,
 #cup-winner {
   font-size: 24px;
   font-weight: 700;
+}
+
+/* The drawn icons (#484): one flat set, in the colour of the text beside them. */
+.glyph {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  vertical-align: middle;
+}
+
+#home-tiles > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+#home-tiles > button .glyph {
+  width: 36px;
+  height: 36px;
+}
+
+.tile-word {
+  font-weight: 700;
+}
+
+.tile-line {
+  color: var(--panel-muted);
+  font-size: 14px;
+}
+
+#home-laps {
+  font-size: 14px;
 }
