@@ -11,6 +11,7 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped
 **Deliverable:** art assets
 **Guarded:** no
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: small
 
 ## Outcome
 The car exists as SVG files that look like today's code-drawn car. Nothing on screen changes yet.
@@ -45,6 +46,8 @@ Shapes and numbers are those of `TOY_CAR.parts`, `patternParts` (`src/game/cars.
 - One folder per car model, separate from the worlds' art.
 - Files are written once from today's numbers and committed; they are edited as art afterwards, so no generator is kept.
 - A unit test holds the file list, the view boxes and the rules above.
+- The test allows only geometry and paint attributes, plus `xmlns`, so no event handler can get in.
+- Every shape in a recoloured file states its `fill` (`#ffffff` or `none`); any line is a `path`.
 
 ## Acceptance scenarios
 - **Complete.** Given the car folder, when the test reads it, then every file in the table exists with its view box and size.

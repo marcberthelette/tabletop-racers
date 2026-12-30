@@ -21,9 +21,9 @@ New or better art (a later epic), a theme picker, interface art (buttons, icons,
 ## Contract
 Needs: [[spec-35-01-car-art]] gives the files. Provides: [[spec-35-04-track-from-files]] and [[spec-35-06-table-items-from-files]] use the loader.
 
-- A car's data names its art folder (`art: "toy"`); a world's data names its own (`art: "breakfast"`, under `src/assets/worlds/`).
+- A car's data names its art folder (`art: "toy"`); a world's data names its own (`art: "breakfast"`, under `src/assets/worlds/`). A `folder` below is the path under `src/assets/`: `cars/toy`, `worlds/breakfast`.
 - One loader, `src/render/art.js`: `loadArt(folders)` fetches every file of those folders once, each address carrying the build's version; `artSvg(folder, name)` then returns a file's text at once. The file names of a folder are listed in code beside the loader.
-- The race (PixiJS) makes a texture from a file's text. The pictures put the text inside their own SVG. A recoloured file takes its colour in place of `#ffffff`.
+- The race (PixiJS) makes a texture from a file's text. The pictures put the text inside their own SVG, with the root's `width` and `height` rewritten to tiles. A recoloured file takes its colour in place of `#ffffff`.
 
 ## Business rules
 - All art is loaded before the first screen that draws it. If a file fails to load, a message names it and offers a retry; nothing is drawn half.
