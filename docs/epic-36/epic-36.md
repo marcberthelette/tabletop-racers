@@ -7,6 +7,7 @@ updated: 2026-12-30
 # Epic 36: checkpoint gates
 
 **Status:** Specified — 2026-12-30
+**Epic review:** pending
 **Kind:** Feature
 
 ## Goal
