@@ -1,6 +1,6 @@
 // The start grid (spec 23-05): eight places behind the line on a lap track, in two staggered
 // columns along the middle of the road. Pure rules.
-import { isWaypoint } from "./layers.js";
+import { courseOf, pieceAt } from "./gates.js";
 import { footprint } from "./pieces.js";
 import { roadLine } from "./road.js";
 
@@ -48,11 +48,12 @@ export function gridPose(path, place) {
 }
 
 /**
- * Whether a car at `place`, the backmost in use, passes every waypoint on its way to the line: its
+ * Whether a car at `place`, the backmost in use, passes every gate on its way to the line: its
  * first crossing would count a lap (spec 23-06).
  * @param {{ x: number, y: number }[]} path @param {number} place
+ * @param {{ track: import("./track.js").Track, mode: import("./track.js").Mode }} course
  */
-export function freeLap(path, place) {
+export function freeLap(path, place, { track, mode }) {
   const pieces = /** @type {import("./track.js").Tile[]} */ (path);
   const { x, y } = gridPose(path, place);
   // On a cross, the later of its two passes: the one nearer the line.
@@ -61,16 +62,19 @@ export function freeLap(path, place) {
   );
   // On the start tile nothing lies between the car and the line.
   const from = stands === 0 ? pieces.length : stands;
-  return pieces.every((tile, i) => i === 0 || i >= from || !isWaypoint(tile));
+  const { road, gates } = courseOf(track, mode);
+  // A gate is at the entry of its piece: the car has it ahead when it stands before that piece.
+  return gates.every((p) => pieceAt(road, p).along > from);
 }
 
 /**
  * The player's place among `count` computer cars: the front, the back or a random one, and the
  * front whenever a car further back would get a free lap (spec 23-06).
  * @param {{ start: "front" | "back" | "random", count: number,
- *   path: { x: number, y: number }[], random: () => number }} options
+ *   path: { x: number, y: number }[], random: () => number,
+ *   track: import("./track.js").Track, mode: import("./track.js").Mode }} options
  */
-export function startPlace({ start, count, path, random }) {
-  if (start === "front" || freeLap(path, count)) return 0;
+export function startPlace({ start, count, path, random, track, mode }) {
+  if (start === "front" || freeLap(path, count, { track, mode })) return 0;
   return start === "back" ? count : Math.floor(random() * (count + 1));
 }

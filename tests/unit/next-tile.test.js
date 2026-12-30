@@ -25,30 +25,34 @@ function tiles(r, drive = () => autopilot(r)) {
   return seen;
 }
 
-test("follows the race: each tile in turn, then the start/finish tile, in a lap race", () => {
-  const r = race(SHORT_LOOP, "laps");
-  const want = [...r.path.slice(1), r.path[0]].map(at);
-  // The race ends on crossing the line, so the last step shows the line tile one last time.
-  assert.deepEqual(tiles(r).slice(0, want.length), want);
+/** The pieces the default gates lead into, then the line's. @param {ReturnType<typeof race>} r */
+const gatePieces = (r) => [
+  ...nextGatesAll(r).map((p) => at(r.path[p])),
+  at(r.mode === "laps" ? r.path[0] : r.path.at(-1)),
+];
+/** @param {ReturnType<typeof race>} r */
+const nextGatesAll = (r) => r.course.gates;
+
+test("follows the race: the piece of each gate in turn, then the line's", () => {
+  for (const [track, mode] of /** @type {const} */ ([
+    [SHORT_LOOP, "laps"],
+    [A_TO_B, "aToB"],
+  ])) {
+    const r = race(track, mode);
+    const want = gatePieces(r);
+    assert.deepEqual(tiles(r).slice(0, want.length), want);
+  }
 });
 
-test("A to B: after every tile before it, the finish tile is tinted", () => {
-  const r = race(A_TO_B, "aToB");
-  const seen = tiles(r);
-  const want = r.path.slice(1).map(at);
-  assert.deepEqual(seen.slice(0, want.length), want);
-  assert.equal(seen[want.length - 1], at(r.path.at(-1)));
-});
-
-test("the countdown tints the first tile to pass, the one after the start", () => {
+test("the countdown tints the piece of the first gate", () => {
   const r = race(SHORT_LOOP, "laps");
   assert.equal(r.state.phase, "countdown");
-  assert.equal(at(nextTile(r)), at(r.path[1]));
+  assert.equal(at(nextTile(r)), at(r.path[4]));
   for (let i = 0; i < COUNTDOWN; i++) r.step(NONE);
-  assert.equal(at(nextTile(r)), at(r.path[1]));
+  assert.equal(at(nextTile(r)), at(r.path[4]));
 });
 
-test("a missed tile stays tinted until it is passed", () => {
+test("a missed gate stays tinted until it is passed", () => {
   const r = race(A_TO_B, "aToB");
   while (r.state.phase === "countdown") r.step(NONE);
   const cut = [
@@ -68,7 +72,7 @@ test("a missed tile stays tinted until it is passed", () => {
   ];
   const drive = waypoints(r, cut);
   for (let i = 0; i < 20000 && r.state.missedUntil === 0; i++) r.step(drive());
-  assert.ok(r.state.missedUntil > 0, "a tile was missed");
+  assert.ok(r.state.missedUntil > 0, "a gate was missed");
   const skipped = r.path[r.state.next];
   assert.equal(at(nextTile(r)), at(skipped));
   for (let i = 0; i < 60; i++) r.step(NONE);

@@ -181,7 +181,7 @@ export function createOpponents({
     /** The way round this lap, the car's slot and lap taken in turns, and the piece waited for. */
     function route() {
       const by = aside && (slot + state.lap) % 2 ? aside : main;
-      return { ...by, next: by === main ? state.next : sideRoutePlace(sides, state) };
+      return { ...by, next: by === main ? state.road.next : sideRoutePlace(sides, state.road) };
     }
 
     /**
@@ -261,7 +261,7 @@ export function createOpponents({
       const to = tile.type === "jump" ? jumpParts(tile).gap : tile;
       return [
         state.lap,
-        mainPlace(sides, state),
+        mainPlace(sides, state.road),
         -Math.hypot(to.x + 0.5 - body.x, to.y + 0.5 - body.y),
       ];
     }

@@ -1,18 +1,17 @@
 // The light check of a run (spec 09-07): is this a valid time? Two tests and nothing more. The ghost
-// is as long as the time says, and the car went through every waypoint of the track, in order, for
-// the laps asked, ending at the line in the step the time says. Pure, and used by the server.
-// Speed, turning, the grass, falls, the start and copied ghosts are not tested, so a change to how
-// the car drives never means a change here.
+// is as long as the time says, and the car went through every gate of the track the race asks for,
+// in order, for the laps asked, ending at the line in the step the time says. Pure, and used by the
+// server. Speed, turning, the grass, falls, the start and copied ghosts are not tested, so a change
+// to how the car drives never means a change here.
 //
-// The ghost is the car every second step, rounded to 0.01 tile, so progress is known only to
-// within the rounding: a car a hair from a tile's edge may or may not have passed it. A careful
-// fake can still pass: that is the accepted cost of the light check, and cheating is handled by
-// people (`make reset-player`).
+// The ghost is the car every second step, rounded to 0.01 tile, so a car a hair from a gate or the
+// line may or may not have passed it, and everything is taken in the run's favour. A careful fake
+// can still pass: that is the accepted cost of the light check, and cheating is handled by people
+// (`make reset-player`).
+import { courseOfRoad, crossesGate, nothingPassed, passGate, waiting } from "./gates.js";
 import { EVERY, FIELDS } from "./ghost.js";
-import { nextWaypoint } from "./layers.js";
-import { footprint, jumpParts, sizeOf } from "./pieces.js";
-import { STEP, checkTrack, placesOf } from "./track.js";
-import { countPieces, sideAt } from "./ways.js";
+import { sizeOf } from "./pieces.js";
+import { STEP, checkTrack } from "./track.js";
 
 /** Half a rounding step, in tiles: positions are kept to 0.01. */
 const HALF = 0.005;
@@ -20,6 +19,11 @@ const HALF = 0.005;
 const POSITION = 2 * HALF * Math.SQRT2 + 0.0005;
 /** What a car can have moved in the last step of an odd time, in tiles: far more than any car does. */
 const ONE_STEP = 0.25;
+/**
+ * How much wider than the race a gate is taken here, in tiles: to the tile's edge, so phones on a
+ * game without gates still send their times. Never narrower once shipped.
+ */
+export const GATE_SLACK = 0.13;
 
 /**
  * @typedef {{ ok: true } | { ok: false, reason: string }} Verdict
@@ -37,7 +41,8 @@ export function checkRun({ track, mode, laps, time, samples }) {
   }
   const result = checkTrack(track, mode);
   if (!result.ok) return refuse("tiles");
-  const { path, links, sides } = result;
+  const { path, links } = result;
+  const course = courseOfRoad(result, mode);
   const last = path.length - 1;
   const target = mode === "laps" ? laps : 1;
 
@@ -45,66 +50,84 @@ export function checkRun({ track, mode, laps, time, samples }) {
   const y = (/** @type {number} */ i) => samples[i * FIELDS + 1] / 100;
   const scale = (/** @type {number} */ i) => samples[i * FIELDS + 3];
 
-  // Progress, as the race counts it, on the samples and the middle of each pair of them.
   const MARGIN = HALF + 0.001;
   const line = mode === "laps" ? path[0] : path[last];
   const heading = mode === "laps" ? (links[0].out?.dir ?? 0) : ((links[last].in?.dir ?? 0) + 2) % 4;
   const [dx, dy] = STEP[heading];
   const along = (/** @type {number} */ px, /** @type {number} */ py) =>
     (px - line.x - 0.5) * dx + (py - line.y - 0.5) * dy;
-  const inside = (
-    /** @type {import("./track.js").Tile} */ tile,
-    /** @type {number} */ px,
-    /** @type {number} */ py,
-    /** @type {number} */ m,
-  ) => {
-    const { cols, rows } = sizeOf(tile);
-    return px >= tile.x - m && px < tile.x + cols + m && py >= tile.y - m && py < tile.y + rows + m;
+  const onLine = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ m) => {
+    const { cols, rows } = sizeOf(line);
+    return px >= line.x - m && px < line.x + cols + m && py >= line.y - m && py < line.y + rows + m;
   };
-  // A flight cannot be seen in a ghost (spec 32-02): the far ramp may have been landed on or not,
-  // and whatever lies in a gap may have been driven or flown over, so both are held.
-  const gaps = track.tiles
-    .filter((t) => t.type === "jump")
-    .map((t) => ({ ...jumpParts(t).gap, type: /** @type {const} */ ("straight"), rotation: 0 }));
-  /** @type {Map<import("./track.js").Tile, import("./track.js").Tile[]>} the gaps a piece lies in */
-  const under = new Map(
-    [...placesOf(result).map(([tile]) => tile), line].map((tile) => [
-      tile,
-      /** @type {import("./track.js").Tile[]} */ (gaps).filter((gap) =>
-        footprint(tile).some((c) => c.x === gap.x && c.y === gap.y),
-      ),
-    ]),
-  );
-  const inGap = (/** @type {import("./track.js").Tile} */ tile, px = 0, py = 0) =>
-    under.get(tile)?.some((gap) => inside(gap, px, py, MARGIN)) === true;
-  /**
-   * Whether the car at this point has done a piece: surely, maybe or not.
-   * @param {import("./track.js").Tile} tile @param {import("./track.js").Link} link
-   * @returns {"sure" | "maybe" | "no"}
-   */
-  const done = (tile, link, px = 0, py = 0) => {
-    if (tile.type === "jump") {
-      const [cell] = /** @type {import("./pieces.js").Port} */ (link.out).cells;
-      return inside({ ...cell, type: "straight", rotation: 0 }, px, py, MARGIN) ? "maybe" : "no";
-    }
-    if (inGap(tile, px, py)) return "maybe";
-    if (inside(tile, px, py, -MARGIN)) return "sure";
-    return inside(tile, px, py, MARGIN) ? "maybe" : "no";
-  };
-  const first = nextWaypoint(path, 0);
-  // There are possible states, each the next waypoint to pass on the main way and on a side way
-  // (spec 32-11) and the laps done, and a point that is close to an edge splits one into two. `held`
-  // is a cross whose pass was just counted, which counts no other until the car may be off it
-  // (spec 32-07).
-  /** @typedef {{ next: number, sideNext: number, laps: number, held?: import("./track.js").Tile }} Progress */
+
+  // There are possible states, as a point close to the line splits one into two. `waits`: the car
+  // started behind the line and no gate counts before it has crossed it. `loose`: a gate counted
+  // only thanks to the slack, so the race may not have counted it.
+  /** @typedef {{ passed: import("./gates.js").Passed, laps: number, waits: boolean,
+   *   loose: boolean }} Progress */
+  const behind = mode === "laps" && along(x(0), y(0)) < -MARGIN;
   /** @type {Map<string, Progress>} */
-  let states = new Map([["", { next: first, sideNext: 0, laps: 0 }]]);
+  let states = new Map([["", { passed: nothingPassed(), laps: 0, waits: behind, loose: false }]]);
   const keyed = (/** @type {Progress[]} */ list) =>
-    new Map(list.map((p) => [`${p.next},${p.sideNext},${p.laps},${p.held ? 1 : 0}`, p]));
+    new Map(
+      list.map((p) => [
+        `${p.passed.seg},${p.passed.a},${p.passed.b},${p.laps},${p.waits},${p.loose}`,
+        p,
+      ]),
+    );
+
+  /**
+   * Count the gates crossed between two samples. Counting one never does harm, as gates count in
+   * order, so each is counted when in doubt.
+   * @param {number} i the later sample
+   */
+  const cross = (i) => {
+    const from = { x: x(i - 1), y: y(i - 1) };
+    const to = { x: x(i), y: y(i) };
+    /** A point moved `by` along a gate's direction. */
+    const nudge = (
+      /** @type {{ x: number, y: number }} */ p,
+      /** @type {import("./gates.js").GateLine} */ gate,
+      /** @type {number} */ by,
+    ) => ({ x: p.x + gate.dx * by, y: p.y + gate.dy * by });
+    for (const state of states.values()) {
+      if (state.waits) continue;
+      // More than one gate can lie between two samples.
+      for (let found = true; found;) {
+        found = false;
+        for (const place of waiting(course, state.passed).places) {
+          const gate = /** @type {import("./gates.js").GateLine} */ (course.lines.get(place));
+          if (
+            !crossesGate(
+              gate,
+              nudge(from, gate, -MARGIN),
+              nudge(to, gate, MARGIN),
+              GATE_SLACK + MARGIN,
+            )
+          )
+            continue;
+          state.passed = /** @type {import("./gates.js").Passed} */ (
+            passGate(course, state.passed, place)
+          );
+          state.loose ||= !crossesGate(
+            gate,
+            nudge(from, gate, MARGIN),
+            nudge(to, gate, -MARGIN),
+            -MARGIN,
+          );
+          found = true;
+          break;
+        }
+      }
+    }
+    states = keyed([...states.values()]);
+  };
+
   let before = along(x(0), y(0));
   /**
-   * Count the car at this point. A lap counts when the car goes from behind the line to past it
-   * with every tile passed; a car that only touches the line and turns back has not crossed.
+   * Count the line at this point. A lap counts when the car goes from behind the line to past it
+   * with every gate passed; a car that only touches the line and turns back has not crossed.
    * @param {number} px @param {number} py
    */
   const visit = (px, py) => {
@@ -112,61 +135,49 @@ export function checkRun({ track, mode, laps, time, samples }) {
     /** @type {Progress[]} */
     const found = [];
     for (const state of states.values()) {
-      const was = state.held;
-      const held = was && inside(was, px, py, -MARGIN) ? was : undefined;
-      // The pieces that may count here; each that only may is tried both ways.
-      const side = sideAt(sides, state.next);
-      /** @type {import("./track.js").Tile[]} */
-      const open = [];
-      /** @type {Set<import("./track.js").Tile>} */
-      const sure = new Set();
-      countPieces(result, state, (tile, link) => {
-        const verdict = done(tile, link, px, py);
-        if (verdict === "sure") sure.add(tile);
-        if (verdict === "maybe") open.push(tile);
-        return false;
-      });
-      for (let pick = 0; pick < 1 << open.length; pick++) {
-        const taken = (/** @type {import("./track.js").Tile} */ tile) =>
-          sure.has(tile) || (pick & (1 << open.indexOf(tile))) > 0;
-        const counted = countPieces(result, state, taken, held);
-        const next = counted?.next ?? state.next;
-        const sideNext = counted?.sideNext ?? (side ? state.sideNext : 0);
-        const passed = counted?.tile.type === "cross" ? counted.tile : held;
-        const crossed =
-          next > last && inside(line, px, py, -MARGIN) && before < -MARGIN && now > MARGIN;
-        const maybe =
-          next > last && inside(line, px, py, MARGIN) && before <= MARGIN && now >= -MARGIN;
-        if (!crossed || inGap(line, px, py)) {
-          found.push({ next, sideNext, laps: state.laps, held: passed });
-        }
-        if (maybe) found.push({ next: first, sideNext: 0, laps: state.laps + 1, held: passed });
+      const maybe = onLine(px, py, MARGIN) && before <= MARGIN && now >= -MARGIN;
+      if (maybe && state.waits) {
+        found.push({ ...state, waits: false });
+        continue;
+      }
+      const ready = maybe && waiting(course, state.passed).finish;
+      const sure = onLine(px, py, -MARGIN) && before < -MARGIN && now > MARGIN;
+      // A crossing that is sure, after gates that were, is the race's own: the lap must count.
+      if (!(ready && sure && !state.loose)) found.push(state);
+      if (ready) {
+        found.push({ passed: nothingPassed(), laps: state.laps + 1, waits: false, loose: false });
       }
     }
     states = keyed(found);
     before = now;
   };
 
-  // A sample of a car that is not full size is a fall: nothing is counted there, and where the car
-  // comes back it is counted afresh, never from the other side of a jump.
-  let lost = scale(0) !== 100;
-  if (!lost) visit(x(0), y(0));
+  // A sample of a car that is bigger than full size is a flight, which counts gates and nothing
+  // else; a smaller one is a fall: nothing is counted there, and where the car comes back it is
+  // counted afresh, never from the other side of the gap.
+  let lost = scale(0) < 100;
+  if (scale(0) === 100) visit(x(0), y(0));
   for (let i = 1; i < n; i++) {
     // Before the last pair of samples the race must not be over.
     if (i === n - 1) {
       states = keyed([...states.values()].filter((p) => p.laps < target));
       if (states.size === 0) return refuse("tiles");
     }
-    if (scale(i) !== 100) {
+    if (scale(i) < 100) {
+      // The step that leaves the table still counts, and may not be sampled whole.
+      if (!lost) cross(i);
       lost = true;
       continue;
     }
     if (lost) {
       before = along(x(i), y(i));
       lost = false;
-    } else {
-      visit((x(i - 1) + x(i)) / 2, (y(i - 1) + y(i)) / 2);
+      continue;
     }
+    cross(i);
+    if (scale(i) > 100) continue;
+    if (scale(i - 1) > 100) before = along(x(i), y(i));
+    else visit((x(i - 1) + x(i)) / 2, (y(i - 1) + y(i)) / 2);
     visit(x(i), y(i));
   }
 
@@ -180,11 +191,10 @@ export function checkRun({ track, mode, laps, time, samples }) {
   const highest = odd ? MARGIN : ONE_STEP + POSITION;
   // With an odd time the car is still a step short of the line's tile as well.
   const room = odd ? ONE_STEP + POSITION : MARGIN;
-  const atLine =
-    scale(k) === 100 && inside(line, x(k), y(k), room) && now >= lowest && now <= highest;
-  for (const { next, laps: done } of states.values()) {
+  const atLine = scale(k) === 100 && onLine(x(k), y(k), room) && now >= lowest && now <= highest;
+  for (const { passed, laps: done } of states.values()) {
     if (done === target) return { ok: true };
-    if (done === target - 1 && next > last && atLine) return { ok: true };
+    if (done === target - 1 && waiting(course, passed).finish && atLine) return { ok: true };
   }
   return refuse("tiles");
 }

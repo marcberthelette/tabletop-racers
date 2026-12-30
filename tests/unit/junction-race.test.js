@@ -6,7 +6,7 @@ import { checkRun } from "../../src/game/check.js";
 import { createRecorder } from "../../src/game/ghost.js";
 import { createRemotes, positionOf, progressOf } from "../../src/game/liverace.js";
 import { OPPONENT_LEVELS, createOpponents } from "../../src/game/opponents.js";
-import { createRace, nextTiles } from "../../src/game/race.js";
+import { createRace, nextGates } from "../../src/game/race.js";
 import { roadLine } from "../../src/game/road.js";
 import { checkTrack } from "../../src/game/track.js";
 import { sideRoute } from "../../src/game/ways.js";
@@ -81,38 +81,30 @@ test("either way: a lap by each counts, and the run is accepted", () => {
   }
 });
 
-test("both ways' next pieces are awaited until one is finished, then the join", () => {
+/** The pieces the awaited gates lead into. @param {Race} r */
+const awaited = (r) => {
+  const pieces = [r.path, ...r.sides.map((side) => side.path)].flat();
+  return cells(nextGates(r).gates.map((p) => pieces[p]));
+};
+
+test("both ways' gates are awaited until one way is passed, then what follows the join", () => {
   const r = start();
-  assert.deepEqual(cells(nextTiles(r)), ["4,2"]);
+  const gates = awaited(r);
   drive(r, follow(r, lines(r)[0]), () => on(r) !== "3,4");
-  assert.deepEqual(cells(nextTiles(r)), ["3,5", "4,4"]);
-  put(r, 4.5, 4.5);
-  put(r, 5.5, 4.5);
-  assert.deepEqual(cells(nextTiles(r)), ["6,4"]);
+  assert.equal(nextGates(r).gates.length, 2, "one gate on each way");
+  drive(r, follow(r, lines(r)[0]), () => on(r) !== "6,4");
+  assert.equal(r.state.way, 0);
+  assert.ok(!awaited(r).some((c) => gates.includes(c)));
 });
 
-test("half and half: part of each way does not count the join", () => {
+test("half and half: a car may turn back and take the other way", () => {
   const r = start();
-  drive(r, follow(r, lines(r)[0]), () => on(r) !== "3,4");
-  const split = r.state.next;
-  put(r, 4.5, 4.5);
-  // Across to the side way's end: its first pieces were never passed.
-  put(r, 5.5, 5.5);
-  put(r, 6.5, 5.5);
-  put(r, 6.5, 4.5);
-  assert.equal(r.state.next, split + 1, "still waiting for the second straight piece");
-  // Turn back and take the side way from its start.
-  for (const [x, y] of [
-    [3.5, 5.5],
-    [4.5, 5.5],
-    [5.5, 5.5],
-    [6.5, 5.5],
-    [6.5, 4.5],
-  ]) {
-    put(r, x, y);
-  }
-  assert.deepEqual(cells(nextTiles(r)), ["7,4"]);
-  assert.equal(r.state.way, 0);
+  drive(r, follow(r, lines(r)[1]), () => on(r) !== "5,5");
+  assert.equal(r.state.way, 1);
+  const straight = lines(r)[0];
+  drive(r, follow(r, straight), () => on(r) !== "7,4");
+  assert.equal(r.state.lap, 0);
+  assert.equal(nextGates(r).gates.length <= 1, true);
 });
 
 test("run check: a car that cuts across the split is refused", () => {
@@ -185,7 +177,7 @@ test("computer: three cars at every level take both ways and all finish", () => 
   }
 });
 
-test("standings: a friend driving the side way keeps advancing, waypoints removed or not", () => {
+test("standings: a friend driving the side way keeps advancing", () => {
   const cut = {
     ...SPLIT_LAP,
     tiles: SPLIT_LAP.tiles.map((t) => (t.x === 7 ? { ...t, skip: true } : t)),
@@ -193,7 +185,7 @@ test("standings: a friend driving the side way keeps advancing, waypoints remove
   for (const track of [SPLIT_LAP, cut]) {
     for (const way of [0, 1]) {
       const r = start(track, 2);
-      const remotes = createRemotes(r.path, Infinity, r.sides);
+      const remotes = createRemotes(r.path, Infinity, r.sides, r);
       remotes.join("friend");
       let at = 0;
       let before = 0;
@@ -203,7 +195,7 @@ test("standings: a friend driving the side way keeps advancing, waypoints remove
           remotes.add("friend", positionOf(r.state.car, r.state.time), (at += 100));
           const reached = remotes.progress("friend");
           assert.ok(reached >= before - 1, `${reached} after ${before}, way ${way}`);
-          const own = progressOf(r.state, r.path.length, r.sides);
+          const own = progressOf(r.state, r.path.length, r.sides, r, r.state.car);
           // Removed waypoints make one step of up to four, a sample earlier or later.
           assert.ok(Math.abs(reached - own) <= 4, `${reached} is not ${own}, way ${way}`);
           before = reached;

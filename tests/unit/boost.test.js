@@ -6,7 +6,7 @@ import { createRace } from "../../src/game/race.js";
 import { RULES_VERSION } from "../../src/game/rules.js";
 import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
-import { drifter } from "../drifter.js";
+import { drifter, oneGate } from "../drifter.js";
 
 const EGG_CUP = /** @type {any} */ (TRACKS.find((t) => t.id === "egg-cup")).track;
 
@@ -151,7 +151,7 @@ test("the same every time: a boosted drive is exactly repeatable", () => {
 
 test("a drift lap can win time: the same fixed drive is faster with the boost, on the egg cup", () => {
   const lap = (/** @type {import("../../src/game/cars.js").Car} */ car) => {
-    const r = createRace({ track: EGG_CUP, mode: "laps", laps: 1, car });
+    const r = createRace({ track: oneGate(EGG_CUP, "laps"), mode: "laps", laps: 1, car });
     const drv = drifter(r);
     let earned = 0;
     for (let i = 0; i < 60 * 600 && r.state.phase !== "finished"; i++) {

@@ -1244,6 +1244,8 @@ const start = (entry) => {
             count,
             path: gridPath(next.track),
             random: startDraw,
+            track: next.track,
+            mode: next.mode,
           })
         : undefined;
   race = createRace({

@@ -8,6 +8,8 @@ import { createRecorder } from "../../src/game/ghost.js";
 import { createRemotes, positionOf } from "../../src/game/liverace.js";
 import { OPPONENT_LEVELS, createOpponents } from "../../src/game/opponents.js";
 import { createRace } from "../../src/game/race.js";
+import { withGates } from "../../src/game/gates.js";
+import { checkTrack } from "../../src/game/track.js";
 import { BARE_GAP_LAP, GAP_ROAD_LAP, STRAIGHT_JUMP } from "../jumps.js";
 
 const car = CARS[0];
@@ -15,8 +17,16 @@ const COAST = { left: false, right: false, gas: false, brake: false };
 const GAS = { ...COAST, gas: true };
 const BRAKE = { ...COAST, brake: true };
 
+/** The straight A to B jump track with its gate on the seam past the far ramp. */
+const gatedAt = (/** @type {number} */ place) => {
+  const check = checkTrack(STRAIGHT_JUMP, "aToB");
+  assert.ok(check.ok);
+  return withGates(STRAIGHT_JUMP, check, [place]);
+};
+const GATED = gatedAt(3);
+
 /** A race on the straight A to B jump track, past its countdown. */
-const race = (track = STRAIGHT_JUMP) => {
+const race = (track = GATED) => {
   const r = createRace({ track, mode: "aToB", laps: 1, car });
   while (r.state.phase === "countdown") r.step(COAST);
   return r;
@@ -24,7 +34,7 @@ const race = (track = STRAIGHT_JUMP) => {
 /** The car heading east at this speed, on the middle of the road. @param {ReturnType<typeof race>} r @param {number} x @param {number} speed */
 const launch = (r, x, speed) => {
   // Past the straight before the jump.
-  r.state.next = jumpAt(r);
+  r.state.road.next = jumpAt(r);
   Object.assign(r.state.car, { x, y: 3.5, heading: Math.PI / 2, speed, vx: speed, vy: 0 });
 };
 /** Hold these controls while `while_` answers true. @param {ReturnType<typeof race>} r @param {typeof COAST} controls @param {() => boolean} while_ @param {(() => void)} [each] */
@@ -60,13 +70,13 @@ test("a car fast enough flies, keeps its way, lands after a tile and the jump co
         heading ||= c.heading;
         assert.equal(c.heading, heading, "no steering in the air");
         assert.ok(c.vx > car.topSpeed * 0.9);
-        assert.equal(r.state.next, at, "nothing counts in the air");
+        assert.equal(r.state.road.next, at, "nothing counts in the air");
       }
     },
   );
   assert.ok(flew > 0);
   assert.ok(from >= 3 && to - from < 1);
-  assert.equal(r.state.next, at + 1);
+  assert.equal(r.state.road.next, at + 1);
 });
 
 test("a flight lasts one tile whatever the steering, gas or brake", () => {
@@ -79,7 +89,7 @@ test("a flight lasts one tile whatever the steering, gas or brake", () => {
   assert.ok(r.state.car.x - took >= 1 - 0.05 && r.state.car.x - took <= 1 + 0.05);
 });
 
-test("slow: at 45% it drives into the gap, the jump does not count and Missed a tile shows", () => {
+test("slow: at 45% it drives into the gap, and no jump is compulsory: the gate past it counts", () => {
   const r = race();
   launch(r, 2.9, car.topSpeed * 0.45);
   let air = 0;
@@ -90,10 +100,10 @@ test("slow: at 45% it drives into the gap, the jump does not count and Missed a 
     () => (air = Math.max(air, r.state.car.air)),
   );
   assert.equal(air, 0);
-  drive(r, GAS, () => r.state.car.x < 6.6 && r.state.missedUntil === 0);
-  assert.equal(r.state.next, jumpAt(r));
-  assert.ok(r.state.missedUntil > 0, "Missed a tile at the line");
-  assert.notEqual(r.state.phase, "finished");
+  drive(r, GAS, () => r.state.car.x < 6.6 && r.state.phase !== "finished");
+  assert.equal(r.state.lap, 1);
+  assert.equal(r.state.missedUntil, 0);
+  assert.equal(r.state.phase, "finished");
 });
 
 test("go back: after a missed jump, back behind the ramp and fast, it counts", () => {
@@ -103,14 +113,14 @@ test("go back: after a missed jump, back behind the ramp and fast, it counts", (
   // Reversing is too slow to fly: back through the gap, off the ramp.
   drive(r, BRAKE, () => r.state.car.x > 1.2);
   assert.equal(r.state.car.air, 0);
-  assert.equal(r.state.next, jumpAt(r));
+  assert.equal(r.state.road.next, jumpAt(r));
   drive(r, GAS, () => r.state.phase !== "finished");
   assert.equal(r.state.phase, "finished");
 });
 
 test("flown backwards, the jump does not count", () => {
   const r = race();
-  r.state.next = jumpAt(r);
+  r.state.road.next = jumpAt(r);
   Object.assign(r.state.car, {
     x: 4.1,
     y: 3.5,
@@ -127,20 +137,30 @@ test("flown backwards, the jump does not count", () => {
     () => (air = Math.max(air, r.state.car.air)),
   );
   assert.ok(air > 0);
-  assert.equal(r.state.next, jumpAt(r));
+  assert.equal(r.state.road.next, jumpAt(r));
 });
 
-test("a fall after the jump counted brings the car back on the far ramp, facing on", () => {
+test("a fall past the gate brings the car back on the piece past it, facing on", () => {
   const r = race();
   launch(r, 2.9, car.topSpeed);
-  drive(r, COAST, () => r.state.next === jumpAt(r));
+  drive(r, COAST, () => r.state.road.next === jumpAt(r));
+  drive(r, GAS, () => r.state.last === 0);
   Object.assign(r.state.car, { y: -0.2 });
   drive(r, COAST, () => r.state.fall === 0);
   drive(r, COAST, () => r.state.car.falling);
-  assert.equal(r.state.car.x, 4.5);
-  assert.equal(r.state.car.y, 3.5);
+  assert.deepEqual([r.state.car.x, r.state.car.y], [5.5, 3.5]);
   assert.equal(r.state.car.heading, Math.PI / 2);
   assert.equal(r.state.car.air, 0);
+});
+
+test("a fall past a gate on the jump brings the car back before it", () => {
+  const r = race(gatedAt(2));
+  launch(r, 1.9, car.topSpeed);
+  drive(r, COAST, () => r.state.last === 0);
+  Object.assign(r.state.car, { y: -0.2 });
+  drive(r, COAST, () => r.state.fall === 0);
+  drive(r, COAST, () => r.state.car.falling);
+  assert.deepEqual([r.state.car.x, r.state.car.y], [1.5, 3.5]);
 });
 
 test("off the table is judged only on landing", () => {
@@ -254,7 +274,7 @@ const recorded = (
   assert.equal(r.state.phase, "finished");
   const samples = /** @type {Int16Array} */ (recorder.samples(r.state.time));
   return {
-    track: STRAIGHT_JUMP,
+    track: GATED,
     mode: /** @type {const} */ ("aToB"),
     laps: 1,
     time: r.state.time,
@@ -275,7 +295,7 @@ test("run check: a finished jump run is accepted, one with the jump retaken too"
   assert.deepEqual(checkRun(retaken), { ok: true });
 });
 
-test("run check: a run that never reaches the far ramp is refused", () => {
+test("run check: a run that goes round a gate is refused", () => {
   // East along row 3, up a row to pass the far ramp, and back down to the finish.
   const points = [
     [0.5, 3.5],
@@ -297,7 +317,7 @@ test("run check: a run that never reaches the far ramp is refused", () => {
     list.flatMap(([x, y]) => [Math.round(x * 100), Math.round(y * 100), 250, 100]),
   );
   const run = {
-    track: STRAIGHT_JUMP,
+    track: GATED,
     mode: /** @type {const} */ ("aToB"),
     laps: 1,
     time: (list.length - 1) * 2,

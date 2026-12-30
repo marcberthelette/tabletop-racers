@@ -13,7 +13,7 @@ import { TOY_CAR } from "../../src/game/cars.js";
 import { createRecorder } from "../../src/game/ghost.js";
 import { createRace } from "../../src/game/race.js";
 import { TRACKS } from "../../src/game/tracks.js";
-import { drifter } from "../drifter.js";
+import { drifter, oneGate } from "../drifter.js";
 import { honest } from "../honest.js";
 
 const SHORT = TRACKS[0];
@@ -52,7 +52,7 @@ test("honest runs pass with no burst at all, and with many", () => {
 });
 
 test("a boosted run passes: the boost is speed, and speed is not tested", () => {
-  const built = TRACKS[2];
+  const built = { ...TRACKS[2], track: oneGate(TRACKS[2].track, "laps") };
   const race = createRace({ track: built.track, mode: built.mode, laps: 1, car: TOY_CAR });
   const recorder = createRecorder();
   const drive = drifter(race);
@@ -146,7 +146,8 @@ test("speed is not tested: the same tiles at three times the top speed pass", ()
   if (keep[keep.length - 1] !== n - 1) keep.push(n - 1);
   const samples = new Int16Array(keep.length * FIELDS);
   keep.forEach((from, to) => samples.set(run.samples.slice(at(from), at(from + 1)), at(to)));
-  const fast = { ...run, samples, time: (keep.length - 1) * EVERY };
+  // The same odd or even time as the run, so the finish is read the same way.
+  const fast = { ...run, samples, time: (keep.length - 1) * EVERY + (run.time % EVERY) };
   assert.deepEqual(checkRun(fast), { ok: true });
 });
 

@@ -5,11 +5,12 @@ import { TOY_CAR } from "../../src/game/cars.js";
 import { checkRun } from "../../src/game/check.js";
 import { onRoad } from "../../src/game/drive.js";
 import { createRecorder } from "../../src/game/ghost.js";
+import { withGates } from "../../src/game/gates.js";
 import { createRemotes } from "../../src/game/liverace.js";
 import { OPPONENT_LEVELS, createOpponents } from "../../src/game/opponents.js";
 import { centre, footprint } from "../../src/game/pieces.js";
-import { createRace, respawnPose } from "../../src/game/race.js";
-import { checkTrack } from "../../src/game/track.js";
+import { createRace, poseOn } from "../../src/game/race.js";
+import { checkTrack, linksOf } from "../../src/game/track.js";
 import { WIDE_LAP, mirrored, turned } from "../wide.js";
 
 /** @typedef {import("../../src/game/track.js").Tile} Tile */
@@ -29,9 +30,12 @@ const middle = (without = []) =>
     return forward ? list : list.reverse();
   });
 
+/** The wide lap with its one gate on the wide curve. */
+const GATED = withGates(WIDE_LAP, checked, [placeOf("wideCurve")]);
+
 /** Carry a car along the points, a step at each. @param {{ x: number, y: number }[]} points */
 function carried(points) {
-  const race = createRace({ track: WIDE_LAP, mode: "laps", laps: 1, car: TOY_CAR });
+  const race = createRace({ track: GATED, mode: "laps", laps: 1, car: TOY_CAR });
   while (race.state.phase === "countdown")
     race.step({ left: false, right: false, gas: false, brake: false });
   // Round to the line, along it and just past: the lap starts and ends half way over the line.
@@ -74,17 +78,28 @@ test("wide is road: every point of the middle of the lap is on the road, mirrore
   }
 });
 
-test("a lap through every new piece counts, one that leaves a wide piece out does not", () => {
+test("a lap through a gate on a wide piece counts", () => {
   assert.equal(carried(middle().slice(1)).lap, 1);
-  // Kept off every cell of the piece: touching one is passing it.
-  const cells = footprint(path[placeOf("wideCurve")]);
-  // A carried car lags a hair behind its point, so keep a margin from the piece.
-  const near = (/** @type {number} */ d, /** @type {number} */ e) => (/** @type {number[]} */ c) =>
-    cells.some((q) => q.x === Math.floor(c[0] + d) && q.y === Math.floor(c[1] + e));
-  const around = middle()
-    .slice(1)
-    .filter((p) => ![-0.2, 0, 0.2].some((d) => [-0.2, 0, 0.2].some((e) => near(d, e)([p.x, p.y]))));
-  assert.equal(carried(around).lap, 0);
+});
+
+test("a gate on a wide piece is as wide as its road", () => {
+  const race = createRace({ track: GATED, mode: "laps", laps: 1, car: TOY_CAR });
+  while (race.state.phase === "countdown")
+    race.step({ left: false, right: false, gas: false, brake: false });
+  const [[place, gate]] = race.course.lines;
+  assert.ok(Math.abs(gate.half - 0.87) < 1e-9);
+  /** Push the car across the gate, this far to the side of its middle. */
+  const across = (/** @type {number} */ aside) => {
+    Object.assign(race.state.car, {
+      x: gate.x - gate.dx * 0.1 - gate.dy * aside,
+      y: gate.y - gate.dy * 0.1 + gate.dx * aside,
+    });
+    race.push({ dx: gate.dx * 0.2, dy: gate.dy * 0.2, dvx: 0, dvy: 0 });
+  };
+  across(0.95);
+  assert.equal(race.state.last, 0);
+  across(0.8);
+  assert.equal(race.state.last, place);
 });
 
 test("computer cars: every level drives the lap to the finish without falling", () => {
@@ -113,9 +128,9 @@ test("computer cars: every level drives the lap to the finish without falling", 
   }
 });
 
-test("run check: the recorded lap is a time, and is not with a piece cut out", () => {
+test("run check: the recorded lap is a time", () => {
   const cars = createOpponents({
-    track: WIDE_LAP,
+    track: GATED,
     mode: "laps",
     laps: 1,
     car: TOY_CAR,
@@ -130,24 +145,14 @@ test("run check: the recorded lap is a time, and is not with a piece cut out", (
   }
   const samples = recorder.samples(state.time);
   assert.ok(samples);
-  const run = { track: WIDE_LAP, mode: /** @type {const} */ ("laps"), laps: 1, time: state.time };
+  const run = { track: GATED, mode: /** @type {const} */ ("laps"), laps: 1, time: state.time };
   assert.deepEqual(checkRun({ ...run, samples }), { ok: true });
-
-  const cells = footprint(path[placeOf("wideCurve")]);
-  const cut = samples.slice();
-  for (let i = 4; i < cut.length; i += 4) {
-    const x = Math.floor(cut[i] / 100);
-    const y = Math.floor(cut[i + 1] / 100);
-    // Somewhere else instead: a jump straight over would be read as passing through.
-    if (cells.some((c) => c.x === x && c.y === y)) cut.set([0, 0], i);
-  }
-  assert.equal(checkRun({ ...run, samples: cut }).ok, false);
 });
 
 test("a fall after a wide piece: the car comes back on its road, facing onwards", () => {
   for (const type of ["wideCurve", "wideStraight", "widen", "innerTurn", "outerTurn"]) {
     const at = placeOf(type);
-    const place = respawnPose(path, "laps", at + 1);
+    const place = poseOn(path[at], linksOf(path, "laps")[at]);
     assert.ok(onRoad(WIDE_LAP, place.x, place.y), type);
     assert.ok(
       footprint(path[at]).some((c) => c.x === Math.floor(place.x) && c.y === Math.floor(place.y)),

@@ -1,22 +1,36 @@
-// A race against the clock: the countdown, the timer in game steps, and progress tile by tile.
+// A race against the clock: the countdown, the timer in game steps, and progress gate by gate
+// (spec 36-02).
 // Pure rules: the same controls step for step give the same times.
 import { STEP, createDrive, offTable, startPose } from "./drive.js";
 import { gridPose } from "./grid.js";
-import { nextWaypoint, previousWaypoint } from "./layers.js";
+import {
+  courseOfRoad,
+  crossesGate,
+  gatePlaces,
+  nothingPassed,
+  passGate,
+  pieceAt,
+  waiting,
+} from "./gates.js";
 import { countPieces, sideAt } from "./ways.js";
 import { footprint, halfway, isWide, lane } from "./pieces.js";
-import { STEP as DIRECTIONS, checkTrack, linksOf } from "./track.js";
+import { STEP as DIRECTIONS, checkTrack } from "./track.js";
 
 /** Steps of countdown: 3 seconds at 60 steps a second, the time the five lights take. */
 export const COUNTDOWN = 180;
 /** Steps between one start light and the next: half a second, so the fifth is lit at 2.5 seconds. */
 export const LIGHT_STEP = 30;
-/** Steps "Missed a tile" shows for: about 2 seconds. */
+/** Steps "Missed a checkpoint" shows for: about 2 seconds. */
 export const MISSED_FOR = 120;
 /** Steps a fall takes: the car spins once and shrinks to nothing, about 1 second. */
 export const FALL_STEPS = 60;
 /** Steps with no car after a fall, before it comes back on the road: about half a second. */
 export const GONE_STEPS = 30;
+/**
+ * How much wider than a player's a computer car takes a gate, in tiles: it runs wide in bends, and
+ * its times go on no board.
+ */
+const ASSIST_SLACK = 0.25;
 
 /**
  * @typedef {"countdown" | "racing" | "finished"} Phase
@@ -27,10 +41,14 @@ export const GONE_STEPS = 30;
  * @property {number} time steps since Go
  * @property {number} laps laps to race; 1 for A to B
  * @property {number} lap laps counted so far
- * @property {number} next index in the path of the next waypoint, or the path's length once all
- *   have counted
- * @property {number} sideNext between a split and its join, the same on the side way (spec 32-11)
- * @property {0 | 1} way of the last waypoint counted: 0 the main way, 1 a side way
+ * @property {number} next place in the path of the next gate on the main way, or the path's length
+ *   when none is left
+ * @property {number} sideNext at a split, the same on the side way (spec 32-11)
+ * @property {0 | 1} way of the last gate counted: 0 the main way, 1 a side way
+ * @property {import("./gates.js").Passed} passed the gates counted this lap
+ * @property {number} last the place of the last gate counted this lap, 0 for none
+ * @property {{ next: number, sideNext: number }} road the car's count of the pieces it has driven,
+ *   which computer cars steer by
  * @property {number[]} lapTimes steps each counted lap took
  * @property {number} missedUntil time until which "Missed a tile" shows
  * @property {number} fall steps since the car fell off the table; 0 when it is on it
@@ -47,29 +65,14 @@ const covers = (tile, x, y) => footprint(tile).some((c) => c.x === x && c.y === 
 const crossOf = (tile) => (tile.type === "cross" ? tile : null);
 
 /**
- * Where the car comes back after a fall: the middle of the lane on the last waypoint passed (the
- * start when none), facing along it towards the next tile. Off the finish tile before the line, it is the tile before. Shared
- * with the server's check of a run, which must find the car exactly there.
- * @param {{ x: number, y: number }[]} path @param {import("./track.js").Mode} mode
- * @param {number} next index in the path of the next tile to pass
- * @returns {{ x: number, y: number, heading: number, next: number }}
- */
-export function respawnPose(path, mode, next) {
-  const last = path.length - 1;
-  const n = mode === "aToB" && next > last ? last : next;
-  const i = previousWaypoint(path, n);
-  const pieces = /** @type {import("./track.js").Tile[]} */ (path);
-  return { ...poseOn(pieces[i], linksOf(pieces, mode)[i]), next: n };
-}
-
-/**
  * The middle of the lane on a piece, facing the way the road takes through it.
+ * Where a car comes back after a fall.
  * @param {import("./track.js").Tile} tile @param {import("./track.js").Link} link
  * @returns {{ x: number, y: number, heading: number }}
  */
-function poseOn(tile, link) {
+export function poseOn(tile, link) {
   if (tile.type === "jump") {
-    // It counted, so it was landed: on the far ramp, facing on.
+    // On the far ramp, facing on.
     const out = /** @type {import("./pieces.js").Port} */ (link.out);
     const [dx, dy] = DIRECTIONS[out.dir];
     const [cell] = out.cells;
@@ -103,6 +106,8 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
   if (!check.ok) throw new Error("This track cannot be raced");
   const { path, links, sides } = check;
   const last = path.length - 1;
+  const course = courseOfRoad(check, mode);
+  const road = check;
   const grid = mode === "laps" && place !== undefined ? gridPose(path, place) : null;
   const drive = createDrive({
     track,
@@ -121,11 +126,11 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
   const along = (p) => (p.x - line.x - 0.5) * dx + (p.y - line.y - 0.5) * dy;
   let lapStart = 0;
   // Off the line's tile since the race started or the line was last crossed: a wobble on the
-  // start line is not a missed tile.
+  // start line is not a missed checkpoint.
   let away = false;
   /** The cross whose pass was counted last, until the car is off it (spec 32-07). @type {import("./track.js").Tile | null} */
   let held = null;
-  // Behind the line on the grid: the first crossing is the start, not a missed tile.
+  // Behind the line on the grid: no gate counts before the first crossing, which is the start.
   let fromGrid = grid !== null && /** @type {number} */ (place) > 0;
 
   /** @type {RaceState} */
@@ -136,31 +141,42 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
     time: 0,
     laps: mode === "laps" ? laps : 1,
     lap: 0,
-    next: nextWaypoint(path, 0),
-    sideNext: 0,
+    ...gatePlaces(course, nothingPassed()),
     way: 0,
+    passed: nothingPassed(),
+    last: 0,
+    road: { next: 1, sideNext: 0 },
     lapTimes: [],
     missedUntil: 0,
     fall: 0,
     car: drive.state,
   };
 
-  // Where the car comes back after a fall: see `respawnPose`.
+  /**
+   * The piece the car comes back on after a fall: the one just past the last gate counted, or the
+   * one before when that is a jump or holds the finish line; the start when no gate has counted.
+   */
+  function backOn() {
+    if (state.last === 0) return { side: null, index: 0 };
+    const { side, index } = pieceAt(road, state.last);
+    const way = side === null ? path : sides[side].path;
+    const before =
+      way[index].type === "jump" || (side === null && mode === "aToB" && index === last);
+    if (!before) return { side, index };
+    if (index > 0) return { side, index: index - 1 };
+    return { side: null, index: sides[/** @type {number} */ (side)].split };
+  }
+
+  // Where the car comes back after a fall, in the lane, facing along the road.
   function respawn() {
-    // On the way of the last waypoint counted (spec 32-11).
-    const side = state.way === 1 ? sideAt(sides, state.next) : undefined;
-    let tile;
-    let place;
-    if (side) {
-      const i = previousWaypoint(side.path, state.sideNext);
-      tile = side.path[i];
-      place = poseOn(tile, side.links[i]);
-    } else {
-      const main = respawnPose(path, mode, state.next);
-      state.next = main.next;
-      tile = path[previousWaypoint(path, main.next)];
-      place = main;
-    }
+    const { side, index } = backOn();
+    const way = side === null ? { path, links } : sides[side];
+    const tile = way.path[index];
+    const place = poseOn(tile, way.links[index]);
+    state.road =
+      side === null
+        ? { next: index + 1, sideNext: 0 }
+        : { next: sides[side].split + 1, sideNext: index + 1 };
     held = crossOf(tile);
     Object.assign(state.car, {
       x: place.x,
@@ -212,11 +228,11 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
       falling();
       return;
     }
-    const before = along(state.car);
+    const from = { x: state.car.x, y: state.car.y };
     const flying = state.car.air > 0;
     drive.step(controls);
     state.time += 1;
-    moved(before, flying && state.car.air === 0);
+    moved(from, flying && state.car.air === 0);
   }
 
   /**
@@ -226,9 +242,9 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
    */
   function push(by) {
     if (state.phase !== "racing" || state.car.falling || state.car.air > 0) return;
-    const before = along(state.car);
+    const from = { x: state.car.x, y: state.car.y };
     drive.push(by);
-    moved(before);
+    moved(from);
   }
 
   /** Take a random boost (spec 30-03): nothing in the countdown, after the finish or in a fall. */
@@ -237,17 +253,34 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
   }
 
   /**
-   * What follows the car having moved. In the air nothing does.
-   * @param {number} before how far past the line it was @param {boolean} [landed] from a jump
+   * What follows the car having moved. In the air only gates count.
+   * @param {{ x: number, y: number }} from where it was @param {boolean} [landed] from a jump
    */
-  function moved(before, landed = false) {
+  function moved(from, landed = false) {
+    passGates(from);
     if (state.car.air > 0) return;
     // Progress first: crossing the line in the step the car leaves the table still counts.
-    const finished = progress(before, landed);
+    const finished = progress(along(from), landed);
     if (!finished && offTable(track, state.car.x, state.car.y)) {
       state.car.falling = true;
       state.car.boost = 0;
       state.car.slideSteps = 0;
+    }
+  }
+
+  /** Count the gate waited for that the car has just crossed. @param {{ x: number, y: number }} from */
+  function passGates(from) {
+    if (fromGrid) return;
+    for (const place of waiting(course, state.passed).places) {
+      const line = /** @type {import("./gates.js").GateLine} */ (course.lines.get(place));
+      if (!crossesGate(line, from, state.car, assist ? ASSIST_SLACK : 0)) continue;
+      state.passed = /** @type {import("./gates.js").Passed} */ (
+        passGate(course, state.passed, place)
+      );
+      state.last = place;
+      state.way = place < path.length ? 0 : 1;
+      Object.assign(state, gatePlaces(course, state.passed));
+      return;
     }
   }
 
@@ -264,7 +297,45 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
   }
 
   /**
-   * Count the tile the car is on, and the line if it crossed it.
+   * Count the pieces driven. Past a gate that has not counted, the count goes back to the piece
+   * before it, so a computer car knocked past one drives back for it.
+   * @param {number} x @param {number} y @param {boolean} landed
+   */
+  function followRoad(x, y, landed) {
+    const at = state.road;
+    if (held && !covers(held, x, y)) held = null;
+    const done = countPieces(road, at, (t, link) => counts(t, link, x, y, landed), held);
+    if (done) {
+      held = crossOf(done.tile) ?? held;
+      state.road = { next: done.next, sideNext: done.sideNext };
+    }
+    const { places, finish } = waiting(course, state.passed);
+    if (finish) {
+      // Past the end of an A to B track beside its line, it goes back to cross it.
+      if (
+        mode === "aToB" &&
+        state.road.next > last &&
+        !covers(line, x, y) &&
+        along(state.car) > 0
+      ) {
+        state.road = { next: Math.max(1, last - 1), sideNext: 0 };
+      }
+      return;
+    }
+    const now = state.road;
+    for (const place of places) {
+      const { side, index } = pieceAt(road, place);
+      if (side === null && now.next > index + 1) {
+        state.road = { next: Math.max(1, index - 2), sideNext: 0 };
+        held = null;
+      } else if (side !== null && sideAt(sides, now.next) === sides[side]) {
+        if (now.sideNext > index + 1) state.road = { ...now, sideNext: Math.max(0, index - 2) };
+      }
+    }
+  }
+
+  /**
+   * Count the line if the car crossed it, and follow a computer car along the road.
    * @param {number} before how far past the line the car was before this step
    * @param {boolean} landed whether it came down from a jump in this step
    * @returns {boolean} whether the race is finished
@@ -272,24 +343,19 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
   function progress(before, landed) {
     const x = Math.floor(state.car.x);
     const y = Math.floor(state.car.y);
-    if (held && !covers(held, x, y)) held = null;
-    // `check` was found good above.
-    const road = /** @type {Extract<typeof check, { ok: true }>} */ (check);
-    const done = countPieces(road, state, (t, link) => counts(t, link, x, y, landed), held);
-    if (done) {
-      held = crossOf(done.tile) ?? held;
-      Object.assign(state, { next: done.next, sideNext: done.sideNext, way: done.way });
-    }
+    followRoad(x, y, landed);
     const onLine = covers(line, x, y);
     if (!onLine) away = true;
     if (!onLine || before >= 0 || along(state.car) < 0) return false;
-    if (state.next > last) {
+    if (waiting(course, state.passed).finish) {
       state.lap += 1;
       state.lapTimes.push(state.time - lapStart);
       lapStart = state.time;
-      state.next = nextWaypoint(path, 0);
-      state.sideNext = 0;
+      state.passed = nothingPassed();
+      state.last = 0;
       state.way = 0;
+      Object.assign(state, gatePlaces(course, state.passed));
+      state.road = { next: 1, sideNext: 0 };
       if (state.lap === state.laps) state.phase = "finished";
     } else if (away && !fromGrid) {
       state.missedUntil = state.time + MISSED_FOR;
@@ -299,7 +365,18 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
     return state.lap === state.laps;
   }
 
-  return { mode, path, sides, state, step, push, boost };
+  return { mode, track, course, path, sides, state, step, push, boost };
+}
+
+/**
+ * The gates the race waits for now, and whether crossing the line would count (spec 36-02).
+ * @param {{ course: import("./gates.js").Course, state: RaceState }} race
+ * @returns {{ gates: number[], finish: boolean }}
+ */
+export function nextGates({ course, state }) {
+  if (state.phase === "finished" || state.car.falling) return { gates: [], finish: false };
+  const { places, finish } = waiting(course, state.passed);
+  return { gates: places.sort((a, b) => a - b), finish };
 }
 
 /**
@@ -342,7 +419,7 @@ export function formatTime(steps) {
  */
 export function hud(state) {
   let message = "";
-  if (state.phase === "racing" && state.time < state.missedUntil) message = "Missed a tile";
+  if (state.phase === "racing" && state.time < state.missedUntil) message = "Missed a checkpoint";
   const lights =
     state.phase === "countdown" ? Math.floor((COUNTDOWN - state.countdown) / LIGHT_STEP) : null;
   return {

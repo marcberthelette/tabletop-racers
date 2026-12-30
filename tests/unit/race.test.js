@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
 import { onRoad, startPose } from "../../src/game/drive.js";
+import { withGates } from "../../src/game/gates.js";
 import {
   COUNTDOWN,
   FALL_STEPS,
@@ -86,7 +87,7 @@ test("countdown: five lights, a half second apart, no numbers, and held gas does
   assert.equal(hud(r.state).message, "", "no Go a moment later");
 });
 
-test("lap counts: passing every tile in order and crossing the line adds one lap", () => {
+test("lap counts: every gate in order and then the line adds one lap", () => {
   const r = race(SHORT_LOOP, "laps");
   skipCountdown(r);
   assert.equal(r.state.lap, 0);
@@ -94,11 +95,11 @@ test("lap counts: passing every tile in order and crossing the line adds one lap
   assert.equal(r.state.lap, 0, "not before the line");
   until(r, () => r.state.lap === 1);
   assert.deepEqual(r.state.lapTimes, [r.state.time]);
-  assert.equal(r.state.next, 1);
+  assert.equal(r.state.next, 4);
   assert.equal(r.state.missedUntil, 0, "nothing was missed");
 });
 
-test("shortcut: a lap with a skipped tile does not count until that tile is passed", () => {
+test("missed: a lap with a gate not passed does not count until it is", () => {
   const r = race(SHORT_LOOP, "laps");
   skipCountdown(r);
   // Straight up the grass in the middle, then round the right-hand half back to the line.
@@ -107,7 +108,7 @@ test("shortcut: a lap with a skipped tile does not count until that tile is pass
   const home = [cell(6, 4), cell(5, 4), cell(4, 4), cell(3, 4), cell(2, 4)];
   until(r, () => r.state.missedUntil > 0, waypoints(r, [...across, ...back, ...home]));
   assert.equal(r.state.lap, 0);
-  assert.equal(hud(r.state).message, "Missed a tile");
+  assert.equal(hud(r.state).message, "Missed a checkpoint");
   const shown = r.state.time;
   until(r, () => hud(r.state).message === "");
   assert.equal(r.state.time - shown, MISSED_FOR, "shown for about 2 seconds");
@@ -140,7 +141,7 @@ test("laps end: the third lap ends the race with its total time and lap times", 
   assert.deepEqual(r.state, after, "nothing moves once finished");
 });
 
-test("A to B end: reaching the finish with every tile passed ends the race", () => {
+test("A to B end: reaching the finish with every gate passed ends the race", () => {
   const r = race(A_TO_B, "aToB");
   assert.equal(hud(r.state).lap, "");
   skipCountdown(r);
@@ -150,13 +151,13 @@ test("A to B end: reaching the finish with every tile passed ends the race", () 
   assert.equal(r.state.missedUntil, 0);
 });
 
-test("A to B missed: reaching the finish with a tile missed shows it and the race goes on", () => {
+test("A to B missed: reaching the finish with a gate missed shows it and the race goes on", () => {
   const r = race(A_TO_B, "aToB");
   skipCountdown(r);
   const cut = [cell(2, 6), cell(3, 6), cell(4, 6), cell(5, 6), cell(6, 6), cell(7, 6), cell(7, 5)];
   const rest = [cell(7, 4), cell(8, 4), cell(9, 4), cell(10, 4), cell(10, 5), cell(10, 6)];
   until(r, () => r.state.missedUntil > 0, waypoints(r, [...cut, ...rest]));
-  assert.equal(hud(r.state).message, "Missed a tile");
+  assert.equal(hud(r.state).message, "Missed a checkpoint");
   assert.equal(r.state.phase, "racing");
 });
 
@@ -249,28 +250,35 @@ test("spin and shrink: in 60 steps the car turns once and shrinks to nothing, th
   assert.equal(r.state.car.scale, 0);
 });
 
-test("respawn on a straight: back at rest in the middle of the last tile passed, facing the next", () => {
+test("respawn: back at rest just past the last gate counted, facing on", () => {
   const r = race(SHORT_LOOP, "laps");
   skipCountdown(r);
-  until(r, (x) => x.state.next === 3);
+  until(r, (x) => x.state.next === 8);
   pushOff(r);
   steps(r, FALL_STEPS + GONE_STEPS);
   const { car } = r.state;
-  const tile = r.path[2];
+  const tile = r.path[4];
   assert.equal(car.falling, false);
   assert.equal(car.scale, 1);
   assert.deepEqual(
     [car.x, car.y, car.speed, car.vx, car.vy],
     [tile.x + 0.5, tile.y + 0.5, 0, 0, 0],
   );
-  assert.ok(Math.abs(car.heading - -Math.PI / 2) < 1e-9, "faces west, along the race");
-  assert.equal(r.state.next, 3);
+  assert.ok(Math.abs(car.heading) < 1e-9, "faces north, along the race");
+  assert.equal(r.state.next, 8, "nothing counted is lost");
 });
 
+/** The Short loop with its own gates. @param {number[]} places */
+const gated = (places) => {
+  const check = checkTrack(SHORT_LOOP, "laps");
+  assert.ok(check.ok);
+  return withGates(SHORT_LOOP, check, places);
+};
+
 test("respawn on a curve: the middle of the quarter circle, heading along it", () => {
-  const r = race(SHORT_LOOP, "laps");
+  const r = race(gated([3, 12]), "laps");
   skipCountdown(r);
-  until(r, (x) => x.state.next === 4);
+  until(r, (x) => x.state.next === 12);
   const tile = r.path[3];
   assert.deepEqual([tile.x, tile.y, tile.type], [0, 4, "curve"]);
   pushOff(r);
@@ -283,32 +291,28 @@ test("respawn on a curve: the middle of the quarter circle, heading along it", (
   assert.ok(onRoad(SHORT_LOOP, car.x, car.y));
 });
 
-test("progress kept: a lap with a fall in it still counts, with no missed tile", () => {
+test("progress kept: a lap with a fall in it still counts, with nothing missed", () => {
   const r = race(SHORT_LOOP, "laps");
   skipCountdown(r);
-  until(r, (x) => x.state.next === 10);
+  until(r, (x) => x.state.next === 12);
   pushOff(r);
   steps(r, FALL_STEPS + GONE_STEPS);
-  assert.equal(r.state.next, 10);
+  assert.equal(r.state.next, 12);
   until(r, (x) => x.state.lap === 1);
   assert.equal(r.state.missedUntil, 0);
 });
 
-test("off the finish tile: back on the tile before it, facing the finish, which is not yet counted", () => {
+test("fall on the finish piece: back past the last gate, and the race still finishes", () => {
   const r = race(A_TO_B, "aToB");
   skipCountdown(r);
   const last = r.path.length - 1;
   until(r, (x) => x.state.next > last);
-  assert.equal(r.state.phase, "racing", "on the finish tile but not over the line yet");
+  const counted = r.state.last;
+  assert.equal(r.state.phase, "racing", "not over the line yet");
   pushOff(r);
   steps(r, FALL_STEPS + GONE_STEPS);
-  const { car } = r.state;
-  const before = r.path[last - 1];
-  const finish = r.path[last];
-  assert.equal(r.state.next, last);
-  assert.deepEqual([car.x, car.y], [before.x + 0.5, before.y + 0.5]);
-  const facing = Math.atan2(finish.x - before.x, before.y - finish.y);
-  assert.ok(Math.abs(car.heading - facing) < 1e-9);
+  const tile = r.path[counted];
+  assert.deepEqual([Math.floor(r.state.car.x), Math.floor(r.state.car.y)], [tile.x, tile.y]);
   until(r, (x) => x.state.phase === "finished");
   assert.equal(r.state.missedUntil, 0);
 });
@@ -317,13 +321,13 @@ test("no double lap: coming back on the start/finish line counts no lap and miss
   const r = race(SHORT_LOOP, "laps");
   skipCountdown(r);
   until(r, (x) => x.state.lap === 1);
-  assert.equal(r.state.next, 1);
+  assert.equal(r.state.next, 4);
   pushOff(r);
   steps(r, FALL_STEPS + GONE_STEPS);
   assert.deepEqual([r.state.car.x, r.state.car.y], [r.path[0].x + 0.5, r.path[0].y + 0.5]);
   steps(r, 60, GAS);
   assert.equal(r.state.lap, 1);
-  assert.notEqual(hud(r.state).message, "Missed a tile");
+  assert.notEqual(hud(r.state).message, "Missed a checkpoint");
   until(r, (x) => x.state.lap === 2);
   assert.equal(r.state.missedUntil, 0);
 });
@@ -331,12 +335,12 @@ test("no double lap: coming back on the start/finish line counts no lap and miss
 test("no progress while falling, even if the car's position passes over the next tile", () => {
   const r = race(SHORT_LOOP, "laps");
   skipCountdown(r);
-  until(r, (x) => x.state.next === 3);
+  until(r, (x) => x.state.next === 8);
   pushOff(r);
-  const tile = r.path[3];
+  const tile = r.path[8];
   Object.assign(r.state.car, { x: tile.x + 0.5, y: tile.y + 0.5 });
   steps(r, 10);
-  assert.equal(r.state.next, 3);
+  assert.equal(r.state.next, 8);
 });
 
 test("the clock runs through the fall and the respawn", () => {

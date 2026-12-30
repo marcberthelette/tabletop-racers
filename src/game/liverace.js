@@ -2,6 +2,8 @@
 // begin, what a position says in the ghost's units, how the other cars are drawn between the
 // messages that reach us, and who is ahead. Pure: the clock and the messages come in as arguments.
 import { DEFAULT_LOOK, strictLook } from "./cars.js";
+import { GATE_SLACK } from "./check.js";
+import { courseOf, crossesGate, nothingPassed, passGate, pieceAt, waiting } from "./gates.js";
 import { isWaypoint, nextWaypoint } from "./layers.js";
 import { toLocal } from "./lobby.js";
 import { footprint, isStartFinish } from "./pieces.js";
@@ -59,14 +61,81 @@ export function positionOf(car, steps, braking = false) {
   };
 }
 
+/** @typedef {{ track: import("./track.js").Track, mode: import("./track.js").Mode }} Course */
+
 /**
- * How far along the track the player is: whole laps plus the tiles up to the next waypoint.
- * @param {{ lap: number, next: number, sideNext?: number }} state
+ * Every cell of a piece with the piece's places in the race order: one, or a cross's two. A side
+ * way's pieces have places between their split and join.
+ * @param {import("./track.js").Tile[]} pieces @param {import("./track.js").Side[]} sides
+ */
+function placesByCell(pieces, sides) {
+  /** @type {Map<string, number[]>} */
+  const places = new Map();
+  const put = (/** @type {import("./track.js").Tile} */ t, /** @type {number} */ i) => {
+    for (const c of footprint(t)) {
+      const key = `${c.x},${c.y}`;
+      places.set(key, [...(places.get(key) ?? []), i]);
+    }
+  };
+  pieces.forEach(put);
+  for (const side of sides) {
+    const gap = (side.join - side.split) / (side.path.length + 1);
+    side.path.forEach((t, k) => put(t, side.split + (k + 1) * gap));
+  }
+  return places;
+}
+
+/** @type {WeakMap<import("./gates.js").Course, Map<string, number[]>>} once per track */
+const cellPlaces = new WeakMap();
+
+/**
+ * How far round the lap a car is: the piece it is on, held between the last gate counted and the
+ * next, so cutting a corner or leaving the road never moves it ahead of what it has done.
+ * @param {import("./gates.js").Course} course @param {import("./gates.js").Passed} passed
+ * @param {number} last the place of the last gate counted, 0 for none
+ * @param {{ x: number, y: number }} [car] without it, the last gate's place
+ * @param {number} [was] the place before, which tells a cross's two passes apart
+ */
+function placeAlong(course, passed, last, car, was = 0) {
+  const { road } = course;
+  const low = last === 0 ? 0 : pieceAt(road, last).along;
+  if (!car) return low;
+  let places = cellPlaces.get(course);
+  if (!places) cellPlaces.set(course, (places = placesByCell(road.path, road.sides)));
+  const ahead = waiting(course, passed).places.map((p) => pieceAt(road, p).along);
+  const high = Math.max(low, ahead.length ? Math.max(...ahead) - 1 : road.path.length - 1);
+  const here = places.get(`${Math.floor(car.x)},${Math.floor(car.y)}`) ?? [];
+  const within = here.filter((p) => p >= low && p <= high);
+  if (within.length) {
+    return within.reduce((best, p) => (Math.abs(p - was) < Math.abs(best - was) ? p : best));
+  }
+  // Off any piece, or on one outside the stretch: where it was, held to the stretch. Only a piece
+  // further on, past a gate it missed, takes it to the stretch's end.
+  const n = road.path.length;
+  const beyond = here.length > 0 && here.every((p) => (p - high + n) % n < n / 4);
+  return beyond ? high : Math.min(high, Math.max(low, was));
+}
+
+/**
+ * How far along the track the player is: whole laps and the place in this one.
+ * @param {{ lap: number, next: number, sideNext?: number, road?: { next: number, sideNext: number },
+ *   passed?: import("./gates.js").Passed, last?: number }} state
  * @param {number} tiles the number of tiles in the lap
  * @param {import("./track.js").Side[]} [sides] the track's side ways
+ * @param {Course} [course] with it the place follows the gates, without it the pieces
+ * @param {{ x: number, y: number }} [car]
  */
-export const progressOf = (state, tiles, sides = []) =>
-  state.lap * tiles + mainPlace(sides, state) - 1;
+export const progressOf = (state, tiles, sides = [], course, car) =>
+  state.lap * tiles +
+  (course && state.passed
+    ? placeAlong(
+        courseOf(course.track, course.mode),
+        state.passed,
+        state.last ?? 0,
+        car,
+        (state.road?.next ?? 1) - 1,
+      )
+    : mainPlace(sides, state.road ?? state) - 1);
 
 /**
  * @typedef {{ x: number, y: number, h: number, f: number, n?: number, b?: number, a?: number }} Pos
@@ -82,24 +151,12 @@ export const progressOf = (state, tiles, sides = []) =>
  *   racing order, those removed as waypoints marked `skip`
  * @param {number} [topSpeed] no car is taken to move faster than this, in tiles per second
  * @param {import("./track.js").Side[]} [sides] the track's side ways (spec 32-11)
+ * @param {Course} [course] with it the other cars are placed by the gates
  */
-export function createRemotes(path, topSpeed = Infinity, sides = []) {
+export function createRemotes(path, topSpeed = Infinity, sides = [], course) {
   const pieces = /** @type {import("./track.js").Tile[]} */ (path);
-  // Every cell of a piece is the piece's places in the race order: one, or a cross's two. A side
-  // way's pieces have places between their split and join.
-  /** @type {Map<string, number[]>} */
-  const places = new Map();
-  const put = (/** @type {import("./track.js").Tile} */ t, /** @type {number} */ i) => {
-    for (const c of footprint(t)) {
-      const key = `${c.x},${c.y}`;
-      places.set(key, [...(places.get(key) ?? []), i]);
-    }
-  };
-  pieces.forEach(put);
-  for (const side of sides) {
-    const gap = (side.join - side.split) / (side.path.length + 1);
-    side.path.forEach((t, k) => put(t, side.split + (k + 1) * gap));
-  }
+  const places = placesByCell(pieces, sides);
+  const gated = course && courseOf(course.track, course.mode);
   // With a waypoint removed, a racer is placed by the waypoints passed, as the player is.
   const shortcuts = [pieces, ...sides.map((s) => s.path)].some((way) =>
     way.some((t) => !isWaypoint(t)),
@@ -115,7 +172,7 @@ export function createRemotes(path, topSpeed = Infinity, sides = []) {
    * @param {{ x: number, y: number }} p
    */
   const along = (p) => (p.x - path[0].x - 0.5) * dx + (p.y - path[0].y - 0.5) * dy;
-  /** @type {Map<string, { slot: number, points: Point[], done: boolean, lap: number, tile: number, next: number, sideNext: number, passed: number, since: number, held?: import("./track.js").Tile }>} */
+  /** @type {Map<string, { slot: number, points: Point[], done: boolean, lap: number, tile: number, next: number, sideNext: number, passed: number, since: number, held?: import("./track.js").Tile, gates: import("./gates.js").Passed, last: number, at?: { x: number, y: number }, place: number }>} */
   const members = new Map();
 
   /** @param {string} id @param {number} [slot] */
@@ -133,6 +190,9 @@ export function createRemotes(path, topSpeed = Infinity, sides = []) {
         sideNext: 0,
         passed: 0,
         since: 0,
+        gates: nothingPassed(),
+        last: 0,
+        place: 0,
       };
       members.set(id, m);
     }
@@ -179,8 +239,44 @@ export function createRemotes(path, topSpeed = Infinity, sides = []) {
       before = now;
     }
   }
-  /** @param {{ lap: number, tile: number, next: number, sideNext: number }} m */
-  const reached = (m) => m.lap * path.length + (shortcuts ? mainPlace(sides, m) - 1 : m.tile);
+  /**
+   * Count the gates and the line between two positions of a car. A lap counts at the line with
+   * half the gates seen, as positions come only a few times a second.
+   * @param {NonNullable<ReturnType<typeof members.get>>} m
+   * @param {import("./gates.js").Course} by
+   * @param {{ x: number, y: number }} from @param {{ x: number, y: number }} to in tiles
+   */
+  function followGates(m, by, from, to) {
+    for (let found = true; found;) {
+      found = false;
+      for (const place of waiting(by, m.gates).places) {
+        const gate = /** @type {import("./gates.js").GateLine} */ (by.lines.get(place));
+        if (!crossesGate(gate, from, to, GATE_SLACK)) continue;
+        m.gates = /** @type {import("./gates.js").Passed} */ (passGate(by, m.gates, place));
+        m.last = place;
+        m.passed++;
+        found = true;
+        break;
+      }
+    }
+    const onLine = places.get(`${Math.floor(to.x)},${Math.floor(to.y)}`)?.includes(0);
+    if (laps && onLine && along(from) < 0 && along(to) >= 0 && m.passed * 2 >= by.gates.length) {
+      m.lap++;
+      m.gates = nothingPassed();
+      m.last = 0;
+      m.passed = 0;
+      m.place = 0;
+    }
+    m.at = to;
+  }
+  /** @param {NonNullable<ReturnType<typeof members.get>>} m */
+  const reached = (m) => {
+    if (gated) {
+      m.place = placeAlong(gated, m.gates, m.last, m.at, m.place);
+      return m.lap * path.length + m.place;
+    }
+    return m.lap * path.length + (shortcuts ? mainPlace(sides, m) - 1 : m.tile);
+  };
 
   return {
     join,
@@ -202,6 +298,22 @@ export function createRemotes(path, topSpeed = Infinity, sides = []) {
         a: pos.a === 1,
       });
       if (m.points.length > KEEP) m.points.shift();
+      if (gated) {
+        // Gates count in the air; the line never does.
+        const before = m.points.at(-2) ?? pos;
+        // Coming back from a fall is a jump across the table, not a drive: it counts nothing.
+        if (before.f < 100) {
+          m.at = { x: pos.x / 100, y: pos.y / 100 };
+          return;
+        }
+        followGates(
+          m,
+          gated,
+          { x: before.x / 100, y: before.y / 100 },
+          { x: pos.x / 100, y: pos.y / 100 },
+        );
+        return;
+      }
       if (pos.a === 1) return;
       if (shortcuts) {
         follow(m, { x: last.x / 100, y: last.y / 100 }, { x: pos.x / 100, y: pos.y / 100 });

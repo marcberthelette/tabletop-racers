@@ -9,8 +9,8 @@ import { GRID_PLACES, gridPose } from "../../src/game/grid.js";
 import { createRemotes } from "../../src/game/liverace.js";
 import { OPPONENT_LEVELS, createOpponents } from "../../src/game/opponents.js";
 import { footprint } from "../../src/game/pieces.js";
-import { createRace, respawnPose } from "../../src/game/race.js";
-import { STEP, checkTrack } from "../../src/game/track.js";
+import { createRace, poseOn } from "../../src/game/race.js";
+import { STEP, checkTrack, linksOf } from "../../src/game/track.js";
 import { recorded } from "../recorded.js";
 import { wideStartLoop } from "../wide.js";
 
@@ -146,7 +146,7 @@ test("computer cars: every level finishes the wide start laps without falling", 
 test("a fall before any other piece: back on the start, facing the race direction", () => {
   for (const run of RUNS) {
     const { path, dx, dy, track } = parts(run);
-    const place = respawnPose(path, "laps", 1);
+    const place = poseOn(path[0], linksOf(path, "laps")[0]);
     const start = startPose(track, "laps");
     assert.ok(Math.hypot(place.x - start.x, place.y - start.y) < 0.05, String(run));
     assert.ok(Math.sin(place.heading) * dx - Math.cos(place.heading) * dy > 0.99, String(run));

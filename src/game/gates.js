@@ -186,3 +186,128 @@ export function crossesGate(line, from, to, slack = 0) {
   const y = from.y + (to.y - from.y) * t - line.y;
   return Math.abs(x * line.dy - y * line.dx) <= line.half + slack;
 }
+
+/**
+ * How a lap is raced (spec 36-02): the gates in race order, cut into segments. A segment is one gate
+ * outside every split, or a split with its gates on the main way and on the side way, counted apart.
+ * @typedef {{ at: number, main: number[], side: number[] | null }} Segment
+ * @typedef {{ road: Road, gates: number[], lines: Map<number, GateLine>, segments: Segment[] }} Course
+ * @typedef {{ seg: number, a: number, b: number }} Passed the segment reached, and how many of its
+ *   main and side gates have counted
+ */
+
+/** @type {WeakMap<Track, Map<Mode, Course>>} worked out once per track */
+const courses = new WeakMap();
+
+/** @param {Road} road @param {Mode} mode @returns {Course} */
+export function courseOfRoad(road, mode) {
+  const gates = roadGates(road, mode);
+  const starts = sideStarts(road);
+  const inSplit = (/** @type {number} */ i) => road.sides.find((s) => i > s.split && i <= s.join);
+  /** @type {Segment[]} */
+  const segments = gates
+    .filter((p) => p < road.path.length && !inSplit(p))
+    .map((p) => ({ at: p, main: [p], side: null }));
+  road.sides.forEach((side, n) => {
+    const main = gates.filter((p) => p > side.split && p <= side.join);
+    const other = gates.filter((p) => p >= starts[n] && p < starts[n] + side.path.length);
+    if (main.length || other.length) segments.push({ at: side.split + 1, main, side: other });
+  });
+  segments.sort((a, b) => a.at - b.at);
+  const lines = new Map(
+    gates.map((p) => [p, /** @type {GateLine} */ (roadGateLine(road, mode, p))]),
+  );
+  return { road, gates, lines, segments };
+}
+
+/** The course of a track that can be raced. @param {Track} track @param {Mode} mode @returns {Course} */
+export function courseOf(track, mode) {
+  let byMode = courses.get(track);
+  if (!byMode) courses.set(track, (byMode = new Map()));
+  let course = byMode.get(mode);
+  if (!course) {
+    const check = checkTrack(track, mode);
+    if (!check.ok) throw new Error("This track cannot be raced");
+    byMode.set(mode, (course = courseOfRoad(check, mode)));
+  }
+  return course;
+}
+
+/** A split with a way that has no gate asks for nothing. @param {Segment} s */
+const optional = (s) => s.side !== null && (s.main.length === 0 || s.side.length === 0);
+
+/** @returns {Passed} */
+export const nothingPassed = () => ({ seg: 0, a: 0, b: 0 });
+
+/**
+ * The places waited for, and whether the line would count: every segment left asks for nothing.
+ * @param {Course} course @param {Passed} passed
+ */
+export function waiting({ segments }, { seg, a, b }) {
+  /** @type {number[]} */
+  const places = [];
+  for (let j = seg; j < segments.length; j++) {
+    const s = segments[j];
+    const [i, k] = j === seg ? [a, b] : [0, 0];
+    if (i < s.main.length) places.push(s.main[i]);
+    if (s.side && k < s.side.length) places.push(s.side[k]);
+    if (!optional(s)) return { places, finish: false };
+  }
+  return { places, finish: true };
+}
+
+/**
+ * What has been passed after the gate at `place`; null when it is not waited for.
+ * @param {Course} course @param {Passed} passed @param {number} place @returns {Passed | null}
+ */
+export function passGate({ segments }, { seg, a, b }, place) {
+  for (let j = seg; j < segments.length; j++) {
+    const s = segments[j];
+    let [i, k] = j === seg ? [a, b] : [0, 0];
+    if (s.main[i] === place) i += 1;
+    else if (s.side?.[k] === place) k += 1;
+    else if (optional(s)) continue;
+    else return null;
+    const whole =
+      (s.main.length > 0 && i === s.main.length) ||
+      (s.side !== null && s.side.length > 0 && k === s.side.length);
+    return whole ? { seg: j + 1, a: 0, b: 0 } : { seg: j, a: i, b: k };
+  }
+  return null;
+}
+
+/**
+ * The next gate on each way, as places in that way (spec 36-02): `next` in the main path, its length
+ * when none is left; `sideNext` in the side way of the split reached, 0 when not at one.
+ * @param {Course} course @param {Passed} passed
+ */
+export function gatePlaces({ road, segments }, { seg, a, b }) {
+  let next = road.path.length;
+  for (let j = seg; j < segments.length; j++) {
+    const main = segments[j].main[j === seg ? a : 0];
+    if (main !== undefined) {
+      next = main;
+      break;
+    }
+  }
+  const at = segments[seg];
+  if (!at?.side) return { next, sideNext: 0 };
+  const n = road.sides.findIndex((s) => s.split + 1 === at.at);
+  const gate = at.side[b];
+  const { length } = road.sides[n].path;
+  return { next, sideNext: gate === undefined ? length : gate - sideStarts(road)[n] };
+}
+
+/**
+ * The piece at a place: its way (a side way's index, or null), its index there, and how far round
+ * the main way it is, a side way's piece by its share of the way from the split to the join.
+ * @param {Road} road @param {number} place
+ */
+export function pieceAt(road, place) {
+  if (place < road.path.length) return { side: null, index: place, along: place };
+  const starts = sideStarts(road);
+  const side = starts.findLastIndex((first) => place >= first);
+  const index = place - starts[side];
+  const { split, join, path } = road.sides[side];
+  return { side, index, along: split + ((index + 1) * (join - split)) / (path.length + 1) };
+}
