@@ -203,7 +203,7 @@ test("one spelling: order, repeats, too many and out of range are bad", () => {
 });
 
 test("the longest layers string fits, and its surfaces are 400 characters", () => {
-  assert.equal(MAX_LAYERS, 449);
+  assert.equal(MAX_LAYERS, 498);
 });
 
 test("writing drops unknown, off-grid-step and repeated spots, and keeps the first 40", () => {

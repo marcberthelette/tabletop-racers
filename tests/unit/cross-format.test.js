@@ -141,7 +141,7 @@ test("layers: each pass is a place of its own, and neither takes a mark", () => 
 });
 
 test("the longest layers string holds a place for every pass", () => {
-  assert.equal(MAX_LAYERS, 449);
+  assert.equal(MAX_LAYERS, 498);
 });
 
 test("no random boost lies on a cross", () => {
