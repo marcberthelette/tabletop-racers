@@ -76,7 +76,7 @@ test("builder look: the table and toy-track tiles, with no props", async ({ page
   const look = await page.evaluate(() => ({
     grid: getComputedStyle(document.getElementById("grid")).backgroundColor,
     table: getComputedStyle(document.documentElement).getPropertyValue("--table").trim(),
-    tiles: document.querySelectorAll("#grid svg").length,
+    tiles: document.querySelectorAll("#grid svg:not(svg svg)").length,
   }));
   expect(look.table).toMatch(/^#[0-9a-f]{6}$/);
   expect(look.tiles).toBe(22);
