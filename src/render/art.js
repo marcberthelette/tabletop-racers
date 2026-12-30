@@ -66,8 +66,13 @@ export const PIXELS_PER_TILE = 512;
 /** How long one file may take to arrive, in milliseconds, before it counts as failed. */
 const FETCH_LIMIT = 15000;
 
-/** @typedef {{ text: string, box: [number, number, number, number], image: HTMLImageElement | null, texture: Texture | null }} Art
- *   box: the view box, in tiles */
+/** How wide the sheet of all files is, in pixels, before a wider file widens it. */
+const SHEET_WIDTH = 4096;
+
+/** @typedef {[number, number, number, number]} Box a view box, in tiles */
+/** @typedef {{ x: number, y: number, width: number, height: number }} Frame in pixels */
+/** @typedef {{ text: string, box: Box, image: HTMLImageElement | null, frame: Frame | null,
+ *   texture: Texture | null }} Art  frame: where the file lies in `image` */
 /** @type {Map<string, Art>} */
 const loaded = new Map();
 /** @type {Map<string, Promise<void>>} */
@@ -85,17 +90,43 @@ async function fetchArt(key) {
 }
 
 /**
- * A file as an image the size of its texture, so a file that is no picture fails at the start.
- * @param {string} text @param {Art["box"]} box
+ * One picture holding every file at the size of its texture, in rows, tallest first: a picture
+ * takes as long to decode as a small one, so one for all of them keeps the start fast.
+ * @param {{ key: string, text: string, box: Box }[]} files
  */
-async function decode(text, [, , w, h]) {
-  const [width, height] = [w, h].map((tiles) => Math.ceil(tiles * PIXELS_PER_TILE));
-  const sized = text.replace(/<svg\b[^>]*>/, (root) =>
-    root
-      .replace(/ width="[^"]*"/, ` width="${width}"`)
-      .replace(/ height="[^"]*"/, ` height="${height}"`),
-  );
-  const url = URL.createObjectURL(new Blob([sized], { type: "image/svg+xml" }));
+export function artSheet(files) {
+  const sizes = files.map((file) => {
+    const [width, height] = [file.box[2], file.box[3]].map((n) => Math.ceil(n * PIXELS_PER_TILE));
+    return { ...file, width, height };
+  });
+  sizes.sort((a, b) => b.height - a.height);
+  const sheetWidth = Math.max(SHEET_WIDTH, ...sizes.map((f) => f.width));
+  /** @type {Map<string, Frame>} */
+  const frames = new Map();
+  let [x, y, row] = [0, 0, 0];
+  const placed = sizes.map(({ key, text, width, height }) => {
+    if (x + width > sheetWidth) [x, y, row] = [0, y + row, 0];
+    frames.set(key, { x, y, width, height });
+    const at = `x="${x}" y="${y}" width="${width}" height="${height}"`;
+    // From the root on: nothing may stand before it inside another picture.
+    const nested = text
+      .slice(text.indexOf("<svg"))
+      .replace(/<svg\b[^>]*>/, (root) =>
+        root.replace(/ (x|y|width|height)="[^"]*"/g, "").replace("<svg", `<svg ${at}`),
+      );
+    x += width;
+    row = Math.max(row, height);
+    return nested;
+  });
+  const [width, height] = [sheetWidth, y + row];
+  const root = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`;
+  return { svg: `${root}${placed.join("")}</svg>`, width, height, frames };
+}
+
+/** The sheet of these files as an image; fails when one of them is no picture. */
+async function decode(/** @type {Parameters<typeof artSheet>[0]} */ files) {
+  const { svg, frames } = artSheet(files);
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   try {
     const image = new Image();
     await new Promise((resolve, reject) => {
@@ -103,20 +134,44 @@ async function decode(text, [, , w, h]) {
       image.onerror = () => reject(new Error("not a picture"));
       image.src = url;
     });
-    return image;
+    return { image, frames };
   } finally {
     URL.revokeObjectURL(url);
   }
 }
 
 /**
- * The race's texture of a decoded file, with mipmaps so a small drawing does not shimmer.
- * @param {HTMLImageElement} image
+ * Give each of these files its place in a decoded picture. A file that is no picture is forgotten,
+ * so that a retry fetches it again; the others are kept.
+ * @param {string[]} keys
  */
-function rasterise(image) {
+async function picture(keys) {
+  const files = keys.map((key) => {
+    const { text, box } = /** @type {Art} */ (loaded.get(key));
+    return { key, text, box };
+  });
+  if (files.length === 0) return;
+  try {
+    const { image, frames } = await decode(files);
+    for (const key of keys) {
+      Object.assign(/** @type {Art} */ (loaded.get(key)), { image, frame: frames.get(key) });
+    }
+  } catch {
+    // Which one: each alone.
+    if (keys.length === 1) loaded.delete(keys[0]);
+    else for (const key of keys) await picture([key]);
+  }
+}
+
+/**
+ * The race's texture of a file's place in the sheet, with mipmaps so a small drawing does not
+ * shimmer.
+ * @param {HTMLImageElement} image @param {Frame} frame
+ */
+function rasterise(image, { x, y, width, height }) {
   const canvas = document.createElement("canvas");
-  [canvas.width, canvas.height] = [image.width, image.height];
-  canvas.getContext("2d")?.drawImage(image, 0, 0);
+  [canvas.width, canvas.height] = [width, height];
+  canvas.getContext("2d")?.drawImage(image, x, y, width, height, 0, 0, width, height);
   return new Texture({
     source: new CanvasSource({ resource: canvas, autoGenerateMipmaps: true }),
   });
@@ -125,13 +180,9 @@ function rasterise(image) {
 /** @param {string} key @param {(key: string) => Promise<string> | string} read */
 async function load(key, read) {
   const text = await read(key);
-  const box = /** @type {Art["box"]} */ (
-    /viewBox="([^"]*)"/.exec(text)?.[1].split(" ").map(Number)
-  );
+  const box = /** @type {Box} */ (/viewBox="([^"]*)"/.exec(text)?.[1].split(" ").map(Number));
   if (!box) throw new Error(`${key}: no view box`);
-  // With no page (the unit tests) there is no race, so no image.
-  const image = typeof document === "undefined" ? null : await decode(text, box);
-  loaded.set(key, { text, box, image, texture: null });
+  loaded.set(key, { text, box, image: null, frame: null, texture: null });
 }
 
 /**
@@ -153,7 +204,11 @@ export async function loadArt(folders, read = fetchArt) {
       return now;
     }),
   );
-  const failed = keys.filter((_, i) => results[i].status === "rejected");
+  // With no page (the unit tests) there is no race, so no picture.
+  if (typeof document !== "undefined") {
+    await picture(keys.filter((key) => loaded.get(key)?.image === null));
+  }
+  const failed = keys.filter((key, i) => results[i].status === "rejected" || !loaded.has(key));
   if (failed.length > 0) throw new Error(failed.join(", "));
 }
 
@@ -174,7 +229,10 @@ export const artBox = (folder, name) => art(folder, name).box;
 export function artTexture(folder, name) {
   const found = art(folder, name);
   // Made on first use: most races use a few of the files, and a large texture is slow to draw.
-  found.texture ??= rasterise(/** @type {HTMLImageElement} */ (found.image));
+  found.texture ??= rasterise(
+    /** @type {HTMLImageElement} */ (found.image),
+    /** @type {Frame} */ (found.frame),
+  );
   return found.texture;
 }
 

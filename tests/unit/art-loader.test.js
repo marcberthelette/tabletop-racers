@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
-import { ART_FILES, artNested, artSvg, loadArt } from "../../src/render/art.js";
+import {
+  ART_FILES,
+  PIXELS_PER_TILE,
+  artNested,
+  artSheet,
+  artSvg,
+  loadArt,
+} from "../../src/render/art.js";
 import { artNames, artSize, artText, elements } from "../art.js";
 
 const read = (/** @type {string} */ key) =>
@@ -46,4 +53,38 @@ test("the car's lamp positions are where its art paints them", () => {
       +(Number(a.y) + lamps.h / 2).toFixed(4),
     ]);
   assert.deepEqual(painted, [...lamps.front, ...lamps.rear]);
+});
+
+test("the race cuts its textures from one sheet: every file at full size, none over another", () => {
+  const files = Object.entries(ART_FILES).flatMap(([folder, names]) =>
+    names.map((name) => {
+      const text = artText(folder, `${name}.svg`);
+      const box = /** @type {[number, number, number, number]} */ (
+        /viewBox="([^"]*)"/.exec(text)?.[1].split(" ").map(Number)
+      );
+      return { key: `${folder}/${name}.svg`, text, box };
+    }),
+  );
+  const sheet = artSheet(files);
+  assert.equal(sheet.frames.size, files.length);
+  const frames = files.map(({ key, box }) => {
+    const frame = sheet.frames.get(key);
+    assert.ok(frame, key);
+    const size = [box[2], box[3]].map((tiles) => Math.ceil(tiles * PIXELS_PER_TILE));
+    assert.deepEqual([frame.width, frame.height], size, key);
+    assert.ok(frame.x + frame.width <= sheet.width && frame.y + frame.height <= sheet.height, key);
+    return frame;
+  });
+  for (const [i, a] of frames.entries()) {
+    for (const b of frames.slice(i + 1)) {
+      const apart =
+        a.x + a.width <= b.x ||
+        b.x + b.width <= a.x ||
+        a.y + a.height <= b.y ||
+        b.y + b.height <= a.y;
+      assert.ok(apart, `${files[i].key} is under another`);
+    }
+  }
+  // Each file is placed with its own root attributes, such as the fill its shapes inherit.
+  assert.equal(sheet.svg.match(/<svg\b/g)?.length, files.length + 1);
 });
