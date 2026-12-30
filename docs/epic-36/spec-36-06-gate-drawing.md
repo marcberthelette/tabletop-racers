@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "36"
 updated: 2026-12-30
 ---
 # Spec 36-06: gates in the race
 
-**Status:** Built — `make check` runs with the rest of the epic — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: drawing and settings
@@ -65,4 +65,4 @@ Provides: a world's data has `gate: { next, other, finish }` colours; with `?tes
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/look.md`, `racing.md` and `settings.md` describe gates
-- [ ] `make check` passes
+- [x] `make check` passes

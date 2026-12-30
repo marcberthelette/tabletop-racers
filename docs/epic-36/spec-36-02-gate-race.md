@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "36"
 updated: 2026-12-30
 ---
 # Spec 36-02: racing through gates
 
-**Status:** Built — the browser tests run with the rest of the epic — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped
 **Deliverable:** rules: the race, the run check and live places in `src/game/`
@@ -85,4 +85,4 @@ Provides:
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/racing.md` and `driving.md` describe the gate rules: counting, falls, splits, jumps, the start grid
-- [ ] `make check` passes
+- [x] `make check` passes

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Built
+status: Complete
 epic: "36"
 updated: 2026-12-30
 ---
 # Spec 36-04: gates kept, shared and published from the phone
 
-**Status:** Built — `make check` runs with the rest of the epic — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Epic:** [[epic-36]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: storage, links and what the phone sends to the server and the lobby
@@ -80,4 +80,4 @@ Provides to [[spec-36-07-gate-builder]] and the race: the track from storage car
 ## Definition of done
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/tracks.md` and `racing.md` say how gates are kept and shared and which ghost shows
-- [ ] `make check` passes
+- [x] `make check` passes
