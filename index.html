@@ -27,6 +27,33 @@
     </script>
   </head>
   <body data-screen="home">
+    <svg hidden xmlns="http://www.w3.org/2000/svg">
+      <symbol id="icon-account" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+      </symbol>
+      <symbol id="icon-settings" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <circle cx="12" cy="12" r="7" />
+        <path
+          d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"
+        />
+      </symbol>
+      <symbol id="icon-trophy" viewBox="0 0 24 24">
+        <path
+          d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a4 4 0 0 0 3 4M17 6h3v1a4 4 0 0 1-3 4M12 14v4M8 21h8M10 18h4"
+        />
+      </symbol>
+      <symbol id="icon-people" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3.5" />
+        <path
+          d="M2 20c0-3.9 3.1-6 7-6s7 2.1 7 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.5.8 4 2.7 4 5.5"
+        />
+      </symbol>
+      <symbol id="icon-builder" viewBox="0 0 24 24">
+        <path d="M3 21v-9a9 9 0 0 1 9-9h9v6h-9a3 3 0 0 0-3 3v9zM3 15h6M15 3v6" />
+      </symbol>
+    </svg>
     <div id="app"></div>
     <div id="hud" class="race-only"><span id="timer">0:00.00</span> <span id="lap"></span></div>
     <div id="banner" class="race-only"></div>
@@ -80,9 +107,15 @@
             aria-label="Account"
             aria-describedby="home-tip"
           >
-            👤
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="#icon-account" />
+            </svg>
           </button>
-          <button type="button" id="home-settings" class="icon" aria-label="Settings">⚙</button>
+          <button type="button" id="home-settings" class="icon" aria-label="Settings">
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="#icon-settings" />
+            </svg>
+          </button>
           <span id="home-tip" class="tip" role="tooltip" hidden></span>
         </header>
         <div class="full-body">
@@ -91,11 +124,34 @@
               <button type="button" id="home-race">
                 <span id="home-word"><span aria-hidden="true">▶ </span>Race</span>
                 <span id="home-track" dir="auto"></span>
+                <span id="home-laps"></span>
               </button>
               <ul id="home-notices"></ul>
             </div>
-            <button type="button" id="multiplayer">Multiplayer</button>
-            <button type="button" id="track-editor">Track Builder</button>
+            <button
+              type="button"
+              id="multiplayer"
+              aria-label="Multiplayer"
+              aria-describedby="multiplayer-line"
+            >
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="#icon-people" />
+              </svg>
+              <span class="tile-word">Multiplayer</span>
+              <span id="multiplayer-line" class="tile-line">Race friends live</span>
+            </button>
+            <button
+              type="button"
+              id="track-editor"
+              aria-label="Track Builder"
+              aria-describedby="track-editor-line"
+            >
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="#icon-builder" />
+              </svg>
+              <span class="tile-word">Track Builder</span>
+              <span id="track-editor-line" class="tile-line">Make your own track</span>
+            </button>
           </div>
           <p id="menu-update" class="update-line" hidden>
             <span>New version available</span><span aria-hidden="true"> · </span>
@@ -130,7 +186,11 @@
         <header class="full-head">
           <button type="button" id="race-back" class="icon back" aria-label="Back">←</button>
           <h1>Race</h1>
-          <button type="button" id="open-board" class="icon" aria-label="Leaderboard">🏆</button>
+          <button type="button" id="open-board" class="icon" aria-label="Leaderboard">
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="#icon-trophy" />
+            </svg>
+          </button>
           <button type="button" id="menu-version" class="icon open-version" aria-label="What's new">
             ?
           </button>
@@ -142,9 +202,15 @@
             aria-label="Account"
             aria-describedby="account-tip"
           >
-            👤
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="#icon-account" />
+            </svg>
           </button>
-          <button type="button" id="open-settings" class="icon" aria-label="Settings">⚙</button>
+          <button type="button" id="open-settings" class="icon" aria-label="Settings">
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="#icon-settings" />
+            </svg>
+          </button>
           <span id="account-tip" class="tip" role="tooltip" hidden></span>
         </header>
         <div class="full-body">
@@ -635,7 +701,7 @@
         <button type="button" id="build-publish-as" hidden>Publish as</button>
         <button type="button" id="build-rename" hidden>Rename</button>
         <button type="button" id="build-delete" hidden>Delete track</button>
-        <button type="button" id="more-close" class="main">Close</button>
+        <button type="button" id="more-close">Close</button>
       </div>
     </section>
     <section id="save-dialog" class="screen">
@@ -683,7 +749,9 @@
           aria-label="Account"
           aria-describedby="settings-tip"
         >
-          👤
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="#icon-account" />
+          </svg>
         </button>
         <span id="settings-tip" class="tip" role="tooltip" hidden></span>
       </header>
@@ -859,10 +927,14 @@
               aria-label="Account"
               aria-describedby="lobby-entry-tip"
             >
-              👤
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="#icon-account" />
+              </svg>
             </button>
             <button type="button" id="lobby-entry-settings" class="icon" aria-label="Settings">
-              ⚙
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="#icon-settings" />
+              </svg>
             </button>
             <span id="lobby-entry-tip" class="tip" role="tooltip" hidden></span>
           </header>
@@ -905,7 +977,10 @@
             </button>
             <h2>Room <span id="lobby-code-big"></span></h2>
             <button type="button" id="lobby-players" aria-haspopup="dialog">
-              <span aria-hidden="true">👥</span> <span id="lobby-count"></span>
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="#icon-people" />
+              </svg>
+              <span id="lobby-count"></span>
             </button>
             <button
               type="button"
@@ -923,9 +998,15 @@
               aria-label="Account"
               aria-describedby="lobby-tip"
             >
-              👤
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="#icon-account" />
+              </svg>
             </button>
-            <button type="button" id="lobby-settings" class="icon" aria-label="Settings">⚙</button>
+            <button type="button" id="lobby-settings" class="icon" aria-label="Settings">
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="#icon-settings" />
+              </svg>
+            </button>
             <span id="lobby-tip" class="tip" role="tooltip" hidden></span>
           </header>
           <div id="room-main">
@@ -1026,7 +1107,11 @@
           ?
         </button>
         <span class="tip" role="tooltip" hidden></span>
-        <button type="button" id="account-settings" class="icon" aria-label="Settings">⚙</button>
+        <button type="button" id="account-settings" class="icon" aria-label="Settings">
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="#icon-settings" />
+          </svg>
+        </button>
       </header>
       <div class="full-body">
         <p id="account-ask" hidden>Send your best times to the game's leaderboards?</p>

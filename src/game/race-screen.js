@@ -25,6 +25,9 @@ export function readLast(data) {
 /** @param {number} laps @param {number} step */
 export const stepLaps = (laps, step) => Math.min(MAX_LAPS, Math.max(MIN_LAPS, laps + step));
 
+/** @param {number} laps */
+export const lapsText = (laps) => `${laps} ${laps === 1 ? "lap" : "laps"}`;
+
 /** @typedef {{ time: string, holder: string }} RecordLine */
 
 /** A dash, and why there is no record. @param {string} why @returns {RecordLine} */
