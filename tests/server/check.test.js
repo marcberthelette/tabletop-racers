@@ -192,7 +192,8 @@ test("speed is not tested: the same tiles at three times the top speed are on th
   keep.forEach((from, to) =>
     fast.set(run.samples.slice(from * FIELDS, (from + 1) * FIELDS), to * FIELDS),
   );
-  const time = (keep.length - 1) * EVERY;
+  // The same odd or even steps as the run.
+  const time = (keep.length - 1) * EVERY + (run.time % EVERY);
   await s.send(a, [sent(run, { laps: 2, time, ghost: writeSamples(fast) })]);
   assert.equal((await s.board(2)).top.length, 1);
   assert.equal(s.logged.length, 0);

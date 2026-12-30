@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { writeGhost } from "../../src/game/ghost.js";
-import { writeCode } from "../../src/game/code.js";
+import { readCode, writeCode } from "../../src/game/code.js";
+import { withGates } from "../../src/game/gates.js";
+import { writeLayers } from "../../src/game/layers.js";
+import { checkTrack } from "../../src/game/track.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
 
 /** Short loop raced the other way round: a track no built-in track has. */
@@ -767,21 +770,26 @@ test("waypoints (spec 21-06): a publish sends them, and every answer that names 
   }
 });
 
-test("removeWaypoints (spec 21-08): the author removes more; adding one back answers the server's", async (t) => {
+test("removeWaypoints (spec 21-08): the author removes gates; adding one back answers the server's", async (t) => {
   const server = await start(t);
   const a = phone(server, "Goofy Taco");
   const b = phone(server, "Silly Walrus");
-  assert.deepEqual(await a.sync.removeWaypoints(OWN_CODE, "W1g"), { ok: false, reason: "sync" });
+  const own = readCode(OWN_CODE);
+  assert.ok(own.ok);
+  const check = checkTrack(own.track, "laps");
+  assert.ok(check.ok);
+  const one = String(writeLayers(withGates(own.track, check, [8]), "laps"));
+  assert.deepEqual(await a.sync.removeWaypoints(OWN_CODE, one), { ok: false, reason: "sync" });
   await a.sync.choose("sync", PIN);
   await a.sync.publish(OWN_CODE);
-  assert.deepEqual(await a.sync.removeWaypoints(OWN_CODE, "W1g"), { ok: true, layers: "W1g" });
+  assert.deepEqual(await a.sync.removeWaypoints(OWN_CODE, one), { ok: true, layers: one });
   assert.deepEqual(await a.sync.removeWaypoints(OWN_CODE, ""), {
     ok: false,
     reason: "addsWaypoint",
-    layers: "W1g",
+    layers: one,
   });
   await b.sync.choose("sync", PIN);
-  assert.deepEqual(await b.sync.removeWaypoints(OWN_CODE, "W1w"), {
+  assert.deepEqual(await b.sync.removeWaypoints(OWN_CODE, one), {
     ok: false,
     reason: "notAuthor",
   });

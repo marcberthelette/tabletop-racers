@@ -1,3 +1,4 @@
+import { withGates } from "../../src/game/gates.js";
 import { resize } from "../../src/game/builder.js";
 import { generateLap } from "../../src/game/generate.js";
 import { emptyTrack } from "../../src/game/builder.js";
@@ -1300,6 +1301,22 @@ test("waypoints: a suggestion keeps them, and accepting applies them", () => {
   const second = w.send("c", suggest({ track: OWN_CODE }));
   assert.equal(lists(second, "a").at(-1)?.[0].layers, CUT);
   assert.equal(stateOf(w.send("a", answer("accept", 1)), "b").layers, CUT);
+});
+
+// Checkpoint gates in a lobby (spec 36-03): they travel as the waypoints did.
+const GATES = /** @type {string} */ (writeLayers(withGates(OWN, own, [5, 12]), "laps"));
+
+test("gates: create, track and an accepted suggestion carry them to every member", () => {
+  assert.match(GATES, /^G1/);
+  const w = world();
+  const code = codeOf(w.send("a", create({ track: OWN_CODE, layers: GATES })));
+  assert.equal(stateOf(w.send("b", join(code)), "b").layers, GATES);
+  w.send("a", { type: "track", track: CODE, laps: 3 });
+  const changed = w.send("a", { type: "track", track: OWN_CODE, laps: 3, layers: GATES });
+  assert.equal(stateOf(changed, "b").layers, GATES);
+  w.send("a", { type: "track", track: CODE, laps: 3 });
+  w.send("b", suggest({ track: OWN_CODE, layers: GATES }));
+  assert.equal(stateOf(w.send("a", answer("accept", 1)), "b").layers, GATES);
 });
 
 test("waypoints: the longest create still fits in one frame", () => {
