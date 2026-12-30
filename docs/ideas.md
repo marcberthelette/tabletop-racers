@@ -1,6 +1,6 @@
 ---
 type: ideas
-updated: 2026-12-26
+updated: 2026-12-30
 ---
 # Ideas
 
@@ -43,6 +43,9 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Levels, ramps and bridges (owner, 2026-12-22): a few basic new tiles with height on them while the game stays 2D, ramps up and down and racing under the raised track, as a level system built on the layers of [[epic-21]]; needs more design (see New tile kinds, and the surface layer of [[epic-27]]; the track code, track check, computer cars and ghosts all feel it).
 - Overwrite only your own tracks: once saved tracks follow an account across devices, only the track's author may replace it, and another player's copy offers Save as new track only (spec 12-01, replaced by 10-04, did not build it).
 - Merged tracks keep the name of the one saved first (spec 10-03): let the player choose which name a merge keeps, or keep both.
+
+- Better art: upgrade the whole asset library of [[epic-35]] with better art, its own epic (owner, 2026-12-30).
+- UI assets: driving buttons, icons, start lights, menus and the builder's grid from asset files, its own epic after [[epic-35]] (owner, 2026-12-30).
 
 ## Flaky tests to watch
 

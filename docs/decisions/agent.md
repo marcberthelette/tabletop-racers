@@ -240,3 +240,5 @@ One entry per line: `A-N`, date, what, why, how to undo.
 
 - A-229 (2026-12-29): [[epic-34]] is built on the session's `claude/` branch with one pull request, the five screen specs (34-04 to 34-08) in one commit. Why: the owner asked for one pull request, the session pushes to its own branch (as A-220), and the screens replace one module together. Undo: nothing to undo once merged.
 - A-230 (2026-12-29): a grid that is none of the three tables counts as Medium, in Generate, spots and the builder. Why: built-in tracks keep smaller grids of their own. Undo: give the built-in tracks Medium grids in `src/game/tracks.js`.
+- A-231 (2026-12-30): [[epic-35]] is six specs, art then frontend for the car, the track, and the table with items; files are SVG under `src/assets/cars/` and `src/assets/worlds/`, loaded once at start by one loader both the race and the pictures use. Why: the split by deliverable, and a theme is then a folder. Undo: merge specs before building.
+- A-232 (2026-12-30): the design of [[epic-35]] is committed on the session's `claude/` branch, not `design/epic-35`. Why: the session pushes only to its own branch (as A-220). Undo: none needed.

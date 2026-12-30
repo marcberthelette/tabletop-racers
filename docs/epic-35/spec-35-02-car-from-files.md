@@ -1,0 +1,45 @@
+---
+type: spec
+status: Specified
+epic: "35"
+updated: 2026-12-30
+---
+# Spec 35-02: cars drawn from the art files
+
+**Status:** Specified — 2026-12-30
+**Epic:** [[epic-35]]
+**Pass:** later: changes something shipped
+**Deliverable:** frontend
+**Guarded:** no
+
+## Outcome
+Every car in the game is drawn from the files of 35-01, so replacing a file changes the car with no code change.
+
+## Out of scope
+New or better art (a later epic), a theme picker, interface art (buttons, icons, start lights, menus: a later epic), and any change to driving, collisions or times. Track, table and items (35-04, 35-06).
+
+## Contract
+Needs: [[spec-35-01-car-art]] gives the files. Provides: [[spec-35-04-track-from-files]] and [[spec-35-06-table-items-from-files]] use the loader.
+
+- A car's data names its art folder (`art: "toy"`); a world's data names its own (`art: "breakfast"`, under `src/assets/worlds/`).
+- One loader, `src/render/art.js`: `loadArt(folders)` fetches every file of those folders once, each address carrying the build's version; `artSvg(folder, name)` then returns a file's text at once. The file names of a folder are listed in code beside the loader.
+- The race (PixiJS) makes a texture from a file's text. The pictures put the text inside their own SVG. A recoloured file takes its colour in place of `#ffffff`.
+
+## Business rules
+- All art is loaded before the first screen that draws it. If a file fails to load, a message names it and offers a retry; nothing is drawn half.
+- All 48 looks, the computer's cars, friends' cars, both ghosts, the Car screen and the car markers use the files, with the same opacities as today.
+- Lamp positions stay in the car's data: brake and reversing glow and headlight beams are still drawn by code.
+- No art is read or a texture made while a race runs; textures are shared between cars of one look.
+- The build holds no code that draws the car's body, pattern, shadow or flame from shapes.
+
+## Decided by the agent
+- All art loads at start, not race by race: it is small, and no screen then waits.
+- Art of one folder is limited to 200 KB in total, held by a unit test.
+- The board ghost is one flat blue silhouette.
+- Handling, hitbox `length` and `width` stay in the car's data; art never changes them.
+
+## Acceptance scenarios
+- **Same look.** Given the default look, when a race starts, then the car looks as before (before and after pictures in the pull request).
+- **Looks.** Given green with a yellow cross, when the Car screen and a race are shown, then both show it.
+- **Swap.** Given a changed `top.svg`, when the game is built, then the race and the Car screen show the change.
+- **Failure.** Given one car file that does not load, when the game opens, then the message names it and Retry loads it.
