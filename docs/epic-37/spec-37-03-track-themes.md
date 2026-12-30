@@ -7,6 +7,7 @@ updated: 2026-12-30
 # Spec 37-03: track themes
 
 **Status:** Specified — 2026-12-30
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-37]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the table and track drawn in the theme kept on the phone
@@ -24,7 +25,7 @@ The screen that picks a theme ([[spec-37-04-theme-screen]]), the themes' sample 
 **Provides:** to [[spec-37-04-theme-screen]]:
 - `THEMES` in `src/game/worlds.js`: each theme's ID and name, `classic` first, then `cartoon`, `clay`, `comic`, `cyberpunk`, `pixel`, `realistic`, `retro`, `sketch`, `watercolour`, `wood`;
 - the kept choice: `theme` in the phone's settings entry (no format change); missing or unknown reads as `classic`;
-- the world of a theme: the breakfast table with the theme's art folder and its colours (`table`, `rim`, `edge`, `shadow`, `floor`).
+- `themedWorld(id)` in `src/game/worlds.js`: the world of a theme (an unknown ID gives Classic): the breakfast table with the theme's art folder and its colours (`table`, `rim`, `edge`, `shadow`, `floor`).
 
 The files move from `themes/worlds/<id>/` to `src/assets/worlds/<id>/`, the same names as `worlds/breakfast`, which is Classic.
 
@@ -40,6 +41,9 @@ The files move from `themes/worlds/<id>/` to `src/assets/worlds/<id>/`, the same
 - The menu, buttons, start lights and confetti stay Classic in every theme: no theme has art or colours for them.
 - A theme that fails to load falls back to Classic without a message.
 - 60 KB gzipped per track theme.
+- `THEMES` entries are `{ id, name }`, with each name from its `theme.json` and "Classic"; themed worlds stay out of `WORLDS`, which is loaded at start.
+- The chosen theme is loaded before the first scene that uses it, files and colours together, and a failure is tried again at the next scene.
+- Where the open table's course dots, the countdown text or the builder's grid are hard to see on a light theme, its `edge` colour is darkened or a shadow added.
 
 ## Acceptance scenarios
 - **Themed race.** Given `theme: "pixel"`, when a race starts, then the floor, table, pieces and items are drawn from `worlds/pixel`.
