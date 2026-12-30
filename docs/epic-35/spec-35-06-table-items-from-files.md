@@ -22,10 +22,10 @@ New or better art (a later epic), a theme picker, interface art (buttons, icons,
 ## Contract
 Needs: [[spec-35-05-table-item-art]] gives the files; [[spec-35-02-car-from-files]] gives the loader. Provides: none. Built after [[spec-35-04-track-from-files]].
 
-- Table and floor: the file's shapes, repeated, make one drawing each when the scene is built. The floor's cream stays the clear colour.
+- Table and floor: the file's art is repeated when the scene is built, by whatever keeps today's frame count (shared vector shapes or shared textures). The floor's cream stays the clear colour.
 
 - A spill, cup, loop or pickup is placed with its origin on its point. A decoration is placed and turned as `placeProps` says.
-- A speed boost pad is two `boost-arrow.svg` (`boost-arrow-wide.svg` on wide road; on `widen`, whichever is nearer the road's width at that point), at 0.38 and 0.62 along its piece's road, turned to the road's direction there; with no race direction, upright in the middle.
+- A speed boost pad is two `boost-arrow.svg` (`boost-arrow-wide.svg` on wide road; on `widen`, whichever is nearer the road's width at that point), at 0.38 and 0.62 along its piece's road, turned to the road's direction there; with no race direction, both upright, 0.12 tile above and below the middle.
 
 ## Business rules
 - Objects still move as the rules say and are never redrawn from shapes; loops share one texture.
