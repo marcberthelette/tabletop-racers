@@ -7,6 +7,7 @@ updated: 2026-12-30
 # Epic 35: art from asset files
 
 **Status:** Specified — 2026-12-30
+**Epic review:** pending
 **Kind:** Feature
 
 ## Goal
@@ -30,6 +31,7 @@ The request: start using assets instead of drawing everything by hand, for the c
 | 3 | Do players keep the 48 car looks? | Yes; layers that the code recolours |
 | 4 | What stays drawn by code? | Confetti, headlight beams, brake and reversing glow, tyre marks, the next-piece highlight and the open table's dotted course |
 | 5 | Does it include the interface? | No; another epic covers UI assets |
+| 6 | Do the builder and track pictures take the race's look? | Yes, one set of files |
 
 ## Out of scope
 Better art, a theme picker, interface art and sound.

@@ -21,9 +21,10 @@ New or better art (a later epic), a theme picker, interface art (buttons, icons,
 ## Contract
 Needs: [[spec-35-03-track-art]] gives the files; [[spec-35-02-car-from-files]] gives the loader. Provides: none.
 
-A piece is placed with its view box at its cell less 0.1, mirrored if `flip`, then turned by `rotation` about the middle of the cells it covers.
+A piece is placed with its view box at its cell less 0.125, mirrored if `flip`, then turned by `rotation` about the middle of the cells it covers.
 
 ## Business rules
+- The builder and track pictures take the race's look: seams between pieces and the race's start and finish lines (owner, [[spec-35-03-track-art]]).
 - Driving, the track check and grip keep using the geometry of `src/game/pieces.js`; art is looks only.
 - Pieces meet with no visible gap in the race, at any camera zoom, on both browsers.
 - An open table draws no road: only the start and finish lines and jumps, as today.
