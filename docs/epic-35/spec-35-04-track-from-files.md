@@ -11,6 +11,7 @@ updated: 2026-12-30
 **Pass:** later: changes something shipped
 **Deliverable:** frontend
 **Guarded:** no
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 
 ## Outcome
 The race, the builder and every track picture draw pieces from the files of 35-03.
@@ -21,7 +22,7 @@ New or better art (a later epic), a theme picker, interface art (buttons, icons,
 ## Contract
 Needs: [[spec-35-03-track-art]] gives the files; [[spec-35-02-car-from-files]] gives the loader. Provides: none.
 
-A piece's unturned view box is centred on the middle of the cells it covers, then mirrored if `flip` and turned by `rotation` about that point. A file's 256 pixels a tile is its nominal size: the loader rasterises larger where the screen needs it.
+A piece's unturned view box is centred on the middle of the cells it covers, then mirrored if `flip` and turned by `rotation` about that point. A file's 256 pixels a tile is its nominal size: the race rasterises the text at the size the screen needs.
 
 ## Business rules
 - The builder and track pictures take the race's look: seams between pieces and the race's start and finish lines (owner, [[spec-35-03-track-art]]).
@@ -33,6 +34,11 @@ A piece's unturned view box is centred on the middle of the cells it covers, the
 ## Decided by the agent
 - The code that draws roads, edges, seams, lines and ramps from shapes is removed.
 - A track is still drawn once with its scene; frames cost no more than today.
+- Race textures: one per file at 512 pixels a tile, made at start and shared.
+- All pieces are drawn first, then spills, then each line once.
+- The builder's palette, step and ghost pictures use the same files; they keep their `start-line` and `jump` class hooks on the wrappers.
+- Tests that match today's path markup check which files are drawn instead.
+- "No visible gap" is checked by screenshot at phone zoom and the farthest spectator zoom, on both browsers.
 
 ## Acceptance scenarios
 - **Same look.** Given each built-in track, when raced, then it looks as before (before and after pictures).

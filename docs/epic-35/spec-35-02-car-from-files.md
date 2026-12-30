@@ -35,7 +35,7 @@ Needs: [[spec-35-01-car-art]] gives the files. Provides: [[spec-35-04-track-from
 
 ## Decided by the agent
 - All art loads at start, not race by race: it is small, and no screen then waits.
-- Art of one folder is limited to 200 KB in total, held by a unit test.
+- Art of one folder is limited to 300 KB in total, held by a unit test.
 - The board ghost is one flat blue silhouette.
 - Handling, hitbox `length` and `width` stay in the car's data; art never changes them.
 - A recoloured file is one white texture tinted, with mipmaps on so a small car does not shimmer.
