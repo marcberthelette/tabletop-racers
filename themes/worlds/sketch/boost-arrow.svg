@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.25 -0.2 0.5 0.4" width="128" height="102.4">
+<path d="M-0.135 0.09L0 -0.09L0.135 0.09" fill="none" stroke="#f7f2e4" stroke-width="0.12" stroke-linecap="round"/>
+<path d="M-0.135 0.09L0 -0.09L0.135 0.09" fill="none" stroke="#8c8061" stroke-width="0.066" opacity="0.8" stroke-linecap="round" stroke-dasharray="0.02 0.006"/>
+<path d="M-0.135 0.09L0 -0.09L0.135 0.09" fill="none" stroke="#35313c" stroke-width="0.005" stroke-linecap="round" transform="translate(-0.046 -0.046)"/>
+<path d="M-0.135 0.09L0 -0.09L0.135 0.09" fill="none" stroke="#35313c" stroke-width="0.005" stroke-linecap="round" transform="translate(0.046 0.046)"/>
+<path d="M-0.135 0.09L0 -0.09L0.135 0.09" fill="none" stroke="#f7f2e4" stroke-width="0.07" stroke-linecap="round"/>
+<path d="M-0.135 0.09L0 -0.09L0.135 0.09" fill="none" stroke="#f9de61" stroke-width="0.039" opacity="0.8" stroke-linecap="round" stroke-dasharray="0.02 0.006"/>
+<path d="M-0.135 0.09L0 -0.09L0.135 0.09" fill="none" stroke="#35313c" stroke-width="0.005" stroke-linecap="round" transform="translate(-0.027 -0.027)"/>
+<path d="M-0.135 0.09L0 -0.09L0.135 0.09" fill="none" stroke="#35313c" stroke-width="0.005" stroke-linecap="round" transform="translate(0.027 0.027)"/>
+</svg>

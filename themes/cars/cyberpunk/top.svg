@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.14 -0.18 0.28 0.36" width="143.36" height="184.32">
+<path d="M0 -0.166L0.018 -0.1L0.052 -0.082L-0.052 -0.082L-0.018 -0.1Z" fill="#05060f" opacity="0.72"/>
+<path d="M-0.08 -0.05L-0.066 0.04L-0.038 0.104L-0.036 0.158L-0.012 0.158L-0.012 0.104L-0.066 0.02L-0.064 -0.05Z" fill="#05060f" opacity="0.6"/>
+<path d="M0.08 -0.05L0.066 0.04L0.038 0.104L0.036 0.158L0.012 0.158L0.012 0.104L0.066 0.02L0.064 -0.05Z" fill="#05060f" opacity="0.6"/>
+<path d="M0 -0.165C0.045 -0.165 0.082 -0.158 0.087 -0.125C0.092 -0.1 0.092 -0.075 0.084 -0.045C0.078 -0.015 0.078 0.02 0.084 0.05C0.094 0.08 0.094 0.115 0.088 0.14C0.082 0.16 0.045 0.163 0 0.163C-0.045 0.163 -0.082 0.16 -0.088 0.14C-0.094 0.115 -0.094 0.08 -0.084 0.05C-0.078 0.02 -0.078 -0.015 -0.084 -0.045C-0.092 -0.075 -0.092 -0.1 -0.087 -0.125C-0.082 -0.158 -0.045 -0.165 0 -0.165Z" fill="none" stroke="#05060f" stroke-width="0.009"/>
+<path d="M-0.064 -0.064L-0.04 -0.082L0.04 -0.082L0.064 -0.064L0.05 0.064L0.058 0.09L0.03 0.1L-0.03 0.1L-0.058 0.09L-0.05 0.064Z" fill="#090b18" stroke="#22e6ff" stroke-width="0.004"/>
+<path d="M-0.046 -0.05L0.046 -0.05" fill="none" stroke="#22e6ff" stroke-width="0.007" opacity="0.9" stroke-linecap="round"/>
+<path d="M-0.04 -0.034L0.014 -0.034" fill="none" stroke="#ff2bd6" stroke-width="0.004" stroke-linecap="round"/>
+<path d="M-0.03 0.07L0.03 0.07M-0.03 0.084L0.03 0.084" fill="none" stroke="#22e6ff" stroke-width="0.003" opacity="0.7" stroke-linecap="round"/>
+<path d="M0 -0.02L0 0.04" fill="none" stroke="#22e6ff" stroke-width="0.003" opacity="0.5" stroke-linecap="round"/>
+<rect x="-0.085" y="0.15" width="0.17" height="0.012" rx="0.003" fill="#05060f"/>
+<path d="M-0.07 0.156L0.07 0.156" fill="none" stroke="#ff2bd6" stroke-width="0.003" stroke-linecap="round"/>
+<rect x="-0.077" y="-0.144" width="0.054" height="0.024" rx="0.012" fill="#22e6ff" opacity="0.35"/>
+<rect x="-0.072" y="-0.137" width="0.044" height="0.01" rx="0.004" fill="#dffcff"/>
+<rect x="0.023" y="-0.144" width="0.054" height="0.024" rx="0.012" fill="#22e6ff" opacity="0.35"/>
+<rect x="0.028" y="-0.137" width="0.044" height="0.01" rx="0.004" fill="#dffcff"/>
+<rect x="-0.077" y="0.12" width="0.054" height="0.024" rx="0.012" fill="#ff1f6b" opacity="0.35"/>
+<rect x="-0.072" y="0.127" width="0.044" height="0.01" rx="0.004" fill="#ff1f6b"/>
+<rect x="0.023" y="0.12" width="0.054" height="0.024" rx="0.012" fill="#ff1f6b" opacity="0.35"/>
+<rect x="0.028" y="0.127" width="0.044" height="0.01" rx="0.004" fill="#ff1f6b"/>
+</svg>

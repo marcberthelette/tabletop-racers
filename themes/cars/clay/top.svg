@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.14 -0.18 0.28 0.36" width="143.36" height="184.32">
+<path d="M0 -0.16C0.044 -0.16 0.08 -0.153 0.084 -0.121C0.089 -0.097 0.089 -0.073 0.081 -0.044C0.076 -0.015 0.076 0.019 0.081 0.049C0.091 0.078 0.091 0.112 0.085 0.136C0.08 0.155 0.044 0.158 0 0.158C-0.044 0.158 -0.08 0.155 -0.085 0.136C-0.091 0.112 -0.091 0.078 -0.081 0.049C-0.076 0.019 -0.076 -0.015 -0.081 -0.044C-0.089 -0.073 -0.089 -0.097 -0.084 -0.121C-0.08 -0.153 -0.044 -0.16 0 -0.16Z" fill="none" stroke="#000000" stroke-width="0.016" opacity="0.13"/>
+<path d="M-0.062 -0.11C-0.076 -0.06 -0.06 0 -0.066 0.07" fill="none" stroke="#ffffff" stroke-width="0.022" opacity="0.3" stroke-linecap="round"/>
+<path d="M0.066 -0.06C0.072 -0.02 0.062 0.04 0.07 0.09" fill="none" stroke="#000000" stroke-width="0.02" opacity="0.12" stroke-linecap="round"/>
+<path d="M-0.05 -0.03C-0.02 -0.04 0.02 -0.04 0.05 -0.03L0.05 0.064C0.02 0.072 -0.02 0.072 -0.05 0.064Z" fill="#ffffff" opacity="0.2"/>
+<path d="M-0.06 -0.066C-0.03 -0.082 0.03 -0.082 0.06 -0.066L0.05 -0.03C0.02 -0.04 -0.02 -0.04 -0.05 -0.03Z" fill="#8ec9e8" stroke="#4f86a8" stroke-width="0.008" stroke-linejoin="round"/>
+<path d="M-0.05 0.064C-0.02 0.072 0.02 0.072 0.05 0.064L0.058 0.09C0.03 0.1 -0.03 0.1 -0.058 0.09Z" fill="#8ec9e8" stroke="#4f86a8" stroke-width="0.008" stroke-linejoin="round"/>
+<ellipse cx="0.02" cy="0" rx="0.007" ry="0.005" fill="#000000" opacity="0.1"/>
+<ellipse cx="-0.022" cy="0.034" rx="0.007" ry="0.005" fill="#000000" opacity="0.1"/>
+<ellipse cx="0.03" cy="0.044" rx="0.007" ry="0.005" fill="#000000" opacity="0.1"/>
+<ellipse cx="-0.05" cy="-0.132" rx="0.026" ry="0.022" fill="#00000055"/>
+<ellipse cx="-0.05" cy="-0.132" rx="0.022" ry="0.018" fill="#fff0a0"/>
+<circle cx="-0.058" cy="-0.138" r="0.005" fill="#ffffff" opacity="0.8"/>
+<ellipse cx="0.05" cy="-0.132" rx="0.026" ry="0.022" fill="#00000055"/>
+<ellipse cx="0.05" cy="-0.132" rx="0.022" ry="0.018" fill="#fff0a0"/>
+<circle cx="0.042" cy="-0.138" r="0.005" fill="#ffffff" opacity="0.8"/>
+<ellipse cx="-0.05" cy="0.132" rx="0.026" ry="0.022" fill="#00000055"/>
+<ellipse cx="-0.05" cy="0.132" rx="0.022" ry="0.018" fill="#e8584a"/>
+<circle cx="-0.058" cy="0.126" r="0.005" fill="#ffffff" opacity="0.8"/>
+<ellipse cx="0.05" cy="0.132" rx="0.026" ry="0.022" fill="#00000055"/>
+<ellipse cx="0.05" cy="0.132" rx="0.022" ry="0.018" fill="#e8584a"/>
+<circle cx="0.042" cy="0.126" r="0.005" fill="#ffffff" opacity="0.8"/>
+</svg>
