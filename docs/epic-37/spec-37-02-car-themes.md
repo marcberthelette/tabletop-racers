@@ -7,6 +7,7 @@ updated: 2026-12-30
 # Spec 37-02: car themes
 
 **Status:** Specified — 2026-12-30
+**Reviewed:** 2026-12-30 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-37]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the car drawn in the theme its look names, and the look's theme kept and sent
@@ -23,15 +24,17 @@ The screen that picks a theme ([[spec-37-04-theme-screen]]), new art, and handli
 
 **Provides:** to [[spec-37-04-theme-screen]]:
 - the look kept on the phone (the settings entry's `look`) has `style`; a missing or unknown one reads as `classic`;
-- `carSvg(car)` draws any theme, once `loadArtOrAsk` has loaded its folder;
+- `carSvg(car)` draws any theme, once `loadArt([folder])` (`src/render/art.js`, which rejects on failure) has loaded its folder; `loadArtOrAsk`, which asks to retry until it works, stays for Classic only;
 - a theme's art folder: `cars/toy` for Classic, else `cars/<style>`.
+
+**Provides:** to [[spec-37-03-track-themes]]: `scripts/budget.mjs` with both themed limits, 15 KB per car folder and 60 KB per world folder under `src/assets/worlds/` other than `breakfast`.
 
 The files move from `themes/cars/<style>/` to `src/assets/cars/<style>/`: those of `cars/toy`, with one `livery.svg` (tinted the second colour) in place of the three pattern files.
 
 ## Business rules
 - A theme changes drawing only: size, hitbox, lamp positions, handling and times are today's.
 - On a themed car, `pattern: "none"` draws no livery; any other pattern draws it. The pattern word is kept, so Classic shows it again.
-- The first load fetches no themed car but the player's own. The download check counts everything but the themed folders against today's 500 KB, and each themed folder against its own limit: 15 KB gzipped for a car.
+- The first load fetches no themed car but the player's own. The download check counts everything but the themed folders against today's 500 KB, and each themed folder against its own limit, gzipped: 15 KB for a car, 60 KB for a track.
 - Nothing is drawn with a file missing. A theme that cannot be loaded draws Classic for that scene, and the kept choice does not change.
 - The player's theme is loaded before their car is drawn; a lobby member's when the lobby gives the look. One not loaded when the scene is built is Classic for that race.
 - Every theme's lamps are painted where the glow and beams come from.
@@ -42,6 +45,10 @@ The files move from `themes/cars/<style>/` to `src/assets/cars/<style>/`: those 
 - The player's own ghost takes their theme; a board ghost stays the flat blue shape.
 - A theme that fails to load falls back to Classic without a message, so a race never waits on an optional file.
 - 15 KB gzipped per car theme.
+- `makeCar(look)` picks the folder, and Classic when it is not loaded; a failed theme is tried again at the next scene.
+- The stored-look comparison includes `style`, so a theme-only change is saved.
+- A login to an account whose look has no `style` gives Classic.
+- Flames come from the car's theme; the board ghost keeps the Classic silhouette.
 
 ## Acceptance scenarios
 - **Themed race.** Given a kept look with `pixel`, when a race starts, then the car, the own ghost and computer cars are drawn from `cars/pixel`.
