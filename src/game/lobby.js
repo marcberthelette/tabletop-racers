@@ -3,9 +3,9 @@
 // server's start time into its own clock. Pure rules: no socket, clock or chance. The time and
 // random values come in as arguments, and every call takes the state and returns a new one.
 import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES, isThemed, keptLook } from "./cars.js";
-import { readCode, writeCode } from "./code.js";
+import { readCode } from "./code.js";
 import { HIT_STRENGTHS, SKID_STEPS } from "./collision.js";
-import { hasObjects, readLayers, sizeOfLayers, sizeTrack, surfacesOf } from "./layers.js";
+import { hasObjects, readLayers, sizeOfLayers, sizeTrack, surfacesOf, trackId } from "./layers.js";
 import { readName } from "./names.js";
 import { GRID_ORDERS, RACE_COUNTS, addRace, gridFor, newStandings } from "./tournament.js";
 import { TRACKS } from "./tracks.js";
@@ -40,7 +40,8 @@ import { TRACKS } from "./tracks.js";
  *   names: Record<string, string> }} Tournament
  * @typedef {{ lobbies: Record<string, Lobby>, banned: Record<string, number> }} State
  * @typedef {{ to: string, message: Record<string, unknown> }} Reply
- * @typedef {{ state: State, replies: Reply[], closed: string[], outdated: string[] }} Out
+ * @typedef {{ state: State, replies: Reply[], closed: string[], outdated: string[],
+ *   builtIns?: typeof TRACKS }} Out `builtIns` are the built-in tracks, `TRACKS` when not said
  * @typedef {{ sent: number, server: number, received: number }} Sample
  */
 
@@ -299,8 +300,14 @@ function locate(state, key) {
   return null;
 }
 
-/** The codes of the built-in tracks: they have every waypoint. */
-const BUILT_INS = new Set(TRACKS.map((t) => writeCode(t.track, t.mode)));
+/** @type {WeakMap<typeof TRACKS, Set<string | null>>} */
+const builtInIds = new WeakMap();
+/** The ids of built-in tracks, which have every waypoint, worked out once. @param {typeof TRACKS} tracks */
+function idsOf(tracks) {
+  let ids = builtInIds.get(tracks);
+  if (!ids) builtInIds.set(tracks, (ids = new Set(tracks.map((t) => trackId(t.track, t.mode)))));
+  return ids;
+}
 
 /** Whether a value is surfaces and nothing else: "" or one section. @param {unknown} value */
 const isSurfaces = (value) => typeof value === "string" && surfacesOf(value) === value;
@@ -313,11 +320,14 @@ const joined = (waypoints, surfaces) => [waypoints, surfaces].filter((s) => s !=
  * built-in one has every waypoint, spec 21-07) and its surfaces (spec 27-08). Null when the code,
  * the waypoints or the surfaces do not read.
  * @param {string} code @param {unknown} [layers] @param {unknown} [surfaces]
+ * @param {typeof TRACKS} [builtIns]
  */
-export function roomTrack(code, layers = "", surfaces = "") {
+export function roomTrack(code, layers = "", surfaces = "", builtIns = TRACKS) {
   const read = readCode(code);
   if (!read.ok || !isSurfaces(surfaces)) return null;
-  const waypoints = BUILT_INS.has(code) ? "" : layers;
+  const waypoints = idsOf(builtIns).has(joined(code, /** @type {string} */ (surfaces)))
+    ? ""
+    : layers;
   if (typeof waypoints !== "string" || surfacesOf(waypoints) !== "") return null;
   const both = joined(waypoints, /** @type {string} */ (surfaces));
   const sized = sizeTrack(code, read.track, both);
@@ -328,15 +338,17 @@ export function roomTrack(code, layers = "", surfaces = "") {
 
 /**
  * Read a track code, its waypoints, its surfaces and laps.
+ * @param {Out} out
  * @param {unknown} track @param {unknown} laps @param {unknown} mode @param {unknown} [layers]
  * @param {unknown} [surfaces]
  */
-function readTrack(track, laps, mode, layers = "", surfaces = "") {
+function readTrack({ builtIns = TRACKS }, track, laps, mode, layers = "", surfaces = "") {
   const read = typeof track === "string" ? readCode(track) : null;
   if (!read || !read.ok || read.mode !== "laps" || mode !== "laps") return "bad_track";
   if (typeof layers !== "string" || !isSurfaces(surfaces)) return "bad_track";
   if (surfacesOf(layers) !== "") return "bad_track";
-  if (layers !== "" && BUILT_INS.has(/** @type {string} */ (track))) return "bad_track";
+  const id = joined(/** @type {string} */ (track), /** @type {string} */ (surfaces));
+  if (layers !== "" && idsOf(builtIns).has(id)) return "bad_track";
   const both = joined(layers, /** @type {string} */ (surfaces));
   const sized = sizeTrack(/** @type {string} */ (track), read.track, both);
   if (!sized || !readLayers(sized, "laps", both).ok) return "bad_track";
@@ -486,7 +498,7 @@ function remove(state, lobby, member, now, out) {
  */
 function create(state, from, m, now, random, { tracks, surfaces, tournaments }, out) {
   if (locate(state, from)) return say(out, from, { type: "refused", reason: "ignored" });
-  const read = readTrack(m.track, m.laps, m.mode, m.layers, m.surfaces);
+  const read = readTrack(out, m.track, m.laps, m.mode, m.layers, m.surfaces);
   if (typeof read === "string") return say(out, from, { type: "refused", reason: read });
   if (!readsCode(tracks, read.track) || surfaces < itemsLevel(read)) {
     return say(out, from, { type: "refused", reason: "bad_track" });
@@ -616,7 +628,7 @@ function setSpectating(lobby, member, m, out) {
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
 function setTrack(lobby, member, m, now, out) {
   if (lobby.phase !== "room" || lobby.host !== member.id || running(lobby)) return;
-  const read = readTrack(m.track, m.laps, "laps", m.layers, m.surfaces);
+  const read = readTrack(out, m.track, m.laps, "laps", m.layers, m.surfaces);
   if (typeof read === "string") return;
   if (!allRead(lobby, read)) {
     return say(out, member.key, { type: "refused", reason: "bad_track" });
@@ -657,7 +669,7 @@ function setContact(lobby, member, m, now, out) {
  */
 function setLeg(lobby, member, m, out) {
   if (lobby.phase !== "room" || lobby.host !== member.id || !whole(m.i, 0, 7)) return;
-  const read = readTrack(m.track, 1, "laps", m.layers, m.surfaces);
+  const read = readTrack(out, m.track, 1, "laps", m.layers, m.surfaces);
   if (typeof read === "string" || !allRead(lobby, read)) {
     lobby.legs[m.i] = null;
     return say(out, member.key, { type: "refused", reason: "bad_track" });
@@ -749,7 +761,7 @@ function moveTo(lobby, member, item, now, out) {
 /** @param {Lobby} lobby @param {Member} member @param {any} m @param {number} now @param {Out} out */
 function suggest(lobby, member, m, now, out) {
   if (!maySuggest(lobby, member, now)) return;
-  const read = readTrack(m.track, m.laps, "laps", m.layers, m.surfaces);
+  const read = readTrack(out, m.track, m.laps, "laps", m.layers, m.surfaces);
   if (typeof read === "string") return;
   const { track, layers, surfaces, laps } = read;
   if (!allRead(lobby, read)) return say(out, member.key, { type: "refused", reason: "bad_track" });
@@ -878,6 +890,7 @@ function finish(lobby, member, m, now, out) {
  *   kept on the member at `create` and `join`
  * @param {number} [surfaces] whether it reads surfaces (spec 27-08), kept the same way
  * @param {number} [tournaments] whether it reads tournaments (spec 31-03), kept the same way
+ * @param {typeof TRACKS} [builtIns] the built-in tracks
  * @returns {Out} `outdated` holds the senders to be told to update and closed
  */
 export function handle(
@@ -889,6 +902,7 @@ export function handle(
   tracks = 0,
   surfaces = 0,
   tournaments = 0,
+  builtIns = TRACKS,
 ) {
   /** @type {any} */
   const m = message;
@@ -907,7 +921,7 @@ export function handle(
   if (!readable) return { state, replies: [], closed: [], outdated: [] };
   const next = structuredClone(state);
   /** @type {Out} */
-  const out = { state: next, replies: [], closed: [], outdated: [] };
+  const out = { state: next, replies: [], closed: [], outdated: [], builtIns };
   const found = locate(next, from);
   if (found) found.member.seen = now;
   const reads = { tracks, surfaces, tournaments };

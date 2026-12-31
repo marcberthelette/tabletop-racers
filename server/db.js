@@ -224,15 +224,15 @@ export function openDatabase(path) {
 export const hasPins = (db) =>
   db.prepare("SELECT 1 FROM players WHERE pin IS NOT NULL LIMIT 1").get() !== undefined;
 
-const BUILT_IN_PRINTS = new Set(BUILT_IN.map((b) => b.fingerprint));
-
 /**
  * Give every published track that has none a unique name of its own, drawn at random (spec 20-01).
  * Built-ins never have one. Run at every server start: run twice, it changes nothing.
  * @param {DatabaseSync} db @param {() => number} random numbers in [0, 1)
+ * @param {typeof BUILT_IN} [builtIns]
  * @returns {number} how many it named
  */
-export function nameUnnamed(db, random) {
+export function nameUnnamed(db, random, builtIns = BUILT_IN) {
+  const prints = new Set(builtIns.map((b) => b.fingerprint));
   db.exec("BEGIN IMMEDIATE");
   try {
     const rows = db
@@ -241,7 +241,7 @@ export function nameUnnamed(db, random) {
           WHERE published IS NOT NULL AND named IS NULL ORDER BY id`,
       )
       .all()
-      .filter((r) => !BUILT_IN_PRINTS.has(String(r.fingerprint)));
+      .filter((r) => !prints.has(String(r.fingerprint)));
     const taken = rows.length
       ? db
           .prepare("SELECT name_key FROM names")

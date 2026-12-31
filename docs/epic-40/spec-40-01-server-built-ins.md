@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "40"
 updated: 2026-12-31
 ---
 # Spec 40-01: built-in tracks with objects, on the server
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2026-12-31
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-40]]
 **Pass:** later: changes something shipped
@@ -42,6 +42,6 @@ Provides: [[spec-40-02-new-tracks]] builds on this.
 - **Lobby.** Given a lobby on that built-in, then every phone gets its objects; a player's same road with other gates keeps them.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says what changed
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` says what changed
+- [x] `make check` passes

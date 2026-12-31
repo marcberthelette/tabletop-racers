@@ -1490,7 +1490,7 @@ test("surfaces: waypoints on a built-in code, or what does not read, is bad_trac
   const w = world();
   const { new: now } = reading(w);
   for (const over of [
-    { layers: CUT, surfaces: HONEY },
+    { layers: CUT },
     { surfaces: "S1zz" },
     { surfaces: CUT },
     { surfaces: 1 },
@@ -1689,4 +1689,26 @@ test("surfaces: a game from before the objects cannot be given or join a track w
   const code = codeOf(send("a", create({ surfaces: mug }), 5));
   assert.deepEqual(send("b", join(code), 4).outdated, ["b"]);
   assert.deepEqual(send("c", join(code), 5).outdated, []);
+});
+
+test("a built-in with objects is known by its id: a player's same road keeps its gates (spec 40-01)", () => {
+  const own = generateLap(3, emptyTrack(), { road: "skinny" });
+  const track = { ...own, spots: [{ type: /** @type {const} */ ("mug"), x: 1, y: 1 }] };
+  const builtIns = [{ id: "x", name: "X", mode: /** @type {const} */ ("laps"), track }];
+  const code = String(writeCode(own, "laps"));
+  const surfaces = surfacesOf(String(writeLayers(track, "laps")));
+  const gates = String(
+    writeLayers(withGates(own, /** @type {any} */ (checkTrack(own, "laps")), [5, 12]), "laps"),
+  );
+  const flagged = (/** @type {ReturnType<typeof roomTrack>} */ read) =>
+    read?.track.tiles.filter((t) => t.gate).length;
+  assert.equal(flagged(roomTrack(code, gates, surfaces, builtIns)), 0);
+  assert.equal(flagged(roomTrack(code, gates, "", builtIns)), 2);
+  assert.equal(roomTrack(code, "", surfaces, builtIns)?.track.spots?.length, 1);
+
+  const send = (/** @type {object} */ over) =>
+    handle(newLobby(), "a", create({ track: code, ...over }), 0, () => 0.5, 0, 5, 0, builtIns);
+  // Gates are refused on the built-in, and kept on the same road without its objects.
+  assert.equal(to(send({ surfaces, layers: gates }), "a")[0].reason, "bad_track");
+  assert.equal(to(send({ layers: gates }), "a")[0].type, "state");
 });
