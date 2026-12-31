@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 39-09: Generate obstacles lays the flat box
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the obstacle generator
@@ -29,7 +30,11 @@ Needs: [[spec-39-06-flat-box-rules]] (types, `spotBar`, the loops). Stands witho
 ## Decided by the agent
 - It is one of the solid kinds, drawn evenly with the others, so Few, Some and Many keep their counts.
 - A layout holds at most one flat box.
-- The open end points towards the road when that fits, so the cereal is where cars pass.
+- The open end points towards the nearest point of the road's middle when that fits, else the other directions are tried, so the cereal is where cars pass.
+- The 1.5 tiles is from the box's middle; the spill may reach farther, or onto the road, narrow roads included.
+- A flat box is placed only where all 10 loops are on the table.
+- A spill overlaps a shape when a loop, a circle of the loop's radius, does.
+- Once one is laid, or when it fits nowhere, another solid kind takes the turn, so the counts hold.
 
 ## Answered by the owner
 | # | Question | Answer |
