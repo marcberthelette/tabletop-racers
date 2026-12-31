@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 38-03: new spill art for Classic
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-38]]
 **Pass:** later: changes something shipped
 **Deliverable:** art assets
@@ -24,7 +25,7 @@ The mock-ups fix the look, not the outline: each file follows its own type's cir
 The other 10 themes, juice (removed by [[spec-38-05-no-juice]]), crumbs, cereal, the cup, and how much or where a spill slows or slides a car.
 
 ## Contract
-Stands alone. Provides the six files `spill-{honey,milk}-{s,m,l}.svg` in `src/assets/worlds/breakfast/`: plain shapes (no gradients or filters), at most 20 KB each, 256 pixels a tile, view box the box of the type's circles grown by 0.25 tile on each side. The first shape is the liquid's outline, within 0.15 tile of the union of the type's circles. The other themes' files are unchanged.
+Stands alone. Provides the six files `spill-{honey,milk}-{s,m,l}.svg` in `src/assets/worlds/breakfast/`: plain shapes (no gradients or filters), at most 20 KB each, 256 pixels a tile, view box the box of the type's circles grown by 0.25 tile on each side. The first shape is the liquid's outline, a path of straight segments (`M… L… Z`), within 0.15 tile of the union of the type's circles. The other themes' files are unchanged.
 
 ## Business rules
 - The area that acts on a car is the type's circles, as today.
@@ -34,6 +35,9 @@ Stands alone. Provides the six files `spill-{honey,milk}-{s,m,l}.svg` in `src/as
 ## Decided by the agent
 - Stray drops and shadows are decoration: they do nothing to a car.
 - Each size is its own shape, not one scaled.
+- The first shape is an unpainted (`fill="none"`) copy of the outline, so a shadow can be painted under the liquid.
+- The builder's palette icon and spot picture (`spotSvg`, `src/render/tiles.js`) widen their crop by the same 0.25 tile for honey and milk, the one code change here.
+- A drop may be clipped at the edge of a track picture.
 - The drawings are made by hand or by a throwaway script; the files are what is kept.
 
 ## Acceptance scenarios
