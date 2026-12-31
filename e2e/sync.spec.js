@@ -200,10 +200,28 @@ test("New: Create is off until the PINs match and are strong; the mismatch is sa
   expect(calls).toEqual([]);
 });
 
+/**
+ * A racer name nobody holds. There are only 676, and every test shares the server and draws one at
+ * random, so a name a test counts on getting is asked for first: the server offers a free one for a
+ * name that is taken.
+ * @param {import("@playwright/test").APIRequestContext} request
+ */
+async function freeName(request) {
+  const ask = () =>
+    request.put(`${API}/api/v1/players/${crypto.randomUUID()}`, {
+      data: { name: "Funky Pickle", pin: "552018" },
+    });
+  await ask();
+  const answer = await ask();
+  expect(answer.status()).toBe(409);
+  return (await answer.json()).suggestion;
+}
+
 test("New claims the name, turns Sync on, sends the guest's bests, and shows the name and Sync", async ({
   page,
+  request,
 }) => {
-  const calls = await openSynced(page);
+  const calls = await openSynced(page, { name: await freeName(request) });
   await saveCodedBest(page, 500);
   await saveCodedBest(page, 300, 1);
   const { name } = await accountOf(page);
