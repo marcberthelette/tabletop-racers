@@ -47,6 +47,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 - Better art: upgrade the whole asset library of [[epic-35]] with better art, its own epic (owner, 2026-12-30).
 - UI assets: driving buttons, icons, start lights, menus and the builder's grid from asset files, its own epic after [[epic-35]] (owner, 2026-12-30).
 - The new honey and milk art, and track colours that match, for the other 10 themes, once the owner likes Classic ([[epic-38]]).
+- Seasonal leaderboard (owner, 2026-12-31): times are ranked per season and each season starts fresh; [[epic-40]] gives a by-hand reset of everything, which keeps no past season.
 
 ## Flaky tests to watch
 

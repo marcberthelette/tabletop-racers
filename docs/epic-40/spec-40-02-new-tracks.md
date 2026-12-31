@@ -50,7 +50,7 @@ Needs: [[spec-40-01-server-built-ins]] (built-ins are known by id) and [[epic-39
 - Each uses an exact table size, so Short loop grows from 8 by 5 to 8 by 6 and its id says Small.
 - `CODES` in `src/main.js` holds `trackId`s, everywhere they are compared or used as keys.
 - Tests that rely on today's tracks keep the old layouts as their own data, with the same assertions.
-- The eight old codes are one named list in the client, used to show the new track of the same name for a last raced or built one (`lastRaced`, `findBuilt`).
+- The eight old codes are one list, `RETIRED_CODES` in `src/game/tracks.js`, used to show the new track of the same name for a last raced or built one (`lastRaced`, `findBuilt`).
 - "Has an obstacle" is for the eight lap tracks, not A to B.
 - `fixed()` in `src/game/tracks.js` takes each track's table size.
 - The pull request shows a picture of each track.

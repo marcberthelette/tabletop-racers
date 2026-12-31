@@ -19,22 +19,31 @@ The owner empties every leaderboard with one command, and the old built-in track
 Anything on phones, a way back (copy the database first), resetting one track.
 
 ## Contract
-Stands alone. `make reset-boards CONFIRM=yes`, run on the server's machine like `make reset-player`. It prints how many times and old tracks it deleted. Without `CONFIRM=yes` it changes nothing and exits with an error saying what it would delete.
+Needs: [[spec-40-02-new-tracks]] gives `RETIRED_CODES` in `src/game/tracks.js`, the eight old built-in codes (strings). `make reset-boards CONFIRM=yes`, run on the server's machine like `make reset-player`. It prints how many times and old tracks it deleted. Without `CONFIRM=yes` it changes nothing and exits with an error saying what it would delete.
 - Database: `players` gains a nullable `kept` column (additive).
 
 ## Business rules
-- Deleted, in one transaction: every result, ghost and try, the flags held for runs, and the rows and names of the eight old built-in lap tracks, matched by their codes as they are before this epic.
+- Deleted, in one transaction: every result, ghost and try, and the rows and names of the old built-in tracks: a `RETIRED_CODES` code with no author.
 - Kept: players, names, PINs, tokens, players' published tracks with their names and authors.
 - A player who had a time or tries is marked `kept`, and the 7-day cleanup of names with no run leaves them; the 12-month one is as before.
 - A server start never gives a name to an old built-in row (one of those codes with no author).
-- Run twice, the second deletes nothing new.
-- Never run by CI or an agent.
+- The owner runs it whenever they want to empty the leaderboard. Each run deletes whatever is there then; run twice with no race between, the second deletes nothing.
+- Never run by CI or an agent; a test holds that no workflow names it.
 
 ## Decided by the agent
 - `CONFIRM=yes` is asked for.
 - `flags.log` is left to expire in its 30 days.
 - A to B's times are deleted too; its track stays.
-- The order at release: update the server, run the reset, publish the game.
+- The order at release, written in `docs/current/server.md`: `make server` by hand, the reset, then the release.
+- `sends` is kept, so a batch sent again is not counted twice.
+- A phone's unsent old times may come back on players' tracks and A to B; a time already sent is not sent again. `docs/current/server.md` says both.
+- `public/privacy.html` says which names the 7-day cleanup now leaves.
+- `docs/current/server.md` gives the command that safely copies the database, beside the reset.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Should the reset work only once? | No: the owner runs it themselves, any time they want to reset the whole leaderboard |
 
 ## Acceptance scenarios
 - **Reset.** Given times, tries, a published player track and the old built-ins, when run, then boards are empty, the player's track is listed and the old tracks are gone.
