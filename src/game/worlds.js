@@ -13,7 +13,7 @@
  * @typedef {{ grip: number, speed: number, slow?: number }} Surface shares of the car's grip and top
  *   speed. slow: how fast a car too fast for it loses speed, in tiles per second per second; as hard
  *   as its brake when left out
- * @typedef {"honey" | "milk" | "crumbs"} SurfaceItem an item that is a surface
+ * @typedef {"honey" | "milk"} SurfaceItem an item that is a surface
  * @typedef {object} World
  * @property {string} id
  * @property {string} name
@@ -38,7 +38,7 @@
  * @property {{ next: number, other: number, finish: number }} [gate] the colours of the
  *   checkpoint gates (spec 36-06); a world with none uses the breakfast ones
  * @property {{ road: Surface, offRoad: Surface }} surface
- * @property {Record<SurfaceItem, Surface>} spills what honey, milk and crumbs do, as shares
+ * @property {Record<SurfaceItem, Surface>} spills what honey and milk do, as shares
  *   of the road's (spec 27-02)
  * @property {{ onGrid: number, kinds: PropKind[] }} props how many props go on empty cells, and
  *   which: each fits inside a cell
@@ -85,12 +85,10 @@ export const BREAKFAST = {
   spills: {
     honey: { grip: 1, speed: 0.55, slow: 4 },
     milk: { grip: 0.35, speed: 1 },
-    crumbs: { grip: 1, speed: 0.8 },
   },
   props: {
     onGrid: 6,
     kinds: [
-      { kind: "crumbs", radius: 0.3 },
       { kind: "spoon", radius: 0.45 },
       { kind: "juice", radius: 0.4 },
     ],

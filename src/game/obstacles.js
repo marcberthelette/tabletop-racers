@@ -1,4 +1,4 @@
-// Obstacles laid at random on and beside a track's course (spec 33-03): spills, crumbs, cereal
+// Obstacles laid at random on and beside a track's course (spec 33-03): spills, cereal
 // heaps and cups, leaving the start clear, the ramps of a jump free and a narrow road passable.
 // Pure: the seed comes in as an argument.
 import { roadLine } from "./objects.js";

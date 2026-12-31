@@ -16,9 +16,11 @@ if (!check.ok) throw new Error("Long loop cannot be raced");
 const SPILT = {
   ...LOOP,
   tiles: LOOP.tiles.map((t) => (t === check.path[1] ? { ...t, item: "boost" } : t)),
-  spots: ["honey-s", "milk-s", "juice-s", "crumbs-s", "cereal-s", "cereal-l", "cup"].map(
-    (type, i) => ({ type, x: check.path[i + 2].x + 0.5, y: check.path[i + 2].y + 0.5 }),
-  ),
+  spots: ["honey-s", "milk-s", "juice-s", "cereal-s", "cereal-l", "cup"].map((type, i) => ({
+    type,
+    x: check.path[i + 2].x + 0.5,
+    y: check.path[i + 2].y + 0.5,
+  })),
 };
 const OPEN = { ...LOOP, open: true, boosts: true };
 const NAME = "Sticky Toast";
@@ -70,7 +72,7 @@ test("a saved track with spots is raced with every puddle, cup and heap drawn", 
   await race(page, NAME);
   const now = await scene(page);
   // In saved order, by row and then column, under the boost pad.
-  expect([...now.spills].sort()).toEqual(["boost", "crumbs", "honey", "milk"]);
+  expect([...now.spills].sort()).toEqual(["boost", "honey", "milk"]);
   // Heaps of 5 and 10 loops, and a cup.
   expect(now.things).toHaveLength(16);
   expect(now.road).toBe(true);
@@ -142,7 +144,7 @@ test("the track picker's card shows the spots", async ({ page }) => {
   await tapId(page, "#change-track");
   await tapId(page, '#picker [data-tab="mine"]');
   const card = page.locator("#picker-cards button").filter({ hasText: NAME });
-  for (const item of ["honey", "milk", "crumbs", "cup", "cereal", "boost"]) {
+  for (const item of ["honey", "milk", "cup", "cereal", "boost"]) {
     await expect(card.locator(`.item-${item}`).first()).toBeAttached();
   }
 });

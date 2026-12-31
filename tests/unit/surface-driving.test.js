@@ -73,12 +73,6 @@ test("honey: after a second a car does at most 55%, braking down and not at once
   assert.ok(share(d) <= 0.55 + 1e-9, `${share(d)}`);
 });
 
-test("crumbs: top speed 80%", () => {
-  const d = fast(spilt("crumbs-l", 0.5, 20));
-  drive(d, 120);
-  assert.ok(Math.abs(share(d) - 0.8) < 1e-9, `${share(d)}`);
-});
-
 test("slide: the same turn slides further on milk than on a clean road", () => {
   const turn = { left: false, right: true, gas: true, brake: false };
   for (const type of /** @type {const} */ (["milk-l"])) {
@@ -119,8 +113,8 @@ test("spill off the road: honey half over the road holds 55% on either side of t
   assert.ok(Math.abs(share(beside) - 1) < 1e-9, `${share(beside)}`);
 });
 
-test("off road, the lowest top speed holds: crumbs there change nothing", () => {
-  const with_ = fast(spilt("crumbs-l", 0.5, 12, 2.5), 3, 2.5);
+test("off road, the lowest top speed holds: honey there changes nothing", () => {
+  const with_ = fast(spilt("honey-s", 0.5, 12, 2.5), 3, 2.5);
   const without = fast(road(), 3, 2.5);
   drive(with_, 60);
   drive(without, 60);
@@ -128,7 +122,7 @@ test("off road, the lowest top speed holds: crumbs there change nothing", () => 
 });
 
 test("computer: each built-in loop with each spill on every piece is finished on Hard", () => {
-  for (const type of /** @type {const} */ (["honey-m", "milk-m", "crumbs-l"])) {
+  for (const type of /** @type {const} */ (["honey-m", "milk-m"])) {
     for (const t of TRACKS.filter((t) => t.mode === "laps")) {
       const spots = t.track.tiles
         .filter((x) => !isLine(x.type))

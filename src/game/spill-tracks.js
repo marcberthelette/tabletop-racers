@@ -1,11 +1,11 @@
 // The tyre tracks a car brings out of a spill (spec 38-04): for a moment after its middle leaves
-// honey, milk or crumbs it lays dashes of that colour. They change nothing in the race. Pure: time
+// honey or milk it lays dashes of that colour. They change nothing in the race. Pure: time
 // is the race's own step count.
 import { surfaceUnder } from "./drive.js";
 import { createMarks } from "./marks.js";
 
 /** The colour of the tracks, by what was driven through: the same in every theme. */
-export const TRACK_COLOURS = { honey: 0xc47a00, milk: 0xffffff, crumbs: 0x8a5a2b };
+export const TRACK_COLOURS = { honey: 0xc47a00, milk: 0xffffff };
 /** How long after leaving a spill marks are laid, in steps: 1.5 seconds. */
 const LAID_FOR = 90;
 /** How long a mark takes to fade, in steps: 3 seconds. */

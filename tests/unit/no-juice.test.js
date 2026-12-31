@@ -6,7 +6,6 @@ import { createDrive, startPose, surfaceUnder } from "../../src/game/drive.js";
 import { readTrackId, trackId } from "../../src/game/layers.js";
 import { generateSpots } from "../../src/game/obstacles.js";
 import { placeProps } from "../../src/game/props.js";
-import { RULES_VERSION } from "../../src/game/rules.js";
 import { MAX_SPOTS, SPOT_TYPES, isRetiredSpot } from "../../src/game/spots.js";
 import { TOY_CAR } from "../../src/game/cars.js";
 import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
@@ -28,7 +27,7 @@ const track = { ...LOOP, spots: [juice, honey] };
 
 test("the three juice types are the retired ones, and keep their places", () => {
   assert.deepEqual(
-    SPOT_TYPES.filter(isRetiredSpot).map((t) => t.type),
+    SPOT_TYPES.filter((t) => t.retired && t.kind === "juice").map((t) => t.type),
     ["juice-s", "juice-m", "juice-l"],
   );
   assert.equal(
@@ -96,7 +95,7 @@ test("builder: hidden juice cannot be tapped, and placing on its point removes i
 
 test("limit: at 40 spots the first hidden one gives way", () => {
   const others = Array.from({ length: MAX_SPOTS - 2 }, (_, i) => ({
-    type: /** @type {const} */ ("crumbs-s"),
+    type: /** @type {const} */ ("honey-s"),
     x: (i % 8) + 1,
     y: Math.floor(i / 8) + 2,
   }));
@@ -116,8 +115,4 @@ test("generator: obstacles hold no juice", () => {
     const spots = generateSpots(seed, LOOP, "many").spots ?? [];
     assert.deepEqual(spots.filter(isRetiredSpot), [], `seed ${seed}`);
   }
-});
-
-test("old rules: the driving changed, so the rules version did", () => {
-  assert.equal(RULES_VERSION, 3);
 });

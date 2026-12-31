@@ -1,4 +1,4 @@
-// Spec 38-04: two tyre tracks in the spill's colour follow a car out of honey, milk or crumbs.
+// Spec 38-04: two tyre tracks in the spill's colour follow a car out of honey or milk.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { POOL } from "../../src/game/marks.js";
@@ -11,7 +11,6 @@ const TRACK = {
   spots: /** @type {import("../../src/game/spots.js").Spot[]} */ ([
     { type: "honey-s", x: 2, y: 2.5 },
     { type: "milk-s", x: 4, y: 2.5 },
-    { type: "crumbs-l", x: 6, y: 2.5 },
   ]),
 };
 const car = (/** @type {number} */ x, more = {}) => ({
@@ -65,16 +64,11 @@ test("end: no new mark after 1.5 seconds, and none shows 3 seconds after the las
   assert.ok(tracks.marks.count(90 + 175) > 0);
 });
 
-test("each kind: milk and crumbs colour their own", () => {
-  for (const [x, kind] of /** @type {const} */ ([
-    [4, "milk"],
-    [6, "crumbs"],
-  ])) {
-    const tracks = createSpillTracks(TRACK);
-    hold(tracks, x, 0, 4);
-    hold(tracks, x + 1, 4, 8);
-    assert.deepEqual([...colours(tracks, 8)], [TRACK_COLOURS[kind]]);
-  }
+test("milk colours its own tracks", () => {
+  const tracks = createSpillTracks(TRACK);
+  hold(tracks, 4, 0, 4);
+  hold(tracks, 5, 4, 8);
+  assert.deepEqual([...colours(tracks, 8)], [TRACK_COLOURS.milk]);
 });
 
 test("entering a spill ends the laying, and leaving it starts in its colour", () => {

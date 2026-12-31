@@ -32,7 +32,6 @@ const FILES = {
   "boost-arrow": [-0.25, -0.2, 0.5, 0.4],
   "boost-arrow-wide": [-0.5, -0.2, 1, 0.4],
   pickup: [-0.15, -0.15, 0.3, 0.3],
-  "prop-crumbs": [-0.5, -0.5, 1, 1],
   "prop-spoon": [-0.5, -0.5, 1, 1],
   "prop-juice": [-0.5, -0.5, 1, 1],
   ...Object.fromEntries(SPILLS.map((t) => [`spill-${t.type}`, box(t, loose(t.kind) ? 0.25 : 0)])),
@@ -103,7 +102,7 @@ function matches(folder, type, within) {
   }
 }
 
-test("spill shape: Classic's honey and milk within 0.15 of their circles, crumbs within 0.02", () => {
+test("spill shape: Classic's honey and milk within 0.15 of their circles", () => {
   for (const type of SPILLS) matches(FOLDER, type, loose(type.kind) ? 0.15 : 0.02);
 });
 
@@ -118,20 +117,5 @@ test("classic honey and milk: the outline is unpainted, the liquid is painted ov
     const [, outline, ...rest] = elements(artText(FOLDER, `spill-${type.type}.svg`));
     assert.equal(outline.attributes.fill, "none", type.type);
     assert.ok(rest.some((e) => e.name === "path" && e.attributes.fill !== "none"));
-  }
-});
-
-test("every dot of a crumbs spill lies inside its view box", () => {
-  for (const { type } of SPILLS.filter((t) => t.kind === "crumbs")) {
-    const [x, y, w, h] = FILES[`spill-${type}`];
-    const dots = elements(artText(FOLDER, `spill-${type}.svg`)).filter((e) => e.name === "circle");
-    assert.ok(dots.length > 10);
-    for (const { attributes: a } of dots) {
-      const [cx, cy, r] = [+a.cx, +a.cy, +a.r];
-      assert.ok(
-        cx - r >= x && cx + r <= x + w && cy - r >= y && cy + r <= y + h,
-        `${type} ${cx},${cy}`,
-      );
-    }
   }
 });

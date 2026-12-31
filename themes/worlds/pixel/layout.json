@@ -61,7 +61,6 @@
   ],
   "spots": [
     { "type": "honey-s", "x": 6.5, "y": 7.5 },
-    { "type": "milk-m", "x": 6.5, "y": 3.5 },
-    { "type": "crumbs-s", "x": 5.5, "y": 0.5 }
+    { "type": "milk-m", "x": 6.5, "y": 3.5 }
   ]
 }

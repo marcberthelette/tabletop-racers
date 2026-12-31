@@ -1,10 +1,10 @@
-// What can be placed anywhere on the table (spec 30-01): spills, crumbs, cereal heaps and cups.
+// What can be placed anywhere on the table (spec 30-01): spills, cereal heaps and cups.
 // A spot is a type and a point in tiles, on a half tile. Its shape is the union of its circles,
 // `[dx, dy, r]` in tiles round the point. Pure.
 
 /**
  * In the order of their index in a layers string: append only, and a shipped shape never changes (the cup, grown by spec 38-01, is the one exception).
- * A retired type is kept, read and written, but nothing shows or applies it (spec 38-05).
+ * A retired type is kept, read and written, but nothing shows or applies it (spec 38-05, issue 538).
  * @type {readonly { type: SpotName, kind: SpotKind, circles: readonly (readonly [number, number, number])[], retired?: true }[]}
  */
 export const SPOT_TYPES = [
@@ -65,8 +65,8 @@ export const SPOT_TYPES = [
   { type: "juice-s", kind: "juice", circles: [[0, 0, 0.75]], retired: true },
   { type: "juice-m", kind: "juice", circles: [[0, 0, 1]], retired: true },
   { type: "juice-l", kind: "juice", circles: [[0, 0, 1.25]], retired: true },
-  { type: "crumbs-s", kind: "crumbs", circles: [[0, 0, 0.25]] },
-  { type: "crumbs-l", kind: "crumbs", circles: [[0, 0, 0.4]] },
+  { type: "crumbs-s", kind: "crumbs", circles: [[0, 0, 0.25]], retired: true },
+  { type: "crumbs-l", kind: "crumbs", circles: [[0, 0, 0.4]], retired: true },
   { type: "cereal-s", kind: "cereal", circles: [[0, 0, 0.25]] },
   { type: "cereal-l", kind: "cereal", circles: [[0, 0, 0.4]] },
   { type: "cup", kind: "cup", circles: [[0, 0, 0.2]] },
