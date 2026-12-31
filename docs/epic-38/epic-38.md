@@ -30,7 +30,7 @@ The request: the juice cup is too small, the honey and milk spill looks bad and 
 | 4 | Which spills get a new look? | Honey, milk and juice: irregular edges, stray drops, highlights, thick honey; they act over roughly the same area |
 | 5 | Which themes first? | Classic only; the other 10 once the owner likes it |
 | 6 | What is contact on a ramp? | Sides and raised end solid, on from the low end only; a slow car may still drop off the lip |
-| 7 | Is the juice spill kept? | No, remove it altogether: it is milk with another look. Old juice puddles disappear, with the best times and board entries no longer matching those tracks (chosen over turning them into milk) |
+| 7 | Is the juice spill kept? | No, remove it altogether: it is milk with another look. Old juice puddles are no longer drawn or applied; track IDs, best times, boards and listings are kept |
 | 8 | Which look for honey and milk? | Honey H6 (lighter and clearer), milk M7 (whiter, narrow edge) |
 
 ## Out of scope
