@@ -62,6 +62,7 @@ Stands alone. Takes the cup's size (`CUP_RADIUS`, `src/game/objects.js`), the ga
 | --- | --- | --- |
 | 1 | A cup near the middle of a narrow-road gate and solid posts leave no way through: what gives? | That gate's posts are not solid |
 | 2 | A cup in the middle of a ramp and solid sides leave no way past: what gives? | That ramp's sides are not solid |
+| 3 | Split into posts and ramps, as the spec is big? | No: they share the bounce, "no room" and computer car rules |
 
 ## Acceptance scenarios
 - **Post.** Given a gate, when a car drives into a post, then it bounces and does not pass through.
