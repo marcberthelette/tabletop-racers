@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 39-07: flat cereal box drawings
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** art assets: the drawings of the flat box
@@ -31,8 +32,9 @@ Needs: the types and shapes of [[spec-39-06-flat-box-rules]]. Provides: [[spec-3
 - Each file is at most 20 KB, and each theme stays within the site's art budget.
 
 ## Decided by the agent
-- The front shows the name and a bowl of cereal, with a side edge and a bottom edge for depth, as the mock-up the owner approved.
-- The writing turns with the box.
+- The front, as the mock-up the owner approved in session: a red box; CRUNCHY over RINGS in the upper half; a bowl of cereal in milk below, a few rings round it; a darker edge along the right and the bottom for depth; at the open end two flaps splayed outward and the torn inner bag.
+- The writing turns with the box: one design turned by quarter turns, in each theme's colours.
+- Files for up and down are 499.2 by 640, for right and left 640 by 499.2.
 
 ## Answered by the owner
 | # | Question | Answer |
