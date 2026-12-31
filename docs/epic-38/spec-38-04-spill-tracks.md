@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 38-04: tyre tracks from spills
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-38]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the race's drawing of tracks
@@ -32,6 +33,11 @@ Stands alone. Takes the spills under a point (`surfaceUnder`, `src/game/drive.js
 - Colours: honey amber, milk white, crumbs brown, the same in every theme; named constants beside the spills' numbers.
 - A new mark starts at 85% strength.
 - The player's car only, as with drift marks.
+- Where spills overlap, laying starts once the car is clear of all of them, in the last one's colour.
+- The 1.5 seconds keep counting in the air; a spill flown over changes nothing.
+- A fall forgets the spill, so nothing is laid on coming back.
+- A stopped car lays nothing; reversing lays as driving does. The builder's test drive shows tracks.
+- The same dashes and spacing as drift marks, reusing `src/game/marks.js`, with a pool of 200.
 - Marks show over the road, the table and other spills, under the cars, and keep their own fixed pool so drift marks are not used up.
 
 ## Acceptance scenarios
