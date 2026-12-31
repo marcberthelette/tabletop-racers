@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 38-01: bigger juice cup
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-38]]
 **Pass:** later: changes something shipped
 **Deliverable:** the juice cup's size: its rule and its art
@@ -24,6 +25,7 @@ Stands alone. Provides: the cup's circle in `SPOT_TYPES` and `CUP_RADIUS` become
 ## Business rules
 - Drawn size and solid size are the same, in every theme, in the race, the builder and track pictures.
 - Stored best times, ghosts and leaderboard entries are kept.
+- Two cups half a tile apart block the gap between them.
 - A cup still does nothing on a start or finish piece, and is not solid for a car already overlapping it until that car is clear.
 - The server is updated before the game is published (`make server`, then `make publish`).
 
@@ -32,15 +34,26 @@ Stands alone. Provides: the cup's circle in `SPOT_TYPES` and `CUP_RADIUS` become
 - Bounce stays as today's.
 - The obstacle generator keeps its distance of a cup from a narrow road's middle (0.25), which still leaves room to pass.
 - Computer cars steer round the bigger cup by the existing rule, onto the grass when they must.
+- "0.4 across" is the cup's body; the straw and shadow scale with it.
+- Each drawing is scaled once from the committed original, and a test checks the body's size as well as the view box.
+- Tests that expect the old size are changed to the new one.
+- Live races between old and new versions, and old open tabs, are left as they are.
+- A computer car that sticks between cups half a tile apart has its steering fixed.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Cups half a tile apart can be driven between today and not when bigger: accept? | Yes, with no new builder check |
 
 ## Acceptance scenarios
 - **Hit.** Given a cup at a point, when a car drives past with its side 0.19 tile from the point, then it bounces off.
 - **Clear.** Given the same, when it passes with its side 0.21 tile away, then nothing happens.
 - **Same size drawn.** Given any theme, when a cup is shown, then it is 0.4 tile across.
 - **Computer car.** Given a cup on the middle of the road, when a computer car races, then it goes round and finishes.
+- **Cups side by side.** Given two cups half a tile apart, when a computer car races, then it finishes.
 - **Old rules.** Given a phone on the previous rules version, when it sends a time, then it is refused and offered the update, as today.
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/driving.md` and `docs/current/look.md` say the new size
+- [ ] `docs/current/driving.md` and `docs/current/look.md` say the new size, and `server.md` the new rules version
 - [ ] `make check` passes
