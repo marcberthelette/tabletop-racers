@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 39-06: the flat cereal box, the rules
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the game rules for a cereal box lying flat with its cereal spilled
@@ -49,6 +50,11 @@ Provides: [[spec-39-07-flat-box-art]], [[spec-39-08-flat-box-builder]] and [[spe
 - The box opens to one of four sides; no other angle.
 - Computer cars ignore the loops, as today, and ghosts touch nothing; in a live race each phone moves its own loops.
 - `RULES_VERSION` does not change: no existing track drives differently.
+- One exported function gives a flat box's loop positions, used by the race, `spotBar` and the generator.
+- A loop that would lie on a start or finish piece (a link can put a box there) is left out.
+- `generateSpots` leaves flat boxes out until [[spec-39-09-flat-box-generator]].
+- `itemsLevel` checks for flat boxes (6) before the other objects (5).
+- This spec is not released without [[spec-39-07-flat-box-art]].
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -63,6 +69,7 @@ Provides: [[spec-39-07-flat-box-art]], [[spec-39-08-flat-box-builder]] and [[spe
 - **Turned.** Given each type, when laid, then its 10 loops lie beyond its open end.
 - **Refused.** Given a box whose loops reach a start piece, then `spotBar` answers `line`.
 - **Format.** Given a track with each new type, when written and read, then it is the same track with the same ID; a string written before reads as before.
+- **Computer car.** Given each type partly on the road of each built-in loop, when a computer car on Hard races, then it finishes.
 - **Old phone.** Given a lobby member on level 5, when the track has a flat box, then the track is refused.
 
 ## Definition of done
