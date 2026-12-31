@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 38-02: solid jump ramps and gate posts
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: high · Size: big
 **Epic:** [[epic-38]]
 **Pass:** later: changes something shipped
 **Deliverable:** the driving rules for two solid things
@@ -50,6 +51,11 @@ Stands alone. Takes the cup's size (`CUP_RADIUS`, `src/game/objects.js`), the ga
 - Posts stand where the gates are drawn (`gateShape`, `finishLine`).
 - "Held up" counts only while racing: not in the countdown, a fall or after the finish.
 - Live races between old and new versions are left as they are.
+- "No room" counts any cup that reaches between a ramp's walls, one just before the low end included.
+- Only a car between the walls takes off.
+- The walls and posts act wherever a car is driven, the finishing of computer cars' races included.
+- Computer cars steering round a cup on a ramp stay between its walls.
+- The side walls run to the ramp cell's edge, where the end wall stands.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -73,5 +79,5 @@ Stands alone. Takes the cup's size (`CUP_RADIUS`, `src/game/objects.js`), the ga
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/driving.md` and `docs/current/racing.md` updated
+- [ ] `docs/current/driving.md` and `docs/current/racing.md` updated, and `server.md` with the rules version
 - [ ] `make check` passes
