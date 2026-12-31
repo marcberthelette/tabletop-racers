@@ -67,6 +67,13 @@ export const surfacesOf = (layers) =>
     .split(".")
     .filter((s) => /^[SOP]1/.test(s))
     .join(".");
+/** The index of the first type of the objects of spec 39-01. */
+const FIRST_OBJECT = spotIndex("mug");
+/** Whether surfaces that have read name an object a game of before spec 39-01 does not know. */
+export const hasObjects = (/** @type {string} */ surfaces) =>
+  (section(surfaces, "P").slice(2).match(/.{3}/g) ?? []).some(
+    (spot) => B.indexOf(spot[0]) >= FIRST_OBJECT,
+  );
 /** The "G1" section of a layers string alone, or "": what of it is not identity (spec 36-01). @param {string} layers */
 export const routeOf = (layers) => section(layers, "G");
 /**

@@ -1,11 +1,12 @@
-// What can be placed anywhere on the table (spec 30-01): spills, cereal heaps and cups.
-// A spot is a type and a point in tiles, on a half tile. Its shape is the union of its circles,
-// `[dx, dy, r]` in tiles round the point. Pure.
+// What can be placed anywhere on the table (specs 30-01 and 39-01): spills, cereal heaps, cups and
+// objects. A spot is a type and a point in tiles, on a half tile. Its shape is the union of its
+// circles, `[dx, dy, r]` in tiles round the point, or a box `[width, depth]` centred on it. Pure.
 
 /**
  * In the order of their index in a layers string: append only, and a shipped shape never changes (the cup, now a juice pitcher (spec 38-01, issue 539), is the one exception).
  * A retired type is kept, read and written, but nothing shows or applies it (spec 38-05, issue 538).
- * @type {readonly { type: SpotName, kind: SpotKind, circles: readonly (readonly [number, number, number])[], retired?: true }[]}
+ * @type {readonly { type: SpotName, kind: SpotKind, circles?: readonly (readonly [number, number, number])[],
+ *   box?: readonly [number, number], retired?: true }[]}
  */
 export const SPOT_TYPES = [
   {
@@ -70,16 +71,30 @@ export const SPOT_TYPES = [
   { type: "cereal-s", kind: "cereal", circles: [[0, 0, 0.25]] },
   { type: "cereal-l", kind: "cereal", circles: [[0, 0, 0.4]] },
   { type: "cup", kind: "cup", circles: [[0, 0, 0.55]] },
+  // True to scale with the cars, 1 tile being 5.5 in (spec 39-01).
+  { type: "mug", kind: "mug", circles: [[0, 0, 0.3]] },
+  { type: "bowl", kind: "bowl", circles: [[0, 0, 0.55]] },
+  { type: "plate", kind: "plate", circles: [[0, 0, 0.95]] },
+  { type: "box-across", kind: "box", box: [1.45, 0.45] },
+  { type: "box-down", kind: "box", box: [0.45, 1.45] },
 ];
 
 /**
- * @typedef {"honey" | "milk" | "juice" | "crumbs" | "cereal" | "cup"} SpotKind
+ * @typedef {"mug" | "bowl" | "plate" | "box"} ObjectKind
+ * @typedef {"honey" | "milk" | "juice" | "crumbs" | "cereal" | "cup" | ObjectKind} SpotKind
  * @typedef {"honey-s" | "honey-m" | "honey-l" | "milk-s" | "milk-m" | "milk-l" | "juice-s" |
- *   "juice-m" | "juice-l" | "crumbs-s" | "crumbs-l" | "cereal-s" | "cereal-l" | "cup"} SpotName
+ *   "juice-m" | "juice-l" | "crumbs-s" | "crumbs-l" | "cereal-s" | "cereal-l" | "cup" | "mug" |
+ *   "bowl" | "plate" | "box-across" | "box-down"} SpotName
  * @typedef {{ type: SpotName, x: number, y: number }} Spot
  */
 
 export const MAX_SPOTS = 40;
+
+/** The kinds of the solid objects of spec 39-01; the pitcher, older, has rules of its own. */
+export const OBJECT_KINDS = /** @type {const} */ (["mug", "bowl", "plate", "box"]);
+/** @param {unknown} kind @returns {kind is ObjectKind} */
+export const isObjectKind = (kind) =>
+  /** @type {readonly unknown[]} */ (OBJECT_KINDS).includes(kind);
 
 const RETIRED = new Set(SPOT_TYPES.filter((t) => t.retired).map((t) => t.type));
 

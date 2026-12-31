@@ -7,7 +7,7 @@ import { roadLine } from "./objects.js";
 import { below, shuffled } from "./extras.js";
 import { footprint, jumpParts } from "./pieces.js";
 import { mulberry32 } from "./rng.js";
-import { MAX_SPOTS, SPOT_TYPES, cleanSpots } from "./spots.js";
+import { MAX_SPOTS, SPOT_TYPES, cleanSpots, isObjectKind } from "./spots.js";
 import { checkTrack, placesOf } from "./track.js";
 
 /**
@@ -125,7 +125,7 @@ export function generateSpots(seed, track, amount) {
     const solid = type.kind === "cup" || type.kind === "cereal";
     if (solid && point.middle < PASSABLE) return false;
     if (type.kind === "cup" && (point.on || onRoad(track, point.x, point.y))) return false;
-    return type.circles.every(([dx, dy, r]) => {
+    return (type.circles ?? []).every(([dx, dy, r]) => {
       const x = point.x + dx;
       const y = point.y + dy;
       return (
@@ -144,7 +144,7 @@ export function generateSpots(seed, track, amount) {
     return answer;
   };
 
-  const offered = SPOT_TYPES.filter((t) => !t.retired);
+  const offered = SPOT_TYPES.filter((t) => !t.retired && !isObjectKind(t.kind));
   const kinds = [...new Set(offered.map((t) => t.kind))];
   /** @param {() => number} random */
   const lay = (random) => {

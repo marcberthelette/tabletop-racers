@@ -6,7 +6,7 @@ import { THEMES } from "../../src/game/worlds.js";
 import { artNames, artSize, artText, assertPlain, elements, frame } from "../art.js";
 
 const FOLDER = "worlds/breakfast";
-const SPILLS = SPOT_TYPES.filter((t) => !t.retired && !["cup", "cereal"].includes(t.kind));
+const SPILLS = SPOT_TYPES.filter((t) => !t.retired && /^(honey|milk)$/.test(t.kind));
 const n = (/** @type {number} */ v) => +v.toFixed(3);
 
 /** Classic's honey and milk are drawn past their circles (spec 38-03). */

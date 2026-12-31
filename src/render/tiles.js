@@ -217,19 +217,26 @@ const SPILL_PAST = 0.25;
 /** How far the pitcher's handle and spout reach past its body, in tiles: the edge of its art. */
 const CUP_PAST = 0.25;
 
+/** The boxes a spot type's shape is made of, `[left, top, right, bottom]` round its point. */
+function boundsOf(/** @type {import("../game/spots.js").SpotName} */ type) {
+  const { circles, box } = /** @type {typeof SPOT_TYPES[number]} */ (
+    SPOT_TYPES.find((t) => t.type === type)
+  );
+  if (box) return [[-box[0] / 2, -box[1] / 2, box[0] / 2, box[1] / 2]];
+  return (circles ?? []).map(([dx, dy, r]) => [dx - r, dy - r, dx + r, dy + r]);
+}
+
 /**
- * One spot alone, as a picture cropped to its circles.
+ * One spot alone, as a picture cropped to its shape.
  * @param {import("../game/spots.js").SpotName} type @param {import("../game/worlds.js").World} world
  */
 export function spotSvg(type, world) {
-  const { circles } = /** @type {typeof SPOT_TYPES[number]} */ (
-    SPOT_TYPES.find((t) => t.type === type)
-  );
   // Classic's honey and milk spill past their circles (spec 38-03).
   // The pitcher's handle and spout do too.
   const past = type === "cup" ? CUP_PAST : /^(honey|milk)-/.test(type) ? SPILL_PAST : 0;
-  const lows = [0, 1].map((i) => Math.min(...circles.map((c) => c[i] - c[2])) - past);
-  const sizes = [0, 1].map((i) => Math.max(...circles.map((c) => c[i] + c[2])) + past - lows[i]);
+  const bounds = boundsOf(type);
+  const lows = [0, 1].map((i) => Math.min(...bounds.map((b) => b[i])) - past);
+  const sizes = [0, 1].map((i) => Math.max(...bounds.map((b) => b[i + 2])) + past - lows[i]);
   const one = { cols: 1, rows: 1, tiles: [], spots: [{ type, x: 0, y: 0 }] };
   const view = [...lows, ...sizes].map((v) => +v.toFixed(3)).join(" ");
   return `<svg viewBox="${view}" aria-hidden="true">${spillsGroup(one, world)}${thingsGroup(one, "laps", world)}</svg>`;
@@ -286,11 +293,11 @@ function cropOf(track) {
   const box = boxOf(track);
   let [left, top, right, bottom] = [box.x, box.y, box.x + box.cols, box.y + box.rows];
   for (const spot of liveSpots(track)) {
-    for (const [dx, dy, r] of SPOT_TYPES.find((t) => t.type === spot.type)?.circles ?? []) {
-      left = Math.min(left, Math.max(0, spot.x + dx - r));
-      top = Math.min(top, Math.max(0, spot.y + dy - r));
-      right = Math.max(right, Math.min(track.cols, spot.x + dx + r));
-      bottom = Math.max(bottom, Math.min(track.rows, spot.y + dy + r));
+    for (const [low, high, far, deep] of boundsOf(spot.type)) {
+      left = Math.min(left, Math.max(0, spot.x + low));
+      top = Math.min(top, Math.max(0, spot.y + high));
+      right = Math.max(right, Math.min(track.cols, spot.x + far));
+      bottom = Math.max(bottom, Math.min(track.rows, spot.y + deep));
     }
   }
   return [left, top, right - left, bottom - top].map((v) => +v.toFixed(3)).join(" ");

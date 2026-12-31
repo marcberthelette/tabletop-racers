@@ -1,9 +1,10 @@
 // The solid things that stand with the road (spec 38-02): the posts of every gate and of the finish
-// line, and the walls of each jump ramp. A car bounces off them as off a cup. Pure rules.
+// line, and the walls of each jump ramp. A car bounces off them as off a pitcher. Pure rules.
 import { POST, gateShape } from "./gate-shape.js";
 import { finishLine, roadGateLine, roadGates } from "./gates.js";
-import { CUP_RADIUS, onLine } from "./objects.js";
+import { solidSpots } from "./objects.js";
 import { RAMP_HALF, jumpParts } from "./pieces.js";
+import { spanOn, support } from "./shapes.js";
 
 /**
  * @typedef {{ x: number, y: number }} Point
@@ -35,19 +36,16 @@ function covered(blocked, /** @type {number} */ from, /** @type {number} */ to) 
 }
 
 /**
- * The posts and walls of a checked track raced this way, by cars this wide. Where cups leave no
- * room between a gate's posts, neither is solid; where one leaves none on a ramp, its sides are not.
+ * The posts and walls of a checked track raced this way, by cars this wide. Where pitchers and
+ * objects leave no room between a gate's posts, neither is solid; where one leaves none on a ramp,
+ * its sides are not.
  * @param {import("./track.js").Track} track @param {import("./track.js").Mode} mode
  * @param {Extract<import("./track.js").Check, { ok: true }>} check @param {number} width
  * @returns {Solids}
  */
 export function solidsOf(track, mode, check, width) {
-  const cups = (track.spots ?? []).filter(
-    (s) => s.type === "cup" && !onLine(track, mode, s.x, s.y),
-  );
+  const standing = solidSpots(track, mode);
   const half = width / 2;
-  /** How near a cup's middle a car's middle can come. */
-  const reach = CUP_RADIUS + half;
   /** @type {Solid[]} */
   const solids = [];
   /** @type {Limit[]} */
@@ -61,12 +59,9 @@ export function solidsOf(track, mode, check, width) {
     const [a, b] = gateShape(line).feet;
     const length = Math.hypot(b.x - a.x, b.y - a.y);
     const [ux, uy] = [(b.x - a.x) / length, (b.y - a.y) / length];
-    const blocked = cups.flatMap((c) => {
-      const along = (c.x - a.x) * ux + (c.y - a.y) * uy;
-      const off = Math.abs((c.y - a.y) * ux - (c.x - a.x) * uy);
-      if (off >= reach) return [];
-      const wide = Math.sqrt(reach * reach - off * off);
-      return [[along - wide, along + wide]];
+    const blocked = standing.flatMap((o) => {
+      const span = spanOn(o.shape, o, a, ux, uy, half);
+      return span ? [span] : [];
     });
     const near = POST / 2 + half;
     if (covered(blocked, near, length - near)) continue;
@@ -92,10 +87,12 @@ export function solidsOf(track, mode, check, width) {
         y: middle.y + d.y * along + p.y * across,
       });
       solids.push(wall(at(0.5, -RAMP_HALF), at(0.5, RAMP_HALF), d, true));
-      const blocked = cups.flatMap((c) => {
-        const along = (c.x - middle.x) * d.x + (c.y - middle.y) * d.y;
-        const across = (c.x - middle.x) * p.x + (c.y - middle.y) * p.y;
-        return Math.abs(along) < 0.5 + reach ? [[across - reach, across + reach]] : [];
+      const blocked = standing.flatMap((o) => {
+        const along = (o.x - middle.x) * d.x + (o.y - middle.y) * d.y;
+        const across = (o.x - middle.x) * p.x + (o.y - middle.y) * p.y;
+        const deep = support(o.shape, d.x, d.y) + half;
+        const wide = support(o.shape, p.x, p.y) + half;
+        return Math.abs(along) < 0.5 + deep ? [[across - wide, across + wide]] : [];
       });
       const free = RAMP_HALF - half;
       if (covered(blocked, -free, free)) continue;

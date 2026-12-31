@@ -47,7 +47,7 @@ const B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const spot = (/** @type {number} */ type, /** @type {number} */ dx, /** @type {number} */ dy) =>
   B[type] + B[dx + 32] + B[dy + 32];
 
-test("the spot types keep their order, each a kind with circles", () => {
+test("the spot types keep their order, each a kind with circles or a box", () => {
   assert.deepEqual(
     SPOT_TYPES.map((t) => t.type),
     [
@@ -65,10 +65,15 @@ test("the spot types keep their order, each a kind with circles", () => {
       "cereal-s",
       "cereal-l",
       "cup",
+      "mug",
+      "bowl",
+      "plate",
+      "box-across",
+      "box-down",
     ],
   );
   const width = (/** @type {string} */ type) => {
-    const { circles } = /** @type {typeof SPOT_TYPES[number]} */ (
+    const { circles = [] } = /** @type {typeof SPOT_TYPES[number]} */ (
       SPOT_TYPES.find((t) => t.type === type)
     );
     return (
@@ -191,7 +196,8 @@ test("one spelling: order, repeats, too many and out of range are bad", () => {
     assert.deepEqual(read(`P1${spot(0, dx, dy)}`), bad, `${dx},${dy}`);
   }
   assert.equal(read(`P1${spot(13, 23, 15)}`).ok, true);
-  assert.deepEqual(read(`P1${spot(14, 0, 0)}`), newer);
+  assert.equal(read(`P1${spot(18, 0, 0)}`).ok, true);
+  assert.deepEqual(read(`P1${spot(19, 0, 0)}`), newer);
   assert.deepEqual(read(`P1${spot(0, 0, 0)}A`), bad);
   assert.deepEqual(read("O1BB"), bad);
   assert.deepEqual(read(`P1${two[0]}.O1B`), bad);

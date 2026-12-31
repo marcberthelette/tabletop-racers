@@ -1,8 +1,8 @@
 // Editing a tile track. Pure: every edit returns a new track.
 import { gatesOf, roadGateLine, roadGates, everyRouteGated, withGates } from "./gates.js";
 import { surfacesOf, trackId, writeLayers } from "./layers.js";
-import { onRoad } from "./drive.js";
-import { onLine, roadPoint } from "./objects.js";
+import { roadPoint } from "./objects.js";
+import { spotBar } from "./placing.js";
 import { boxOf } from "./code.js";
 import { canFlip, footprint, isHalfTurn, sizeOf } from "./pieces.js";
 import { MAX_SPOTS, SPOT_TYPES, cleanSpots, isRetiredSpot, liveSpots } from "./spots.js";
@@ -280,18 +280,6 @@ function withSpots(track, spots) {
 /** @param {Spot} spot */
 const kindOf = (spot) => SPOT_TYPES.find((t) => t.type === spot.type)?.kind;
 
-/**
- * Why a spot may not lie where it is: a pitcher or heap centred on a start or finish piece or its
- * edge (`line`), or a pitcher centred on any road (`road`, issue 539). Else null.
- * @param {Track} track @param {Mode} mode @param {Spot} spot
- */
-function barred(track, mode, spot) {
-  const kind = kindOf(spot);
-  if (kind !== "cup" && kind !== "cereal") return null;
-  if (onLine(track, mode, spot.x, spot.y)) return "line";
-  return kind === "cup" && onRoad(track, spot.x, spot.y) ? "road" : null;
-}
-
 /** The nearest half tile on the table. @param {Track} track @param {number} x @param {number} y */
 const snap = (track, x, y) => ({
   x: Math.min(track.cols, Math.max(0, Math.round(x * 2) / 2)),
@@ -347,7 +335,7 @@ export function tapSpot(track, mode, kind, x, y) {
   }
   const others = spots.filter((s) => s !== hit);
   // One that lies where none may, from a link or an older save, only goes.
-  if (hit && barred(track, mode, hit)) return { ok: true, track: withSpots(track, others) };
+  if (hit && spotBar(track, mode, hit)) return { ok: true, track: withSpots(track, others) };
   let next = { type: smallest, ...snap(track, x, y) };
   if (hit) {
     next = { type: smallest, x: hit.x, y: hit.y };
@@ -364,7 +352,7 @@ export function tapSpot(track, mode, kind, x, y) {
     if (hidden < 0) return { ok: false, reason: "full" };
     kept.splice(hidden, 1);
   }
-  const bar = barred(track, mode, next);
+  const bar = spotBar(track, mode, next);
   if (bar) return { ok: false, reason: bar };
   return { ok: true, track: withSpots(track, [...kept, next]) };
 }
@@ -378,7 +366,7 @@ export function dragSpot(track, mode, spot, to) {
   const others = (track.spots ?? []).filter((s) => s !== spot);
   if (!to) return { ok: true, track: withSpots(track, others) };
   const moved = { type: spot.type, ...snap(track, to.x, to.y) };
-  const bar = barred(track, mode, moved);
+  const bar = spotBar(track, mode, moved);
   if (bar) return { ok: false, reason: bar };
   const left = others.filter((s) => s.x !== moved.x || s.y !== moved.y);
   return { ok: true, track: withSpots(track, [...left, moved]) };
@@ -391,7 +379,7 @@ export function dragSpot(track, mode, spot, to) {
  */
 export function uncover(before, after, mode) {
   const spots = after.spots ?? [];
-  const kept = spots.filter((s) => !barred(after, mode, s) || barred(before, mode, s));
+  const kept = spots.filter((s) => !spotBar(after, mode, s) || spotBar(before, mode, s));
   const removed = kept.length < spots.length;
   return { track: removed ? withSpots(after, kept) : after, removed };
 }
