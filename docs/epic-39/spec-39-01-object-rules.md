@@ -7,7 +7,6 @@ updated: 2026-12-31
 # Spec 39-01: solid objects, the rules
 
 **Status:** Specified — 2026-12-31
-**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the game rules for four solid objects
@@ -31,6 +30,7 @@ Provides: [[spec-39-02-object-art]], [[spec-39-03-object-builder]] and [[spec-39
 | `box-down` | `box` | rectangle 0.45 wide, 1.45 deep | 8 by 2.5 in |
 
 - The five types are appended to `SPOT_TYPES` in this order, so no index moves. A spot stays `{ type, x, y }`, its point the middle of the shape, in the `P1` section as today. **Additive:** every string written today reads the same; an older game answers `newer` to a new type, as the format already does.
+- `createObjects().objects()` lists a solid object with its `kind` and its spot `type` beside `x` and `y`, so a drawing can tell the two boxes apart.
 - The lobby's surfaces level (`itemsLevel`, `hello.surfaces`) gets 5: a track with any of the five types needs it. Additive: an older phone is not offered such a track.
 - A `SPOT_TYPES` entry holds its shape as `circles` (as today) or `box: [width, depth]` in tiles; drawing, generator and collision code read both.
 - `spotBar(track, mode, { type, x, y })` returns `"line"`, `"road"` or `null`, also on a track that cannot be raced yet. The builder and the generator use it, and the pitcher too.

@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 39-03: objects in the builder and the race
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** frontend: placing the objects and showing them
@@ -20,6 +21,7 @@ Generate obstacles, and sizing an object larger or smaller.
 
 ## Contract
 Needs: [[spec-39-01-object-rules]] (types, the may-it-lie-here function) and [[spec-39-02-object-art]] (file names and view boxes).
+- A solid object in `createObjects().objects()` carries its `type`; `thingFile` returns `object-<type>` for it.
 - Four new buttons on the Obstacles screen, named **Mug**, **Bowl**, **Plate** and **Box**, after today's four.
 
 ## Business rules
@@ -33,6 +35,11 @@ Needs: [[spec-39-01-object-rules]] (types, the may-it-lie-here function) and [[s
 - Eight buttons in two columns of four, with no paging.
 - Turning a box that would then break a placement rule removes it instead, as the last tap does.
 - Objects draw above the spills.
+- A tap or drag anywhere inside an object's shape takes it, not only within half a tile of its point.
+- The builder's refusals and piece edits use `spotBar`; the refusal names are A mug, A bowl, A plate, A box and A pitcher; honey and milk are still allowed on the start.
+- The removal message becomes "Something in the way was removed".
+- Track pictures widen their crop to an object's shape; a picture cuts an overhang at its edge, the race and builder draw it whole.
+- A button's picture is the object's drawing cropped to its shape, a box's included.
 
 ## Acceptance scenarios
 - **Place.** Given each new button, when a free place is tapped, then that object is there and in the race.
