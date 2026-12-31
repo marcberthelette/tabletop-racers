@@ -3,7 +3,7 @@ import test from "node:test";
 import { emptyTrack, place, remove, sameTiles } from "../../src/game/builder.js";
 import { writeCode } from "../../src/game/code.js";
 import { generateLap } from "../../src/game/generate.js";
-import { A_TO_B } from "../../src/game/tracks.js";
+import { A_TO_B, TRACKS } from "../old-tracks.js";
 import { mulberry32 } from "../../src/game/rng.js";
 import { BREAKFAST_NAMES, readTrackName } from "../../src/game/track-names.js";
 import {
@@ -36,6 +36,7 @@ const tab = (/** @type {ReturnType<typeof memory>} */ store) =>
   createTracks(
     () => store,
     () => `t${++counter}`,
+    { builtIns: TRACKS },
   );
 /** A valid loop no built-in track has. */
 const KITCHEN = generateLap(1, emptyTrack(), { road: "skinny" });

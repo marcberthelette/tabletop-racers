@@ -26,7 +26,7 @@ import { ADJECTIVES, NOUNS, makeName } from "../../src/game/names.js";
 import { mulberry32 } from "../../src/game/rng.js";
 import { MAX_LAYERS, surfacesOf, writeLayers } from "../../src/game/layers.js";
 import { checkTrack } from "../../src/game/track.js";
-import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
+import { A_TO_B, SHORT_LOOP, TRACKS } from "../old-tracks.js";
 
 const CODE = /** @type {string} */ (writeCode(SHORT_LOOP, "laps"));
 /** @typedef {import("../../src/game/track.js").Track} Track */
@@ -66,7 +66,7 @@ function world() {
   const send = (from, message, at = now, surfaces = 0) => {
     now = at;
     keys.add(from);
-    const out = handle(state, from, message, now, random, 0, surfaces);
+    const out = handle(state, from, message, now, random, 0, surfaces, 0, TRACKS);
     state = out.state;
     return out;
   };
@@ -1337,7 +1337,7 @@ test("the game reads a room's track with its gates; a built-in one ignores them 
   assert.equal(roomTrack(code, "O1AB"), null);
   assert.equal(roomTrack("T2nonsense"), null);
   const builtIn = String(writeCode(SHORT_LOOP, "laps"));
-  assert.equal(flagged(roomTrack(builtIn, "O1AB")), 0);
+  assert.equal(flagged(roomTrack(builtIn, "O1AB", "", TRACKS)), 0);
 });
 
 // The room's collision choice and the grid order (spec 23-03).

@@ -5,7 +5,7 @@ import { guide, placeStart, turnStart } from "../../src/game/guide.js";
 import { footprint, ports } from "../../src/game/pieces.js";
 import { mulberry32 } from "../../src/game/rng.js";
 import { checkTrack } from "../../src/game/track.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 

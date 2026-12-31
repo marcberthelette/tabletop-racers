@@ -6,7 +6,7 @@ import { emptyTrack } from "../../src/game/builder.js";
 import { writeCode } from "../../src/game/code.js";
 import { generateLap } from "../../src/game/generate.js";
 import { makeLink, readLink } from "../../src/game/link.js";
-import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
+import { A_TO_B, SHORT_LOOP } from "../old-tracks.js";
 
 const KITCHEN = generateLap(1, emptyTrack(), { road: "skinny" });
 const CODE = String(writeCode(KITCHEN, "laps"));

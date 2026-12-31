@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { shownAlpha } from "../../src/game/pickups.js";
 import { SPOT_TYPES } from "../../src/game/spots.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { css, spotSvg, spotsSvg, trackSvg } from "../../src/render/tiles.js";
 import { ROAD, artText, loadTestArt } from "../art.js";

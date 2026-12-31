@@ -8,7 +8,7 @@ import { createPickups } from "../../src/game/pickups.js";
 import { createRace } from "../../src/game/race.js";
 import { createOpponents } from "../../src/game/opponents.js";
 import { isLine } from "../../src/game/track.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 
 const TRACK = { ...SHORT_LOOP, boosts: true };
 const ID = /** @type {string} */ (trackId(TRACK, "laps"));

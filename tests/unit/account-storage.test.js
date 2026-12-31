@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { boxOf, writeCode } from "../../src/game/code.js";
 import { writeGhost } from "../../src/game/ghost.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import { readName } from "../../src/game/names.js";
 import {
   bestKey,

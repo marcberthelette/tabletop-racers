@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FINISH_SHAPE, GATE_SHAPE, LEAN, gateShape } from "../../src/game/gate-shape.js";
 import { GATE_MARGIN, finishLine } from "../../src/game/gates.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import { checkTrack } from "../../src/game/track.js";
 
 const near = (/** @type {number} */ a, /** @type {number} */ b) =>

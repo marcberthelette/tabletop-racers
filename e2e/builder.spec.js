@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkTrack } from "../src/game/track.js";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { autopilot } from "../tests/autopilot.js";
 import { writeCode } from "../src/game/code.js";
 import {

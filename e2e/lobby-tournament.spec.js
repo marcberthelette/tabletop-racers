@@ -2,7 +2,7 @@
 // server for an old server and a full room.
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { autopilot } from "../tests/autopilot.js";
 import { sure, tapId } from "./helpers.js";
 import { expectFits } from "./layout.js";

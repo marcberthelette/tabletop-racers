@@ -5,7 +5,7 @@ import { emptyTrack } from "../src/game/builder.js";
 import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
 import { BREAKFAST_NAMES, readTrackName } from "../src/game/track-names.js";
-import { A_TO_B, SHORT_LOOP, TRACKS } from "../src/game/tracks.js";
+import { A_TO_B, SHORT_LOOP, TRACKS } from "../tests/old-tracks.js";
 
 // Saved tracks for tests. A saved track with a built-in track's tiles is merged into it at load
 // (spec 10-03), so these are tracks no built-in track has.

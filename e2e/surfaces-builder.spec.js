@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { trackId } from "../src/game/layers.js";
-import { TRACKS } from "../src/game/tracks.js";
+import { TRACKS } from "../tests/old-tracks.js";
 import { createTracks } from "../src/storage.js";
 import { autopilot } from "../tests/autopilot.js";
 import {

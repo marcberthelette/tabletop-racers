@@ -6,7 +6,7 @@ import test from "node:test";
 import { LIMITS } from "../../server/abuse.js";
 import { openDatabase } from "../../server/db.js";
 import { ADJECTIVES, NOUNS } from "../../src/game/names.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { GAME, PIN, newId, run, start } from "./helpers.js";
 
 test("limits: an ID's 11th call in a minute gets 429, and a minute later it may call again", async (t) => {

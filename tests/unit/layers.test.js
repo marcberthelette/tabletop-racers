@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { MAX_LAYERS, readLayers, writeLayers } from "../../src/game/layers.js";
 import { readTrack, writeTrack } from "../../src/game/track.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 

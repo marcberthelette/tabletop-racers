@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findBuilt, readBuilt } from "../../src/game/builder.js";
+import { RETIRED_CODES } from "../../src/game/tracks.js";
 import { createSettings } from "../../src/storage.js";
 
 test("the builder's track: a saved id or a built-in code, anything else is none", () => {
@@ -40,4 +41,9 @@ test("the settings entry keeps the builder's track, and can forget it", () => {
   assert.deepEqual(settings.get().built, { code: "T1abc" });
   settings.set({ built: undefined });
   assert.equal(settings.get().built, undefined);
+});
+
+test("findBuilt: a redrawn built-in's old code points to the new one of its name (spec 40-02)", () => {
+  const list = [{ id: "short-loop", code: "T1new" }];
+  assert.deepEqual(findBuilt({ code: RETIRED_CODES[0] }, [], list), { builtIn: list[0] });
 });

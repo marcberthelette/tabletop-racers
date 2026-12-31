@@ -4,7 +4,7 @@ import test from "node:test";
 import { writeCode } from "../../src/game/code.js";
 import { handle, newLobby } from "../../src/game/lobby.js";
 import { mulberry32 } from "../../src/game/rng.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import { WIDE_LAP, wideStartLoop } from "../wide.js";
 
 const NARROW = String(writeCode(SHORT_LOOP, "laps"));

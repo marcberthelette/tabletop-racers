@@ -7,7 +7,7 @@ import { trackId, writeLayers } from "../../src/game/layers.js";
 import { makeLink, readLink } from "../../src/game/link.js";
 import { publishActions } from "../../src/game/publishing.js";
 import { checkTrack } from "../../src/game/track.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import {
   SURFACE_FORMAT,
   bestKey,
@@ -37,6 +37,7 @@ const tab = (/** @type {ReturnType<typeof memory>} */ store) =>
   createTracks(
     () => store,
     () => `s${++counter}`,
+    { builtIns: TRACKS },
   );
 
 const path = () => {

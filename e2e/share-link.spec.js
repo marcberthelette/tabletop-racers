@@ -4,7 +4,7 @@ import { emptyTrack } from "../src/game/builder.js";
 import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
 import { BREAKFAST_NAMES, readTrackName } from "../src/game/track-names.js";
-import { A_TO_B, SHORT_LOOP } from "../src/game/tracks.js";
+import { A_TO_B, SHORT_LOOP } from "../tests/old-tracks.js";
 import {
   hold,
   loops,

@@ -6,10 +6,9 @@ import { rmSync } from "node:fs";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { RULES_VERSION } from "../../src/game/rules.js";
-import { BUILT_IN } from "../../server/boards.js";
 import { cleanup, DAY } from "../../server/cleanup.js";
 import { openDatabase } from "../../server/db.js";
-import { fingerprintOf, newId, run, start } from "./helpers.js";
+import { BUILT_IN, fingerprintOf, newId, run, start } from "./helpers.js";
 
 const SEND = "11111111-1111-4111-8111-111111111111";
 const OWN = fingerprintOf("my own track");

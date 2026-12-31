@@ -1,6 +1,6 @@
 // The Race screen's one coloured Race button, naming what it will start.
 import { expect, test } from "@playwright/test";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { autopilot } from "../tests/autopilot.js";
 import {
   open,

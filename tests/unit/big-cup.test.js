@@ -5,7 +5,7 @@ import { TOY_CAR } from "../../src/game/cars.js";
 import { createObjects, CUP_RADIUS } from "../../src/game/objects.js";
 import { createOpponents } from "../../src/game/opponents.js";
 import { SPOT_TYPES } from "../../src/game/spots.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { THEMES } from "../../src/game/worlds.js";
 import { pitchersBeside } from "../beside.js";
 import { artText, elements, frame } from "../art.js";

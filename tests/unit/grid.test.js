@@ -9,7 +9,7 @@ import { GRID_PLACES, freeLap, gridPose, startPlace } from "../../src/game/grid.
 import { createOpponents } from "../../src/game/opponents.js";
 import { COUNTDOWN, createRace, hud } from "../../src/game/race.js";
 import { checkTrack } from "../../src/game/track.js";
-import { A_TO_B, TRACKS } from "../../src/game/tracks.js";
+import { A_TO_B, TRACKS } from "../old-tracks.js";
 import { autopilot } from "../autopilot.js";
 
 const LAPS = TRACKS.filter((t) => t.mode === "laps");

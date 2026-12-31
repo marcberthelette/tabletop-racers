@@ -3,7 +3,7 @@
 import { findBuilt } from "./game/builder.js";
 import { readOff, readOrder } from "./game/palette.js";
 import { CARS, RACE_BUTTON, makeCar } from "./game/cars.js";
-import { boxOf, writeCode } from "./game/code.js";
+import { boxOf } from "./game/code.js";
 import { makeBurst } from "./game/confetti.js";
 import { STEP, startPose } from "./game/drive.js";
 import {
@@ -36,7 +36,7 @@ import {
 } from "./game/layers.js";
 import { ghostPasses } from "./game/check.js";
 import { menuStops } from "./game/stops.js";
-import { TRACKS } from "./game/tracks.js";
+import { TRACKS, replacementOf } from "./game/tracks.js";
 import { BREAKFAST, WORLDS, themedWorld } from "./game/worlds.js";
 import { readControls } from "./input/controls.js";
 import { onTap, press } from "./input/tap.js";
@@ -177,7 +177,7 @@ const merged = tracks.move();
 // Tracks saved with a typed name, or one a list has lost, get a list name (spec 10-04).
 const renamed = tracks.renameOld(nameRandom);
 /** The built-in tracks' codes: their best times and ghosts are kept under them. */
-const CODES = new Map(TRACKS.map((t) => [t.id, writeCode(t.track, t.mode)]));
+const CODES = new Map(TRACKS.map((t) => [t.id, trackId(t.track, t.mode)]));
 const saved = createSettings(() => localStorage);
 // The player as the server knows them: made the first time the game opens, sent only once Sync is
 // on (spec 09-01). Under ?test, `api=` may point the game at a server on this computer only.
@@ -409,6 +409,11 @@ const lastRaced = () => {
   const { code, mode, laps: n, name } = last;
   const own = loopWhere((c) => c.code === code);
   if (own) return { code, mode, laps: n, name: own.name };
+  // A built-in that has been redrawn: the new one of the same name.
+  const next = TRACKS.find((t) => t.id === replacementOf(code));
+  if (next) {
+    return { code: /** @type {string} */ (CODES.get(next.id)), mode, laps: n, name: next.name };
+  }
   const read = readTrackId(code);
   if (last.kept || !read.ok || read.mode !== "laps") return shortLoop();
   return { code, mode, laps: n, name };
@@ -2285,8 +2290,7 @@ const lobbyScreen = createLobbyScreen({
   current: () => lastOwn() ?? choices[0],
   tracks: () => stops().filter((c) => c.valid && c.code !== null && c.mode === "laps"),
   // A built-in track has its default gates.
-  layersOf: (code) =>
-    BUILT_INS.some((t) => t.code === plainCode(code)) ? "" : routeOf(currentLayers(code)),
+  layersOf: (code) => (BUILT_INS.some((t) => t.code === code) ? "" : routeOf(currentLayers(code))),
   laps: () => lastRaced().laps,
   say: (text) => write(homeMessage, text),
   settled: () => void openLink(),

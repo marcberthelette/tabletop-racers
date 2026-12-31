@@ -23,7 +23,7 @@ import { trackId } from "../../src/game/layers.js";
 import { guide, placeStart } from "../../src/game/guide.js";
 import { emptyHistory, record, undo } from "../../src/game/history.js";
 import { checkTrack } from "../../src/game/track.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { SPOT_FORMAT, createTracks, isTrackCode } from "../../src/storage.js";
 
 const LOOP = TRACKS[1].track;

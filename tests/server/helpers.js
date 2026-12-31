@@ -1,11 +1,15 @@
 // What the server tests share: a server on a free port with its database in memory and a clock
 // the test moves.
 import { createApp } from "../../server/app.js";
+import { builtInsOf } from "../../server/boards.js";
 import { openDatabase } from "../../server/db.js";
+import { TRACKS } from "../old-tracks.js";
 
 export const GAME = "https://tabletop-racers.marcberthelette.com";
 /** The PIN the tests claim with. */
 export const PIN = "402913";
+/** The server's built-in tracks as the tests have them: `tests/old-tracks.js`. */
+export const BUILT_IN = builtInsOf(TRACKS);
 /** A cheap scrypt for the tests: the parameters are stored with each hash, so this is allowed. */
 export const CHEAP = { N: 1024, r: 8, p: 1 };
 
@@ -32,6 +36,8 @@ export async function start(t, options = {}) {
     pepper: Buffer.alloc(32, 7),
     cost: CHEAP,
     judge: () => ({ ok: true }),
+    // The tests' own built-in tracks, so theirs do not move when the game's do.
+    tracks: TRACKS,
     ...options,
   });
   await new Promise((done) => app.listen(0, "127.0.0.1", () => done(undefined)));

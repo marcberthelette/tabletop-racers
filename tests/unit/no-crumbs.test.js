@@ -5,7 +5,7 @@ import { surfaceUnder } from "../../src/game/drive.js";
 import { readTrackId, trackId } from "../../src/game/layers.js";
 import { generateSpots } from "../../src/game/obstacles.js";
 import { liveSpots } from "../../src/game/spots.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 
 const LOOP = TRACKS[1].track;
 const crumbs = /** @type {const} */ ({ type: "crumbs-l", x: 0.5, y: 0.5 });

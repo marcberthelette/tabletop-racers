@@ -8,7 +8,7 @@ import {
   randomTrackName,
   readTrackName,
 } from "../../src/game/track-names.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { mulberry32 } from "../../src/game/rng.js";
 
 const { prefixes, nouns, postfixes } = BREAKFAST_NAMES;

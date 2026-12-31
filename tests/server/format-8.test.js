@@ -4,9 +4,9 @@
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
 import test from "node:test";
-import { BUILT_IN, createBoards } from "../../server/boards.js";
+import { createBoards } from "../../server/boards.js";
 import { openDatabase } from "../../server/db.js";
-import { newId } from "./helpers.js";
+import { BUILT_IN, newId } from "./helpers.js";
 
 const NOW = Date.UTC(2026, 11, 18);
 const SHORT = BUILT_IN[0].fingerprint;
@@ -21,7 +21,7 @@ function formatSeven(t) {
   const file = `${process.env.TMPDIR ?? "/tmp"}/racers-f8-${process.pid}-${Date.now()}-${Math.random()}.sqlite`;
   t.after(() => rmSync(file, { force: true }));
   const db = openDatabase(file);
-  createBoards(db, () => NOW);
+  createBoards(db, () => NOW, BUILT_IN);
   const track = Number(db.prepare("SELECT id FROM tracks WHERE fingerprint = ?").get(SHORT)?.id);
   const ids = [newId(), newId(), newId()];
   ["Goofy Taco", "Silly Walrus", "Wacky Narwhal"].forEach((name, i) => {
@@ -56,7 +56,7 @@ function formatSeven(t) {
 
 /** @param {import("node:sqlite").DatabaseSync} db */
 const board = (db) =>
-  createBoards(db, () => NOW)
+  createBoards(db, () => NOW, BUILT_IN)
     .read(SHORT, 3)
     ?.top.map((r) => [r.name, r.time]);
 

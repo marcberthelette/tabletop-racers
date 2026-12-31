@@ -5,7 +5,7 @@ import { MAX_CODE, boxOf, readCode, writeCode } from "../../src/game/code.js";
 import { generateLap } from "../../src/game/generate.js";
 import { mulberry32 } from "../../src/game/rng.js";
 import { checkTrack } from "../../src/game/track.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 /** @typedef {import("../../src/game/track.js").Tile} Tile */

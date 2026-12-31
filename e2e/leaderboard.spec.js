@@ -1,7 +1,7 @@
 // The Leaderboard screen (spec 19-08), with the server's calls mocked.
 import { expect, test } from "@playwright/test";
 import { writeSamples } from "../src/game/ghost.js";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { drivenSamples } from "./ghost-run.js";
 import { SIZES } from "./layout.js";
 import { hold, race, tap, tapId, ready } from "./helpers.js";

@@ -8,17 +8,22 @@
 //   HOST                  the address to listen on (default 127.0.0.1; the Docker image sets 0.0.0.0)
 //   TABLETOP_RACERS_LIMITS  JSON of limits to change, read only with ":memory:" (the browser
 //                         tests play every race from one address); the real server ignores it
+//   TABLETOP_RACERS_TRACKS  a module of built-in tracks to use instead, read only with ":memory:"
+//                         (the browser tests keep the layouts they drive)
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { randomBytes } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import { createApp } from "./app.js";
+import { builtInsOf } from "./boards.js";
 import { cleanup } from "./cleanup.js";
 import { createJudge } from "./check.js";
 import { NO_FLAGS, createFlagLog } from "./flags.js";
 import { hasPins, openDatabase } from "./db.js";
 import { createLog } from "./log.js";
 import { loadPepper } from "./pin.js";
+import { TRACKS } from "../src/game/tracks.js";
 
 const data = process.env.TABLETOP_RACERS_DATA || join(homedir(), "tabletop-racers-data");
 const port = Number(process.env.PORT || 8787);
@@ -47,8 +52,11 @@ try {
 }
 const { live: liveLimits, ...limits } =
   data === ":memory:" ? JSON.parse(process.env.TABLETOP_RACERS_LIMITS || "{}") : {};
-const judge = createJudge(db);
-const app = createApp({ db, pepper, log, limits, judge, flagLog, live: { limits: liveLimits } });
+const other = data === ":memory:" && process.env.TABLETOP_RACERS_TRACKS;
+const tracks = other ? (await import(pathToFileURL(resolve(other)).href)).TRACKS : TRACKS;
+const judge = createJudge(db, builtInsOf(tracks));
+const live = { limits: liveLimits };
+const app = createApp({ db, pepper, log, limits, judge, flagLog, tracks, live });
 
 // Forget what is due at start and then every hour: players gone for 12 months, claimed names with
 // no run after 7 days, old locks and send IDs.

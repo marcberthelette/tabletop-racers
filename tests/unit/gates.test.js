@@ -19,7 +19,7 @@ import {
   writeLayers,
 } from "../../src/game/layers.js";
 import { checkTrack, readTrack, writeTrack } from "../../src/game/track.js";
-import { A_TO_B, SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { A_TO_B, SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import { EIGHT } from "../crosses.js";
 import { SPLIT_LAP } from "../junctions.js";
 

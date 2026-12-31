@@ -4,7 +4,7 @@ import test from "node:test";
 import WebSocket from "ws";
 import { writeCode } from "../../src/game/code.js";
 import { mulberry32 } from "../../src/game/rng.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { GAME, start } from "./helpers.js";
 
 const CODES = TRACKS.filter((t) => t.mode === "laps").map(

@@ -6,7 +6,7 @@ import { fingerprintOfCode } from "../../server/boards.js";
 import { RULES_VERSION } from "../../src/game/rules.js";
 import { boxOf, writeCode } from "../../src/game/code.js";
 import { writeSamples } from "../../src/game/ghost.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import { honest } from "../honest.js";
 import { start } from "./helpers.js";
 

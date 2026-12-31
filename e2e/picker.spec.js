@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { generateLap } from "../src/game/generate.js";
-import { LONG_LOOP, SHORT_LOOP, TRACKS } from "../src/game/tracks.js";
+import { LONG_LOOP, SHORT_LOOP, TRACKS } from "../tests/old-tracks.js";
 import { hold, syncOn, tapId, ready, pastNotice } from "./helpers.js";
 import { API } from "./lobby-helpers.js";
 

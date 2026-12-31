@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { POOL } from "../../src/game/marks.js";
 import { TRACK_COLOURS, createSpillTracks } from "../../src/game/spill-tracks.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 
 /** A spill of each kind along the row y = 2.5, each clear of the next. */
 const TRACK = {

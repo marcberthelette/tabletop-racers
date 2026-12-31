@@ -8,7 +8,7 @@ import { EIGHT } from "../crosses.js";
 import { GAME, start } from "./helpers.js";
 
 const CODE = String(writeCode(EIGHT, "laps"));
-const PLAIN = String(writeCode((await import("../../src/game/tracks.js")).TRACKS[0].track, "laps"));
+const PLAIN = String(writeCode((await import("../old-tracks.js")).TRACKS[0].track, "laps"));
 const FP = fingerprintOfCode(CODE);
 
 /** @param {import("node:test").TestContext} t */

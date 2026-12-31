@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { menuStops } from "../../src/game/stops.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 
 /** @param {string} key @param {"laps" | "aToB"} mode @param {boolean} valid */
 const entry = (key, mode, valid = true) => ({ key, mode, valid });

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { writeCode } from "../../src/game/code.js";
 import { writeGhost, writeSamples } from "../../src/game/ghost.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import { readName } from "../../src/game/names.js";
 import { bestKey, createAccount, createGhosts, ghostKey } from "../../src/storage.js";
 import { honest } from "../honest.js";
@@ -33,6 +33,7 @@ const phone = () => {
     newId: () => "x",
     newName: () => "Goofy Taco",
     isName: (n) => readName(n) !== null,
+    builtIns: TRACKS,
   });
   return { items, account, ghosts: createGhosts(() => store) };
 };

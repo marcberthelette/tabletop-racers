@@ -5,7 +5,7 @@ import { readGhost } from "../../src/game/ghost.js";
 import { emptyTrack, remove } from "../../src/game/builder.js";
 import { writeCode } from "../../src/game/code.js";
 import { generateLap } from "../../src/game/generate.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import {
   GHOST_LIMIT,
   MAX_TRACKS,

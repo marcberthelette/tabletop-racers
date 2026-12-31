@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { RULES_VERSION } from "../../src/game/rules.js";
-import { BUILT_IN } from "../../server/boards.js";
 import { cleanup, DAY } from "../../server/cleanup.js";
-import { run, start } from "./helpers.js";
+import { BUILT_IN, run, start } from "./helpers.js";
 
 const built = BUILT_IN[0];
 const SEND = "11111111-1111-4111-8111-111111111111";

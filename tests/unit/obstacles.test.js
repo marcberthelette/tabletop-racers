@@ -13,7 +13,7 @@ import { spotBar } from "../../src/game/placing.js";
 import { between, shapeOf, toShape } from "../../src/game/shapes.js";
 import { MAX_SPOTS, SPOT_TYPES, isObjectKind } from "../../src/game/spots.js";
 import { checkTrack, placesOf } from "../../src/game/track.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 const AMOUNTS = /** @type {const} */ (["few", "some", "many"]);

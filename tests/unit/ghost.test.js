@@ -14,7 +14,7 @@ import {
   writeGhost,
 } from "../../src/game/ghost.js";
 import { FALL_STEPS, GONE_STEPS, createRace } from "../../src/game/race.js";
-import { A_TO_B, SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { A_TO_B, SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import { autopilot } from "../autopilot.js";
 
 const EGG_CUP = TRACKS[2].track;

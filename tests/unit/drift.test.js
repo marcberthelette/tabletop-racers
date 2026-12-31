@@ -3,7 +3,7 @@ import test from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
 import { SLIDE, createDrive } from "../../src/game/drive.js";
 import { createRace } from "../../src/game/race.js";
-import { A_TO_B, LONG_LOOP, SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { A_TO_B, LONG_LOOP, SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { oneGate } from "../drifter.js";
 import { autopilot } from "../autopilot.js";

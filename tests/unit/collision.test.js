@@ -7,7 +7,7 @@ import { createOpponents } from "../../src/game/opponents.js";
 import { COUNTDOWN, createRace } from "../../src/game/race.js";
 import { finishLine } from "../../src/game/gates.js";
 import { checkTrack } from "../../src/game/track.js";
-import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
+import { A_TO_B, SHORT_LOOP } from "../old-tracks.js";
 import { autopilot } from "../autopilot.js";
 
 const EAST = Math.PI / 2;

@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { writeGhost, writeSamples } from "../src/game/ghost.js";
 import { RULES_VERSION } from "../src/game/rules.js";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { drivenSamples } from "./ghost-run.js";
 import { hold, loops, pick, pickLaps, race, tap, ready } from "./helpers.js";
 

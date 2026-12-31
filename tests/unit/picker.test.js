@@ -5,7 +5,7 @@ import { cardTitle, mineOrder } from "../../src/game/find.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { boxOf } from "../../src/game/code.js";
 import { sizeOf } from "../../src/game/pieces.js";
-import { LONG_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { LONG_LOOP, TRACKS } from "../old-tracks.js";
 import { trackSvg } from "../../src/render/tiles.js";
 import { loadTestArt } from "../art.js";
 

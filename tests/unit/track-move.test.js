@@ -4,7 +4,7 @@ import test from "node:test";
 import { boxOf, writeCode } from "../../src/game/code.js";
 import { readGhost, writeGhost } from "../../src/game/ghost.js";
 import { writeTrack } from "../../src/game/track.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import { bestKey, createBests, createGhosts, createTracks, ghostKey } from "../../src/storage.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
@@ -39,6 +39,7 @@ const tab = (/** @type {ReturnType<typeof memory>} */ store) =>
   createTracks(
     () => store,
     () => `zz${++counter}`,
+    { builtIns: TRACKS },
   );
 
 /** The same tiles with their box at x, y on the full grid. @param {Track} track @param {number} x @param {number} y */

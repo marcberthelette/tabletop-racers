@@ -16,7 +16,7 @@ import {
 import { readLink } from "../../src/game/link.js";
 import { MAX_SPOTS, SPOT_TYPES } from "../../src/game/spots.js";
 import { checkTrack, readTrack, writeTrack } from "../../src/game/track.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 

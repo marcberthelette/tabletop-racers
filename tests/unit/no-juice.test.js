@@ -7,7 +7,7 @@ import { readTrackId, trackId } from "../../src/game/layers.js";
 import { generateSpots } from "../../src/game/obstacles.js";
 import { MAX_SPOTS, SPOT_TYPES, isRetiredSpot } from "../../src/game/spots.js";
 import { TOY_CAR } from "../../src/game/cars.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { spillsOf } from "../../src/render/items.js";
 import { trackSvg } from "../../src/render/tiles.js";

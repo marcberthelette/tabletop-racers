@@ -6,7 +6,7 @@ import { offTable } from "../../src/game/drive.js";
 import { readLayers, readTrackId, trackId, writeLayers } from "../../src/game/layers.js";
 import { readLink } from "../../src/game/link.js";
 import { TABLES, tableSize } from "../../src/game/track.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { createTracks } from "../../src/storage.js";
 import { loop, memoryStore } from "../tables.js";
 

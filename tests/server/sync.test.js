@@ -6,7 +6,7 @@ import { readCode, writeCode } from "../../src/game/code.js";
 import { withGates } from "../../src/game/gates.js";
 import { writeLayers } from "../../src/game/layers.js";
 import { checkTrack } from "../../src/game/track.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 
 /** Short loop raced the other way round: a track no built-in track has. */
 const OWN_CODE = String(

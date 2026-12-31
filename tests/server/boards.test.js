@@ -4,12 +4,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { BUILT_IN, fingerprintOfCode } from "../../server/boards.js";
+import { fingerprintOfCode } from "../../server/boards.js";
 import { openDatabase } from "../../server/db.js";
 import { ADJECTIVES, NOUNS } from "../../src/game/names.js";
 import { writeCode } from "../../src/game/code.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
-import { PIN, newId, start } from "./helpers.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
+import { BUILT_IN, PIN, newId, start } from "./helpers.js";
 import { DatabaseSync } from "node:sqlite";
 
 const SHORT = fingerprintOfCode(writeCode(SHORT_LOOP, "laps"));

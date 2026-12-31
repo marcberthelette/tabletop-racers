@@ -6,7 +6,7 @@ import { bump, createContacts, touching } from "../../src/game/collision.js";
 import { OPPONENT_LEVELS, createOpponents } from "../../src/game/opponents.js";
 import { COUNTDOWN, createRace } from "../../src/game/race.js";
 import { mulberry32 } from "../../src/game/rng.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 
 const NONE = { left: false, right: false, gas: false, brake: false };
 const size = { length: TOY_CAR.length, width: TOY_CAR.width };

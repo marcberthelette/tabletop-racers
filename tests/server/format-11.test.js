@@ -9,7 +9,7 @@ import { DB_VERSION, openDatabase } from "../../server/db.js";
 import { writeCode } from "../../src/game/code.js";
 import { readTrackId, surfacesOf, trackId, writeLayers } from "../../src/game/layers.js";
 import { SPOT_TYPES } from "../../src/game/spots.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import { newId, start } from "./helpers.js";
 
 const NOW = Date.UTC(2026, 11, 25);

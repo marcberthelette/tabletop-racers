@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { boxOf, writeCode } from "../src/game/code.js";
 import { makeLink } from "../src/game/link.js";
-import { TRACKS } from "../src/game/tracks.js";
+import { TRACKS } from "../tests/old-tracks.js";
 import {
   confirmSave,
   hold,
