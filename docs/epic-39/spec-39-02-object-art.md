@@ -31,12 +31,12 @@ Needs: the types and shapes of [[spec-39-01-object-rules]]. Provides: [[spec-39-
 
 ## Decided by the agent
 - All 11 themes from the start, as the pitcher: one design per object in each theme's colours.
-- The box is drawn from above, standing, with its flaps and a plain label; no brand or lettering.
+- The box is drawn standing, seen from above with a front and a side edge for depth, lettered CRUNCHY RINGS, a made-up name (owner, in session); the pixel theme has room for CRUNCHY only.
 - The plate is empty; the bowl holds milk and cereal.
 - The art budget is today's limits: 20 KB a file, 300 KB a folder, 60 KB gzipped a theme, 500 KB the site.
 - The five names are in `art.js`'s shared `TABLE` list.
 - In each file the body is a circle or rect of its own, apart from shadow and handle; the pixel theme is measured by the outer edge of its squares.
-- The mug's handle points right and stays within the 0.25 margin; the box's flaps are closed.
+- The mug's handle points right and stays within the 0.25 margin.
 
 ## Acceptance scenarios
 - **Complete.** Given each art folder, when listed, then it holds the five files at the view boxes above.
