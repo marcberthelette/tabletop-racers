@@ -171,7 +171,7 @@ test("cup on a ramp: its sides give way when there is no room, its end and the c
       (s) => !("post" in s) && s.a.x < GAP + 0.1,
     ).length;
   assert.equal(walls(3.5), 1);
-  assert.equal(walls(3.75), 3);
+  assert.equal(walls(3.9), 3);
   const race = raced({ ...STRAIGHT_JUMP, spots: [cup(3.5)] });
   put(race, WEST + 0.5, 3.05, SOUTH, 1);
   assert.ok(Math.max(...ys(drive(race, COAST, 8))) > 3.5 - RAMP_HALF);

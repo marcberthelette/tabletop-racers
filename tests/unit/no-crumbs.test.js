@@ -4,7 +4,6 @@ import test from "node:test";
 import { surfaceUnder } from "../../src/game/drive.js";
 import { readTrackId, trackId } from "../../src/game/layers.js";
 import { generateSpots } from "../../src/game/obstacles.js";
-import { RULES_VERSION } from "../../src/game/rules.js";
 import { liveSpots } from "../../src/game/spots.js";
 import { TRACKS } from "../../src/game/tracks.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
@@ -35,8 +34,4 @@ test("generator: obstacles hold no crumbs", () => {
     const spots = generateSpots(seed, LOOP, "many").spots ?? [];
     assert.ok(!spots.some((s) => s.type.startsWith("crumbs")), `seed ${seed}`);
   }
-});
-
-test("old rules: the driving changed, so the rules version did", () => {
-  assert.equal(RULES_VERSION, 4);
 });

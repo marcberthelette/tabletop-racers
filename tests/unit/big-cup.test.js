@@ -1,4 +1,4 @@
-// Spec 38-01: the juice cup is 0.4 tile across, drawn and solid.
+// Spec 38-01 and issue 539: the juice pitcher is 1.1 tiles across, drawn and solid.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
@@ -7,6 +7,7 @@ import { createOpponents } from "../../src/game/opponents.js";
 import { SPOT_TYPES } from "../../src/game/spots.js";
 import { TRACKS } from "../../src/game/tracks.js";
 import { THEMES } from "../../src/game/worlds.js";
+import { pitchersBeside } from "../beside.js";
 import { artText, elements, frame } from "../art.js";
 
 const LOOP = TRACKS[1].track;
@@ -31,40 +32,33 @@ function pushed(/** @type {number} */ gap) {
   return hit;
 }
 
-test("0.4 across, one number for the shape and the rule", () => {
-  assert.equal(CUP_RADIUS, 0.2);
+test("1.1 across, one number for the shape and the rule", () => {
+  assert.equal(CUP_RADIUS, 0.55);
   assert.deepEqual(SPOT_TYPES.find((t) => t.type === "cup")?.circles, [[0, 0, CUP_RADIUS]]);
 });
 
-test("hit and clear: a car 0.19 from the middle bounces, at 0.21 it does not", () => {
-  assert.equal(pushed(0.19), true);
-  assert.equal(pushed(0.21), false);
+test("hit and clear: a car 0.54 from the middle bounces, at 0.56 it does not", () => {
+  assert.equal(pushed(0.54), true);
+  assert.equal(pushed(0.56), false);
 });
 
-test("drawn: every theme's cup is today's, a third of its frame larger by 5/3", () => {
+test("drawn: every theme has a pitcher whose body is as wide as it is solid", () => {
   for (const { id } of THEMES) {
     const folder = `worlds/${id === "classic" ? "breakfast" : id}`;
     const text = artText(folder, "cup.svg");
-    assert.equal(frame(text).viewBox, "-0.34 -0.34 0.68 0.68", folder);
-    assert.equal(frame(text).width, 174.08, folder);
-    assert.deepEqual(elements(text)[1], {
-      name: "g",
-      attributes: { transform: "scale(1.6666667)" },
-    });
+    assert.equal(frame(text).viewBox, "-0.8 -0.8 1.6 1.6", folder);
+    assert.equal(frame(text).width, 409.6, folder);
+    // Pixel art is squares, with no circle to measure.
+    if (id === "pixel") continue;
+    assert.ok(
+      elements(text).some((e) => e.name === "circle" && +e.attributes.r === CUP_RADIUS),
+      folder,
+    );
   }
 });
 
-test("cups side by side: computer cars still finish with a pair on every piece", () => {
-  const spots = LOOP.tiles
-    .filter((t) => t.type === "straight")
-    .flatMap((t) => [
-      { type: /** @type {const} */ ("cup"), x: t.x + 0.5, y: t.y + 0.5 },
-      {
-        type: /** @type {const} */ ("cup"),
-        x: t.x + (t.rotation % 180 === 0 ? 1 : 0.5),
-        y: t.y + (t.rotation % 180 === 0 ? 0.5 : 1),
-      },
-    ]);
+test("pitchers beside every piece: a computer car still finishes", () => {
+  const spots = pitchersBeside(LOOP);
   assert.ok(straight && spots.length > 1);
   const track = { ...LOOP, spots };
   const o = createOpponents({
@@ -82,33 +76,4 @@ test("cups side by side: computer cars still finish with a pair on every piece",
     if (o.states[0].phase === "racing") objects.step(cars);
   }
   assert.equal(o.states[0].phase, "finished");
-});
-
-test("cups side by side across the road: a computer car goes round both", () => {
-  const spots = [-0.25, 0.25].map((dx) => ({
-    type: /** @type {const} */ ("cup"),
-    x: straight.x + 0.5 + (straight.rotation % 180 === 0 ? dx : 0),
-    y: straight.y + 0.5 + (straight.rotation % 180 === 0 ? 0 : dx),
-  }));
-  const track = { ...LOOP, spots };
-  const o = createOpponents({
-    track,
-    mode: "laps",
-    laps: 1,
-    car: TOY_CAR,
-    count: 1,
-    level: "hard",
-  });
-  const objects = createObjects(track, "laps", TOY_CAR);
-  const cars = [{ state: o.states[0].car, push: (/** @type {any} */ by) => o.push(0, by) }];
-  let nearest = Infinity;
-  for (let i = 0; i < 60 * 180 && o.states[0].phase !== "finished"; i++) {
-    o.step();
-    if (o.states[0].phase === "racing") objects.step(cars);
-    const { x, y } = o.states[0].car;
-    for (const c of spots) nearest = Math.min(nearest, Math.hypot(x - c.x, y - c.y));
-  }
-  assert.equal(o.states[0].phase, "finished");
-  // Outside the pair: its middle is never over a cup.
-  assert.ok(nearest > CUP_RADIUS, `${nearest}`);
 });

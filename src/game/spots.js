@@ -3,7 +3,7 @@
 // `[dx, dy, r]` in tiles round the point. Pure.
 
 /**
- * In the order of their index in a layers string: append only, and a shipped shape never changes (the cup, grown by spec 38-01, is the one exception).
+ * In the order of their index in a layers string: append only, and a shipped shape never changes (the cup, now a juice pitcher (spec 38-01, issue 539), is the one exception).
  * A retired type is kept, read and written, but nothing shows or applies it (spec 38-05, issue 538).
  * @type {readonly { type: SpotName, kind: SpotKind, circles: readonly (readonly [number, number, number])[], retired?: true }[]}
  */
@@ -69,7 +69,7 @@ export const SPOT_TYPES = [
   { type: "crumbs-l", kind: "crumbs", circles: [[0, 0, 0.4]], retired: true },
   { type: "cereal-s", kind: "cereal", circles: [[0, 0, 0.25]] },
   { type: "cereal-l", kind: "cereal", circles: [[0, 0, 0.4]] },
-  { type: "cup", kind: "cup", circles: [[0, 0, 0.2]] },
+  { type: "cup", kind: "cup", circles: [[0, 0, 0.55]] },
 ];
 
 /**

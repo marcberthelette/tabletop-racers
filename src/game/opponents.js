@@ -47,10 +47,10 @@ const PAST = 2;
 /** The steering error left alone, in radians, so the car does not weave. */
 const DEAD = 0.05;
 /** How much room a computer car leaves beside a cup, in tiles. */
-const CUP_ROOM = 0.04;
+const CUP_ROOM = 0.045;
 /** The points of the road each side of a cup that are moved over fully, and where the move ends. */
-const CUP_FULL = 3;
-const CUP_END = 9;
+const CUP_FULL = 2;
+const CUP_END = 10;
 /** How near a cup a gate or ramp counts for the way round it, in tiles. */
 const NEAR = 1;
 /** How near a gate's or ramp's middle a computer car keeps between its posts or sides, in tiles. */
