@@ -39,6 +39,8 @@ Stands alone. Provides: the cup's circle in `SPOT_TYPES` and `CUP_RADIUS` become
 - Tests that expect the old size are changed to the new one.
 - Live races between old and new versions, and old open tabs, are left as they are.
 - A computer car that sticks between cups half a tile apart has its steering fixed.
+- Themes' cup bodies differ today, so each is scaled by the same 5/3, strokes and shadow offsets included; only Classic's body is exactly 0.4 across.
+- The `spots.js` comment that a shipped shape never changes is reworded to name the cup.
 
 ## Answered by the owner
 | # | Question | Answer |
