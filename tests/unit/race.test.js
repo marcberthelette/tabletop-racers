@@ -199,8 +199,8 @@ const steps = (r, steps, input = NONE) => {
 test("fall: a car whose middle leaves the table falls, and is not stopped at the edge", () => {
   const r = race(SHORT_LOOP, "laps");
   skipCountdown(r);
-  // The start is on the bottom row: face south and drive off.
-  Object.assign(r.state.car, { x: 3.5, y: 4.6, heading: Math.PI });
+  // The start is on the bottom row: face south and drive off, beside the finish line's post.
+  Object.assign(r.state.car, { x: 3.2, y: 4.6, heading: Math.PI });
   until(
     r,
     (x) => x.state.car.falling,

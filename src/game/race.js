@@ -12,6 +12,7 @@ import {
   pieceAt,
   waiting,
 } from "./gates.js";
+import { solidsOf } from "./solids.js";
 import { countPieces, sideAt } from "./ways.js";
 import { footprint, halfway, isWide, lane } from "./pieces.js";
 import { STEP as DIRECTIONS, checkTrack } from "./track.js";
@@ -31,6 +32,9 @@ export const GONE_STEPS = 30;
  * its times go on no board.
  */
 const ASSIST_SLACK = 0.25;
+/** A computer car that moves less than this far in this many racing steps is held up. */
+const HELD_STEPS = 180;
+const HELD_WITHIN = 0.3;
 
 /**
  * @typedef {"countdown" | "racing" | "finished"} Phase
@@ -115,6 +119,7 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
     start: grid ?? startPose(track, mode),
     world,
     assist,
+    solids: solidsOf(track, mode, check, car.width).solids,
   });
 
   // The line is across the middle of the start/finish tile, or of the finish tile. `along` is
@@ -196,6 +201,7 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
       air: 0,
     });
     state.fall = 0;
+    drive.reset();
     fromGrid = false;
     if (tile === line) away = false;
   }
@@ -213,6 +219,24 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
       car.scale = slow;
     }
     if (state.fall === FALL_STEPS + GONE_STEPS) respawn();
+  }
+
+  /** Where a computer's car was last seen moving, and the racing steps since. */
+  let stuck = { x: state.car.x, y: state.car.y, steps: 0 };
+
+  /** A computer car held up for 3 seconds is put back as after a fall (spec 38-02). */
+  function watch() {
+    const { x, y, falling } = state.car;
+    if (falling || Math.hypot(x - stuck.x, y - stuck.y) > HELD_WITHIN) {
+      stuck = { x, y, steps: 0 };
+      return;
+    }
+    stuck.steps += 1;
+    if (stuck.steps < HELD_STEPS) return;
+    stuck = { x, y, steps: 0 };
+    state.car.falling = true;
+    state.car.boost = 0;
+    state.car.slideSteps = 0;
   }
 
   /** @param {import("./drive.js").Controls} controls */
@@ -233,6 +257,7 @@ export function createRace({ track, mode, laps, car, world, place, assist }) {
     drive.step(controls);
     state.time += 1;
     moved(from, flying && state.car.air === 0);
+    if (assist && state.phase === "racing") watch();
   }
 
   /**

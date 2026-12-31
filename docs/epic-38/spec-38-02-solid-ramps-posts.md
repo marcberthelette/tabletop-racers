@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "38"
 updated: 2026-12-31
 ---
 # Spec 38-02: solid jump ramps and gate posts
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2026-12-31
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: high · Size: big
 **Epic:** [[epic-38]]
 **Pass:** later: changes something shipped
@@ -56,6 +56,10 @@ Stands alone. Takes the cup's size (`CUP_RADIUS`, `src/game/objects.js`), the ga
 - The walls and posts act wherever a car is driven, the finishing of computer cars' races included.
 - Computer cars steering round a cup on a ramp stay between its walls.
 - The side walls run to the ramp cell's edge, where the end wall stands.
+- Held up is moving less than 0.3 tile in those 180 steps.
+- Within 0.45 tile of a gate or a ramp, a computer car going round a cup keeps its line between the posts or sides.
+- A car that has dropped fully clear of a lip cannot back up the ramp: the raised end stops it, and it leaves by the gap's sides.
+- The epic raises `RULES_VERSION` once, to 3.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -79,6 +83,6 @@ Stands alone. Takes the cup's size (`CUP_RADIUS`, `src/game/objects.js`), the ga
 - **Computer.** Given a track with jumps and gates, when computer cars race, then each finishes.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/driving.md` and `docs/current/racing.md` updated, and `server.md` with the rules version
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/driving.md` and `docs/current/racing.md` updated, and `server.md` with the rules version
+- [x] `make check` passes

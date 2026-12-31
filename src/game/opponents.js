@@ -6,6 +6,7 @@ import { GRID_PLACES } from "./grid.js";
 import { CUP_RADIUS, onLine } from "./objects.js";
 import { jumpParts } from "./pieces.js";
 import { createRace } from "./race.js";
+import { solidsOf } from "./solids.js";
 import { checkTrack } from "./track.js";
 import { mainPlace, sideRoute, sideRoutePlace } from "./ways.js";
 import { CUTS, roadLine } from "./road.js";
@@ -50,16 +51,22 @@ const CUP_ROOM = 0.04;
 /** The points of the road each side of a cup that are moved over fully, and where the move ends. */
 const CUP_FULL = 3;
 const CUP_END = 9;
+/** How near a cup a gate or ramp counts for the way round it, in tiles. */
+const NEAR = 1;
+/** How near a gate's or ramp's middle a computer car keeps between its posts or sides, in tiles. */
+const AT_PASSAGE = 0.45;
 
 /**
  * Move the middle of the road the computer steers by to the nearer free side of each cup on it
  * (specs 27-03 and 30-02), easing over before it and back after it. Cups abreast with no room for
- * the car between them are passed as one (spec 38-01).
+ * the car between them are passed as one (spec 38-01). At a gate or on a ramp the
+ * way round stays between its posts or sides (spec 38-02).
  * @param {ReturnType<typeof roadLine>["line"]} line
  * @param {{ x: number, y: number }[]} cups @param {number} width the car's
  * @param {boolean} loop whether the line comes back to its start
+ * @param {import("./solids.js").Limit[]} limits
  */
-function passCups(line, cups, width, loop) {
+function passCups(line, cups, width, loop, limits) {
   const middle = line.map((p) => ({ x: p.x, y: p.y }));
   const n = line.length;
   const at = (/** @type {number} */ i) =>
@@ -95,15 +102,23 @@ function passCups(line, cups, width, loop) {
         }
       }
       passed.push(...group.map((c) => ({ cup: c, nearest })));
-      const aside = high <= -low ? high + CUP_ROOM : low - CUP_ROOM;
+      let aside = high <= -low ? high + CUP_ROOM : low - CUP_ROOM;
+      const close = limits.filter((l) => Math.hypot(l.x - cup.x, l.y - cup.y) < NEAR);
       for (let by = -CUP_END; by <= CUP_END; by++) {
         const i = loop ? (nearest + by + n) % n : nearest + by;
         if (i < 0 || i >= n) continue;
         const [p, q] = [at(i - 1), at(i + 1)];
         const length = Math.hypot(q.x - p.x, q.y - p.y) || 1;
         const out = aside * Math.min(1, (CUP_END - Math.abs(by)) / (CUP_END - CUP_FULL));
-        line[i].x -= ((q.y - p.y) / length) * out;
-        line[i].y += ((q.x - p.x) / length) * out;
+        // At a gate or on a ramp it keeps between the posts or sides.
+        const most = Math.min(
+          ...close
+            .filter((l) => Math.hypot(at(i).x - l.x, at(i).y - l.y) <= AT_PASSAGE)
+            .map((l) => l.free),
+        );
+        const kept = Math.max(-most, Math.min(most, out));
+        line[i].x -= ((q.y - p.y) / length) * kept;
+        line[i].y += ((q.x - p.x) / length) * kept;
       }
     }
   }
@@ -150,18 +165,19 @@ export function createOpponents({
   const cups = (track.spots ?? []).filter(
     (s) => s.type === "cup" && !onLine(track, mode, s.x, s.y),
   );
+  const checked = /** @type {Extract<ReturnType<typeof checkTrack>, { ok: true }>} */ (
+    checkTrack(track, mode)
+  );
+  const { limits } = solidsOf(track, mode, checked, car.width);
   /** A way round for a computer car: its pieces and the middle of its road. */
   const routeOf = (
     /** @type {typeof path} */ pieces,
     /** @type {import("./track.js").Link[]} */ links,
   ) => {
     const found = roadLine(pieces, mode, links);
-    passCups(found.line, cups, car.width, mode === "laps");
+    passCups(found.line, cups, car.width, mode === "laps", limits);
     return { path: pieces, ...found };
   };
-  const checked = /** @type {Extract<ReturnType<typeof checkTrack>, { ok: true }>} */ (
-    checkTrack(track, mode)
-  );
   const main = routeOf(path, checked.links);
   // By every side way (spec 32-11), with the places the main way has.
   const other = sides.length ? sideRoute(checked) : null;

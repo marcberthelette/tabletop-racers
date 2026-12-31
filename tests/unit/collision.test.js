@@ -5,6 +5,8 @@ import { TOY_CAR } from "../../src/game/cars.js";
 import { createContacts, touching } from "../../src/game/collision.js";
 import { createOpponents } from "../../src/game/opponents.js";
 import { COUNTDOWN, createRace } from "../../src/game/race.js";
+import { finishLine } from "../../src/game/gates.js";
+import { checkTrack } from "../../src/game/track.js";
 import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
 import { autopilot } from "../autopilot.js";
 
@@ -146,8 +148,11 @@ test("over the line: a push that crosses it counts the lap, the last one include
   const finish = race.path[race.path.length - 1];
   const { car } = race.state;
   // Drive on until just short of the middle of the finish tile.
-  const far = () => Math.hypot(car.x - finish.x - 0.5, car.y - finish.y - 0.5);
-  for (let i = 0; i < 2000 && far() > 0.1; i++) race.step(autopilot(race));
+  const check = checkTrack(A_TO_B, "aToB");
+  assert.ok(check.ok);
+  const line = finishLine(check, "aToB");
+  const along = () => (car.x - finish.x - 0.5) * line.dx + (car.y - finish.y - 0.5) * line.dy;
+  for (let i = 0; i < 2000 && along() < -0.1; i++) race.step(autopilot(race));
   assert.equal(race.state.phase, "racing");
   const [fx, fy] = [Math.sin(car.heading), -Math.cos(car.heading)];
   race.push({ dx: 0.2 * fx, dy: 0.2 * fy, dvx: 0, dvy: 0 });
@@ -220,6 +225,8 @@ test("a skidding car keeps sliding the way it was knocked, then grips again", ()
   const knocked = (/** @type {number} */ skid) => {
     const race = started();
     const { car } = race.state;
+    // Down the road, clear of the finish line's posts.
+    car.x -= 0.5;
     const [sx, sy] = [Math.cos(car.heading), Math.sin(car.heading)];
     const from = car.x * sx + car.y * sy;
     race.push({ dx: 0, dy: 0, dvx: sx, dvy: sy, skid });

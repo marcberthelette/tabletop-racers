@@ -190,6 +190,9 @@ export function footprint(tile) {
   return tile.type === "jump" ? [cells[0], cells[2]] : cells;
 }
 
+/** How far a ramp's sides stand from its middle, in tiles: where they are drawn (spec 38-02). */
+export const RAMP_HALF = 0.34;
+
 /**
  * The cells of a jump in track coordinates: its two ramps, the north one first (the west one when
  * turned), and the gap between them.

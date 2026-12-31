@@ -118,7 +118,8 @@ test("a fall resets the drift to full grip", () => {
   const r = createRace({ track: SHORT_LOOP, mode: "laps", laps: 1, car: TOY_CAR });
   while (r.state.phase === "countdown") r.step(GAS);
   Object.assign(r.state.car, {
-    x: 3.5,
+    // Beside the start, clear of the finish line's post.
+    x: 3.2,
     y: 4.6,
     heading: Math.PI,
     speed: 3,

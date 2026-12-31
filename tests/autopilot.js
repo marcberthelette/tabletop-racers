@@ -14,14 +14,14 @@ export function autopilot(race, plain = false) {
   const path = race.path;
   const last = path.length - 1;
   const target = next <= last ? path[next] : race.mode === "laps" ? path[0] : path[last];
-  // Through the seam the piece is entered by, where a gate may stand, then on to its middle.
+  // Through the seam the piece is entered by, between the posts of a gate that may stand there.
   const from = next > 0 && next <= last ? path[next - 1] : target;
   const seam = { x: (from.x + target.x) / 2 + 0.5, y: (from.y + target.y) / 2 + 0.5 };
-  const near = plain || from === target || Math.hypot(seam.x - car.x, seam.y - car.y) < 0.5;
+  const near = plain || from === target;
   const aim = near ? { x: target.x + 0.5, y: target.y + 0.5 } : seam;
   const want = Math.atan2(aim.x - car.x, car.y - aim.y);
   const turn = Math.atan2(Math.sin(want - car.heading), Math.cos(want - car.heading));
-  const slow = Math.abs(turn) > 0.6 && car.speed > (plain ? 1 : 1.3);
+  const slow = Math.abs(turn) > (plain ? 0.6 : 0.3) && car.speed > 1;
   return { left: turn < -0.05, right: turn > 0.05, gas: !slow, brake: slow };
 }
 
