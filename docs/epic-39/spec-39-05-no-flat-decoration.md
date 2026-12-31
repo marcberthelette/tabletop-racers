@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 39-05: no flat decoration
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-39]]
 **Pass:** later: changes something shipped
 **Deliverable:** frontend: the removal of the flat table decoration
@@ -27,6 +28,7 @@ Stands alone; built last so the table is not bare before the objects arrive. Rem
 
 ## Decided by the agent
 - Built-in tracks get no objects in their place.
+- `trackSeed` and the tests of the removed decoration go with it; `showTrack`'s `props` flag, which also turns on the gates, is renamed and kept.
 
 ## Answered by the owner
 | # | Question | Answer |
