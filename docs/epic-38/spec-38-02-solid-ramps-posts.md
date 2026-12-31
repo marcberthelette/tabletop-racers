@@ -30,6 +30,7 @@ Stands alone. Takes the gates' lines (`src/game/gates.js`), `POST` (`src/game/ga
 - A car in the air or falling touches neither. A car already overlapping one (back from a fall, on the grid) is not stopped by it until it is clear.
 - Player and computer cars are treated the same; in a live race each phone does its own car; ghosts touch nothing.
 - A hit does not change whether a gate or the line counts.
+- Where cups leave no room for a car to pass between a gate's two posts, neither post of that gate is solid; the cups still are.
 - The server is updated before the game is published.
 
 ## Decided by the agent
@@ -37,10 +38,24 @@ Stands alone. Takes the gates' lines (`src/game/gates.js`), `POST` (`src/game/ga
 - A hit bounces as off a cup, with no extra speed loss and no skid.
 - A computer car held up for 3 seconds is put back as after a fall.
 - The builder's test drive is solid like a race.
+- "No room" is judged once from where the gate and cups are laid, against the car's width.
+- The end wall stands at the ramp cell's edge, where take-off happens; the side walls are straight, though the art tapers.
+- A car that has just left the lip or landed is not stopped until no part of it touches.
+- Which side of a wall a car is on comes from where it was before the step, so a knock cannot carry it through.
+- A post's radius is half of `POST`, not of the wider foot.
+- Posts follow the gates of the mode being raced, default ones included; two posts on one point act once.
+- "Held up for 3 seconds" is 180 racing steps without moving a set small distance, the same every run.
+- Computer cars aim between the posts.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | A cup near the middle of a narrow-road gate and solid posts leave no way through: what gives? | That gate's posts are not solid |
 
 ## Acceptance scenarios
 - **Post.** Given a gate, when a car drives into a post, then it bounces and does not pass through.
 - **Between posts.** Given a narrow road, when a car drives along its middle, then nothing happens and the gate counts.
+- **No room.** Given a cup in the middle of a narrow road at a gate, when a car passes beside the cup, then it goes through the post's place and the gate counts.
 - **Finish post.** Given the finish line, when a car drives into one of its posts, then it bounces.
 - **Ramp side.** Given a jump, when a car drives at a ramp from beside it, then it bounces off.
 - **Raised end.** Given a car in the gap, when it drives at a ramp's raised end, then it bounces off.
