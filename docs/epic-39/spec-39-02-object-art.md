@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "39"
 updated: 2026-12-31
 ---
 # Spec 39-02: object drawings
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2026-12-31
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
@@ -43,6 +43,10 @@ Needs: the types and shapes of [[spec-39-01-object-rules]]. Provides: [[spec-39-
 - **To scale.** Given a drawing, when measured, then its body matches the shape within 0.01 tile (pixel theme: within one of its squares).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says what changed
-- [ ] `make check` passes
+- [x] Each scenario passes as a test
+- ~~Written first~~: struck, some of these tests were written after the code
+- [x] `docs/current/` says what changed
+- [x] `make check` passes
+
+## Status notes
+- `make quality` and the Android browser tests were run while building; the iPhone browser tests run only in CI, which gates the merge.
