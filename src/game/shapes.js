@@ -46,6 +46,18 @@ export function toShape(shape, dx, dy) {
 }
 
 /**
+ * The room between the edges of two shapes, each standing at its point; 0 or less when they meet.
+ * @param {Shape} a @param {{ x: number, y: number }} at @param {Shape} b
+ * @param {{ x: number, y: number }} to
+ */
+export function between(a, at, b, to) {
+  const [dx, dy] = [to.x - at.x, to.y - at.y];
+  if ("r" in a) return toShape(b, -dx, -dy).far - a.r;
+  if ("r" in b) return toShape(a, dx, dy).far - b.r;
+  return toShape({ hx: a.hx + b.hx, hy: a.hy + b.hy }, dx, dy).far;
+}
+
+/**
  * The stretch of the line from `a`, `t` tiles along the unit way `(ux, uy)`, on which a car's middle
  * is closer than `margin` to the shape standing at `at`: its two values of `t`, or null. A box's
  * corners are taken square.

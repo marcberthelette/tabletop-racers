@@ -2,12 +2,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyTrack } from "../../src/game/builder.js";
+import { TOY_CAR } from "../../src/game/cars.js";
 import { generateLap } from "../../src/game/generate.js";
 import { trackId } from "../../src/game/layers.js";
 import { generateSpots } from "../../src/game/obstacles.js";
-import { roadLine, roadPoint } from "../../src/game/objects.js";
+import { createObjects, roadLine, roadPoint } from "../../src/game/objects.js";
+import { createOpponents } from "../../src/game/opponents.js";
 import { footprint, isStartFinish, jumpParts } from "../../src/game/pieces.js";
-import { MAX_SPOTS, SPOT_TYPES } from "../../src/game/spots.js";
+import { spotBar } from "../../src/game/placing.js";
+import { between, shapeOf, toShape } from "../../src/game/shapes.js";
+import { MAX_SPOTS, SPOT_TYPES, isObjectKind } from "../../src/game/spots.js";
 import { checkTrack, placesOf } from "../../src/game/track.js";
 import { TRACKS } from "../../src/game/tracks.js";
 
@@ -40,6 +44,31 @@ function road(/** @type {Track} */ track) {
 const fromCell = (/** @type {{ x: number, y: number }} */ c, x, y, r) =>
   Math.hypot(Math.max(c.x - x, 0, x - c.x - 1), Math.max(c.y - y, 0, y - c.y - 1)) - r;
 
+/** The pitcher and the objects of spec 39-01. */
+const solid = (/** @type {{ type: string }} */ spot) => {
+  const kind = SPOT_TYPES.find((t) => t.type === spot.type)?.kind;
+  return kind === "cup" || isObjectKind(kind);
+};
+
+/** Whether one computer car on Hard finishes a lap, the things of the track against it. */
+function finishes(/** @type {Track} */ track) {
+  const o = createOpponents({
+    track,
+    mode: "laps",
+    laps: 1,
+    car: TOY_CAR,
+    count: 1,
+    level: "hard",
+  });
+  const objects = createObjects(track, "laps", TOY_CAR);
+  const cars = [{ state: o.states[0].car, push: (/** @type {any} */ by) => o.push(0, by) }];
+  for (let i = 0; i < 60 * 180 && o.states[0].phase !== "finished"; i++) {
+    o.step();
+    if (o.states[0].phase === "racing") objects.step(cars);
+  }
+  return o.states[0].phase === "finished";
+}
+
 /** Every rule of the spec, on one result. */
 function fair(/** @type {Track} */ track, /** @type {string} */ where) {
   const spots = track.spots ?? [];
@@ -55,8 +84,17 @@ function fair(/** @type {Track} */ track, /** @type {string} */ where) {
     assert.ok(Number.isInteger(spot.x * 2) && Number.isInteger(spot.y * 2), at);
     assert.ok(spot.x >= 0 && spot.x <= track.cols && spot.y >= 0 && spot.y <= track.rows, at);
     const near = Math.min(...points.map((p) => Math.hypot(p.x - spot.x, p.y - spot.y)));
-    assert.ok(near <= 1.02, `${at}: ${near} from the road`);
-    for (const [dx, dy, r] of type.circles) {
+    assert.ok(near <= (solid(spot) ? 1.52 : 1.02), `${at}: ${near} from the road`);
+    if (solid(spot)) {
+      assert.equal(spotBar(track, "laps", spot), null, at);
+      const shape = shapeOf(spot.type);
+      for (const c of [...footprint(start), ...ramps]) {
+        const square = { x: c.x + 0.5, y: c.y + 0.5 };
+        const room = between(shape, spot, { hx: 0.5, hy: 0.5 }, square);
+        assert.ok(room > -1e-9, `${at}: on ${c.x},${c.y}`);
+      }
+    }
+    for (const [dx, dy, r] of type.circles ?? []) {
       for (const cell of [...footprint(start), ...ramps]) {
         assert.ok(fromCell(cell, spot.x + dx, spot.y + dy, r) > -1e-9, `${at}: on ${cell.x}`);
       }
@@ -68,7 +106,19 @@ function fair(/** @type {Track} */ track, /** @type {string} */ where) {
       }
     }
     for (const other of spots.slice(i + 1)) {
-      assert.ok(Math.hypot(other.x - spot.x, other.y - spot.y) >= 1.5, `${at}: crowded`);
+      const pair = `${at} and ${other.type} at ${other.x},${other.y}`;
+      if (solid(spot) && solid(other)) {
+        const room = between(shapeOf(spot.type), spot, shapeOf(other.type), other);
+        assert.ok(room >= 0.5 - 1e-9, `${pair}: ${room} between`);
+      } else if (solid(spot) || solid(other)) {
+        const [o, flat] = solid(spot) ? [spot, other] : [other, spot];
+        for (const [dx, dy, r] of SPOT_TYPES.find((t) => t.type === flat.type)?.circles ?? []) {
+          const room = toShape(shapeOf(o.type), flat.x + dx - o.x, flat.y + dy - o.y).far;
+          assert.ok(room >= r - 1e-9, `${pair}: overlapping`);
+        }
+      } else {
+        assert.ok(Math.hypot(other.x - spot.x, other.y - spot.y) >= 1.5, `${pair}: crowded`);
+      }
     }
   }
 }
@@ -128,7 +178,7 @@ test("the start and the two cells after it, and the one before, are clear", () =
   }
 });
 
-test("more is more, and all four kinds appear", () => {
+test("more is more, and all eight kinds appear", () => {
   const sum = AMOUNTS.map((amount) =>
     ALL.reduce((n, t, i) => n + (generateSpots(i, t, amount).spots?.length ?? 0), 0),
   );
@@ -138,7 +188,7 @@ test("more is more, and all four kinds appear", () => {
       (s) => SPOT_TYPES.find((k) => k.type === s.type)?.kind,
     ),
   );
-  assert.equal(kinds.size, 4);
+  assert.equal(kinds.size, 8);
 });
 
 test("same seed, same spots; the spots there are replaced by a different set", () => {
@@ -189,4 +239,37 @@ test("a cup is never centred on the road: at its edge or beside it (issue 539)",
     }
   });
   assert.ok(cups > 0);
+});
+
+test("solids: 2, 4 and 6 of them where there is room, mostly off the road", () => {
+  for (const [amount, most] of /** @type {const} */ ([
+    ["few", 2],
+    ["some", 4],
+    ["many", 6],
+  ])) {
+    const out = generateSpots(1, laps[1], amount).spots ?? [];
+    assert.equal(out.filter(solid).length, most, amount);
+  }
+  let all = 0;
+  let off = 0;
+  made.forEach((track, seed) => {
+    const points = road(track);
+    for (const spot of (generateSpots(seed, track, "many").spots ?? []).filter(solid)) {
+      const shape = shapeOf(spot.type);
+      all += 1;
+      if (points.every((p) => toShape(shape, p.x - spot.x, p.y - spot.y).far >= p.half)) off += 1;
+    }
+  });
+  assert.ok(off > all / 2, `${off} of ${all}`);
+});
+
+test("computer: every built-in loop with generated layouts is finished on Hard", () => {
+  for (const [name, track] of TRACKS.filter((t) => t.mode === "laps").map(
+    (t) => /** @type {const} */ ([t.name, t.track]),
+  )) {
+    for (let seed = 0; seed < 25; seed++) {
+      const out = generateSpots(seed, track, "many");
+      assert.ok(finishes(out), `${name} seed ${seed}: ${JSON.stringify(out.spots)}`);
+    }
+  }
 });

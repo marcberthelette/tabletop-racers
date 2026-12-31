@@ -37,6 +37,7 @@ Needs: [[spec-39-01-object-rules]] (types with `circles` or `box`, and `spotBar(
 - A solid's middle is at most 1.5 tiles from a road's middle; over 200 seeds more than half of the solids have no part on a road.
 - The pitcher's middle is never on a road, and the start and ramp clearance of [[spec-33-03-obstacle-generator]] applies to every shape.
 - No solid's shape overlaps a spill or a cereal heap.
+- One solid in four may stand partly on the road; the others keep off it while there is room.
 
 ## Answered by the owner
 | # | Question | Answer |
