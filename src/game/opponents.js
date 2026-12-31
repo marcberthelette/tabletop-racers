@@ -53,7 +53,8 @@ const CUP_END = 9;
 
 /**
  * Move the middle of the road the computer steers by to the nearer free side of each cup on it
- * (specs 27-03 and 30-02), easing over before it and back after it.
+ * (specs 27-03 and 30-02), easing over before it and back after it. Cups abreast with no room for
+ * the car between them are passed as one (spec 38-01).
  * @param {ReturnType<typeof roadLine>["line"]} line
  * @param {{ x: number, y: number }[]} cups @param {number} width the car's
  * @param {boolean} loop whether the line comes back to its start
@@ -64,17 +65,37 @@ function passCups(line, cups, width, loop) {
   const at = (/** @type {number} */ i) =>
     middle[loop ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
   const room = CUP_RADIUS + width / 2;
+  /** @type {{ cup: { x: number, y: number }, nearest: number }[]} the cups already passed */
+  const passed = [];
   for (const cup of cups) {
     const far = (/** @type {number} */ i) => Math.hypot(at(i).x - cup.x, at(i).y - cup.y);
     for (let nearest = 0; nearest < n; nearest++) {
       const d = far(nearest);
       if (d >= room || far(nearest - 1) < d || (far(nearest + 1) <= d && nearest < n - 1)) continue;
+      if (passed.some((p) => p.cup === cup && Math.abs(p.nearest - nearest) <= CUP_FULL)) continue;
       const [a, b] = [at(nearest - 1), at(nearest + 1)];
       const size = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      // How far right of the way driven the cup is; right is (-y, x).
-      const side =
-        ((cup.y - at(nearest).y) * (b.x - a.x) - (cup.x - at(nearest).x) * (b.y - a.y)) / size;
-      const aside = side > 0 ? side - room - CUP_ROOM : side + room + CUP_ROOM;
+      const [fx, fy] = [(b.x - a.x) / size, (b.y - a.y) / size];
+      // How far along the way driven a cup is, and how far right of it; right is (-y, x).
+      const along = (/** @type {typeof cup} */ c) =>
+        (c.x - at(nearest).x) * fx + (c.y - at(nearest).y) * fy;
+      const side = (/** @type {typeof cup} */ c) =>
+        (c.y - at(nearest).y) * fx - (c.x - at(nearest).x) * fy;
+      // The stretch to the sides that this cup and those abreast of it close to the car's middle.
+      const group = [cup];
+      let [low, high] = [side(cup) - room, side(cup) + room];
+      for (let grew = true; grew;) {
+        grew = false;
+        for (const c of cups) {
+          if (group.includes(c) || Math.abs(along(c)) >= room) continue;
+          if (side(c) + room <= low || side(c) - room >= high) continue;
+          group.push(c);
+          [low, high] = [Math.min(low, side(c) - room), Math.max(high, side(c) + room)];
+          grew = true;
+        }
+      }
+      passed.push(...group.map((c) => ({ cup: c, nearest })));
+      const aside = high <= -low ? high + CUP_ROOM : low - CUP_ROOM;
       for (let by = -CUP_END; by <= CUP_END; by++) {
         const i = loop ? (nearest + by + n) % n : nearest + by;
         if (i < 0 || i >= n) continue;
