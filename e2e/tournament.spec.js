@@ -1,11 +1,13 @@
 // The tournament against the computer (spec 31-02).
 import { expect, test } from "@playwright/test";
+import { mulberry32 } from "../src/game/rng.js";
 import { POINTS } from "../src/game/tournament.js";
 import { autopilot } from "../tests/autopilot.js";
 import { open, sure, tap, tapId, wait } from "./helpers.js";
 import { expectFits } from "./layout.js";
 
 const NONE = { left: false, right: false, gas: false, brake: false };
+const DRAW_SEED = 1;
 
 /** The Tournament setup, with these choices kept. */
 async function setup(page, choices = {}) {
@@ -163,6 +165,11 @@ test("Leave: Menu asks, the Race screen shows and a new setup starts at race 1",
 
 test("on a 568 by 320 phone every choice and button can be reached", async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
+  // The same drawn tracks every run: the test driver circles for ever on some generated ones.
+  await page.addInitScript(
+    ([source, seed]) => (Math.random = new Function(`return ${source}`)()(seed)),
+    [mulberry32.toString(), DRAW_SEED],
+  );
   await setup(page, { races: 8, sources: ["builtIn", "fresh"], opponents: 3 });
   await expectFits(page);
   // The back arrow is the red one of every other screen (#483).
