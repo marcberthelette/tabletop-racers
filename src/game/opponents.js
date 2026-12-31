@@ -3,9 +3,10 @@
 // the same race always gives the same opponents.
 import { STEP } from "./drive.js";
 import { GRID_PLACES } from "./grid.js";
-import { CUP_RADIUS, onLine } from "./objects.js";
+import { CUP_RADIUS, solidSpots } from "./objects.js";
 import { jumpParts } from "./pieces.js";
 import { createRace } from "./race.js";
+import { support, toShape } from "./shapes.js";
 import { solidsOf } from "./solids.js";
 import { checkTrack } from "./track.js";
 import { mainPlace, sideRoute, sideRoutePlace } from "./ways.js";
@@ -46,23 +47,27 @@ const GRID = [
 const PAST = 2;
 /** The steering error left alone, in radians, so the car does not weave. */
 const DEAD = 0.05;
-/** How much room a computer car leaves beside a cup, in tiles. */
+/** How much room a computer car leaves beside a pitcher or object, in tiles. */
 const CUP_ROOM = 0.045;
-/** The points of the road each side of a cup that are moved over fully, and where the move ends. */
+/**
+ * The points of the road each side of one that are moved over fully, and where the move ends; one
+ * that reaches farther along the road than a pitcher does adds the difference to both.
+ */
 const CUP_FULL = 2;
 const CUP_END = 10;
-/** How near a cup a gate or ramp counts for the way round it, in tiles. */
+/** How near a pitcher a gate or ramp counts for the way round it, in tiles; farther for a bigger one. */
 const NEAR = 1;
 /** How near a gate's or ramp's middle a computer car keeps between its posts or sides, in tiles. */
 const AT_PASSAGE = 0.45;
 
 /**
- * Move the middle of the road the computer steers by to the nearer free side of each cup on it
- * (specs 27-03 and 30-02), easing over before it and back after it. Cups abreast with no room for
+ * Move the middle of the road the computer steers by to the nearer free side of each pitcher and
+ * object on it, by its own shape (specs 27-03, 30-02 and 39-01), easing over before it and back
+ * after it. Those abreast with no room for
  * the car between them are passed as one (spec 38-01). At a gate or on a ramp the
  * way round stays between its posts or sides (spec 38-02).
  * @param {ReturnType<typeof roadLine>["line"]} line
- * @param {{ x: number, y: number }[]} cups @param {number} width the car's
+ * @param {ReturnType<typeof solidSpots>} cups @param {number} width the car's
  * @param {boolean} loop whether the line comes back to its start
  * @param {import("./solids.js").Limit[]} limits
  */
@@ -71,14 +76,20 @@ function passCups(line, cups, width, loop, limits) {
   const n = line.length;
   const at = (/** @type {number} */ i) =>
     middle[loop ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
-  const room = CUP_RADIUS + width / 2;
-  /** @type {{ cup: { x: number, y: number }, nearest: number }[]} the cups already passed */
+  const half = width / 2;
+  /** @type {{ cup: typeof cups[number], nearest: number }[]} those already passed */
   const passed = [];
   for (const cup of cups) {
     const far = (/** @type {number} */ i) => Math.hypot(at(i).x - cup.x, at(i).y - cup.y);
     for (let nearest = 0; nearest < n; nearest++) {
       const d = far(nearest);
-      if (d >= room || far(nearest - 1) < d || (far(nearest + 1) <= d && nearest < n - 1)) continue;
+      if (far(nearest - 1) < d || (far(nearest + 1) <= d && nearest < n - 1)) continue;
+      const { shape } = cup;
+      const clear =
+        "r" in shape
+          ? d >= shape.r + half
+          : toShape(shape, at(nearest).x - cup.x, at(nearest).y - cup.y).far >= half;
+      if (clear) continue;
       if (passed.some((p) => p.cup === cup && Math.abs(p.nearest - nearest) <= CUP_FULL)) continue;
       const [a, b] = [at(nearest - 1), at(nearest + 1)];
       const size = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -88,28 +99,37 @@ function passCups(line, cups, width, loop, limits) {
         (c.x - at(nearest).x) * fx + (c.y - at(nearest).y) * fy;
       const side = (/** @type {typeof cup} */ c) =>
         (c.y - at(nearest).y) * fx - (c.x - at(nearest).x) * fy;
-      // The stretch to the sides that this cup and those abreast of it close to the car's middle.
+      // How far each closes the way, to the sides and along it.
+      const beside = (/** @type {typeof cup} */ c) => support(c.shape, -fy, fx) + half;
+      const ahead = (/** @type {typeof cup} */ c) => support(c.shape, fx, fy) + half;
+      // The stretch to the sides that this one and those abreast of it close to the car's middle.
       const group = [cup];
-      let [low, high] = [side(cup) - room, side(cup) + room];
+      let [low, high] = [side(cup) - beside(cup), side(cup) + beside(cup)];
       for (let grew = true; grew;) {
         grew = false;
         for (const c of cups) {
-          if (group.includes(c) || Math.abs(along(c)) >= room) continue;
-          if (side(c) + room <= low || side(c) - room >= high) continue;
+          if (group.includes(c) || Math.abs(along(c)) >= ahead(c)) continue;
+          if (side(c) + beside(c) <= low || side(c) - beside(c) >= high) continue;
           group.push(c);
-          [low, high] = [Math.min(low, side(c) - room), Math.max(high, side(c) + room)];
+          [low, high] = [Math.min(low, side(c) - beside(c)), Math.max(high, side(c) + beside(c))];
           grew = true;
         }
       }
       passed.push(...group.map((c) => ({ cup: c, nearest })));
       let aside = high <= -low ? high + CUP_ROOM : low - CUP_ROOM;
-      const close = limits.filter((l) => Math.hypot(l.x - cup.x, l.y - cup.y) < NEAR);
-      for (let by = -CUP_END; by <= CUP_END; by++) {
+      const extra = Math.max(
+        ...group.map((c) => Math.ceil((support(c.shape, fx, fy) - CUP_RADIUS) * CUTS)),
+        0,
+      );
+      const [full, end] = [CUP_FULL + extra, CUP_END + extra];
+      const near = NEAR + Math.max(0, support(cup.shape, fx, fy) - CUP_RADIUS);
+      const close = limits.filter((l) => Math.hypot(l.x - cup.x, l.y - cup.y) < near);
+      for (let by = -end; by <= end; by++) {
         const i = loop ? (nearest + by + n) % n : nearest + by;
         if (i < 0 || i >= n) continue;
         const [p, q] = [at(i - 1), at(i + 1)];
         const length = Math.hypot(q.x - p.x, q.y - p.y) || 1;
-        const out = aside * Math.min(1, (CUP_END - Math.abs(by)) / (CUP_END - CUP_FULL));
+        const out = aside * Math.min(1, (end - Math.abs(by)) / (end - full));
         // At a gate or on a ramp it keeps between the posts or sides.
         const most = Math.min(
           ...close
@@ -162,9 +182,7 @@ export function createOpponents({
   const setup = { track, mode, laps, car, world, assist: true };
   // Made even for no opponents, so a track that cannot be raced always throws.
   const { path, sides } = createRace(setup);
-  const cups = (track.spots ?? []).filter(
-    (s) => s.type === "cup" && !onLine(track, mode, s.x, s.y),
-  );
+  const cups = solidSpots(track, mode);
   const checked = /** @type {Extract<ReturnType<typeof checkTrack>, { ok: true }>} */ (
     checkTrack(track, mode)
   );

@@ -5,7 +5,6 @@ import { spotAt, tapSpot } from "../../src/game/builder.js";
 import { createDrive, startPose, surfaceUnder } from "../../src/game/drive.js";
 import { readTrackId, trackId } from "../../src/game/layers.js";
 import { generateSpots } from "../../src/game/obstacles.js";
-import { placeProps } from "../../src/game/props.js";
 import { MAX_SPOTS, SPOT_TYPES, isRetiredSpot } from "../../src/game/spots.js";
 import { TOY_CAR } from "../../src/game/cars.js";
 import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
@@ -64,11 +63,6 @@ test("gone: only the honey is drawn, and a picture's crop ignores juice", () => 
     view(trackSvg({ ...SHORT_LOOP, spots: [{ type: "juice-l", x: 0, y: 0 }] }, BREAKFAST)),
     view(trackSvg(SHORT_LOOP, BREAKFAST)),
   );
-});
-
-test("a track with only juice has its table decoration back", () => {
-  assert.deepEqual(placeProps({ ...LOOP, spots: [juice] }, BREAKFAST), placeProps(LOOP, BREAKFAST));
-  assert.ok(placeProps({ ...LOOP, spots: [juice] }, BREAKFAST).length > 0);
 });
 
 test("same track: juice stays in the track and its ID", () => {

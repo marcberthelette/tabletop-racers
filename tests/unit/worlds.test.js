@@ -48,14 +48,6 @@ test("every world, the test one too, is valid data", () => {
       assert.ok(positive(surface.grip) && positive(surface.speed) && surface.speed <= 1);
     }
     assert.ok(positive(world.track.edge));
-    const { props } = world;
-    assert.ok(Number.isInteger(props.onGrid) && props.onGrid >= 0);
-    assert.ok(props.kinds.length > 0);
-    for (const kind of props.kinds) {
-      // Props go only on empty cells: the table ends at the grid (spec 03-04).
-      assert.ok(positive(kind.radius) && kind.radius <= 0.45, `${kind.kind} fits a cell`);
-      assert.ok(artText(`worlds/${world.art}`, `prop-${kind.kind}.svg`), kind.kind);
-    }
   }
 });
 

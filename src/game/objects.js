@@ -1,5 +1,5 @@
-// The juice cups and cereal on a track (specs 27-03 and 30-02): a cup never moves and a car bounces
-// off it, a loop of cereal flies off the first car that hits it and slows that car a little. They
+// The solid things and cereal on a track (specs 27-03, 30-02 and 39-01): a pitcher or an object never
+// moves and a car bounces off it, a loop of cereal flies off the first car that hits it and slows that car a little. They
 // stand where the track's spots are, and on an open table two lines of loops mark the course. A loop
 // pushed off the table falls as a car does. Apart
 // from the cars' own collision (collision.js). Pure rules: no clock or chance, so the same cars
@@ -7,6 +7,8 @@
 import { BOUNCE, circles } from "./collision.js";
 import { STEP, offTable } from "./drive.js";
 import { borders, centre, footprint, isBend, jumpParts, kerbs, lane, spaced } from "./pieces.js";
+import { shapeOf, toShape } from "./shapes.js";
+import { SPOT_TYPES, isObjectKind } from "./spots.js";
 import { FALL_STEPS } from "./race.js";
 import { isLine } from "./track.js";
 
@@ -53,8 +55,10 @@ const FARTHEST = 0.9;
  * @typedef {import("./track.js").Track} Track
  * @typedef {import("./track.js").Tile} Tile
  * @typedef {import("./track.js").Mode} Mode
- * @typedef {{ kind: "cup" | "cereal", x: number, y: number, scale?: number }} Thing in tiles;
- *   `scale` only once it has left the table: 1 at the edge down to 0, gone
+ * @typedef {{ kind: "cup" | "cereal" | import("./spots.js").ObjectKind,
+ *   type?: import("./spots.js").SpotName, x: number, y: number, scale?: number }} Thing in tiles;
+ *   `type` on an object of spec 39-01; `scale` only once it has left the table: 1 at the edge down
+ *   to 0, gone
  * @typedef {{ state: import("./drive.js").DriveState,
  *   push: (by: import("./collision.js").Push) => void }} Car
  */
@@ -147,6 +151,21 @@ export function edgeLoops(track) {
   return loops;
 }
 
+const KINDS = new Map(SPOT_TYPES.map((t) => [t.type, t.kind]));
+
+/**
+ * The spots that stand solid, each with its shape: the pitchers off the line, as ever, and every
+ * object, wherever it is.
+ * @param {Track} track @param {Mode} mode
+ */
+export function solidSpots(track, mode) {
+  return (track.spots ?? [])
+    .filter(({ type, x, y }) =>
+      type === "cup" ? !onLine(track, mode, x, y) : isObjectKind(KINDS.get(type)),
+    )
+    .map(({ type, x, y }) => ({ type, x, y, shape: shapeOf(type) }));
+}
+
 /**
  * Where everything of a track starts: its spots in their order, then an open table's edges.
  * @param {Track} track @param {Mode} mode @returns {Thing[]}
@@ -155,6 +174,8 @@ function laid(track, mode) {
   /** @type {Thing[]} */
   const things = [];
   for (const { type, x, y } of track.spots ?? []) {
+    const kind = KINDS.get(type);
+    if (isObjectKind(kind)) things.push({ kind, type, x, y });
     if (type !== "cup" && type !== "cereal-s" && type !== "cereal-l") continue;
     if (onLine(track, mode, x, y)) continue;
     if (type === "cup") things.push({ kind: "cup", x, y });
@@ -181,6 +202,22 @@ function touch(body, reach, thing) {
 }
 
 /**
+ * As `touch`, for a solid thing of any shape.
+ * @param {ReturnType<typeof circles>} body @param {number} margin half the car's width
+ * @param {import("./shapes.js").Shape} shape @param {{ x: number, y: number }} thing
+ */
+function press(body, margin, shape, thing) {
+  if ("r" in shape) return touch(body, shape.r + margin, thing);
+  let deepest = null;
+  for (const p of body) {
+    const { far, nx, ny } = toShape(shape, p.x - thing.x, p.y - thing.y);
+    const overlap = margin - far;
+    if (overlap > (deepest?.overlap ?? 0)) deepest = { overlap, nx, ny };
+  }
+  return deepest;
+}
+
+/**
  * The things of one race. `step` takes every car that is racing, once each driving step, and
  * pushes those it must; `reset` puts everything back.
  * @param {Track} track @param {Mode} mode
@@ -189,7 +226,9 @@ function touch(body, reach, thing) {
 export function createObjects(track, mode, size) {
   const start = laid(track, mode);
   const things = start.map((t) => ({ ...t }));
-  const cups = things.filter((t) => t.kind === "cup");
+  const solid = things
+    .filter((t) => t.kind !== "cereal")
+    .map((thing) => ({ thing, shape: shapeOf(thing.type ?? "cup") }));
   const loops = things
     .filter((t) => t.kind === "cereal")
     .map((thing) => ({ thing, hit: false, vx: 0, vy: 0, slow: 0, fall: 0 }));
@@ -214,7 +253,7 @@ export function createObjects(track, mode, size) {
   const sliding = new Set();
   /** Counts the steps in which something moved, so a picture knows to be drawn again. */
   let moved = 0;
-  /** The cups each car has not yet been clear of, so they are not solid for it. */
+  /** The solid things each car has not yet been clear of, so they are not solid for it. */
   let under = new WeakMap();
 
   /** @param {Car} car */
@@ -225,18 +264,18 @@ export function createObjects(track, mode, size) {
       return;
     }
     const body = circles({ ...state, ...size });
-    // A car seen for the first time, or back from a fall, may be on a cup already.
+    // A car seen for the first time, or back from a fall, may be on one already.
     const fresh = !under.has(state);
     const inside = /** @type {Set<Thing>} */ (under.get(state) ?? new Set());
     under.set(state, inside);
-    for (const cup of cups) {
-      const hit = touch(body, CUP_RADIUS + size.width / 2, cup);
+    for (const { thing, shape } of solid) {
+      const hit = press(body, size.width / 2, shape, thing);
       if (!hit) {
-        inside.delete(cup);
+        inside.delete(thing);
         continue;
       }
-      if (fresh) inside.add(cup);
-      if (inside.has(cup)) continue;
+      if (fresh) inside.add(thing);
+      if (inside.has(thing)) continue;
       const { overlap, nx, ny } = hit;
       const closing = Math.max(0, -(state.vx * nx + state.vy * ny));
       const bounce = closing * (1 + BOUNCE);
@@ -316,7 +355,7 @@ export function createObjects(track, mode, size) {
       moved += 1;
     },
     moved: () => moved,
-    /** Every cup and loop where it is now, in a fixed order. */
+    /** Every solid thing and loop where it is now, in a fixed order. */
     objects: () => /** @type {readonly Readonly<Thing>[]} */ (things),
   };
 }

@@ -6,7 +6,7 @@ import { THEMES } from "../../src/game/worlds.js";
 import { artNames, artSize, artText, assertPlain, elements, frame } from "../art.js";
 
 const FOLDER = "worlds/breakfast";
-const SPILLS = SPOT_TYPES.filter((t) => !t.retired && !["cup", "cereal"].includes(t.kind));
+const SPILLS = SPOT_TYPES.filter((t) => !t.retired && /^(honey|milk)$/.test(t.kind));
 const n = (/** @type {number} */ v) => +v.toFixed(3);
 
 /** Classic's honey and milk are drawn past their circles (spec 38-03). */
@@ -32,8 +32,11 @@ const FILES = {
   "boost-arrow": [-0.25, -0.2, 0.5, 0.4],
   "boost-arrow-wide": [-0.5, -0.2, 1, 0.4],
   pickup: [-0.15, -0.15, 0.3, 0.3],
-  "prop-spoon": [-0.5, -0.5, 1, 1],
-  "prop-juice": [-0.5, -0.5, 1, 1],
+  "object-mug": [-0.55, -0.55, 1.1, 1.1],
+  "object-bowl": [-0.8, -0.8, 1.6, 1.6],
+  "object-plate": [-1.2, -1.2, 2.4, 2.4],
+  "object-box-across": [-0.975, -0.475, 1.95, 0.95],
+  "object-box-down": [-0.475, -0.975, 0.95, 1.95],
   ...Object.fromEntries(SPILLS.map((t) => [`spill-${t.type}`, box(t, loose(t.kind) ? 0.25 : 0)])),
 };
 

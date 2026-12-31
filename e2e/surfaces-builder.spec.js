@@ -35,6 +35,8 @@ const PADDED = {
   tiles: LOOP.tiles.map((t) => (t === straight ? { ...t, item: "boost" } : t)),
 };
 const line = LOOP.tiles.find((t) => t.type === "startFinish");
+/** The buttons of the obstacle screen, in their order (spec 39-03). */
+const KINDS = ["Honey", "Milk", "Cereal", "Pitcher", "Mug", "Bowl", "Plate", "Box"];
 const cell = (page, tile) => page.locator(`#grid [data-x="${tile.x}"][data-y="${tile.y}"]`);
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const saved = (page) =>
@@ -153,8 +155,63 @@ test("a cup is refused on the start, and says why", async ({ page }) => {
   await surfaces(page);
   await tap(page, "Pitcher");
   await tapAt(page, line.x + 0.5, line.y + 0.5);
-  await expect(page.locator("#problems")).toHaveText("No pitcher or cereal on the start or finish");
+  await expect(page.locator("#problems")).toHaveText("Nothing on the start or finish");
   await expect(layer(page, "cup")).toHaveCount(0);
+});
+
+test("objects: each button places its object, and it is in the race", async ({ page }) => {
+  const problems = await surfaces(page);
+  // Far from the road, the line and one another.
+  for (const [name, x, y] of /** @type {const} */ ([
+    ["Mug", 0.5, 0.5],
+    ["Bowl", 6.5, 0.5],
+    ["Plate", 6.5, 3],
+    ["Box", 9.5, 4],
+  ])) {
+    await tap(page, name);
+    await tapAt(page, x, y);
+  }
+  for (const kind of ["mug", "bowl", "plate", "box"]) {
+    await expect(layer(page, kind)).toHaveCount(1);
+  }
+  await tapId(page, "#tool-back");
+  await tap(page, "Race");
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+  const things = await page.evaluate(() => window.__game.scene().things);
+  expect(things.map((t) => [t.x, t.y]).sort()).toEqual([
+    [0.5, 0.5],
+    [6.5, 0.5],
+    [6.5, 3],
+    [9.5, 4],
+  ]);
+  expect(problems).toEqual([]);
+});
+
+test("objects: a tap turns a box, a second removes it", async ({ page }) => {
+  await surfaces(page);
+  await tap(page, "Box");
+  await tapAt(page, 9.5, 4);
+  const across = await layer(page, "box").boundingBox();
+  expect(across.width).toBeGreaterThan(across.height);
+  await tapAt(page, 9.5, 4);
+  const down = await layer(page, "box").boundingBox();
+  expect(down.height).toBeGreaterThan(down.width);
+  await tapAt(page, 9.5, 4);
+  await expect(layer(page, "box")).toHaveCount(0);
+});
+
+test("objects: a plate on the road is refused, and the line says why", async ({ page }) => {
+  await surfaces(page);
+  await tap(page, "Plate");
+  // A straight clear of the start, which would be the reason given for one beside it.
+  const far = LOOP.tiles.find(
+    (t) => t.type === "straight" && Math.hypot(t.x - line.x, t.y - line.y) > 2,
+  );
+  await tapAt(page, far.x + 0.5, far.y + 0.5);
+  await expect(page.locator("#problems")).toHaveText(
+    "A plate goes beside the road, not in the middle",
+  );
+  await expect(layer(page, "plate")).toHaveCount(0);
 });
 
 test("a tap on a boost pad's arrows takes the pad off", async ({ page }) => {
@@ -234,7 +291,7 @@ test("small phone: the palette and the switch are on screen, 44 pixels", async (
     expect(box.x + box.width, name).toBeLessThanOrEqual(width);
     expect(box.y + box.height, name).toBeLessThanOrEqual(height);
   };
-  for (const name of ["Honey", "Milk", "Cereal", "Pitcher", "Back", "Generate obstacles"]) {
+  for (const name of [...KINDS, "Back", "Generate obstacles"]) {
     await inside(button(page, name), name);
   }
   await tap(page, "More");

@@ -6,7 +6,6 @@ import { readTrackId, trackId } from "../../src/game/layers.js";
 import { generateSpots } from "../../src/game/obstacles.js";
 import { liveSpots } from "../../src/game/spots.js";
 import { TRACKS } from "../../src/game/tracks.js";
-import { BREAKFAST } from "../../src/game/worlds.js";
 
 const LOOP = TRACKS[1].track;
 const crumbs = /** @type {const} */ ({ type: "crumbs-l", x: 0.5, y: 0.5 });
@@ -15,7 +14,6 @@ const track = { ...LOOP, spots: [crumbs] };
 test("gone: crumbs are neither shown nor driven on, and are no table decoration", () => {
   assert.deepEqual(liveSpots(track), []);
   assert.deepEqual(surfaceUnder(track, crumbs.x, crumbs.y), []);
-  assert.ok(!BREAKFAST.props.kinds.some((p) => String(p.kind) === "crumbs"));
 });
 
 test("same track: crumbs stay in the track and its ID", () => {

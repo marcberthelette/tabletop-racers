@@ -1638,7 +1638,7 @@
           "surfaces": {
             "type": "string",
             "maxLength": 400,
-            "description": "Absent or \"\" for a plain track; else its identity sections, joined by \".\": `S1` speed boost pads (spec 28-01), `O1` open table, random boosts and table size, `P1` spills and objects (spec 30-01). One with a retired spill or object in `S1` is `bad layers`. The path's fingerprint is then of `<code>.<surfaces>`."
+            "description": "Absent or \"\" for a plain track; else its identity sections, joined by \".\": `S1` speed boost pads (spec 28-01), `O1` open table, random boosts and table size, `P1` spills and objects (spec 30-01; a mug, bowl, plate or cereal box, spec 39-01, is one a lobby member reads from `hello.surfaces` 5). One with a retired spill or object in `S1` is `bad layers`. The path's fingerprint is then of `<code>.<surfaces>`."
           }
         }
       },

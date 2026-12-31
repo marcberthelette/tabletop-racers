@@ -4,7 +4,6 @@ import test from "node:test";
 import { sameTiles } from "../../src/game/builder.js";
 import { createObjects } from "../../src/game/objects.js";
 import { TOY_CAR } from "../../src/game/cars.js";
-import { placeProps } from "../../src/game/props.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { css, tileSvg, trackSvg } from "../../src/render/tiles.js";
 import { createTracks } from "../../src/storage.js";
@@ -73,15 +72,6 @@ test("an open table's cereal follows the ramps and leaves the gap and its road c
   // The road that crosses the gap (row 2) is passable: nothing within its lane there.
   const crossed = createObjects({ ...GAP_ROAD_LAP, open: true }, "laps", TOY_CAR).objects();
   assert.ok(!crossed.some((p) => p.x > 1.9 && p.x < 3.1 && Math.abs(p.y - 2.5) < 0.2));
-});
-
-test("no prop lies in a gap", () => {
-  for (let n = 0; n < 40; n++) {
-    const track = { ...BARE_GAP_LAP, cols: 5, rows: 5 + (n % 4) };
-    for (const prop of placeProps(track, BREAKFAST)) {
-      assert.ok(!(Math.floor(prop.x) === 3 && Math.floor(prop.y) === 2), String(n));
-    }
-  }
 });
 
 test("a jump track is saved as entry version 7 and reads back", () => {

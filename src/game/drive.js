@@ -2,7 +2,7 @@
 // clock or chance, so the same inputs always give the same drive.
 import { RAMP_HALF, borders, footprint, isWide, jumpParts, ports, sizeOf } from "./pieces.js";
 import { createSolidContacts } from "./solid-contacts.js";
-import { SPOT_TYPES, liveSpots } from "./spots.js";
+import { SPOT_TYPES, isObjectKind, liveSpots } from "./spots.js";
 import { STEP as STEP_OF, checkTrack, edges } from "./track.js";
 import { BREAKFAST } from "./worlds.js";
 
@@ -165,10 +165,10 @@ export function surfaceUnder(track, x, y) {
   const found = [];
   for (const spot of liveSpots(track)) {
     const type = /** @type {typeof SPOT_TYPES[number]} */ (SPOT.get(spot.type));
-    const { circles } = type;
     // No live spot is juice (spec 38-05).
     const kind = /** @type {import("./worlds.js").SurfaceItem | "cup" | "cereal"} */ (type.kind);
-    if (kind === "cup" || kind === "cereal" || found.includes(kind)) continue;
+    if (isObjectKind(kind) || kind === "cup" || kind === "cereal" || found.includes(kind)) continue;
+    const circles = type.circles ?? [];
     if (circles.some(([dx, dy, r]) => Math.hypot(x - spot.x - dx, y - spot.y - dy) <= r)) {
       found.push(kind);
     }
