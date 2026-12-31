@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Epic 38: obstacles that hit and look right
 
 **Status:** Specified — 2026-12-31
+**Epic review:** pending
 **Kind:** Feature
 
 ## Goal
