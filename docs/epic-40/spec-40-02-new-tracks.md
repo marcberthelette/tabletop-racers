@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 40-02: eight new built-in tracks
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-40]]
 **Pass:** later: changes something shipped
 **Deliverable:** the track data, and the game racing it
@@ -49,7 +50,10 @@ Needs: [[spec-40-01-server-built-ins]] (built-ins are known by id) and [[epic-39
 - Each uses an exact table size, so Short loop grows from 8 by 5 to 8 by 6 and its id says Small.
 - `CODES` in `src/main.js` holds `trackId`s, everywhere they are compared or used as keys.
 - Tests that rely on today's tracks keep the old layouts as their own data, with the same assertions.
-- The computer-car test uses fixed seeds, for the random boosts.
+- The eight old codes are one named list in the client, used to show the new track of the same name for a last raced or built one (`lastRaced`, `findBuilt`).
+- "Has an obstacle" is for the eight lap tracks, not A to B.
+- `fixed()` in `src/game/tracks.js` takes each track's table size.
+- The pull request shows a picture of each track.
 - Best times and ghosts a phone holds for the old tracks are left where they are, unused. A saved copy of an old track stays the player's own.
 - `layersOf` in `src/main.js` compares the whole id, so a player's track on a built-in's road keeps its gates.
 
