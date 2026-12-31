@@ -5,10 +5,11 @@
 import { DatabaseSync } from "node:sqlite";
 import { readTrackId } from "../src/game/layers.js";
 import { freeName } from "../src/game/track-names.js";
-import { BUILT_IN } from "./boards.js";
+import { RETIRED_CODES } from "../src/game/tracks.js";
+import { BUILT_IN, fingerprintOfCode } from "./boards.js";
 
 /** The format version of the database. A newer one is refused, never written over. */
-export const DB_VERSION = 11;
+export const DB_VERSION = 12;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
@@ -18,7 +19,8 @@ CREATE TABLE IF NOT EXISTS players (
   created INTEGER NOT NULL,
   active INTEGER NOT NULL,
   pin TEXT,
-  look TEXT
+  look TEXT,
+  kept INTEGER
 ) STRICT;
 CREATE TABLE IF NOT EXISTS tokens (
   hash TEXT PRIMARY KEY,
@@ -179,6 +181,13 @@ const MOVES = {
       if (named !== null) free.run(named);
     }
   },
+  // Who had a time or tries when the boards were reset (spec 40-03): 1, or empty.
+  11: (/** @type {DatabaseSync} */ db) => {
+    const columns = db.prepare("PRAGMA table_info(players)").all();
+    if (!columns.some((c) => c.name === "kept")) {
+      db.exec("ALTER TABLE players ADD COLUMN kept INTEGER");
+    }
+  },
 };
 
 /**
@@ -226,13 +235,16 @@ export const hasPins = (db) =>
 
 /**
  * Give every published track that has none a unique name of its own, drawn at random (spec 20-01).
- * Built-ins never have one. Run at every server start: run twice, it changes nothing.
+ * Built-ins, the old ones included (spec 40-03), never have one. Run at every server start: run twice, it changes nothing.
  * @param {DatabaseSync} db @param {() => number} random numbers in [0, 1)
  * @param {typeof BUILT_IN} [builtIns]
  * @returns {number} how many it named
  */
 export function nameUnnamed(db, random, builtIns = BUILT_IN) {
-  const prints = new Set(builtIns.map((b) => b.fingerprint));
+  const prints = new Set([
+    ...builtIns.map((b) => b.fingerprint),
+    ...RETIRED_CODES.map(fingerprintOfCode),
+  ]);
   db.exec("BEGIN IMMEDIATE");
   try {
     const rows = db

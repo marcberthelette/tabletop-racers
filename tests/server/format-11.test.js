@@ -102,7 +102,7 @@ test("move: the honey tracks are unpublished and unnamed, the boost one is uncha
   assert.equal(readTrackId(HONEY).ok, false);
   assert.equal(readTrackId(BOOST).ok, true);
   const db = openDatabase(file);
-  assert.equal(DB_VERSION, 11);
+  assert.equal(DB_VERSION, 12);
   const after = rows(db);
   assert.deepEqual(
     after.map((r) => [r.id, r.published, r.named]),
