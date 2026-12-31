@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 38-05: no juice spill
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-38]]
 **Pass:** later: changes something shipped
 **Deliverable:** the juice spill's removal, from the rules to its art
@@ -36,6 +37,11 @@ Stands alone and is built first; [[spec-38-03-spill-art]] and [[spec-38-04-spill
 - A track whose only extra was juice stays its own track, though it now drives like the plain road.
 - Times set with juice stay and can be beaten.
 - "Juice" stays in the track-name words.
+- A hidden spot cannot be tapped or dragged. Placing on its exact point removes it; at the limit the first hidden spot in saved order is dropped.
+- Track pictures do not widen their crop for a hidden spot, and the note after a resize does not count one.
+- A track with only juice gets its table decoration back.
+- Live races between old and new versions are left as they are, and so is an old open tab until reloaded.
+- Tests that expect juice are changed to match its removal.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -53,5 +59,5 @@ Stands alone and is built first; [[spec-38-03-spill-art]] and [[spec-38-04-spill
 
 ## Definition of done
 - [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/tracks.md`, `driving.md`, `look.md` and `builder.md` updated
+- [ ] `docs/current/tracks.md`, `driving.md`, `look.md` and `builder.md` and the rules version in `server.md` updated
 - [ ] `make check` passes
