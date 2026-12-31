@@ -27,7 +27,7 @@ Needs: [[spec-40-02-new-tracks]] gives `RETIRED_CODES` in `src/game/tracks.js`, 
 - Deleted, in one transaction: every result, ghost and try, and the rows and names of the old built-in tracks: a `RETIRED_CODES` code with no name, so a track a player published on that road stays.
 - Kept: players, names, PINs, tokens, players' published tracks with their names and authors.
 - A player who had a time or tries is marked `kept`, and the 7-day cleanup of names with no run leaves them; the 12-month one is as before.
-- A server start never gives a name to an old built-in row (one of those codes with no author).
+- A server start never gives a name to an old built-in row (one of those codes with no name).
 - The owner runs it whenever they want to empty the leaderboard. Each run deletes whatever is there then; run twice with no race between, the second deletes nothing.
 - Never run by CI or an agent; a test holds that no workflow names it.
 
