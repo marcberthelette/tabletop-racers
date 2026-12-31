@@ -2,6 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
 import { trackId, writeLayers } from "../src/game/layers.js";
+import { TRACK_COLOURS } from "../src/game/spill-tracks.js";
 import { makeLink } from "../src/game/link.js";
 import { checkTrack } from "../src/game/track.js";
 import { TRACKS } from "../src/game/tracks.js";
@@ -198,5 +199,31 @@ test("cereal pushed off the table shrinks until it is gone", async ({ page }) =>
   const loop = async () => (await scene(page)).things[at.i];
   await expect.poll(async () => (await loop()).size ?? 1, { intervals: [50] }).toBeLessThan(0.8);
   await expect.poll(async () => (await loop()).visible).toBe(false);
+  expect(problems).toEqual([]);
+});
+
+test("spill tracks: amber dashes follow the car out of honey, and fade", async ({ page }) => {
+  const track = { ...LOOP, open: true, spots: [{ type: "honey-m", x: 4, y: 2.5 }] };
+  const problems = await open(page, track);
+  await race(page, NAME);
+  await skipCountdown(page);
+  const after = await page.evaluate(() => {
+    const go = { left: false, right: false, gas: true, brake: false };
+    const car = window.__game.race().state.car;
+    Object.assign(car, { x: 4, y: 2.5, heading: Math.PI / 2, speed: 1.5, vx: 1.5, vy: 0 });
+    window.__game.step(go);
+    const inside = window.__game.tracks().count;
+    for (let i = 0; i < 60; i++) window.__game.step(go);
+    return { inside, ...window.__game.tracks() };
+  });
+  expect(after.inside).toBe(0);
+  expect(after.count).toBeGreaterThan(0);
+  expect(after.colours).toEqual([TRACK_COLOURS.honey]);
+  await expect.poll(async () => (await scene(page)).tracks).toBeGreaterThan(0);
+  const faded = await page.evaluate(() => {
+    for (let i = 0; i < 300; i++) window.__game.step();
+    return window.__game.tracks().count;
+  });
+  expect(faded).toBe(0);
   expect(problems).toEqual([]);
 });

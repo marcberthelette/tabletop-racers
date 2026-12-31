@@ -256,6 +256,10 @@ export async function createScene(host) {
   /** @type {Graphics[]} */
   let dashes = [];
   let dashesShown = 0;
+  // The tracks brought out of spills (spec 38-04): a pool of their own, tinted each.
+  /** @type {Graphics[]} */
+  let spilt = [];
+  let spiltShown = 0;
   // The flames: two puffs at the back of the car, made when the scene is built.
   let flames = new Container();
   /** Where the car is on the screen and how long, in pixels: the menu keeps it beside its card. */
@@ -356,16 +360,22 @@ export async function createScene(host) {
         pieces.addChild(layer);
       }
       // The tyre marks: above the track, below everything else, all made now and none later.
-      const dash = new GraphicsContext()
-        .rect(-DASH.w / 2, -DASH.h / 2, DASH.w, DASH.h)
-        .fill({ color: DASH.colour });
-      dashes = Array.from({ length: POOL }, () => {
-        const g = new Graphics(dash);
-        g.visible = false;
-        pieces.addChild(g);
-        return g;
-      });
+      const pool = (/** @type {number} */ colour) => {
+        const dash = new GraphicsContext()
+          .rect(-DASH.w / 2, -DASH.h / 2, DASH.w, DASH.h)
+          .fill({ color: colour });
+        return Array.from({ length: POOL }, () => {
+          const g = new Graphics(dash);
+          g.visible = false;
+          pieces.addChild(g);
+          return g;
+        });
+      };
+      // White takes each track's own tint.
+      spilt = pool(0xffffff);
+      dashes = pool(DASH.colour);
       dashesShown = 0;
+      spiltShown = 0;
       const layer = new Container();
       layer.label = "props";
       for (const p of placed) layer.addChild(item(`prop-${p.kind}`, p, p.rotation));
@@ -500,8 +510,9 @@ export async function createScene(host) {
      *   ghost is, if there is one
      * @param {import("./gates.js").Waiting | null} [waiting] what the player's race waits for,
      *   which colours the gates
-     * @param {{ marks: ReturnType<typeof import("../game/marks.js").createMarks>, time: number } | null} [trail]
-     *   the tyre marks and the race's step count, which fades them
+     * @param {{ marks: ReturnType<typeof import("../game/marks.js").createMarks>,
+     *   spilt: ReturnType<typeof import("../game/marks.js").createMarks>, time: number } | null} [trail]
+     *   the tyre marks, the spill tracks and the race's step count, which fades them
      * @param {{ x: number, y: number, heading: number, scale: number } | null} [board] where the
      *   board ghost is, if one is raced against
      * @param {{ boost: number, time: number, still: boolean } | null} [boost] the car's boost
@@ -555,7 +566,11 @@ export async function createScene(host) {
         board?.heading ?? 0,
         board?.scale ?? 0,
         // Marks fading change the picture every step; once they are gone it stays still.
-        trail?.marks.fading(trail.time) || dashesShown > 0 ? (trail?.time ?? -2) : -1,
+        trail?.marks.fading(trail.time) ||
+        trail?.spilt.fading(trail.time) ||
+        dashesShown + spiltShown > 0
+          ? (trail?.time ?? -2)
+          : -1,
         // The flames change every step while there is a boost, and are off otherwise.
         lit ? strength(boost.time, boost.still) : -1,
         others?.length ?? -1,
@@ -613,16 +628,28 @@ export async function createScene(host) {
         pickup.alpha = boostHere.alpha;
       }
       if (trail) {
-        dashesShown = 0;
-        for (let i = 0; i < POOL; i++) {
-          const a = trail.marks.alpha(i, trail.time);
-          dashes[i].visible = a > 0;
-          if (a <= 0) continue;
-          dashes[i].position.set(trail.marks.x[i], trail.marks.y[i]);
-          dashes[i].rotation = trail.marks.heading[i];
-          dashes[i].alpha = a;
-          dashesShown += 1;
-        }
+        const { time } = trail;
+        /** Place a pool's sprites on its marks, and say how many show. */
+        const show = (
+          /** @type {Graphics[]} */ sprites,
+          /** @type {typeof trail.marks} */ marks,
+          /** @type {boolean} */ tinted,
+        ) => {
+          let shown = 0;
+          for (let i = 0; i < POOL; i++) {
+            const a = marks.alpha(i, time);
+            sprites[i].visible = a > 0;
+            if (a <= 0) continue;
+            sprites[i].position.set(marks.x[i], marks.y[i]);
+            sprites[i].rotation = marks.heading[i];
+            sprites[i].alpha = a;
+            if (tinted) sprites[i].tint = marks.tint[i];
+            shown += 1;
+          }
+          return shown;
+        };
+        dashesShown = show(dashes, trail.marks, false);
+        spiltShown = show(spilt, trail.spilt, true);
       }
       ghost.root.visible = other !== null && other.scale > 0;
       if (other) {
@@ -810,6 +837,7 @@ export async function createScene(host) {
         ghostVisible: ghost.root.visible,
         rivalVisible: rival.root.visible,
         marks: dashesShown,
+        tracks: spiltShown,
         car: carOnScreen,
         flames: {
           shown: flames.visible,

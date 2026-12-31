@@ -16,6 +16,7 @@ import {
   shiftSamples,
 } from "./game/ghost.js";
 import { createMarks } from "./game/marks.js";
+import { createSpillTracks } from "./game/spill-tracks.js";
 import { randomName, readName } from "./game/names.js";
 import { HIT_STRENGTHS, SKID_STEPS, bump, bumpLive, createContacts } from "./game/collision.js";
 import { startPlace } from "./game/grid.js";
@@ -1137,6 +1138,8 @@ const showPauseButtons = () => {
 };
 /** The tyre marks of this race. */
 let marks = createMarks();
+/** The tracks brought out of spills in this race. @type {ReturnType<typeof createSpillTracks> | null} */
+let spillTracks = null;
 /** The computer's cars of this race, or null when it has none (spec 16-02). */
 /** @type {ReturnType<typeof createOpponents> | null} */
 let computer = null;
@@ -1213,6 +1216,7 @@ const advance = (input) => {
   recorder?.record(race.state);
   if (race.state.car.sliding && race.state.phase === "racing")
     marks.add(race.state.car, race.state.time);
+  if (race.state.phase === "racing") spillTracks?.step(race.state.car, race.state.time);
 };
 /** The picked board ghost, moved onto a race's layout, or null if none is picked for its track. @param {RaceSetup} next */
 const rivalFor = (next) => {
@@ -1306,6 +1310,7 @@ const start = (entry) => {
   if (ghostChoice === "board" && !rival) ghostChoice = "own";
   rivalName = rival && boardGhost ? boardGhost.name : null;
   marks = createMarks();
+  spillTracks = createSpillTracks(next.track);
   computer = count
     ? createOpponents({
         track: next.track,
@@ -2667,7 +2672,7 @@ const frame = (now) => {
     race ? race.state.car : pose,
     ghostPose,
     race ? nextGates(race) : null,
-    race ? { marks, time: race.state.time } : null,
+    race && spillTracks ? { marks, spilt: spillTracks.marks, time: race.state.time } : null,
     rivalPose,
     race ? { boost: race.state.car.boost, time: race.state.time, still: !calm() } : null,
     liveNow?.others ?? null,
@@ -2715,6 +2720,14 @@ if (params.has("test")) {
         boost: race?.state.car.boost ?? 0,
         marks: race ? marks.count(race.state.time) : 0,
       }),
+      /** How many spill tracks can be seen, and their colours. */
+      tracks: () => {
+        if (!race || !spillTracks) return { count: 0, colours: [] };
+        const { marks: laid } = spillTracks;
+        const { time } = race.state;
+        const seen = [...laid.tint].filter((_, i) => laid.alpha(i, time) > 0);
+        return { count: seen.length, colours: [...new Set(seen)] };
+      },
       /** Hide or show the gates, to measure what they cost. @param {boolean} on */
       showGates: (on) => scene.showGates(on),
       /** Generate with a fixed seed, as a tap does with a new one. @param {number} seed */

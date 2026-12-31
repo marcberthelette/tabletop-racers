@@ -47,3 +47,4 @@ The track is drawn the same way from `src/assets/worlds/breakfast/` ([[spec-35-0
 
 ## Junctions
 [[spec-32-12-junction-drawing]]: one cell where a side road leaves a straight one, drawn as the two roads joined, mirrored when flipped, with no line or arrow, since the same piece splits or joins. The raised edges run round the outline of the two, with a seam at each of the three open sides. On an open table the lining cereal and course dots follow that outline and leave both roads clear.
+- **Spill tracks** ([[spec-38-04-spill-tracks]], `src/game/spill-tracks.js`): for 1.5 s after the car's middle leaves honey, milk or crumbs, the rear wheels lay two dashed tracks in amber, white or brown (the same in every theme), each fading over 3 s of race time from 85%. None in the air or while stopped; a fall ends it. Only the player's car, over the road, table and spills, under the cars.

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "38"
 updated: 2026-12-31
 ---
 # Spec 38-04: tyre tracks from spills
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2026-12-31
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-38]]
 **Pass:** first: builds something not shipped yet
@@ -53,6 +53,6 @@ Stands alone. Takes the spills under a point (`surfaceUnder`, `src/game/drive.js
 - **Jump.** Given a car in the air with spill on its tyres, then it lays nothing until it lands.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/look.md` updated
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/look.md` updated
+- [x] `make check` passes
