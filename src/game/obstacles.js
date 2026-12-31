@@ -1,5 +1,6 @@
 // Obstacles laid at random on and beside a track's course (spec 33-03): spills, cereal
-// heaps and cups, leaving the start clear, the ramps of a jump free and a narrow road passable.
+// heaps and cups, leaving the start clear, the ramps of a jump free a narrow road passable and no cup
+// centred on the road (issue 539).
 // Pure: the seed comes in as an argument.
 import { roadLine } from "./objects.js";
 import { below, shuffled } from "./extras.js";
@@ -63,12 +64,12 @@ const fromCell = (x, y, c) =>
 
 /**
  * Every half tile within reach of the road, off the rim, where half of a spot would be off the
- * table, with how far it is from the middle of a narrow road. Each sample looks only around itself.
+ * table, with how far it is from the middle of a narrow road and whether it lies on the road. Each sample looks only around itself.
  * @param {Track} track @param {Sample[]} road
  */
 function nearRoad(track, road) {
   const across = 2 * track.cols + 1;
-  /** @type {({ x: number, y: number, middle: number } | undefined)[]} */
+  /** @type {({ x: number, y: number, middle: number, on: boolean } | undefined)[]} */
   const found = new Array(across * (2 * track.rows + 1));
   const around = 2 * REACH;
   for (const p of road) {
@@ -79,7 +80,8 @@ function nearRoad(track, road) {
         const [x, y] = [i / 2, j / 2];
         const far = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
         if (far > REACH * REACH) continue;
-        const point = (found[j * across + i] ??= { x, y, middle: Infinity });
+        const point = (found[j * across + i] ??= { x, y, middle: Infinity, on: false });
+        if (far < p.half * p.half) point.on = true;
         if (narrow) point.middle = Math.min(point.middle, Math.sqrt(far));
       }
     }
@@ -121,6 +123,7 @@ export function generateSpots(seed, track, amount) {
   const clear = (type, point) => {
     const solid = type.kind === "cup" || type.kind === "cereal";
     if (solid && point.middle < PASSABLE) return false;
+    if (type.kind === "cup" && point.on) return false;
     return type.circles.every(([dx, dy, r]) => {
       const x = point.x + dx;
       const y = point.y + dy;

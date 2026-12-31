@@ -1,4 +1,4 @@
-// Spec 38-01: the juice cup is 0.4 tile across, drawn and solid.
+// Spec 38-01 and issue 539: the juice cup is 0.5 tile across, drawn and solid.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
@@ -31,25 +31,25 @@ function pushed(/** @type {number} */ gap) {
   return hit;
 }
 
-test("0.4 across, one number for the shape and the rule", () => {
-  assert.equal(CUP_RADIUS, 0.2);
+test("0.5 across, one number for the shape and the rule", () => {
+  assert.equal(CUP_RADIUS, 0.25);
   assert.deepEqual(SPOT_TYPES.find((t) => t.type === "cup")?.circles, [[0, 0, CUP_RADIUS]]);
 });
 
-test("hit and clear: a car 0.19 from the middle bounces, at 0.21 it does not", () => {
-  assert.equal(pushed(0.19), true);
-  assert.equal(pushed(0.21), false);
+test("hit and clear: a car 0.24 from the middle bounces, at 0.26 it does not", () => {
+  assert.equal(pushed(0.24), true);
+  assert.equal(pushed(0.26), false);
 });
 
-test("drawn: every theme's cup is today's, a third of its frame larger by 5/3", () => {
+test("drawn: every theme's cup is today's, a third of its frame larger by 25/12", () => {
   for (const { id } of THEMES) {
     const folder = `worlds/${id === "classic" ? "breakfast" : id}`;
     const text = artText(folder, "cup.svg");
-    assert.equal(frame(text).viewBox, "-0.34 -0.34 0.68 0.68", folder);
-    assert.equal(frame(text).width, 174.08, folder);
+    assert.equal(frame(text).viewBox, "-0.425 -0.425 0.85 0.85", folder);
+    assert.equal(frame(text).width, 217.6, folder);
     assert.deepEqual(elements(text)[1], {
       name: "g",
-      attributes: { transform: "scale(1.6666667)" },
+      attributes: { transform: "scale(2.0833333)" },
     });
   }
 });

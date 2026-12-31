@@ -5,7 +5,7 @@ import { emptyTrack } from "../../src/game/builder.js";
 import { generateLap } from "../../src/game/generate.js";
 import { trackId } from "../../src/game/layers.js";
 import { generateSpots } from "../../src/game/obstacles.js";
-import { roadPoint } from "../../src/game/objects.js";
+import { roadLine, roadPoint } from "../../src/game/objects.js";
 import { footprint, isStartFinish, jumpParts } from "../../src/game/pieces.js";
 import { MAX_SPOTS, SPOT_TYPES } from "../../src/game/spots.js";
 import { checkTrack, placesOf } from "../../src/game/track.js";
@@ -165,4 +165,28 @@ test("speed: under 50 ms for the longest track", () => {
     best = Math.min(best, performance.now() - from);
   }
   assert.ok(best < 50, `${best} ms`);
+});
+
+test("a cup is never centred on the road: at its edge or beside it (issue 539)", () => {
+  let cups = 0;
+  ALL.forEach((track, seed) => {
+    const check = checkTrack(track, "laps");
+    assert.ok(check.ok);
+    for (const s of generateSpots(seed, track, "many").spots ?? []) {
+      if (s.type !== "cup") continue;
+      cups++;
+      for (const [tile, link] of placesOf(check)) {
+        if (tile.type === "jump") continue;
+        const line = roadLine(tile, link.in);
+        for (let i = 0; i <= 16; i++) {
+          const here = line(i / 16, 0);
+          const side = line(i / 16, 0.5);
+          const half = Math.hypot(side.x - here.x, side.y - here.y);
+          const off = Math.hypot(s.x - here.x, s.y - here.y);
+          assert.ok(off >= half - 1e-9, `seed ${seed}: cup at ${s.x},${s.y}`);
+        }
+      }
+    }
+  });
+  assert.ok(cups > 0);
 });
