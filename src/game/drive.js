@@ -1,7 +1,7 @@
 // Driving one car on a tile track: arcade handling on a fixed clock. Pure rules: no browser,
 // clock or chance, so the same inputs always give the same drive.
 import { borders, footprint, isWide, jumpParts, ports, sizeOf } from "./pieces.js";
-import { SPOT_TYPES } from "./spots.js";
+import { SPOT_TYPES, liveSpots } from "./spots.js";
 import { STEP as STEP_OF, checkTrack, edges } from "./track.js";
 import { BREAKFAST } from "./worlds.js";
 
@@ -159,8 +159,11 @@ const SPOT = new Map(SPOT_TYPES.map((t) => [t.type, t]));
 export function surfaceUnder(track, x, y) {
   /** @type {import("./worlds.js").SurfaceItem[]} */
   const found = [];
-  for (const spot of track.spots ?? []) {
-    const { kind, circles } = /** @type {typeof SPOT_TYPES[number]} */ (SPOT.get(spot.type));
+  for (const spot of liveSpots(track)) {
+    const type = /** @type {typeof SPOT_TYPES[number]} */ (SPOT.get(spot.type));
+    const { circles } = type;
+    // No live spot is juice (spec 38-05).
+    const kind = /** @type {import("./worlds.js").SurfaceItem | "cup" | "cereal"} */ (type.kind);
     if (kind === "cup" || kind === "cereal" || found.includes(kind)) continue;
     if (circles.some(([dx, dy, r]) => Math.hypot(x - spot.x - dx, y - spot.y - dy) <= r)) {
       found.push(kind);

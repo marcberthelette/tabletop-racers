@@ -128,7 +128,7 @@ test("the start and the two cells after it, and the one before, are clear", () =
   }
 });
 
-test("more is more, and all six kinds appear", () => {
+test("more is more, and all five kinds appear", () => {
   const sum = AMOUNTS.map((amount) =>
     ALL.reduce((n, t, i) => n + (generateSpots(i, t, amount).spots?.length ?? 0), 0),
   );
@@ -138,7 +138,7 @@ test("more is more, and all six kinds appear", () => {
       (s) => SPOT_TYPES.find((k) => k.type === s.type)?.kind,
     ),
   );
-  assert.equal(kinds.size, 6);
+  assert.equal(kinds.size, 5);
 });
 
 test("same seed, same spots; the spots there are replaced by a different set", () => {

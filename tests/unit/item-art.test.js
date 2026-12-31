@@ -5,7 +5,7 @@ import { SPOT_TYPES } from "../../src/game/spots.js";
 import { artNames, artSize, artText, assertPlain, elements, frame } from "../art.js";
 
 const FOLDER = "worlds/breakfast";
-const SPILLS = SPOT_TYPES.filter((t) => !["cup", "cereal"].includes(t.kind));
+const SPILLS = SPOT_TYPES.filter((t) => !t.retired && !["cup", "cereal"].includes(t.kind));
 const n = (/** @type {number} */ v) => +v.toFixed(3);
 
 /** A spill's view box: the box of its circles, from the spot's point. */

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "38"
 updated: 2026-12-31
 ---
 # Spec 38-05: no juice spill
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2026-12-31
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-38]]
 **Pass:** later: changes something shipped
@@ -42,6 +42,7 @@ Stands alone and is built first; [[spec-38-03-spill-art]] and [[spec-38-04-spill
 - A track with only juice gets its table decoration back.
 - Live races between old and new versions are left as they are, and so is an old open tab until reloaded.
 - Tests that expect juice are changed to match its removal.
+- The epic raises `RULES_VERSION` once, to 3, as its driving changes ship in one pull request.
 
 ## Answered by the owner
 | # | Question | Answer |
@@ -58,6 +59,6 @@ Stands alone and is built first; [[spec-38-03-spill-art]] and [[spec-38-04-spill
 - **Old rules.** Given a phone on the previous rules version, when it sends a time, then it is refused and offered the update.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/tracks.md`, `driving.md`, `look.md` and `builder.md` and the rules version in `server.md` updated
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/tracks.md`, `driving.md`, `look.md` and `builder.md` and the rules version in `server.md` updated
+- [x] `make check` passes

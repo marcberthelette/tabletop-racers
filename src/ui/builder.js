@@ -7,6 +7,7 @@ import { trackId, writeLayers } from "../game/layers.js";
 import { paletteOf, FIRST_ORDER } from "../game/palette.js";
 import { OPTIONAL_PIECES } from "../game/pieces.js";
 import { checkTrack, tableSize } from "../game/track.js";
+import { liveSpots } from "../game/spots.js";
 import { onTap as onButton } from "../input/tap.js";
 import { tableSvg, tileSvg } from "../render/tiles.js";
 import { ask, shutBuilder as shut } from "./dialog.js";
@@ -351,7 +352,7 @@ export function createBuilder(options) {
       const next = changeSize(track, size, edit.saved()?.track);
       if (!next) return;
       options.onSize(size);
-      const gone = (track.spots?.length ?? 0) - (next.spots?.length ?? 0);
+      const gone = liveSpots(track).length - liveSpots(next).length;
       const removed = edit.apply(next);
       if (gone > 0) note(`${gone} ${gone === 1 ? "spot" : "spots"} off the table removed`);
       else if (removed) note(UNCOVERED);

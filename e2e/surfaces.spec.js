@@ -69,7 +69,7 @@ test("a saved track with spots is raced with every puddle, cup and heap drawn", 
   await race(page, NAME);
   const now = await scene(page);
   // In saved order, by row and then column, under the boost pad.
-  expect([...now.spills].sort()).toEqual(["boost", "crumbs", "honey", "juice", "milk"]);
+  expect([...now.spills].sort()).toEqual(["boost", "crumbs", "honey", "milk"]);
   // Heaps of 5 and 10 loops, and a cup.
   expect(now.things).toHaveLength(16);
   expect(now.road).toBe(true);
@@ -141,7 +141,7 @@ test("the track picker's card shows the spots", async ({ page }) => {
   await tapId(page, "#change-track");
   await tapId(page, '#picker [data-tab="mine"]');
   const card = page.locator("#picker-cards button").filter({ hasText: NAME });
-  for (const item of ["honey", "milk", "juice", "crumbs", "cup", "cereal", "boost"]) {
+  for (const item of ["honey", "milk", "crumbs", "cup", "cereal", "boost"]) {
     await expect(card.locator(`.item-${item}`).first()).toBeAttached();
   }
 });

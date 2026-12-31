@@ -4,7 +4,8 @@
 
 /**
  * In the order of their index in a layers string: append only, and a shipped shape never changes.
- * @type {readonly { type: SpotName, kind: SpotKind, circles: readonly (readonly [number, number, number])[] }[]}
+ * A retired type is kept, read and written, but nothing shows or applies it (spec 38-05).
+ * @type {readonly { type: SpotName, kind: SpotKind, circles: readonly (readonly [number, number, number])[], retired?: true }[]}
  */
 export const SPOT_TYPES = [
   {
@@ -61,9 +62,9 @@ export const SPOT_TYPES = [
       [-0.1, 0.34, 0.46],
     ],
   },
-  { type: "juice-s", kind: "juice", circles: [[0, 0, 0.75]] },
-  { type: "juice-m", kind: "juice", circles: [[0, 0, 1]] },
-  { type: "juice-l", kind: "juice", circles: [[0, 0, 1.25]] },
+  { type: "juice-s", kind: "juice", circles: [[0, 0, 0.75]], retired: true },
+  { type: "juice-m", kind: "juice", circles: [[0, 0, 1]], retired: true },
+  { type: "juice-l", kind: "juice", circles: [[0, 0, 1.25]], retired: true },
   { type: "crumbs-s", kind: "crumbs", circles: [[0, 0, 0.25]] },
   { type: "crumbs-l", kind: "crumbs", circles: [[0, 0, 0.4]] },
   { type: "cereal-s", kind: "cereal", circles: [[0, 0, 0.25]] },
@@ -79,6 +80,14 @@ export const SPOT_TYPES = [
  */
 
 export const MAX_SPOTS = 40;
+
+const RETIRED = new Set(SPOT_TYPES.filter((t) => t.retired).map((t) => t.type));
+
+/** Whether a spot is of a type nothing shows or applies. @param {{ type: SpotName }} spot */
+export const isRetiredSpot = ({ type }) => RETIRED.has(type);
+
+/** The spots that show and apply. @param {{ spots?: readonly Spot[] }} track */
+export const liveSpots = (track) => (track.spots ?? []).filter((s) => !isRetiredSpot(s));
 
 /** The index of a spot type, or -1. @param {unknown} type */
 export const spotIndex = (type) => SPOT_TYPES.findIndex((t) => t.type === type);

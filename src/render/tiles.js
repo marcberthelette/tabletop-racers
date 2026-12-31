@@ -7,7 +7,7 @@ import { TOY_CAR } from "../game/cars.js";
 import { GATE_SHAPE, LEAN, POST, gateShape } from "../game/gate-shape.js";
 import { createObjects, edgeLoops } from "../game/objects.js";
 import { kerbs, sizeOf, spaced } from "../game/pieces.js";
-import { SPOT_TYPES } from "../game/spots.js";
+import { SPOT_TYPES, liveSpots } from "../game/spots.js";
 import { BREAKFAST } from "../game/worlds.js";
 import { artNested, lineFile } from "./art.js";
 import { padsOf, spillsOf, thingFile } from "./items.js";
@@ -277,7 +277,7 @@ function courseSvg(track, world) {
 function cropOf(track) {
   const box = boxOf(track);
   let [left, top, right, bottom] = [box.x, box.y, box.x + box.cols, box.y + box.rows];
-  for (const spot of track.spots ?? []) {
+  for (const spot of liveSpots(track)) {
     for (const [dx, dy, r] of SPOT_TYPES.find((t) => t.type === spot.type)?.circles ?? []) {
       left = Math.min(left, Math.max(0, spot.x + dx - r));
       top = Math.min(top, Math.max(0, spot.y + dy - r));

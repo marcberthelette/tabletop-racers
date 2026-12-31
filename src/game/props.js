@@ -2,6 +2,7 @@
 // edge is the grid's), and the same for the same tiles every time. Pure: the chance comes from a seed.
 import { footprint, jumpParts } from "./pieces.js";
 import { mulberry32 } from "./rng.js";
+import { liveSpots } from "./spots.js";
 
 /** @typedef {import("./track.js").Track} Track */
 /** @typedef {{ kind: string, x: number, y: number, rotation: number }} Prop x, y: its middle */
@@ -29,7 +30,7 @@ export function trackSeed(track) {
  */
 export function placeProps(track, world) {
   // Flat decoration would be taken for an item beside spots, or on an open table (spec 30-04).
-  if (track.open === true || (track.spots?.length ?? 0) > 0) return [];
+  if (track.open === true || liveSpots(track).length > 0) return [];
   const random = mulberry32(trackSeed(track));
   const { onGrid, kinds } = world.props;
   /** @type {Prop[]} */

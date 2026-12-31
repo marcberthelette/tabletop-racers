@@ -79,9 +79,9 @@ test("crumbs: top speed 80%", () => {
   assert.ok(Math.abs(share(d) - 0.8) < 1e-9, `${share(d)}`);
 });
 
-test("slide: the same turn slides further on milk and juice than on a clean road", () => {
+test("slide: the same turn slides further on milk than on a clean road", () => {
   const turn = { left: false, right: true, gas: true, brake: false };
-  for (const type of /** @type {const} */ (["milk-l", "juice-l"])) {
+  for (const type of /** @type {const} */ (["milk-l"])) {
     const wet = fast(spilt(type));
     const dry = fast(road());
     wet.state.x = dry.state.x = 2.6;
@@ -128,7 +128,7 @@ test("off road, the lowest top speed holds: crumbs there change nothing", () => 
 });
 
 test("computer: each built-in loop with each spill on every piece is finished on Hard", () => {
-  for (const type of /** @type {const} */ (["honey-m", "milk-m", "juice-s", "crumbs-l"])) {
+  for (const type of /** @type {const} */ (["honey-m", "milk-m", "crumbs-l"])) {
     for (const t of TRACKS.filter((t) => t.mode === "laps")) {
       const spots = t.track.tiles
         .filter((x) => !isLine(x.type))

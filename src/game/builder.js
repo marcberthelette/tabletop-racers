@@ -4,7 +4,7 @@ import { surfacesOf, trackId, writeLayers } from "./layers.js";
 import { onLine, roadPoint } from "./objects.js";
 import { boxOf } from "./code.js";
 import { canFlip, footprint, isHalfTurn, sizeOf } from "./pieces.js";
-import { MAX_SPOTS, SPOT_TYPES, cleanSpots } from "./spots.js";
+import { MAX_SPOTS, SPOT_TYPES, cleanSpots, isRetiredSpot, liveSpots } from "./spots.js";
 import { TABLES, checkTrack, placesOf, tableSize, waysOf } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
@@ -299,7 +299,7 @@ const snap = (track, x, y) => ({
 export function spotAt(track, x, y) {
   let found;
   let best = TAP_REACH;
-  for (const spot of track.spots ?? []) {
+  for (const spot of liveSpots(track)) {
     const far = Math.hypot(spot.x - x, spot.y - y);
     if (far < TAP_REACH && far <= best) [found, best] = [spot, far];
   }
@@ -350,9 +350,16 @@ export function tapSpot(track, mode, kind, x, y) {
       if (up?.kind !== kind) return { ok: true, track: withSpots(track, others) };
       next.type = up.type;
     }
-  } else if (spots.length >= MAX_SPOTS) return { ok: false, reason: "full" };
+  }
+  // A hidden spot on the point goes, and one of them gives way on a full track (spec 38-05).
+  const kept = others.filter((s) => !(isRetiredSpot(s) && s.x === next.x && s.y === next.y));
+  if (!hit && kept.length >= MAX_SPOTS) {
+    const hidden = kept.findIndex(isRetiredSpot);
+    if (hidden < 0) return { ok: false, reason: "full" };
+    kept.splice(hidden, 1);
+  }
   if (covers(track, mode, next)) return { ok: false, reason: "line" };
-  return { ok: true, track: withSpots(track, [...others, next]) };
+  return { ok: true, track: withSpots(track, [...kept, next]) };
 }
 
 /**
