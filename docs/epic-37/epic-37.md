@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "37"
 updated: 2026-12-30
 ---
 # Epic 37: themes
 
-**Status:** Specified — 2026-12-30
+**Status:** Complete — 2026-12-30
 **Kind:** Feature
 
 ## Goal
