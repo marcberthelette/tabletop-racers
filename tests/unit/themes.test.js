@@ -158,7 +158,7 @@ test("there is one art folder per track theme, and a theme changes no rule of th
   for (const id of WORLD_THEMES) {
     const world = themedWorld(id);
     assert.equal(world.art, id);
-    for (const key of /** @type {const} */ (["surface", "spills", "props", "track"])) {
+    for (const key of /** @type {const} */ (["surface", "spills", "track"])) {
       assert.equal(world[key], BREAKFAST[key], `${id}: ${key}`);
     }
   }

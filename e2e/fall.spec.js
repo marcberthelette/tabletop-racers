@@ -72,7 +72,6 @@ test("the floor: past the table's edge the diner floor is drawn, red and cream o
     "floor",
     "table",
     "track",
-    "props",
     "gate-ground",
     "beams",
     "rival",

@@ -43,8 +43,6 @@ const TABLE = [
   "piece-wideStartFinish",
   "piece-wideStraight",
   "piece-widen",
-  "prop-juice",
-  "prop-spoon",
   "spill-honey-l",
   "spill-honey-m",
   "spill-honey-s",

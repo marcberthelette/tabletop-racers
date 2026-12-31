@@ -37,8 +37,6 @@ const FILES = {
   "object-plate": [-1.2, -1.2, 2.4, 2.4],
   "object-box-across": [-0.975, -0.475, 1.95, 0.95],
   "object-box-down": [-0.475, -0.975, 0.95, 1.95],
-  "prop-spoon": [-0.5, -0.5, 1, 1],
-  "prop-juice": [-0.5, -0.5, 1, 1],
   ...Object.fromEntries(SPILLS.map((t) => [`spill-${t.type}`, box(t, loose(t.kind) ? 0.25 : 0)])),
 };
 

@@ -1,5 +1,5 @@
 // Draws a race with PixiJS: the floor far below, a world's table, the track as toy pieces on it,
-// flat props and the car.
+// the things on the table and the car.
 // The fixed parts are built once when a race or the builder opens and destroyed when the next one
 // opens; each frame only the car and the camera move, so drawing allocates nothing per frame.
 // The scene is drawn only when the picture changes: a still screen costs no drawing at all.
@@ -35,7 +35,6 @@ import { artSprite, drawFloor, drawTable } from "./table.js";
  * @typedef {import("../game/worlds.js").World} World
  * @typedef {import("../game/worlds.js").Part} Part
  * @typedef {import("../game/cars.js").Car} Car
- * @typedef {import("../game/props.js").Prop} Prop
  */
 
 /** Where the light comes from: shadows fall this far down and right, in tiles. */
@@ -199,7 +198,6 @@ export async function createScene(host) {
 
   const stage = new Container();
   app.stage.addChild(stage);
-  let props = 0;
   let tableColour = 0;
   let floorColour = 0;
   const car = {
@@ -284,20 +282,11 @@ export async function createScene(host) {
     /**
      * Build the fixed parts for a track, in place of the ones before.
      * @param {{ track: Track, mode?: import("../game/track.js").Mode, world: World, car: Car,
-     *   props: Prop[], opponents?: number,
+     *   opponents?: number,
      *   objects?: readonly import("../game/objects.js").Thing[], gated?: boolean }} scene `objects`
      *   are the cups and loops where they start; `gated` draws the track's gates
      */
-    show({
-      track,
-      mode = "laps",
-      world,
-      car: asked,
-      props: placed,
-      opponents = 0,
-      objects = [],
-      gated = true,
-    }) {
+    show({ track, mode = "laps", world, car: asked, opponents = 0, objects = [], gated = true }) {
       const model = drawableCar(asked);
       for (const child of stage.removeChildren()) child.destroy({ children: true });
       for (const r of remotes) {
@@ -376,11 +365,7 @@ export async function createScene(host) {
       dashes = pool(DASH.colour);
       dashesShown = 0;
       spiltShown = 0;
-      const layer = new Container();
-      layer.label = "props";
-      for (const p of placed) layer.addChild(item(`prop-${p.kind}`, p, p.rotation));
-      props = placed.length;
-      // Cups and cereal above the props, below the cars; each is made once and then only moved.
+      // Solid things and cereal above the spills, below the cars; each is made once and then only moved.
       const solids = new Container();
       solids.label = "objects";
       things = objects.map((thing) => {
@@ -479,7 +464,7 @@ export async function createScene(host) {
       const lightLayer = new Container();
       lightLayer.label = "beams";
       lightLayer.addChild(beams.car, ...beams.bots, ...beams.remotes);
-      stage.addChild(floor, table, pieces, layer);
+      stage.addChild(floor, table, pieces);
       if (things.length) stage.addChild(solids);
       // Only a track with random boosts has a layer for them.
       if (track.boosts) stage.addChild(pickup);
@@ -785,7 +770,6 @@ export async function createScene(host) {
         layers: stage.children.map((c) => c.label),
         watch: watched,
         carVisible: car.root.visible,
-        props,
         spills,
         road,
         pickup: pickup.visible ? { x: pickup.x, y: pickup.y, alpha: pickup.alpha } : null,

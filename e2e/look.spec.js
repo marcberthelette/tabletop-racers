@@ -36,7 +36,9 @@ async function colours(page) {
   }, png);
 }
 
-test("looks: a race draws the table, the track, props and the car", async ({ page }) => {
+test("looks: a race draws the table, the track and the car, with no flat decoration", async ({
+  page,
+}) => {
   const problems = await open(page);
   await race(page);
   await skipCountdown(page);
@@ -45,7 +47,6 @@ test("looks: a race draws the table, the track, props and the car", async ({ pag
     "floor",
     "table",
     "track",
-    "props",
     "gate-ground",
     "beams",
     "rival",
@@ -54,22 +55,21 @@ test("looks: a race draws the table, the track, props and the car", async ({ pag
     "car",
     "gates",
   ]);
-  expect(now.props).toBeGreaterThan(0);
   expect(now.tableColour).toBe(BREAKFAST.colours.table);
   expect(await colours(page)).toBeGreaterThan(8);
   expect(problems).toEqual([]);
 });
 
-test("car on top: the car is drawn above every prop, under the gates", async ({ page }) => {
+test("car on top: the car is drawn above the track, under the gates", async ({ page }) => {
   await open(page);
   await race(page, "Long loop");
   await skipCountdown(page);
   const { layers } = await scene(page);
-  expect(layers.indexOf("car")).toBeGreaterThan(layers.indexOf("props"));
+  expect(layers.indexOf("car")).toBeGreaterThan(layers.indexOf("track"));
   expect(layers.slice(-2)).toEqual(["car", "gates"]);
 });
 
-test("builder look: the table and toy-track tiles, with no props", async ({ page }) => {
+test("builder look: the table and toy-track tiles", async ({ page }) => {
   await open(page);
   await pick(page, "Short loop");
   await toBuilder(page);
@@ -84,7 +84,6 @@ test("builder look: the table and toy-track tiles, with no props", async ({ page
   expect(look.tiles).toBe(22);
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(look.table.slice(i, i + 2), 16));
   expect(look.grid).toBe(`rgb(${r}, ${g}, ${b})`);
-  expect((await scene(page)).props).toBe(0);
 });
 
 test("ten restarts leave the number of drawn objects unchanged", async ({ page }) => {

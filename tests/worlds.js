@@ -28,7 +28,6 @@ export const TEST_WORLD = {
     gas: 0x0f6b6b,
   },
   surface: { road: { grip: 0.5, speed: 1 }, offRoad: { grip: 0.25, speed: 0.2 } },
-  props: { ...BREAKFAST.props, onGrid: 2 },
 };
 
 /** @type {import("../src/game/cars.js").Car} */

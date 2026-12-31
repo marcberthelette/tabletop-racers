@@ -1,6 +1,5 @@
 // Worlds are data, so a later world only adds an entry here. Distances are in tiles; colours are
-// read only by src/render. What a world looks like is in its art folder; props are flat decoration,
-// drawn beneath the car.
+// read only by src/render. What a world looks like is in its art folder.
 
 /**
  * A shape, centred on (x, y) in tiles from the middle of what it belongs to.
@@ -8,8 +7,6 @@
  *   | { shape: "ellipse" | "rect" | "roundRect", x: number, y: number, w: number, h: number,
  *       r?: number, colour: number, alpha?: number, lamp?: boolean }} Part
  * lamp: part of a car's lights, which the leaderboard ghost leaves out
- * @typedef {{ kind: string, radius: number }} PropKind drawn from `prop-<kind>.svg`; radius: how
- *   far it reaches
  * @typedef {{ grip: number, speed: number, slow?: number }} Surface shares of the car's grip and top
  *   speed. slow: how fast a car too fast for it loses speed, in tiles per second per second; as hard
  *   as its brake when left out
@@ -40,8 +37,6 @@
  * @property {{ road: Surface, offRoad: Surface }} surface
  * @property {Record<SurfaceItem, Surface>} spills what honey and milk do, as shares
  *   of the road's (spec 27-02)
- * @property {{ onGrid: number, kinds: PropKind[] }} props how many props go on empty cells, and
- *   which: each fits inside a cell
  */
 
 /** @type {World} */
@@ -85,13 +80,6 @@ export const BREAKFAST = {
   spills: {
     honey: { grip: 1, speed: 0.55, slow: 4 },
     milk: { grip: 0.35, speed: 1 },
-  },
-  props: {
-    onGrid: 6,
-    kinds: [
-      { kind: "spoon", radius: 0.45 },
-      { kind: "juice", radius: 0.4 },
-    ],
   },
 };
 

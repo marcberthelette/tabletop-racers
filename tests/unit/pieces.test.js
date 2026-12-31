@@ -4,7 +4,6 @@ import test from "node:test";
 import { emptyTrack, flip, place, remove, sameTiles, turn, move } from "../../src/game/builder.js";
 import { MAX_CODE, boxOf, readCode, writeCode } from "../../src/game/code.js";
 import { borders, centre, footprint, ports } from "../../src/game/pieces.js";
-import { trackSeed } from "../../src/game/props.js";
 import { checkTrack, readTrack, writeTrack } from "../../src/game/track.js";
 import { TRACKS } from "../../src/game/tracks.js";
 import { WIDE_LAP, mirrored, turned } from "../wide.js";
@@ -197,7 +196,6 @@ test("a piece is placed, turned, flipped, moved and removed by any of its cells"
   const mirror = flip(piece, 1, 1);
   assert.equal(mirror.tiles[0].flip, true);
   assert.ok(!sameTiles(piece, mirror));
-  assert.notEqual(trackSeed(piece), trackSeed(mirror));
   assert.deepEqual(flip(mirror, 0, 0).tiles, piece.tiles);
   const moved = move(mirror, 1, 1, 4, 4);
   assert.deepEqual(moved.tiles, [{ x: 4, y: 4, type: "widen", rotation: 0, flip: true }]);

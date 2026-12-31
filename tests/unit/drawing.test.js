@@ -2,7 +2,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { shownAlpha } from "../../src/game/pickups.js";
-import { placeProps } from "../../src/game/props.js";
 import { SPOT_TYPES } from "../../src/game/spots.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
@@ -88,15 +87,6 @@ test("picture: an open track has no road, only the line and the course in small 
   assert.ok(open.includes('class="start-line"'));
   assert.ok(!open.includes("item-cereal"), "no border loop is drawn one by one");
   assert.ok(open.length < 6000, `${open.length}`);
-});
-
-test("no flat decoration on a track with spots or an open table", () => {
-  assert.ok(placeProps(SHORT_LOOP, BREAKFAST).length > 0);
-  assert.deepEqual(placeProps({ ...SHORT_LOOP, open: true }, BREAKFAST), []);
-  assert.deepEqual(
-    placeProps({ ...SHORT_LOOP, spots: [{ type: "cup", x: 1, y: 1 }] }, BREAKFAST),
-    [],
-  );
 });
 
 test("the random boost blinks every 10 steps; with reduced motion it fades instead", () => {
