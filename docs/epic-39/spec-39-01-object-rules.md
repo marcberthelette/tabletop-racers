@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 39-01: solid objects, the rules
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the game rules for four solid objects
@@ -30,7 +31,7 @@ Provides: [[spec-39-02-object-art]], [[spec-39-03-object-builder]] and [[spec-39
 | `box-down` | `box` | rectangle 0.45 wide, 1.45 deep | 8 by 2.5 in |
 
 - The five types are appended to `SPOT_TYPES` in this order, so no index moves. A spot stays `{ type, x, y }`, its point the middle of the shape, in the `P1` section as today. **Additive:** every string written today reads the same; an older game answers `newer` to a new type, as the format already does.
-- `createObjects().objects()` lists a solid object with its `kind` and its spot `type` beside `x` and `y`, so a drawing can tell the two boxes apart.
+- `createObjects().objects()` lists an object of the five new types with its `kind` and its spot `type` beside `x` and `y`, so a drawing can tell the two boxes apart.
 - The lobby's surfaces level (`itemsLevel`, `hello.surfaces`) gets 5: a track with any of the five types needs it. Additive: an older phone is not offered such a track.
 - A `SPOT_TYPES` entry holds its shape as `circles` (as today) or `box: [width, depth]` in tiles; drawing, generator and collision code read both.
 - `spotBar(track, mode, { type, x, y })` returns `"line"`, `"road"` or `null`, also on a track that cannot be raced yet. The builder and the generator use it, and the pitcher too.
@@ -58,6 +59,10 @@ Provides: [[spec-39-02-object-art]], [[spec-39-03-object-builder]] and [[spec-39
 - The 0.05 limit allows for rounding (0.55 - 0.5 passes).
 - "Road" is every way, side ways and jump ramps included; a jump's gap is not road.
 - `hello.surfaces` 5 (`src/live.js`) is part of this spec, and `api/openapi.json` and `docs/current/multiplayer.md` say so.
+- The new objects are the mug, bowl, plate and box. The pitcher keeps its road rule (its middle never on a road) and gains only the start-piece one; cereal answers `line` as today; honey and milk answer `null`; `line` wins over `road`.
+- `generateSpots` leaves the new types out until [[spec-39-04-object-generator]]. Nothing draws them until [[spec-39-03-object-builder]], so this spec is not released on its own.
+- `itemsLevel` checks for the new types before the table's size, so a Small or Large table still asks for 5.
+- An object a link puts on a start piece is solid.
 
 ## Answered by the owner
 | # | Question | Answer |

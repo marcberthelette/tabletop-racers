@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 39-04: Generate obstacles lays the objects
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the obstacle generator
@@ -19,7 +20,7 @@ Generate obstacles also sets mugs, bowls, plates and boxes around the track.
 New amounts, choosing which objects, and decoration that is not solid.
 
 ## Contract
-Needs: [[spec-39-01-object-rules]] (types and the may-it-lie-here function). Stands without the art. Changes [[spec-33-03-obstacle-generator]]: same call, same seed rule, more kinds.
+Needs: [[spec-39-01-object-rules]] (types with `circles` or `box`, and `spotBar(track, "laps", spot)`). Stands without the art. Changes [[spec-33-03-obstacle-generator]]: same call, same seed rule, more kinds.
 
 ## Business rules
 - Every object passes the may-it-lie-here function, and its whole shape keeps clear of the start area and jump ramps as spots do today.
@@ -32,6 +33,10 @@ Needs: [[spec-39-01-object-rules]] (types and the may-it-lie-here function). Sta
 - Few, Some and Many add 2, 4 and 6 solid objects on top of today's spills and cereal; the pitcher counts among them.
 - Kinds are drawn evenly, then a box's direction.
 - The same seed gives another layout than before this spec.
+- Honey, milk and cereal keep their counts and rules; the solids are laid first, so the 40 limit does not lose them.
+- A solid's middle is at most 1.5 tiles from a road's middle; over 200 seeds more than half of the solids have no part on a road.
+- The pitcher's middle is never on a road, and the start and ramp clearance of [[spec-33-03-obstacle-generator]] applies to every shape.
+- No solid's shape overlaps a spill or a cereal heap.
 
 ## Answered by the owner
 | # | Question | Answer |

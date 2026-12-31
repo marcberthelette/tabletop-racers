@@ -21,7 +21,7 @@ Generate obstacles, and sizing an object larger or smaller.
 
 ## Contract
 Needs: [[spec-39-01-object-rules]] (types, the may-it-lie-here function) and [[spec-39-02-object-art]] (file names and view boxes).
-- A solid object in `createObjects().objects()` carries its `type`; `thingFile` returns `object-<type>` for it.
+- A mug, bowl, plate or box in `createObjects().objects()` carries its `type`; `thingFile` returns `object-<type>` for it.
 - Four new buttons on the Obstacles screen, named **Mug**, **Bowl**, **Plate** and **Box**, after today's four.
 
 ## Business rules
