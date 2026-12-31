@@ -7,7 +7,7 @@ updated: 2026-12-31
 # Epic 39: solid objects around the track
 
 **Status:** Specified — 2026-12-31
-**Epic review:** pending
+**Epic review:** done 2026-12-31
 **Kind:** Feature
 
 ## Goal
@@ -31,6 +31,9 @@ The request: more solid obstacles such as a cereal box and dishes, mostly around
 | 2 | Placed by players, or only automatic? | Both |
 | 3 | The flat spoons and juice glasses? | Removed |
 | 4 | At what size? | True scale from a 1.75 in car |
+
+## Epic review
+- One finding, a gap: the built-in tracks get no objects and lose their decoration. No new spec; the owner will have all of them redone (#548). [[spec-39-05-no-flat-decoration]] records it.
 
 ## Out of scope
 Other vehicles, other worlds' objects, objects that move when hit, and spoons or forks as solid objects.

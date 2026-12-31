@@ -20,7 +20,7 @@ Nothing on the table looks like an object but can be driven over: the flat spoon
 Putting solid objects where they lay on existing tracks.
 
 ## Contract
-Stands alone; built last so the table is not bare before the objects arrive. Removes `src/game/props.js`, the world's `props`, and `prop-spoon.svg` and `prop-juice.svg` in all themes.
+Stands alone; built last. Removes `src/game/props.js`, the world's `props`, and `prop-spoon.svg` and `prop-juice.svg` in all themes.
 
 ## Business rules
 - No track's ID, times or driving changes.
@@ -34,6 +34,7 @@ Stands alone; built last so the table is not bare before the objects arrive. Rem
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | The flat spoons and juice glasses on empty squares can be driven over: what happens? | Remove them |
+| 2 | The built-in tracks are left without decoration or objects (epic review): add new ones with objects? | No: a separate issue (#548) will redo all the original tracks |
 
 ## Acceptance scenarios
 - **Gone.** Given any track with no spots, when raced or pictured, then no flat decoration is drawn.
