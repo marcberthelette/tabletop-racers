@@ -7,6 +7,7 @@ updated: 2026-12-31
 # Spec 39-01: solid objects, the rules
 
 **Status:** Specified — 2026-12-31
+**Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
 **Deliverable:** the game rules for four solid objects
@@ -31,11 +32,12 @@ Provides: [[spec-39-02-object-art]], [[spec-39-03-object-builder]] and [[spec-39
 
 - The five types are appended to `SPOT_TYPES` in this order, so no index moves. A spot stays `{ type, x, y }`, its point the middle of the shape, in the `P1` section as today. **Additive:** every string written today reads the same; an older game answers `newer` to a new type, as the format already does.
 - The lobby's surfaces level (`itemsLevel`, `hello.surfaces`) gets 5: a track with any of the five types needs it. Additive: an older phone is not offered such a track.
-- One function tells whether a spot may lie where it is (`line`, `road` or yes), for the builder and the generator. The pitcher uses it too.
+- A `SPOT_TYPES` entry holds its shape as `circles` (as today) or `box: [width, depth]` in tiles; drawing, generator and collision code read both.
+- `spotBar(track, mode, { type, x, y })` returns `"line"`, `"road"` or `null`, also on a track that cannot be raced yet. The builder and the generator use it, and the pitcher too.
 
 ## Business rules
 - A solid object never moves; a car bounces off it as off the pitcher today, with no extra speed loss. A car in the air or falling touches nothing, and one already overlapping is not stopped until clear.
-- No solid object's shape reaches more than 0.05 tile past the middle of any road, so half a road always stays.
+- No solid object's shape reaches more than 0.05 tile past the middle of any road, so one object always leaves half a road.
 - No solid object's shape reaches a start, finish or start/finish piece.
 - An object may overhang the table's rim; its middle stays on the table.
 - Gate posts and ramp sides give way to an object as they do to a cup today.
@@ -49,6 +51,13 @@ Provides: [[spec-39-02-object-art]], [[spec-39-03-object-builder]] and [[spec-39
 - `RULES_VERSION` does not change: no existing track drives differently.
 - A mug's handle is drawing only.
 - A track crowded by hand can still stop computer cars, as with pitchers today; Generate's layouts never do.
+- Two objects facing each other across a road can close it to every car; that is allowed on a hand-built track, as is overlapping (no two on one point).
+- The new kinds are no spills: `surfaceUnder` and `spillsOf` leave them out.
+- Reading and racing do not repeat the placement check: an object a link puts on the road is solid there, as a pitcher is today.
+- A pitcher whose shape reaches a start piece is now refused when placed; on existing tracks the race treats pitchers and cereal as today.
+- The 0.05 limit allows for rounding (0.55 - 0.5 passes).
+- "Road" is every way, side ways and jump ramps included; a jump's gap is not road.
+- `hello.surfaces` 5 (`src/live.js`) is part of this spec, and `api/openapi.json` and `docs/current/multiplayer.md` say so.
 
 ## Answered by the owner
 | # | Question | Answer |
