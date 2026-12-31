@@ -1,6 +1,6 @@
 ---
 type: decisions
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 # Agent decisions
 
@@ -261,3 +261,4 @@ One entry per line: `A-N`, date, what, why, how to undo.
 - A-248 (2026-12-31): [[epic-38]] has a fifth spec, [[spec-38-05-no-juice]], built first (replaces the count in A-246). Why: it is testable alone and the art and tracks specs then know no juice. Undo: merge it into another spec before building.
 - A-249 (2026-12-31): [[epic-38]] is built on the session's `claude/` branch with one pull request (as A-244), raising `RULES_VERSION` once. Why: the session allows no other branch, and the driving changes ship together. Undo: split the branch by commit.
 - A-250 (2026-12-31): the `ws` upgrade to 8.23.4 (#535) goes in the epic 38 pull request. Why: its advisory fails the checks of any pull request, and only one code pull request is in flight. Undo: revert its commit.
+- A-251 (2026-12-31): a retired spot type stays in the format and is read, kept and written, but never drawn or applied; its entry is not removed. Why: [[epic-38]], a track's ID, and so its times and boards, includes its spots. Undo: migrate the stored tracks and their IDs.

@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "38"
 updated: 2026-12-31
 ---
 # Epic 38: obstacles that hit and look right
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2026-12-31
 **Epic review:** done 2026-12-31
 **Kind:** Feature
 

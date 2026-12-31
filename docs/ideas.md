@@ -1,6 +1,6 @@
 ---
 type: ideas
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # Ideas
 
@@ -46,6 +46,7 @@ Future features, not yet designed. One line each: the idea, and why it might mat
 
 - Better art: upgrade the whole asset library of [[epic-35]] with better art, its own epic (owner, 2026-12-30).
 - UI assets: driving buttons, icons, start lights, menus and the builder's grid from asset files, its own epic after [[epic-35]] (owner, 2026-12-30).
+- The new honey and milk art, and track colours that match, for the other 10 themes, once the owner likes Classic ([[epic-38]]).
 
 ## Flaky tests to watch
 
@@ -56,6 +57,9 @@ Not bugs yet: the browser tests run on phone emulators on cloud machines we do n
 - `e2e/start-lights.spec.js`: "lights: a pause freezes them, and Restart starts over from none lit" (iPhone, flaky on retry).
 - `e2e/pause.spec.js`: "Restart asks: Cancel changes nothing and counts no try, Restart starts the race and counts one" (iPhone, failed twice, then fixed: it read the paused timer before the screen refreshed).
 - `e2e/menu-rework.spec.js:276` (Android, seen 2026-12-23, failed once, passed 3 of 3 on rerun): a random free track name, "Stale Salt Route", held the word "Route".
+- `e2e/tournament.spec.js`: "on a 568 by 320 phone every choice and button can be reached" (iPhone, seen 2026-12-31, twice passed on retry).
+- `e2e/version.spec.js`: "a PC pointer resting on the main menu's ? shows the ref" (Android, seen 2026-12-31, passed on retry).
+- `e2e/gate-drawing.spec.js`: "a gate on every seam of a Large track costs at most 5% of the frames" (the owner's box, failed both tries once on 2026-12-31, passed on the next two runs).
 
 ## Priority scores
 
