@@ -21,10 +21,10 @@ const view = (/** @type {string} */ svg) =>
     .map(Number);
 
 test("each kind looks different", () => {
-  const looks = ["honey-s", "milk-s", "crumbs-s"].map((type) =>
+  const looks = ["honey-s", "milk-s"].map((type) =>
     artText("worlds/breakfast", `spill-${type}.svg`),
   );
-  assert.equal(new Set(looks).size, 3);
+  assert.equal(new Set(looks).size, 2);
 });
 
 test("spotSvg is a whole picture of one spot, cropped to its circles", () => {

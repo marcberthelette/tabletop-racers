@@ -169,6 +169,6 @@ test("a drift lap can win time: the same fixed drive is faster with the boost, o
   assert.ok(boosted.time < without.time * 0.95, `${boosted.time} against ${without.time}`);
 });
 
-test("the rules version is 3", () => {
-  assert.equal(RULES_VERSION, 3);
+test("the rules version is 4", () => {
+  assert.equal(RULES_VERSION, 4);
 });

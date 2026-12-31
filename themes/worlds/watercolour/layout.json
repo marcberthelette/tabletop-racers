@@ -41,8 +41,5 @@
     { "x": 0, "y": 7, "type": "curve", "rotation": 270 },
     { "x": 1, "y": 7, "type": "straight", "rotation": 90 }
   ],
-  "spots": [
-    { "type": "honey-s", "x": 8.5, "y": 5.5 },
-    { "type": "crumbs-s", "x": 0.5, "y": 5.5 }
-  ]
+  "spots": [{ "type": "honey-s", "x": 8.5, "y": 5.5 }]
 }

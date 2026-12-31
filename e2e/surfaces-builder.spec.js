@@ -25,8 +25,8 @@ import {
 } from "./helpers.js";
 
 const BUILT_IN = TRACKS[1].track;
-/** Long loop with crumbs on the table: a track of the player's own, not the built-in one. */
-const LOOP = { ...BUILT_IN, spots: [{ type: "crumbs-s", x: 0.5, y: 7.5 }] };
+/** Long loop with milk on the table: a track of the player's own, not the built-in one. */
+const LOOP = { ...BUILT_IN, spots: [{ type: "milk-s", x: 0.5, y: 7.5 }] };
 const NAME = "Sticky Toast";
 const straight = LOOP.tiles.find((t) => t.type === "straight");
 /** Long loop with a boost pad on its straight, as an older game placed it. */
@@ -234,7 +234,7 @@ test("small phone: the palette and the switch are on screen, 44 pixels", async (
     expect(box.x + box.width, name).toBeLessThanOrEqual(width);
     expect(box.y + box.height, name).toBeLessThanOrEqual(height);
   };
-  for (const name of ["Honey", "Milk", "Crumbs", "Cereal", "Cup", "Back", "Generate obstacles"]) {
+  for (const name of ["Honey", "Milk", "Cereal", "Cup", "Back", "Generate obstacles"]) {
     await inside(button(page, name), name);
   }
   await tap(page, "More");
@@ -248,7 +248,7 @@ test("test drive: the race has the spots on the grid", async ({ page }) => {
   await tap(page, "Race");
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   const spills = await page.evaluate(() => window.__game.scene().spills);
-  expect(spills.sort()).toEqual(["crumbs", "honey"]);
+  expect(spills.sort()).toEqual(["honey", "milk"]);
 });
 
 test("a boost pad is on the card and in the race, and the car speeds up (spec 28-03)", async ({
@@ -268,7 +268,7 @@ test("a boost pad is on the card and in the race, and the car speeds up (spec 28
   await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
   expect((await page.evaluate(() => window.__game.scene().spills)).sort()).toEqual([
     "boost",
-    "crumbs",
+    "milk",
   ]);
   await skipCountdown(page);
   const state = await page.evaluate(
