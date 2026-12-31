@@ -7,7 +7,7 @@ updated: 2026-12-31
 # Epic 38: obstacles that hit and look right
 
 **Status:** Specified — 2026-12-31
-**Epic review:** pending
+**Epic review:** done 2026-12-31
 **Kind:** Feature
 
 ## Goal
@@ -33,6 +33,11 @@ The request: the juice cup is too small, the honey and milk spill looks bad and 
 | 6 | What is contact on a ramp? | Sides and raised end solid, on from the low end only; a slow car may still drop off the lip |
 | 7 | Is the juice spill kept? | No, remove it altogether: it is milk with another look. Old juice puddles are no longer drawn or applied; track IDs, best times, boards and listings are kept |
 | 8 | Which look for honey and milk? | Honey H6 (lighter and clearer), milk M7 (whiter, narrow edge) |
+
+## Epic review
+No findings. The owner answered two questions raised with it:
+- [[spec-38-04-spill-tracks]]: track colours stay the same in every theme for now; colours per theme can come with the later art for the other 10.
+- [[spec-38-02-solid-ramps-posts]]: stays one spec, though rated big.
 
 ## Out of scope
 The new spill art in the other 10 themes (later, once Classic is liked), new crumbs or cereal art, contact with the gate's bar, and any change to how much a spill slows or slides a car.

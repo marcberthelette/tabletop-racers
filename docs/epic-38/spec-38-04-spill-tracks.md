@@ -40,6 +40,11 @@ Stands alone. Takes the spills under a point (`surfaceUnder`, `src/game/drive.js
 - The same dashes and spacing as drift marks, reusing `src/game/marks.js`, with a pool of 200.
 - Marks show over the road, the table and other spills, under the cars, and keep their own fixed pool so drift marks are not used up.
 
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Same track colours in every theme, though some themes colour their spills otherwise? | Yes, for now |
+
 ## Acceptance scenarios
 - **Leave.** Given a car that drives out of honey, when it goes on, then amber tracks follow it.
 - **End.** Given 1.5 seconds since it left, then no new marks are laid, and after 3 more seconds none show.
