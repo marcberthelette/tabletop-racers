@@ -2,8 +2,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sameTiles } from "../../src/game/builder.js";
-import { footprint } from "../../src/game/pieces.js";
-import { placeProps } from "../../src/game/props.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { tileSvg, trackSvg } from "../../src/render/tiles.js";
 import { createTracks } from "../../src/storage.js";
@@ -64,14 +62,5 @@ test("pictures draw the start line across the whole wide road, at every rotation
   assert.doesNotMatch(tileSvg("wideStraight", BREAKFAST), LINE);
   for (const run of /** @type {const} */ ([0, 90, 180, 270])) {
     assert.match(trackSvg(wideStartLoop(run), BREAKFAST), LINE, String(run));
-  }
-});
-
-test("no prop lies on either cell of the wide start", () => {
-  const start = TRACK.tiles.find((t) => t.type === "wideStartFinish");
-  assert.ok(start);
-  const cells = footprint(start);
-  for (const prop of placeProps(TRACK, BREAKFAST)) {
-    assert.ok(!cells.some((c) => c.x === Math.floor(prop.x) && c.y === Math.floor(prop.y)));
   }
 });

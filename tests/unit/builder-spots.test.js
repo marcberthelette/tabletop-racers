@@ -107,7 +107,11 @@ test("a cup or heap is refused on the start piece and its edge; a spill is not",
 });
 
 test("a pitcher is refused in the middle of the road, and taken beside it (issue 539)", () => {
-  const road = { x: straight.x + 0.5, y: straight.y + 0.5 };
+  // Clear of the start piece, which a pitcher next to it would reach (spec 39-01).
+  const far = LOOP.tiles.find(
+    (t) => t.type === "straight" && Math.hypot(t.x - line.x, t.y - line.y) > 1,
+  );
+  const road = { x: far.x + 0.5, y: far.y + 0.5 };
   const refused = { ok: false, reason: "road" };
   assert.deepEqual(tapSpot(LOOP, "laps", "cup", road.x, road.y), refused);
   assert.equal(tap(LOOP, "cereal", road).spots.length, 1);

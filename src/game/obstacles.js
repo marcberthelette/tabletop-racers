@@ -1,13 +1,13 @@
-// Obstacles laid at random on and beside a track's course (spec 33-03): spills, cereal
-// heaps and cups, leaving the start clear, the ramps of a jump free a narrow road passable and no cup
-// centred on the road (issue 539).
-// Pure: the seed comes in as an argument.
-import { onRoad } from "./drive.js";
+// Obstacles laid at random on and beside a track's course (specs 33-03 and 39-04): the solid
+// objects, mostly off the road, then spills and cereal heaps, leaving the start clear, the ramps of
+// a jump free and a narrow road passable. Pure: the seed comes in as an argument.
 import { roadLine } from "./objects.js";
 import { below, shuffled } from "./extras.js";
 import { footprint, jumpParts } from "./pieces.js";
+import { spotBar } from "./placing.js";
 import { mulberry32 } from "./rng.js";
-import { MAX_SPOTS, SPOT_TYPES, cleanSpots } from "./spots.js";
+import { between, shapeOf, toShape } from "./shapes.js";
+import { MAX_SPOTS, OBJECT_KINDS, SPOT_TYPES, cleanSpots } from "./spots.js";
 import { checkTrack, placesOf } from "./track.js";
 
 /**
@@ -18,12 +18,18 @@ import { checkTrack, placesOf } from "./track.js";
  *   the half of its width there, and how far along the lap it lies
  */
 
-/** Cells of road to a spot, and the fewest placed. */
-const AMOUNTS = { few: [8, 2], some: [4, 4], many: [2.5, 6] };
-/** The farthest a spot's centre lies from the road's middle, in tiles. */
+/** Cells of road to a spill or heap, the fewest of them, and the solid objects laid beside them. */
+const AMOUNTS = { few: [8, 2, 2], some: [4, 4, 4], many: [2.5, 6, 6] };
+/** The farthest the centre of a spill or heap, and of a solid, lies from the road's middle. */
 const REACH = 1;
-/** The closest two centres come. */
+const SOLID_REACH = 1.5;
+/** The closest the centres of two spills or heaps come, and the edges of two solids. */
 const APART = 1.5;
+const BETWEEN = 0.5;
+/** How often a solid may stand partly on the road; else off it while there is room. */
+const ON_ROAD = 0.25;
+/** The kinds that stand solid. */
+const SOLIDS = /** @type {const} */ (["cup", ...OBJECT_KINDS]);
 /** The road kept clear after the start/finish piece, and before it, where the grid stands. */
 const AFTER = 2;
 const BEFORE = 1;
@@ -35,6 +41,11 @@ const NARROW = 0.75;
 const STEPS = 16;
 /** Seeds tried for a set that differs from the one there. */
 const AGAIN = 5;
+/** The kinds a car drives over or through, and the type of a name. */
+const FLAT = /** @type {const} */ (["honey", "milk", "cereal"]);
+const TYPES = new Map(SPOT_TYPES.map((t) => [t.type, t]));
+const typeOf = (/** @type {Spot["type"]} */ name) =>
+  /** @type {typeof SPOT_TYPES[number]} */ (TYPES.get(name));
 
 /** The road's points, the main way first. @param {Extract<ReturnType<typeof checkTrack>, { ok: true }>} check */
 function sampled(check) {
@@ -65,14 +76,15 @@ const fromCell = (x, y, c) =>
 
 /**
  * Every half tile within reach of the road, off the rim, where half of a spot would be off the
- * table, with how far it is from the middle of a narrow road and whether it lies on any road. Each sample looks only around itself.
- * @param {Track} track @param {Sample[]} road
+ * table, with how far it is from the road's middle and from that of a narrow road. Each sample looks
+ * only around itself.
+ * @param {Track} track @param {Sample[]} road @param {number} reach
  */
-function nearRoad(track, road) {
+function nearRoad(track, road, reach) {
   const across = 2 * track.cols + 1;
-  /** @type {({ x: number, y: number, middle: number, on: boolean } | undefined)[]} */
+  /** @type {({ x: number, y: number, middle: number } | undefined)[]} */
   const found = new Array(across * (2 * track.rows + 1));
-  const around = 2 * REACH;
+  const around = 2 * reach;
   for (const p of road) {
     const narrow = p.half * 2 < NARROW;
     for (let j = Math.ceil(2 * p.y) - around; j <= 2 * p.y + around; j++) {
@@ -80,9 +92,8 @@ function nearRoad(track, road) {
         if (i < 1 || j < 1 || i >= 2 * track.cols || j >= 2 * track.rows) continue;
         const [x, y] = [i / 2, j / 2];
         const far = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
-        if (far > REACH * REACH) continue;
-        const point = (found[j * across + i] ??= { x, y, middle: Infinity, on: false });
-        if (far < p.half * p.half) point.on = true;
+        if (far > reach * reach) continue;
+        const point = (found[j * across + i] ??= { x, y, middle: Infinity });
         if (narrow) point.middle = Math.min(point.middle, Math.sqrt(far));
       }
     }
@@ -91,7 +102,8 @@ function nearRoad(track, road) {
 }
 
 /**
- * The track with its spots replaced by new ones, `amount` of them for its length. A track that
+ * The track with its spots replaced by new ones, `amount` of them: solid objects, and spills and
+ * heaps for its length. A track that
  * cannot be raced as a lap, or that takes no other set, comes back as it is.
  * @param {number} seed a whole 32-bit number
  * @param {Track} track
@@ -102,7 +114,7 @@ export function generateSpots(seed, track, amount) {
   const check = checkTrack(track, "laps");
   if (!check.ok) return track;
   const { road, length, lap } = sampled(check);
-  const [per, fewest] = AMOUNTS[amount];
+  const [per, fewest, solids] = AMOUNTS[amount];
   const wanted = Math.min(MAX_SPOTS, Math.max(fewest, Math.round(length / per)));
 
   // What no shape may reach: the start piece and the jumps' ramps as squares, and the road after
@@ -118,14 +130,13 @@ export function generateSpots(seed, track, amount) {
     (p) => (p.at > own && p.at <= own + AFTER) || (p.at > lap - BEFORE && p.at > own),
   );
 
-  const points = nearRoad(track, road);
+  const points = nearRoad(track, road, REACH);
+  const wide = nearRoad(track, road, SOLID_REACH);
 
-  /** Whether a type may lie on a point. @param {typeof SPOT_TYPES[number]} type @param {typeof points[number]} point */
+  /** Whether a type of spill or heap may lie on a point. @param {typeof SPOT_TYPES[number]} type @param {typeof points[number]} point */
   const clear = (type, point) => {
-    const solid = type.kind === "cup" || type.kind === "cereal";
-    if (solid && point.middle < PASSABLE) return false;
-    if (type.kind === "cup" && (point.on || onRoad(track, point.x, point.y))) return false;
-    return type.circles.every(([dx, dy, r]) => {
+    if (type.kind === "cereal" && point.middle < PASSABLE) return false;
+    return (type.circles ?? []).every(([dx, dy, r]) => {
       const x = point.x + dx;
       const y = point.y + dy;
       return (
@@ -134,33 +145,100 @@ export function generateSpots(seed, track, amount) {
       );
     });
   };
-  /** What `clear` said, asked once: nothing placed changes it. @type {Map<string, Map<object, boolean>>} */
-  const said = new Map(SPOT_TYPES.map((t) => [t.type, new Map()]));
-  /** @param {typeof SPOT_TYPES[number]} type @param {typeof points[number]} point */
-  const fits = (type, point) => {
-    const known = /** @type {Map<object, boolean>} */ (said.get(type.type));
-    let answer = known.get(point);
-    if (answer === undefined) known.set(point, (answer = clear(type, point)));
-    return answer;
-  };
 
-  const offered = SPOT_TYPES.filter((t) => !t.retired);
-  const kinds = [...new Set(offered.map((t) => t.kind))];
-  /** @param {() => number} random */
-  const lay = (random) => {
+  /** The room a solid of this shape keeps to a cell's square. */
+  const fromSquare = (
+    /** @type {import("./shapes.js").Shape} */ shape,
+    /** @type {{ x: number, y: number }} */ at,
+    /** @type {{ x: number, y: number }} */ c,
+  ) => between(shape, at, { hx: 0.5, hy: 0.5 }, { x: c.x + 0.5, y: c.y + 0.5 });
+  /**
+   * Whether a solid may stand on a point, and whether it is then partly on the road.
+   * @param {Spot["type"]} type @param {typeof points[number]} point
+   */
+  const stand = (type, point) => {
+    const spot = { type, x: point.x, y: point.y };
+    const shape = shapeOf(type);
+    const room = (/** @type {Sample} */ p) => toShape(shape, p.x - spot.x, p.y - spot.y).far;
+    if (squares.some((c) => fromSquare(shape, spot, c) < 0)) return null;
+    if (near.some((p) => room(p) < p.half) || spotBar(track, "laps", spot)) return null;
+    // Nor is a pitcher's middle on the road as laid, which a wide piece's outline may miss.
+    const middle = (/** @type {Sample} */ p) => Math.hypot(p.x - spot.x, p.y - spot.y);
+    if (type === "cup" && road.some((p) => middle(p) < p.half)) return null;
+    return { on: road.some((p) => room(p) < p.half) };
+  };
+  /** What a check said of a type on a point, asked once. @template T @param {(type: Spot["type"], point: typeof points[number]) => T} check */
+  const once = (check) => {
+    /** @type {Map<string, Map<object, T>>} */
+    const said = new Map(SPOT_TYPES.map((t) => [t.type, new Map()]));
+    return (/** @type {Spot["type"]} */ type, /** @type {typeof points[number]} */ point) => {
+      const known = /** @type {Map<object, T>} */ (said.get(type));
+      let answer = known.get(point);
+      if (answer === undefined) known.set(point, (answer = check(type, point)));
+      return answer;
+    };
+  };
+  const standing = once(stand);
+  const fits = once((type, point) => clear(typeOf(type), point));
+
+  /** The types of the kinds drawn, the kinds in a random order, each from a random one of its sizes. */
+  const drawn = (
+    /** @type {() => number} */ random,
+    /** @type {readonly import("./spots.js").SpotKind[]} */ kinds,
+  ) =>
+    shuffled(random, [...kinds]).flatMap((kind) => {
+      const sizes = SPOT_TYPES.filter((t) => t.kind === kind);
+      const first = below(random, sizes.length);
+      return [...sizes.slice(first), ...sizes.slice(0, first)];
+    });
+
+  /** The solid objects, at least half a tile between them. @param {() => number} random */
+  const layObjects = (random) => {
     /** @type {Spot[]} */
     const spots = [];
-    let open = shuffled(random, points);
-    while (spots.length < wanted) {
-      // A kind drawn evenly, then one of its sizes; another of either when it fits nowhere.
-      const types = shuffled(random, kinds).flatMap((kind) => {
-        const sizes = offered.filter((t) => t.kind === kind);
-        const first = below(random, sizes.length);
-        return [...sizes.slice(first), ...sizes.slice(0, first)];
-      });
+    const open = shuffled(random, wide);
+    while (spots.length < solids) {
+      const onToo = random() < ON_ROAD;
       let placed = null;
-      for (const type of types) {
-        const point = open.find((p) => fits(type, p));
+      for (const { type } of drawn(random, SOLIDS)) {
+        const free = (/** @type {typeof points[number]} */ p) => {
+          const found = standing(type, p);
+          return (
+            found !== null &&
+            (onToo || !found.on) &&
+            spots.every((o) => between(shapeOf(type), p, shapeOf(o.type), o) >= BETWEEN)
+          );
+        };
+        const point = open.find(free);
+        if (!point) continue;
+        placed = { type, x: point.x, y: point.y };
+        break;
+      }
+      if (!placed) break;
+      spots.push(placed);
+    }
+    return spots;
+  };
+
+  /** @param {() => number} random */
+  const lay = (random) => {
+    const objects = layObjects(random);
+    /** @type {Spot[]} */
+    const spots = [];
+    /** Whether no solid reaches into a type laid on a point. */
+    const free = (
+      /** @type {typeof SPOT_TYPES[number]} */ type,
+      /** @type {Spot | typeof points[number]} */ p,
+    ) =>
+      (type.circles ?? []).every(([dx, dy, r]) =>
+        objects.every((o) => toShape(shapeOf(o.type), p.x + dx - o.x, p.y + dy - o.y).far >= r),
+      );
+    let open = shuffled(random, points);
+    while (spots.length < Math.min(wanted, MAX_SPOTS - objects.length)) {
+      // A kind drawn evenly, then one of its sizes; another of either when it fits nowhere.
+      let placed = null;
+      for (const type of drawn(random, FLAT)) {
+        const point = open.find((p) => fits(type.type, p) && free(type, p));
         if (!point) continue;
         placed = { type: type.type, x: point.x, y: point.y };
         break;
@@ -170,7 +248,7 @@ export function generateSpots(seed, track, amount) {
       spots.push(placed);
       open = open.filter((p) => Math.hypot(p.x - x, p.y - y) >= APART);
     }
-    return cleanSpots(spots);
+    return cleanSpots([...objects, ...spots]);
   };
 
   const there = JSON.stringify(cleanSpots(track.spots));

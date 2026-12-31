@@ -5,7 +5,6 @@ import { readOff, readOrder } from "./game/palette.js";
 import { CARS, RACE_BUTTON, makeCar } from "./game/cars.js";
 import { boxOf, writeCode } from "./game/code.js";
 import { makeBurst } from "./game/confetti.js";
-import { placeProps } from "./game/props.js";
 import { STEP, startPose } from "./game/drive.js";
 import {
   createRecorder,
@@ -143,10 +142,10 @@ const currentCar = () => testCar ?? makeCar(settings.look);
 let shipped = true;
 useWorldColours(world);
 /**
- * @param {Track} track @param {boolean} props the builder shows neither props nor gates
+ * @param {Track} track @param {boolean} gated the builder shows no gates
  * @param {ReturnType<typeof currentCar>} [car]
  */
-const showTrack = (track, props, car = currentCar(), opponents = 0, mode = modeShown(track)) => {
+const showTrack = (track, gated, car = currentCar(), opponents = 0, mode = modeShown(track)) => {
   // A theme that failed to load is tried again, for the next scene.
   void loadLookArt(car.look);
   if (world === playerWorld && world.art !== themedWorld(settings.theme).art) void wearTheme();
@@ -155,8 +154,7 @@ const showTrack = (track, props, car = currentCar(), opponents = 0, mode = modeS
     mode,
     world,
     car,
-    props: props ? placeProps(track, world) : [],
-    gated: props,
+    gated,
     opponents,
     objects: createObjects(track, mode, car).objects(),
   });
@@ -1038,7 +1036,7 @@ const build = (entry) => {
   rememberBuilt(entry?.id ? { id: entry.id } : entry?.code ? { code: entry.code } : undefined);
   updateNotice.cancel();
   builder.open(entry);
-  // Behind the builder: the table and the track, never props (owner answer #1 of spec 02-05).
+  // Behind the builder: the table and the track, without gates.
   showTrack(entry?.track ?? emptyTrack(settings.table), false);
 };
 /** The last raced track, when the phone has it: what a lobby is created with. */

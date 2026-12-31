@@ -2,7 +2,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { shownAlpha } from "../../src/game/pickups.js";
-import { placeProps } from "../../src/game/props.js";
 import { SPOT_TYPES } from "../../src/game/spots.js";
 import { SHORT_LOOP } from "../../src/game/tracks.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
@@ -28,11 +27,20 @@ test("each kind looks different", () => {
 });
 
 test("spotSvg is a whole picture of one spot, cropped to its circles", () => {
-  for (const { type, circles } of SPOT_TYPES.filter((t) => !t.retired)) {
+  for (const { type, circles, box } of SPOT_TYPES.filter((t) => !t.retired)) {
     const svg = spotSvg(type, BREAKFAST);
     assert.ok(svg.startsWith("<svg") && svg.endsWith("</svg>"), type);
     const [x, y, w, h] = view(svg);
-    for (const [dx, dy, r] of circles) {
+    if (box) {
+      // A box's picture is cropped to its shape (spec 39-03).
+      for (const [at, size, side] of [
+        [x, w, box[0]],
+        [y, h, box[1]],
+      ]) {
+        assert.ok(Math.abs(at + side / 2) < 1e-3 && Math.abs(size - side) < 1e-3, type);
+      }
+    }
+    for (const [dx, dy, r] of circles ?? []) {
       assert.ok(dx - r >= x - 1e-3 && dx + r <= x + w + 1e-3, type);
       assert.ok(dy - r >= y - 1e-3 && dy + r <= y + h + 1e-3, type);
     }
@@ -79,15 +87,6 @@ test("picture: an open track has no road, only the line and the course in small 
   assert.ok(open.includes('class="start-line"'));
   assert.ok(!open.includes("item-cereal"), "no border loop is drawn one by one");
   assert.ok(open.length < 6000, `${open.length}`);
-});
-
-test("no flat decoration on a track with spots or an open table", () => {
-  assert.ok(placeProps(SHORT_LOOP, BREAKFAST).length > 0);
-  assert.deepEqual(placeProps({ ...SHORT_LOOP, open: true }, BREAKFAST), []);
-  assert.deepEqual(
-    placeProps({ ...SHORT_LOOP, spots: [{ type: "cup", x: 1, y: 1 }] }, BREAKFAST),
-    [],
-  );
 });
 
 test("the random boost blinks every 10 steps; with reduced motion it fades instead", () => {

@@ -989,7 +989,8 @@ body[data-screen="builder"] #builder {
   position: relative;
 }
 
-/* The top posts and bars may reach past the grid. */
+/* The top posts and bars may reach past the grid, and an object may overhang the table. */
+#spot-layer svg,
 #gate-layer svg {
   overflow: visible;
 }

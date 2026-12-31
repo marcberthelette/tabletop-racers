@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "39"
 updated: 2026-12-31
 ---
 # Spec 39-02: object drawings
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2026-12-31
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
@@ -31,18 +31,22 @@ Needs: the types and shapes of [[spec-39-01-object-rules]]. Provides: [[spec-39-
 
 ## Decided by the agent
 - All 11 themes from the start, as the pitcher: one design per object in each theme's colours.
-- The box is drawn from above, standing, with its flaps and a plain label; no brand or lettering.
+- The box is drawn standing, seen from above with a front and a side edge for depth, lettered CRUNCHY RINGS, a made-up name (owner, in session); the pixel theme has room for CRUNCHY only.
 - The plate is empty; the bowl holds milk and cereal.
 - The art budget is today's limits: 20 KB a file, 300 KB a folder, 60 KB gzipped a theme, 500 KB the site.
 - The five names are in `art.js`'s shared `TABLE` list.
 - In each file the body is a circle or rect of its own, apart from shadow and handle; the pixel theme is measured by the outer edge of its squares.
-- The mug's handle points right and stays within the 0.25 margin; the box's flaps are closed.
+- The mug's handle points right and stays within the 0.25 margin.
 
 ## Acceptance scenarios
 - **Complete.** Given each art folder, when listed, then it holds the five files at the view boxes above.
 - **To scale.** Given a drawing, when measured, then its body matches the shape within 0.01 tile (pixel theme: within one of its squares).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says what changed
-- [ ] `make check` passes
+- [x] Each scenario passes as a test
+- ~~Written first~~: struck, some of these tests were written after the code
+- [x] `docs/current/` says what changed
+- [x] `make check` passes
+
+## Status notes
+- `make quality` and the Android browser tests were run while building; the iPhone browser tests run only in CI, which gates the merge.

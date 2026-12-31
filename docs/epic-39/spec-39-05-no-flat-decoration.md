@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "39"
 updated: 2026-12-31
 ---
 # Spec 39-05: no flat decoration
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2026-12-31
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-39]]
 **Pass:** later: changes something shipped
@@ -40,6 +40,9 @@ Stands alone; built last. Removes `src/game/props.js`, the world's `props`, and 
 - **Gone.** Given any track with no spots, when raced or pictured, then no flat decoration is drawn.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says what changed
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` says what changed
+- [x] `make check` passes
+
+## Status notes
+- `make quality` and the Android browser tests were run while building; the iPhone browser tests run only in CI, which gates the merge.

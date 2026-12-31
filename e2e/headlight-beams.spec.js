@@ -4,7 +4,7 @@ import { open, ready, race, skipCountdown } from "./helpers.js";
 
 const scene = (page) => page.evaluate(() => window.__game.scene());
 
-test("own car: a beam that turns and falls with it, under the car and over the props", async ({
+test("own car: a beam that turns and falls with it, under the car and over the track", async ({
   page,
 }) => {
   const problems = await open(page);
@@ -18,7 +18,7 @@ test("own car: a beam that turns and falls with it, under the car and over the p
   const now = await put({ x: 2.5, y: 1.5, heading: 1 });
   expect(now.beams).toEqual([{ of: "car", x: 2.5, y: 1.5, heading: 1, scale: 1, alpha: 1 }]);
   const { layers } = now;
-  expect(layers.indexOf("beams")).toBeGreaterThan(layers.indexOf("props"));
+  expect(layers.indexOf("beams")).toBeGreaterThan(layers.indexOf("track"));
   for (const above of ["rival", "ghost", "car"]) {
     expect(layers.indexOf(above)).toBeGreaterThan(layers.indexOf("beams"));
   }

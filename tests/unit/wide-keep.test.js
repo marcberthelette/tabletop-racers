@@ -1,9 +1,7 @@
-// Spec 22-04: a saved track with wide pieces, its picture and the table's props.
+// Spec 22-04: a saved track with wide pieces and its picture.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sameTiles } from "../../src/game/builder.js";
-import { footprint } from "../../src/game/pieces.js";
-import { placeProps } from "../../src/game/props.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { tileSvg, trackSvg } from "../../src/render/tiles.js";
 import { createTracks } from "../../src/storage.js";
@@ -77,13 +75,6 @@ test("a version 11 entry is kept, reported as newer and never deleted", () => {
   assert.equal(tracks.remove("n1"), false);
   tracks.removeBroken();
   assert.ok(store.getItem(key));
-});
-
-test("no prop lies on any cell of a wide piece", () => {
-  const taken = new Set(TRACK.tiles.flatMap(footprint).map((c) => `${c.x},${c.y}`));
-  for (const prop of placeProps(TRACK, BREAKFAST)) {
-    assert.ok(!taken.has(`${Math.floor(prop.x)},${Math.floor(prop.y)}`), JSON.stringify(prop));
-  }
 });
 
 test("pictures: a piece is drawn in a box of its size, a track cropped to all its cells", () => {

@@ -7,6 +7,7 @@ import {
   move,
   place,
   remove,
+  kindOf,
   spotAt,
   tapSpot,
   tileAt,
@@ -42,7 +43,8 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  *     flip: (tile: Tile) => void,
  *     edit: (next: Track, placed: TileType | null) => void,
  *     noRoom: () => void,
- *     spot: (result: ReturnType<typeof tapSpot> | ReturnType<typeof dragSpot>) => void,
+ *     spot: (result: ReturnType<typeof tapSpot> | ReturnType<typeof dragSpot>,
+ *       kind: import("../game/spots.js").SpotKind) => void,
  *   },
  * }} options `gate` is a tap on the Checkpoints screen, in tiles
  */
@@ -322,8 +324,8 @@ export function createGrid({ world, edit, view, palette, on }) {
     const { track: now, mode } = edit.current();
     if (!moved) {
       const { x, y } = point(e);
-      on.spot(tapSpot(now, mode, view().pick, x, y));
-    } else if (spot) on.spot(dragSpot(now, mode, spot, dropped(e)));
+      on.spot(tapSpot(now, mode, view().pick, x, y), view().pick);
+    } else if (spot) on.spot(dragSpot(now, mode, spot, dropped(e)), kindOf(spot));
   }
   addEventListener("pointermove", (e) => {
     dragging(e);
