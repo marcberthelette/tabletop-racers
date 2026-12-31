@@ -1,6 +1,7 @@
 // Editing a tile track. Pure: every edit returns a new track.
 import { gatesOf, roadGateLine, roadGates, everyRouteGated, withGates } from "./gates.js";
 import { surfacesOf, trackId, writeLayers } from "./layers.js";
+import { onRoad } from "./drive.js";
 import { onLine, roadPoint } from "./objects.js";
 import { boxOf } from "./code.js";
 import { canFlip, footprint, isHalfTurn, sizeOf } from "./pieces.js";
@@ -280,11 +281,16 @@ function withSpots(track, spots) {
 const kindOf = (spot) => SPOT_TYPES.find((t) => t.type === spot.type)?.kind;
 
 /**
- * Whether a cup or heap is centred on a start or finish piece or its edge, where none may be.
+ * Why a spot may not lie where it is: a pitcher or heap centred on a start or finish piece or its
+ * edge (`line`), or a pitcher centred on any road (`road`, issue 539). Else null.
  * @param {Track} track @param {Mode} mode @param {Spot} spot
  */
-const covers = (track, mode, spot) =>
-  (kindOf(spot) === "cup" || kindOf(spot) === "cereal") && onLine(track, mode, spot.x, spot.y);
+function barred(track, mode, spot) {
+  const kind = kindOf(spot);
+  if (kind !== "cup" && kind !== "cereal") return null;
+  if (onLine(track, mode, spot.x, spot.y)) return "line";
+  return kind === "cup" && onRoad(track, spot.x, spot.y) ? "road" : null;
+}
 
 /** The nearest half tile on the table. @param {Track} track @param {number} x @param {number} y */
 const snap = (track, x, y) => ({
@@ -323,7 +329,7 @@ function padAt(track, mode, x, y) {
  * replaced. With no spot there, a boost pad's arrows take the pad off.
  * @param {Track} track @param {Mode} mode @param {SpotKind} kind
  * @param {number} x @param {number} y in tiles
- * @returns {{ ok: true, track: Track } | { ok: false, reason: "full" | "line" }}
+ * @returns {{ ok: true, track: Track } | { ok: false, reason: "full" | "line" | "road" }}
  */
 export function tapSpot(track, mode, kind, x, y) {
   const spots = track.spots ?? [];
@@ -340,8 +346,8 @@ export function tapSpot(track, mode, kind, x, y) {
     }
   }
   const others = spots.filter((s) => s !== hit);
-  // One that lies hidden on a line piece, from a link, only goes.
-  if (hit && covers(track, mode, hit)) return { ok: true, track: withSpots(track, others) };
+  // One that lies where none may, from a link or an older save, only goes.
+  if (hit && barred(track, mode, hit)) return { ok: true, track: withSpots(track, others) };
   let next = { type: smallest, ...snap(track, x, y) };
   if (hit) {
     next = { type: smallest, x: hit.x, y: hit.y };
@@ -358,32 +364,34 @@ export function tapSpot(track, mode, kind, x, y) {
     if (hidden < 0) return { ok: false, reason: "full" };
     kept.splice(hidden, 1);
   }
-  if (covers(track, mode, next)) return { ok: false, reason: "line" };
+  const bar = barred(track, mode, next);
+  if (bar) return { ok: false, reason: bar };
   return { ok: true, track: withSpots(track, [...kept, next]) };
 }
 
 /**
  * Drag a spot to a point, replacing one it lands on, or off the grid (null) to remove it.
  * @param {Track} track @param {Mode} mode @param {Spot} spot @param {{ x: number, y: number } | null} to
- * @returns {{ ok: true, track: Track } | { ok: false, reason: "line" }}
+ * @returns {{ ok: true, track: Track } | { ok: false, reason: "line" | "road" }}
  */
 export function dragSpot(track, mode, spot, to) {
   const others = (track.spots ?? []).filter((s) => s !== spot);
   if (!to) return { ok: true, track: withSpots(track, others) };
   const moved = { type: spot.type, ...snap(track, to.x, to.y) };
-  if (covers(track, mode, moved)) return { ok: false, reason: "line" };
+  const bar = barred(track, mode, moved);
+  if (bar) return { ok: false, reason: bar };
   const left = others.filter((s) => s.x !== moved.x || s.y !== moved.y);
   return { ok: true, track: withSpots(track, [...left, moved]) };
 }
 
 /**
- * The track after a piece edit: a cup or heap a line piece has newly come to lie on is gone.
+ * The track after a piece edit: a pitcher or heap that now newly lies where none may is gone.
  * @param {Track} before @param {Track} after @param {Mode} mode
  * @returns {{ track: Track, removed: boolean }}
  */
 export function uncover(before, after, mode) {
   const spots = after.spots ?? [];
-  const kept = spots.filter((s) => !covers(after, mode, s) || covers(before, mode, s));
+  const kept = spots.filter((s) => !barred(after, mode, s) || barred(before, mode, s));
   const removed = kept.length < spots.length;
   return { track: removed ? withSpots(after, kept) : after, removed };
 }

@@ -77,7 +77,7 @@ test("the spot types keep their order, each a kind with circles", () => {
   };
   const across = { "honey-s": 1, "honey-m": 1.5, "honey-l": 2, "milk-s": 1, "milk-m": 1.5 };
   const more = { "milk-l": 2, "juice-s": 1.5, "juice-m": 2, "juice-l": 2.5, "crumbs-s": 0.5 };
-  for (const [type, size] of Object.entries({ ...across, ...more, "crumbs-l": 0.8, cup: 0.5 })) {
+  for (const [type, size] of Object.entries({ ...across, ...more, "crumbs-l": 0.8, cup: 1.1 })) {
     assert.ok(Math.abs(width(type) - size) < 1e-9, `${type}: ${width(type)}`);
   }
   for (const t of SPOT_TYPES) assert.equal(t.type.startsWith(t.kind), true, t.type);

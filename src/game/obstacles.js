@@ -2,6 +2,7 @@
 // heaps and cups, leaving the start clear, the ramps of a jump free a narrow road passable and no cup
 // centred on the road (issue 539).
 // Pure: the seed comes in as an argument.
+import { onRoad } from "./drive.js";
 import { roadLine } from "./objects.js";
 import { below, shuffled } from "./extras.js";
 import { footprint, jumpParts } from "./pieces.js";
@@ -64,7 +65,7 @@ const fromCell = (x, y, c) =>
 
 /**
  * Every half tile within reach of the road, off the rim, where half of a spot would be off the
- * table, with how far it is from the middle of a narrow road and whether it lies on the road. Each sample looks only around itself.
+ * table, with how far it is from the middle of a narrow road and whether it lies on any road. Each sample looks only around itself.
  * @param {Track} track @param {Sample[]} road
  */
 function nearRoad(track, road) {
@@ -123,7 +124,7 @@ export function generateSpots(seed, track, amount) {
   const clear = (type, point) => {
     const solid = type.kind === "cup" || type.kind === "cereal";
     if (solid && point.middle < PASSABLE) return false;
-    if (type.kind === "cup" && point.on) return false;
+    if (type.kind === "cup" && (point.on || onRoad(track, point.x, point.y))) return false;
     return type.circles.every(([dx, dy, r]) => {
       const x = point.x + dx;
       const y = point.y + dy;

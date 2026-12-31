@@ -128,7 +128,7 @@ test("place and cycle: a tap drops honey, more taps size it up and remove it", a
 
 test("undo: a spot just placed goes, and comes back with Redo", async ({ page }) => {
   await surfaces(page);
-  await tap(page, "Cup");
+  await tap(page, "Pitcher");
   await tapAt(page, 2, 1);
   await expect(layer(page, "cup")).toHaveCount(1);
   await tap(page, "Undo");
@@ -139,7 +139,7 @@ test("undo: a spot just placed goes, and comes back with Redo", async ({ page })
 
 test("a spot is dragged to another place, and off the grid to remove it", async ({ page }) => {
   await surfaces(page);
-  await tap(page, "Cup");
+  await tap(page, "Pitcher");
   await tapAt(page, 2, 1);
   const before = await layer(page, "cup").boundingBox();
   await drag(page, await spot(page, 2, 1), await spot(page, 4, 1));
@@ -151,9 +151,9 @@ test("a spot is dragged to another place, and off the grid to remove it", async 
 
 test("a cup is refused on the start, and says why", async ({ page }) => {
   await surfaces(page);
-  await tap(page, "Cup");
+  await tap(page, "Pitcher");
   await tapAt(page, line.x + 0.5, line.y + 0.5);
-  await expect(page.locator("#problems")).toHaveText("No cup or cereal on the start or finish");
+  await expect(page.locator("#problems")).toHaveText("No pitcher or cereal on the start or finish");
   await expect(layer(page, "cup")).toHaveCount(0);
 });
 
@@ -234,7 +234,7 @@ test("small phone: the palette and the switch are on screen, 44 pixels", async (
     expect(box.x + box.width, name).toBeLessThanOrEqual(width);
     expect(box.y + box.height, name).toBeLessThanOrEqual(height);
   };
-  for (const name of ["Honey", "Milk", "Cereal", "Cup", "Back", "Generate obstacles"]) {
+  for (const name of ["Honey", "Milk", "Cereal", "Pitcher", "Back", "Generate obstacles"]) {
     await inside(button(page, name), name);
   }
   await tap(page, "More");

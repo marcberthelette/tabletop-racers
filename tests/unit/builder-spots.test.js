@@ -106,6 +106,18 @@ test("a cup or heap is refused on the start piece and its edge; a spill is not",
   assert.equal("spots" in tap(linked, "honey", middle), false);
 });
 
+test("a pitcher is refused in the middle of the road, and taken beside it (issue 539)", () => {
+  const road = { x: straight.x + 0.5, y: straight.y + 0.5 };
+  const refused = { ok: false, reason: "road" };
+  assert.deepEqual(tapSpot(LOOP, "laps", "cup", road.x, road.y), refused);
+  assert.equal(tap(LOOP, "cereal", road).spots.length, 1);
+  const beside = tap(LOOP, "cup", FREE);
+  assert.deepEqual(dragSpot(beside, "laps", beside.spots[0], road), refused);
+  // One on the road from an older track or a link is there until a tap takes it.
+  const linked = { ...LOOP, spots: [{ type: "cup", ...road }] };
+  assert.equal("spots" in tap(linked, "cup", road), false);
+});
+
 test("a tap on a boost pad's arrows with no spot there removes the pad", () => {
   const padded = {
     ...LOOP,

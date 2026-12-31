@@ -214,6 +214,8 @@ export function spotsSvg(track, world) {
 
 /** How far past its circles a honey or milk drawing may reach, in tiles. */
 const SPILL_PAST = 0.25;
+/** How far the pitcher's handle and spout reach past its body, in tiles: the edge of its art. */
+const CUP_PAST = 0.25;
 
 /**
  * One spot alone, as a picture cropped to its circles.
@@ -224,7 +226,8 @@ export function spotSvg(type, world) {
     SPOT_TYPES.find((t) => t.type === type)
   );
   // Classic's honey and milk spill past their circles (spec 38-03).
-  const past = /^(honey|milk)-/.test(type) ? SPILL_PAST : 0;
+  // The pitcher's handle and spout do too.
+  const past = type === "cup" ? CUP_PAST : /^(honey|milk)-/.test(type) ? SPILL_PAST : 0;
   const lows = [0, 1].map((i) => Math.min(...circles.map((c) => c[i] - c[2])) - past);
   const sizes = [0, 1].map((i) => Math.max(...circles.map((c) => c[i] + c[2])) + past - lows[i]);
   const one = { cols: 1, rows: 1, tiles: [], spots: [{ type, x: 0, y: 0 }] };

@@ -1,4 +1,5 @@
 // Spec 30-02: cups and cereal heaps wherever they lie, and the open table's cereal edges.
+import { generateSpots } from "../../src/game/obstacles.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
@@ -7,7 +8,7 @@ import { CUP_RADIUS, createObjects, onLine } from "../../src/game/objects.js";
 import { createOpponents } from "../../src/game/opponents.js";
 import { borders } from "../../src/game/pieces.js";
 import { FALL_STEPS, createRace } from "../../src/game/race.js";
-import { checkTrack, isLine } from "../../src/game/track.js";
+import { checkTrack } from "../../src/game/track.js";
 import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
@@ -236,35 +237,34 @@ test("shortcut: on an open table a missed waypoint still says Missed a tile", ()
   assert.ok(race.state.time < race.state.missedUntil);
 });
 
-test("computer: each built-in loop with a cup on every piece is finished on Hard", () => {
+test("computer: each built-in loop with the pitchers Generate lays is finished on Hard", () => {
   for (const open of [false, true]) {
     for (const t of TRACKS.filter((t) => t.mode === "laps")) {
-      /** @type {Spot[]} */
-      const spots = t.track.tiles
-        .filter((x) => !isLine(x.type))
-        .map((x) => cup(x.x + 0.5, x.y + 0.5));
-      const track = { ...t.track, spots, open };
-      const o = createOpponents({
-        track,
-        mode: "laps",
-        laps: 1,
-        car: TOY_CAR,
-        count: 1,
-        level: "hard",
-      });
-      const objects = createObjects(track, "laps", TOY_CAR);
-      const cars = [{ state: o.states[0].car, push: (/** @type {any} */ by) => o.push(0, by) }];
-      for (let i = 0; i < 60 * 180 && o.states[0].phase !== "finished"; i++) {
-        o.step();
-        if (o.states[0].phase === "racing") objects.step(cars);
+      for (let seed = 0; seed < 4; seed++) {
+        const made = generateSpots(seed, t.track, "many").spots ?? [];
+        const track = { ...t.track, spots: made.filter((s) => s.type === "cup"), open };
+        const o = createOpponents({
+          track,
+          mode: "laps",
+          laps: 1,
+          car: TOY_CAR,
+          count: 1,
+          level: "hard",
+        });
+        const objects = createObjects(track, "laps", TOY_CAR);
+        const cars = [{ state: o.states[0].car, push: (/** @type {any} */ by) => o.push(0, by) }];
+        for (let i = 0; i < 60 * 180 && o.states[0].phase !== "finished"; i++) {
+          o.step();
+          if (o.states[0].phase === "racing") objects.step(cars);
+        }
+        assert.equal(o.states[0].phase, "finished", `${open} ${t.name} seed ${seed}`);
       }
-      assert.equal(o.states[0].phase, "finished", `${open} ${t.name}`);
     }
   }
 });
 
-test("computer: it steers round a cup on its line", () => {
-  const spots = [cup(3.5)];
+test("computer: it steers round a pitcher that reaches onto the road", () => {
+  const spots = [cup(3.5, 2)];
   const track = road({ spots });
   const o = createOpponents({
     track,
@@ -278,7 +278,7 @@ test("computer: it steers round a cup on its line", () => {
   for (let i = 0; i < 60 * 30 && o.states[0].phase !== "finished"; i++) {
     o.step();
     const { x, y } = o.states[0].car;
-    nearest = Math.min(nearest, Math.hypot(x - 3.5, y - 1.5));
+    nearest = Math.min(nearest, Math.hypot(x - 3.5, y - 2));
   }
   assert.equal(o.states[0].phase, "finished");
   assert.ok(nearest > CUP_RADIUS + TOY_CAR.width / 2 - 0.02, `${nearest}`);
