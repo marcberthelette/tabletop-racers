@@ -36,6 +36,7 @@ Needs: [[spec-40-01-server-built-ins]] (built-ins are known by id) and [[epic-39
 ## Business rules
 - Every one passes `checkTrack`, and has at least one obstacle (a spot; a boost pad is none).
 - Every object passes `spotBar`; no retired spot type.
+- A phone that last raced an old built-in shows the new one of the same name.
 - A computer car on Hard finishes each, from every place on the grid.
 - The tracks are fixed tiles and spots written in the file, never generated at load (A-032), so a later generator change moves nothing.
 
@@ -43,13 +44,25 @@ Needs: [[spec-40-01-server-built-ins]] (built-ins are known by id) and [[epic-39
 - The nine names and ids stay; the order in the menu is the table's, easiest first.
 - The concepts and table sizes above.
 - Each starts from the generator, its seed in a comment, and is edited by hand where the generator cannot give the concept.
+- "All the solid objects" is mug, bowl, plate, both boxes and pitcher. In the table, boost pads are `tile.item` and random boosts are `boosts`.
+- A track whose row names no obstacle gets one or two.
+- Each uses an exact table size, so Short loop grows from 8 by 5 to 8 by 6 and its id says Small.
+- `CODES` in `src/main.js` holds `trackId`s, everywhere they are compared or used as keys.
+- Tests that rely on today's tracks keep the old layouts as their own data, with the same assertions.
+- The computer-car test uses fixed seeds, for the random boosts.
 - Best times and ghosts a phone holds for the old tracks are left where they are, unused. A saved copy of an old track stays the player's own.
 - `layersOf` in `src/main.js` compares the whole id, so a player's track on a built-in's road keeps its gates.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | A phone last raced an old built-in: what does the Race screen show? | The new track with the same name |
 
 ## Acceptance scenarios
 - **Valid.** Given each built-in, then it can be raced, holds what its row says and has an obstacle.
 - **Computer car.** Given each built-in, when Hard computer cars race from a full grid, then all finish.
 - **Race.** Given a built-in with objects, when finished, then its best time and ghost are kept under its id and shown again.
+- **Last raced.** Given a phone that last raced an old built-in, when the Race screen opens, then the new one of that name is chosen.
 - **Share.** Given a built-in's share link, when opened, then the game says "You already have <name>".
 
 ## Definition of done
