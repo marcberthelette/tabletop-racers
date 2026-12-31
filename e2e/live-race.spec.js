@@ -400,6 +400,8 @@ test("leaving a race takes its suggestions with it: the next room starts with no
   server.send(state({ host: "me" }));
   const item = { id: 1, name: "Slow Owl", track: CODE, laps: 2, count: 1, yours: false };
   server.send({ type: "suggestions", items: [item] });
+  // A player taps Menu once the results are on the screen.
+  await expect(page.locator("#finish")).toBeVisible();
   await tapId(page, "#finish [data-to-menu]");
   await tapMultiplayer(page);
   await tapId(page, "#lobby-join");

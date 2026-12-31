@@ -14,9 +14,10 @@ import {
   writeGhost,
 } from "../../src/game/ghost.js";
 import { FALL_STEPS, GONE_STEPS, createRace } from "../../src/game/race.js";
-import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
+import { A_TO_B, SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
 import { autopilot } from "../autopilot.js";
 
+const EGG_CUP = TRACKS[2].track;
 const NONE = { left: false, right: false, gas: false, brake: false };
 
 /** Race to the finish, recording as the game does. @param {import("../../src/game/track.js").Track} track @param {"laps" | "aToB"} mode @param {number} laps */
@@ -39,7 +40,8 @@ function recorded(track, mode, laps, drive = autopilot) {
 }
 
 test("the whole run: a 3-lap ghost is where the car was, within a hundredth of a tile", () => {
-  const { samples, time, truth } = recorded(SHORT_LOOP, "laps", 3);
+  // A track the test driver takes without touching a post: a bounce falls between two samples.
+  const { samples, time, truth } = recorded(EGG_CUP, "laps", 3);
   const ghost = { time, samples };
   assert.equal(samples.length / 4, Math.floor(time / 2) + 1);
   // truth[n] is the car at race step n; step 0 is "Go".
@@ -93,7 +95,7 @@ test("falls replay: the ghost shrinks, spins and comes back as the car did", () 
   };
   while (r.state.phase === "countdown") step(NONE);
   // Face south from the bottom row and drive off the table, then wait out the fall and the return.
-  Object.assign(r.state.car, { x: 3.5, y: 4.6, heading: Math.PI });
+  Object.assign(r.state.car, { x: 3.2, y: 4.6, heading: Math.PI });
   for (let i = 0; i < 600 && !r.state.car.falling; i++) step({ ...NONE, gas: true });
   assert.equal(r.state.car.falling, true, "fell");
   for (let i = 0; i < FALL_STEPS + GONE_STEPS + 10; i++) step(NONE);

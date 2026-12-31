@@ -7,7 +7,7 @@ import { TOY_CAR } from "../game/cars.js";
 import { GATE_SHAPE, LEAN, POST, gateShape } from "../game/gate-shape.js";
 import { createObjects, edgeLoops } from "../game/objects.js";
 import { kerbs, sizeOf, spaced } from "../game/pieces.js";
-import { SPOT_TYPES } from "../game/spots.js";
+import { SPOT_TYPES, liveSpots } from "../game/spots.js";
 import { BREAKFAST } from "../game/worlds.js";
 import { artNested, lineFile } from "./art.js";
 import { padsOf, spillsOf, thingFile } from "./items.js";
@@ -212,6 +212,9 @@ export function spotsSvg(track, world) {
   return `<svg class="spots" viewBox="0 0 ${track.cols} ${track.rows}" preserveAspectRatio="none" aria-hidden="true">${spillsGroup(track, world)}${thingsGroup(track, "laps", world)}</svg>`;
 }
 
+/** How far past its circles a honey or milk drawing may reach, in tiles. */
+const SPILL_PAST = 0.25;
+
 /**
  * One spot alone, as a picture cropped to its circles.
  * @param {import("../game/spots.js").SpotName} type @param {import("../game/worlds.js").World} world
@@ -220,8 +223,10 @@ export function spotSvg(type, world) {
   const { circles } = /** @type {typeof SPOT_TYPES[number]} */ (
     SPOT_TYPES.find((t) => t.type === type)
   );
-  const lows = [0, 1].map((i) => Math.min(...circles.map((c) => c[i] - c[2])));
-  const sizes = [0, 1].map((i) => Math.max(...circles.map((c) => c[i] + c[2])) - lows[i]);
+  // Classic's honey and milk spill past their circles (spec 38-03).
+  const past = /^(honey|milk)-/.test(type) ? SPILL_PAST : 0;
+  const lows = [0, 1].map((i) => Math.min(...circles.map((c) => c[i] - c[2])) - past);
+  const sizes = [0, 1].map((i) => Math.max(...circles.map((c) => c[i] + c[2])) + past - lows[i]);
   const one = { cols: 1, rows: 1, tiles: [], spots: [{ type, x: 0, y: 0 }] };
   const view = [...lows, ...sizes].map((v) => +v.toFixed(3)).join(" ");
   return `<svg viewBox="${view}" aria-hidden="true">${spillsGroup(one, world)}${thingsGroup(one, "laps", world)}</svg>`;
@@ -277,7 +282,7 @@ function courseSvg(track, world) {
 function cropOf(track) {
   const box = boxOf(track);
   let [left, top, right, bottom] = [box.x, box.y, box.x + box.cols, box.y + box.rows];
-  for (const spot of track.spots ?? []) {
+  for (const spot of liveSpots(track)) {
     for (const [dx, dy, r] of SPOT_TYPES.find((t) => t.type === spot.type)?.circles ?? []) {
       left = Math.min(left, Math.max(0, spot.x + dx - r));
       top = Math.min(top, Math.max(0, spot.y + dy - r));

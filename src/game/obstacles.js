@@ -140,7 +140,8 @@ export function generateSpots(seed, track, amount) {
     return answer;
   };
 
-  const kinds = [...new Set(SPOT_TYPES.map((t) => t.kind))];
+  const offered = SPOT_TYPES.filter((t) => !t.retired);
+  const kinds = [...new Set(offered.map((t) => t.kind))];
   /** @param {() => number} random */
   const lay = (random) => {
     /** @type {Spot[]} */
@@ -149,7 +150,7 @@ export function generateSpots(seed, track, amount) {
     while (spots.length < wanted) {
       // A kind drawn evenly, then one of its sizes; another of either when it fits nowhere.
       const types = shuffled(random, kinds).flatMap((kind) => {
-        const sizes = SPOT_TYPES.filter((t) => t.kind === kind);
+        const sizes = offered.filter((t) => t.kind === kind);
         const first = below(random, sizes.length);
         return [...sizes.slice(first), ...sizes.slice(0, first)];
       });

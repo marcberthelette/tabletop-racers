@@ -1,7 +1,8 @@
 // Driving one car on a tile track: arcade handling on a fixed clock. Pure rules: no browser,
 // clock or chance, so the same inputs always give the same drive.
-import { borders, footprint, isWide, jumpParts, ports, sizeOf } from "./pieces.js";
-import { SPOT_TYPES } from "./spots.js";
+import { RAMP_HALF, borders, footprint, isWide, jumpParts, ports, sizeOf } from "./pieces.js";
+import { createSolidContacts } from "./solid-contacts.js";
+import { SPOT_TYPES, liveSpots } from "./spots.js";
 import { STEP as STEP_OF, checkTrack, edges } from "./track.js";
 import { BREAKFAST } from "./worlds.js";
 
@@ -70,8 +71,9 @@ function cellsOf(track) {
 }
 
 /**
- * Each ramp of every jump, by its cell: the gap it faces and the way from it to the far ramp.
- * @type {WeakMap<Track, Map<string, { gap: string, dx: number, dy: number }>>}
+ * Each ramp of every jump, by its cell: its middle, the gap it faces and the way from it to the
+ * far ramp.
+ * @type {WeakMap<Track, Map<string, { x: number, y: number, gap: string, dx: number, dy: number }>>}
  */
 const ramped = new WeakMap();
 
@@ -85,6 +87,8 @@ function rampsOf(track) {
       const { ramps, gap } = jumpParts(tile);
       for (const ramp of ramps) {
         found.set(`${ramp.x},${ramp.y}`, {
+          x: ramp.x + 0.5,
+          y: ramp.y + 0.5,
           gap: `${gap.x},${gap.y}`,
           dx: gap.x - ramp.x,
           dy: gap.y - ramp.y,
@@ -159,8 +163,11 @@ const SPOT = new Map(SPOT_TYPES.map((t) => [t.type, t]));
 export function surfaceUnder(track, x, y) {
   /** @type {import("./worlds.js").SurfaceItem[]} */
   const found = [];
-  for (const spot of track.spots ?? []) {
-    const { kind, circles } = /** @type {typeof SPOT_TYPES[number]} */ (SPOT.get(spot.type));
+  for (const spot of liveSpots(track)) {
+    const type = /** @type {typeof SPOT_TYPES[number]} */ (SPOT.get(spot.type));
+    const { circles } = type;
+    // No live spot is juice (spec 38-05).
+    const kind = /** @type {import("./worlds.js").SurfaceItem | "cup" | "cereal"} */ (type.kind);
     if (kind === "cup" || kind === "cereal" || found.includes(kind)) continue;
     if (circles.some(([dx, dy, r]) => Math.hypot(x - spot.x - dx, y - spot.y - dy) <= r)) {
       found.push(kind);
@@ -209,12 +216,13 @@ export function startPose(track, mode) {
 
 /**
  * @param {{ track: Track, car: Car, start: Pose, world?: import("./worlds.js").World,
- *   assist?: boolean }} setup the world's surfaces set grip and top speed on and off the road; the
- *   breakfast table by default. `assist`: a computer's car, which always clears a jump
+ *   assist?: boolean, solids?: import("./solids.js").Solid[] }} setup the world's surfaces set grip
+ *   and top speed on and off the road; the breakfast table by default. `assist`: a computer's car,
+ *   which always clears a jump. `solids`: the posts and walls it bounces off (spec 38-02)
  * @returns {{ state: DriveState, step: (controls: Controls) => void,
- *   push: (push: import("./collision.js").Push) => void, boost: () => void }}
+ *   push: (push: import("./collision.js").Push) => void, boost: () => void, reset: () => void }}
  */
-export function createDrive({ track, car, start, world = BREAKFAST, assist = false }) {
+export function createDrive({ track, car, start, world = BREAKFAST, assist = false, solids = [] }) {
   /** @type {DriveState} */
   const state = {
     tick: 0,
@@ -233,6 +241,7 @@ export function createDrive({ track, car, start, world = BREAKFAST, assist = fal
     air: 0,
   };
   const ramps = rampsOf(track);
+  const contacts = createSolidContacts(solids, car);
   /** Where the flight it is on started, and the way to the far ramp. */
   let flight = { x: 0, y: 0, dx: 0, dy: 0 };
   const reverse = -car.topSpeed / 3;
@@ -271,6 +280,8 @@ export function createDrive({ track, car, start, world = BREAKFAST, assist = fal
     const ramp = ramps.get(cellKey(from));
     if (!ramp || cellKey(state) !== ramp.gap) return;
     const { dx, dy } = ramp;
+    // Only a car between the ramp's sides goes up it.
+    if (Math.abs((state.y - ramp.y) * dx - (state.x - ramp.x) * dy) >= RAMP_HALF) return;
     let toward = state.vx * dx + state.vy * dy;
     const needed = TAKE_OFF * car.topSpeed;
     if (assist && toward > 0) {
@@ -288,8 +299,28 @@ export function createDrive({ track, car, start, world = BREAKFAST, assist = fal
     state.slideSteps = 0;
   };
 
+  /** Its velocity changes and it moves; its speed takes the part along its heading. */
+  const knock = (/** @type {import("./collision.js").Push} */ { dx, dy, dvx, dvy }) => {
+    state.x += dx;
+    state.y += dy;
+    state.vx += dvx;
+    state.vy += dvy;
+    const along = dvx * Math.sin(state.heading) - dvy * Math.cos(state.heading);
+    const speed = state.speed + along;
+    state.speed =
+      along > 0
+        ? Math.min(speed, Math.max(state.speed, top(ground().speed)))
+        : Math.max(speed, Math.min(state.speed, reverse));
+  };
+
+  /** Bounce off the posts and walls met on the way from `from`. */
+  const collide = (/** @type {{ x: number, y: number }} */ from) => {
+    for (const hit of contacts.hits(state, from)) knock(hit);
+  };
+
   /** One step in the air: nothing steers or slows the car until it has flown a tile. */
   const fly = () => {
+    contacts.clear();
     state.x += state.vx * STEP;
     state.y += state.vy * STEP;
     const flown = (state.x - flight.x) * flight.dx + (state.y - flight.y) * flight.dy;
@@ -307,23 +338,18 @@ export function createDrive({ track, car, start, world = BREAKFAST, assist = fal
      * Take a hit (spec 23-01): the car moves and its velocity changes. Its speed takes the part
      * along its heading, which never carries it past its top speeds; the heading does not turn.
      */
-    push({ dx, dy, dvx, dvy, skid = 0 }) {
+    push(by) {
       if (state.air > 0) return;
-      state.skid = Math.max(state.skid, skid);
+      state.skid = Math.max(state.skid, by.skid ?? 0);
       const from = { x: state.x, y: state.y };
-      state.x += dx;
-      state.y += dy;
-      state.vx += dvx;
-      state.vy += dvy;
-      const along = dvx * Math.sin(state.heading) - dvy * Math.cos(state.heading);
-      const speed = state.speed + along;
-      state.speed =
-        along > 0
-          ? Math.min(speed, Math.max(state.speed, top(ground().speed)))
-          : Math.max(speed, Math.min(state.speed, reverse));
-      // A knock off a ramp into the gap takes off like any other crossing.
+      knock(by);
+      // A knock cannot carry the car through a wall, and one off a ramp into the gap takes off
+      // like any other crossing.
+      collide(from);
       takeOff(from);
     },
+    /** The car has been moved: what it overlaps now does not stop it. */
+    reset: () => contacts.clear(),
     /** Advance one step of the fixed clock. */
     step({ left, right, gas, brake }) {
       const dt = STEP;
@@ -414,6 +440,7 @@ export function createDrive({ track, car, start, world = BREAKFAST, assist = fal
       const from = { x: state.x, y: state.y };
       state.x += state.vx * dt;
       state.y += state.vy * dt;
+      collide(from);
       takeOff(from);
     },
   };

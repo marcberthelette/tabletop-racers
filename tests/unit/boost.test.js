@@ -124,7 +124,8 @@ test("a fall ends it: the boost and the count are gone after the car falls", () 
   const r = createRace({ track: SHORT_LOOP, mode: "laps", laps: 1, car: TOY_CAR });
   while (r.state.phase === "countdown") r.step(GAS);
   Object.assign(r.state.car, {
-    x: 3.5,
+    // Beside the start, clear of the finish line's post.
+    x: 3.2,
     y: 4.6,
     heading: Math.PI,
     speed: 3,
@@ -168,6 +169,6 @@ test("a drift lap can win time: the same fixed drive is faster with the boost, o
   assert.ok(boosted.time < without.time * 0.95, `${boosted.time} against ${without.time}`);
 });
 
-test("the rules version is 2", () => {
-  assert.equal(RULES_VERSION, 2);
+test("the rules version is 3", () => {
+  assert.equal(RULES_VERSION, 3);
 });

@@ -13,7 +13,8 @@ async function faceTheEdge(page) {
   await race(page);
   await skipCountdown(page);
   await page.evaluate(() =>
-    Object.assign(window.__game.race().state.car, { y: 4.6, heading: Math.PI }),
+    // Beside the start, clear of the finish line's post.
+    Object.assign(window.__game.race().state.car, { x: 3.2, y: 4.6, heading: Math.PI }),
   );
   return problems;
 }

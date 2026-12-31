@@ -21,14 +21,14 @@ const view = (/** @type {string} */ svg) =>
     .map(Number);
 
 test("each kind looks different", () => {
-  const looks = ["honey-s", "milk-s", "juice-s", "crumbs-s"].map((type) =>
+  const looks = ["honey-s", "milk-s", "crumbs-s"].map((type) =>
     artText("worlds/breakfast", `spill-${type}.svg`),
   );
-  assert.equal(new Set(looks).size, 4);
+  assert.equal(new Set(looks).size, 3);
 });
 
 test("spotSvg is a whole picture of one spot, cropped to its circles", () => {
-  for (const { type, circles } of SPOT_TYPES) {
+  for (const { type, circles } of SPOT_TYPES.filter((t) => !t.retired)) {
     const svg = spotSvg(type, BREAKFAST);
     assert.ok(svg.startsWith("<svg") && svg.endsWith("</svg>"), type);
     const [x, y, w, h] = view(svg);
@@ -62,8 +62,8 @@ test("spotsSvg: one layer over the table, spills, heaps and cups, none on the st
 
 test("picture: the card shows the spots, and its crop widens to them, not past the table", () => {
   const plain = view(trackSvg(SHORT_LOOP, BREAKFAST));
-  const near = trackSvg({ ...SHORT_LOOP, spots: [{ type: "juice-l", x: 0, y: 0 }] }, BREAKFAST);
-  assert.ok(near.includes('class="item-juice"'));
+  const near = trackSvg({ ...SHORT_LOOP, spots: [{ type: "milk-l", x: 0, y: 0 }] }, BREAKFAST);
+  assert.ok(near.includes('class="item-milk"'));
   const [x, y, w, h] = view(near);
   assert.deepEqual([x, y], [0, 0]);
   assert.ok(w >= plain[2] && h >= plain[3]);

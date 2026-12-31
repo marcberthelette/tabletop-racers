@@ -89,7 +89,7 @@ test("a flight lasts one tile whatever the steering, gas or brake", () => {
   assert.ok(r.state.car.x - took >= 1 - 0.05 && r.state.car.x - took <= 1 + 0.05);
 });
 
-test("slow: at 45% it drives into the gap, and no jump is compulsory: the gate past it counts", () => {
+test("slow: at 45% it drives into the gap, and the far ramp's raised end stops it there", () => {
   const r = race();
   launch(r, 2.9, car.topSpeed * 0.45);
   let air = 0;
@@ -100,17 +100,20 @@ test("slow: at 45% it drives into the gap, and no jump is compulsory: the gate p
     () => (air = Math.max(air, r.state.car.air)),
   );
   assert.equal(air, 0);
-  drive(r, GAS, () => r.state.car.x < 6.6 && r.state.phase !== "finished");
-  assert.equal(r.state.lap, 1);
-  assert.equal(r.state.missedUntil, 0);
-  assert.equal(r.state.phase, "finished");
+  let farthest = 0;
+  for (let i = 0; i < 300; i++) {
+    r.step(GAS);
+    farthest = Math.max(farthest, r.state.car.x);
+  }
+  assert.ok(farthest < 4, `${farthest}`);
+  assert.equal(r.state.phase, "racing");
 });
 
 test("go back: after a missed jump, back behind the ramp and fast, it counts", () => {
   const r = race();
   launch(r, 2.9, car.topSpeed * 0.3);
-  drive(r, GAS, () => r.state.car.x < 3.4 && r.state.car.speed > 0 && r.state.car.x < 3.4);
-  // Reversing is too slow to fly: back through the gap, off the ramp.
+  drive(r, COAST, () => r.state.car.x < 3.02);
+  // Reversing is too slow to fly: back out of the gap, off the ramp.
   drive(r, BRAKE, () => r.state.car.x > 1.2);
   assert.equal(r.state.car.air, 0);
   assert.equal(r.state.road.next, jumpAt(r));
@@ -287,8 +290,11 @@ test("run check: a finished jump run is accepted, one with the jump retaken too"
   assert.deepEqual(checkRun(straight), { ok: true });
   const retaken = recorded((r, step) => {
     // Too slow the first time: into the gap, back behind the ramp and at it again.
-    step(GAS, () => r.state.car.x < 2.3);
-    step(COAST, () => r.state.car.x < 3.3 && r.state.car.speed > 0.2);
+    // Creeping over the lip, so it can still back out: the raised end stops a car clear of it.
+    while (r.state.car.x < 3.02) {
+      step(GAS, () => r.state.car.speed < 0.7 && r.state.car.x < 3.02);
+      step(COAST, () => r.state.car.speed > 0.5 && r.state.car.x < 3.02);
+    }
     step(BRAKE, () => r.state.car.x > 1.2);
     step(GAS, () => r.state.phase !== "finished");
   });

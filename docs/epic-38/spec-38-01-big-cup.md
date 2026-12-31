@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "38"
 updated: 2026-12-31
 ---
 # Spec 38-01: bigger juice cup
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2026-12-31
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-38]]
 **Pass:** later: changes something shipped
@@ -38,7 +38,7 @@ Stands alone. Provides: the cup's circle in `SPOT_TYPES` and `CUP_RADIUS` become
 - Each drawing is scaled once from the committed original, and a test checks the body's size as well as the view box.
 - Tests that expect the old size are changed to the new one.
 - Live races between old and new versions, and old open tabs, are left as they are.
-- A computer car that sticks between cups half a tile apart has its steering fixed.
+- A computer car that sticks between cups half a tile apart has its steering fixed: cups abreast with no room between them are passed as one. Going round a wide pair it may brush the outer cup.
 - Themes' cup bodies differ today, so each is scaled by the same 5/3, strokes and shadow offsets included; only Classic's body is exactly 0.4 across.
 - The `spots.js` comment that a shipped shape never changes is reworded to name the cup.
 
@@ -56,6 +56,6 @@ Stands alone. Provides: the cup's circle in `SPOT_TYPES` and `CUP_RADIUS` become
 - **Old rules.** Given a phone on the previous rules version, when it sends a time, then it is refused and offered the update, as today.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/driving.md` and `docs/current/look.md` say the new size, and `server.md` the new rules version
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/driving.md` and `docs/current/look.md` say the new size, and `server.md` the new rules version
+- [x] `make check` passes

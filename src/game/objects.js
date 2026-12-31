@@ -10,7 +10,7 @@ import { borders, centre, footprint, isBend, jumpParts, kerbs, lane, spaced } fr
 import { FALL_STEPS } from "./race.js";
 import { isLine } from "./track.js";
 
-export const CUP_RADIUS = 0.12;
+export const CUP_RADIUS = 0.2;
 export const LOOP_RADIUS = 0.04;
 /** The share of its speed a car loses to each loop it hits. */
 const DRAG = 0.08;

@@ -234,16 +234,7 @@ test("small phone: the palette and the switch are on screen, 44 pixels", async (
     expect(box.x + box.width, name).toBeLessThanOrEqual(width);
     expect(box.y + box.height, name).toBeLessThanOrEqual(height);
   };
-  for (const name of [
-    "Honey",
-    "Milk",
-    "Juice",
-    "Crumbs",
-    "Cereal",
-    "Cup",
-    "Back",
-    "Generate obstacles",
-  ]) {
+  for (const name of ["Honey", "Milk", "Crumbs", "Cereal", "Cup", "Back", "Generate obstacles"]) {
     await inside(button(page, name), name);
   }
   await tap(page, "More");

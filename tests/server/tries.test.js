@@ -51,7 +51,7 @@ test("a phone still on rules 1 (before the drift boost) sends nothing that count
     body: { id: me.id, rules: 1, send: SEND, runs: [best()], tries: tries(2) },
     token: me.token,
   });
-  assert.deepEqual([answer.status, answer.body], [409, { error: "rules", rules: 2 }]);
+  assert.deepEqual([answer.status, answer.body], [409, { error: "rules", rules: RULES_VERSION }]);
 });
 
 test("tries add up, and a resent send ID is not counted twice", async (t) => {

@@ -1,7 +1,7 @@
 // Where the items of a track lie (specs 27-04, 28-03 and 30-04); what they look like is in the
 // world's art files (spec 35-06), which the race and the pictures both draw.
 import { roadPoint } from "../game/objects.js";
-import { SPOT_TYPES } from "../game/spots.js";
+import { SPOT_TYPES, liveSpots } from "../game/spots.js";
 import { checkTrack, placesOf } from "../game/track.js";
 
 /** The points of a type, by name. */
@@ -64,7 +64,7 @@ export function padsOf(track, mode) {
  * @param {import("../game/track.js").Track} track
  */
 export const spillsOf = (track) =>
-  (track.spots ?? []).flatMap(({ type, x, y }) => {
+  liveSpots(track).flatMap(({ type, x, y }) => {
     const kind = TYPES.get(type)?.kind;
     return kind && kind !== "cup" && kind !== "cereal"
       ? [{ item: String(kind), file: `spill-${type}`, x, y }]

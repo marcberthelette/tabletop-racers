@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "38"
 updated: 2026-12-31
 ---
 # Spec 38-03: new spill art for Classic
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2026-12-31
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-38]]
 **Pass:** later: changes something shipped
@@ -47,6 +47,6 @@ Stands alone. Provides the six files `spill-{honey,milk}-{s,m,l}.svg` in `src/as
 - **Owner's check.** Given the pull request, then it shows a screenshot of the six in the game beside the chosen mock-up.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first (the last is a screenshot)
-- [ ] `docs/current/look.md` updated
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first (the last is a screenshot)
+- [x] `docs/current/look.md` updated
+- [x] `make check` passes
