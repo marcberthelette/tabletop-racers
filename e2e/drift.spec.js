@@ -16,7 +16,7 @@ async function atSpeed(page) {
   await page.evaluate(() => {
     const r = window.__game.race();
     while (r.state.phase === "countdown") window.__game.step(null);
-    Object.assign(r.state.car, { x: 2, y: 2.5, heading: Math.PI / 2, speed: 3, vx: 3, vy: 0 });
+    Object.assign(r.state.car, { x: 2.5, y: 2.5, heading: Math.PI / 2, speed: 3, vx: 3, vy: 0 });
   });
 }
 /**
