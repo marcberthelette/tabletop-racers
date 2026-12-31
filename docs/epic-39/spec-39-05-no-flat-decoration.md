@@ -1,0 +1,42 @@
+---
+type: spec
+status: Specified
+epic: "39"
+updated: 2026-12-31
+---
+# Spec 39-05: no flat decoration
+
+**Status:** Specified — 2026-12-31
+**Epic:** [[epic-39]]
+**Pass:** later: changes something shipped
+**Deliverable:** frontend: the removal of the flat table decoration
+**Guarded:** no
+
+## Outcome
+Nothing on the table looks like an object but can be driven over: the flat spoons and juice glasses are gone.
+
+## Out of scope
+Putting solid objects where they lay on existing tracks.
+
+## Contract
+Stands alone; built last so the table is not bare before the objects arrive. Removes `src/game/props.js`, the world's `props`, and `prop-spoon.svg` and `prop-juice.svg` in all themes.
+
+## Business rules
+- No track's ID, times or driving changes.
+- Track pictures and the race show no flat spoon or glass.
+
+## Decided by the agent
+- Built-in tracks get no objects in their place.
+
+## Answered by the owner
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | The flat spoons and juice glasses on empty squares can be driven over: what happens? | Remove them |
+
+## Acceptance scenarios
+- **Gone.** Given any track with no spots, when raced or pictured, then no flat decoration is drawn.
+
+## Definition of done
+- [ ] Each scenario passes as a test, written first
+- [ ] `docs/current/` says what changed
+- [ ] `make check` passes

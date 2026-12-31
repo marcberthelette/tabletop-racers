@@ -1,0 +1,43 @@
+---
+type: spec
+status: Specified
+epic: "39"
+updated: 2026-12-31
+---
+# Spec 39-02: object drawings
+
+**Status:** Specified — 2026-12-31
+**Epic:** [[epic-39]]
+**Pass:** first: builds something not shipped yet
+**Deliverable:** art assets: the drawings of the five object types
+**Guarded:** no
+
+## Outcome
+Each theme has a top-down drawing of the mug, bowl, plate and both cereal boxes, to scale.
+
+## Out of scope
+Placing or drawing them in the game, and side or tilted views.
+
+## Contract
+Needs: the types and shapes of [[spec-39-01-object-rules]]. Provides: [[spec-39-03-object-builder]] draws these files.
+
+- Files `object-mug.svg`, `object-bowl.svg`, `object-plate.svg`, `object-box-across.svg`, `object-box-down.svg` in each of the 11 art folders under `src/assets/worlds/`, listed in `src/render/art.js`.
+- View box: the shape's bounds plus 0.25 tile each side, centred on the spot's point; width and height 256 per tile. Plain SVG as the other item files.
+
+## Business rules
+- The drawn body is exactly the solid shape; only a handle and a shadow reach past it.
+- Each file is at most 20 KB, and each theme stays within the site's art budget.
+
+## Decided by the agent
+- All 11 themes from the start, as the pitcher: one design per object in each theme's colours.
+- The box is drawn from above, standing, with its flaps and a plain label; no brand or lettering.
+- The plate is empty; the bowl holds milk and cereal.
+
+## Acceptance scenarios
+- **Complete.** Given each art folder, when listed, then it holds the five files at the view boxes above.
+- **To scale.** Given a drawing, when measured, then its body matches the shape within 0.01 tile (pixel theme: within one of its squares).
+
+## Definition of done
+- [ ] Each scenario passes as a test, written first
+- [ ] `docs/current/` says what changed
+- [ ] `make check` passes
