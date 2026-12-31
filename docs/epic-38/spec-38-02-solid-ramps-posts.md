@@ -19,7 +19,7 @@ A car cannot drive through a jump ramp's sides or raised end, or through a post 
 The gate's bar, the gap of a jump, new drawing or effects, and hit sounds.
 
 ## Contract
-Stands alone. Takes the gates' lines (`src/game/gates.js`), `POST` (`src/game/gate-shape.js`) and `jumpParts` (`src/game/pieces.js`) as they are. No stored data changes; `RULES_VERSION` goes up by one. The server's run check is unchanged.
+Stands alone. Takes the cup's size (`CUP_RADIUS`, `src/game/objects.js`), the gates' lines (`src/game/gates.js`), `POST` (`src/game/gate-shape.js`) and `jumpParts` (`src/game/pieces.js`) as they are. No stored data changes; `RULES_VERSION` goes up by one. The server's run check is unchanged.
 
 ## Business rules
 - A post is a circle at each foot of every gate and of the finish line, as wide as the drawn post (`POST`).
@@ -31,6 +31,7 @@ Stands alone. Takes the gates' lines (`src/game/gates.js`), `POST` (`src/game/ga
 - Player and computer cars are treated the same; in a live race each phone does its own car; ghosts touch nothing.
 - A hit does not change whether a gate or the line counts.
 - Where cups leave no room for a car to pass between a gate's two posts, neither post of that gate is solid; the cups still are.
+- Where a cup on a ramp leaves no room for a car to pass it, that ramp's side walls are not solid; its raised end and the cup are.
 - The server is updated before the game is published.
 
 ## Decided by the agent
@@ -45,17 +46,23 @@ Stands alone. Takes the gates' lines (`src/game/gates.js`), `POST` (`src/game/ga
 - A post's radius is half of `POST`, not of the wider foot.
 - Posts follow the gates of the mode being raced, default ones included; two posts on one point act once.
 - "Held up for 3 seconds" is 180 racing steps without moving a set small distance, the same every run.
-- Computer cars aim between the posts.
+- Computer cars aim between the posts, and their steering is adjusted where a cup just before a gate would lead them into one.
+- Posts stand where the gates are drawn (`gateShape`, `finishLine`).
+- "Held up" counts only while racing: not in the countdown, a fall or after the finish.
+- Live races between old and new versions are left as they are.
 
 ## Answered by the owner
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | A cup near the middle of a narrow-road gate and solid posts leave no way through: what gives? | That gate's posts are not solid |
+| 2 | A cup in the middle of a ramp and solid sides leave no way past: what gives? | That ramp's sides are not solid |
 
 ## Acceptance scenarios
 - **Post.** Given a gate, when a car drives into a post, then it bounces and does not pass through.
 - **Between posts.** Given a narrow road, when a car drives along its middle, then nothing happens and the gate counts.
 - **No room.** Given a cup in the middle of a narrow road at a gate, when a car passes beside the cup, then it goes through the post's place and the gate counts.
+- **Cup on a ramp.** Given a cup in the middle of a ramp, when a car passes beside it through the side, then it is not stopped by the side and can take off.
+- **Ramp in a gap.** Given a ramp lying in another jump's gap, when a slow car drops there, then it can drive out.
 - **Finish post.** Given the finish line, when a car drives into one of its posts, then it bounces.
 - **Ramp side.** Given a jump, when a car drives at a ramp from beside it, then it bounces off.
 - **Raised end.** Given a car in the gap, when it drives at a ramp's raised end, then it bounces off.
