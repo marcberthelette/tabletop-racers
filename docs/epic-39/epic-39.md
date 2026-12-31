@@ -21,6 +21,10 @@ Scale: the car is 1.75 in and 0.32 tile long, so 1 tile is about 5.5 in. Later v
 3. [[spec-39-03-object-builder]]: place and see them.
 4. [[spec-39-04-object-generator]]: Generate obstacles lays them.
 5. [[spec-39-05-no-flat-decoration]]: the flat spoons and glasses go.
+6. [[spec-39-06-flat-box-rules]]: a cereal box lying flat, its spilled cereal pushed by cars.
+7. [[spec-39-07-flat-box-art]]: its drawings.
+8. [[spec-39-08-flat-box-builder]]: place and see it.
+9. [[spec-39-09-flat-box-generator]]: Generate obstacles lays it.
 
 ## Answered by the owner
 The request: more solid obstacles such as a cereal box and dishes, mostly around the track.
@@ -31,6 +35,8 @@ The request: more solid obstacles such as a cereal box and dishes, mostly around
 | 2 | Placed by players, or only automatic? | Both |
 | 3 | The flat spoons and juice glasses? | Removed |
 | 4 | At what size? | True scale from a 1.75 in car |
+| 5 | A flat, open cereal box: which epic, and how big? | This one; 8 by 11 in |
+| 6 | The cereal out of it? | Single pieces racers can push |
 
 ## Epic review
 - One finding, a gap: the built-in tracks get no objects and lose their decoration. No new spec; the owner will have all of them redone (#548). [[spec-39-05-no-flat-decoration]] records it.
