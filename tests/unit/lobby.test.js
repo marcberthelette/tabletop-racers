@@ -1675,3 +1675,18 @@ test("themes: when every look of a body colour is taken, another body colour", (
   assert.equal(given[4].primary, "green");
   assert.equal(given[4].style, "pixel");
 });
+
+// Solid objects (spec 39-01): a game that reads surfaces but not the objects is an old one.
+test("surfaces: a game from before the objects cannot be given or join a track with one", () => {
+  const w = world();
+  const send = (/** @type {string} */ key, /** @type {unknown} */ message, level = 0) =>
+    w.send(key, message, w.now, level);
+  const mug = surfacesOf(
+    String(writeLayers({ ...SHORT_LOOP, spots: [{ type: "mug", x: 1, y: 1 }] }, "laps")),
+  );
+  assert.ok(mug);
+  assert.deepEqual(to(send("x", create({ surfaces: mug }), 4), "x"), refused);
+  const code = codeOf(send("a", create({ surfaces: mug }), 5));
+  assert.deepEqual(send("b", join(code), 4).outdated, ["b"]);
+  assert.deepEqual(send("c", join(code), 5).outdated, []);
+});
