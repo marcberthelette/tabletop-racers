@@ -5,7 +5,15 @@ import { roadPoint } from "./objects.js";
 import { spotBar } from "./placing.js";
 import { boxOf } from "./code.js";
 import { canFlip, footprint, isHalfTurn, sizeOf } from "./pieces.js";
-import { MAX_SPOTS, SPOT_TYPES, cleanSpots, isRetiredSpot, liveSpots } from "./spots.js";
+import { shapeOf, toShape } from "./shapes.js";
+import {
+  MAX_SPOTS,
+  SPOT_TYPES,
+  cleanSpots,
+  isObjectKind,
+  isRetiredSpot,
+  liveSpots,
+} from "./spots.js";
 import { TABLES, checkTrack, placesOf, tableSize, waysOf } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
@@ -278,7 +286,8 @@ function withSpots(track, spots) {
 }
 
 /** @param {Spot} spot */
-const kindOf = (spot) => SPOT_TYPES.find((t) => t.type === spot.type)?.kind;
+export const kindOf = (spot) =>
+  /** @type {SpotKind} */ (SPOT_TYPES.find((t) => t.type === spot.type)?.kind);
 
 /** The nearest half tile on the table. @param {Track} track @param {number} x @param {number} y */
 const snap = (track, x, y) => ({
@@ -287,15 +296,18 @@ const snap = (track, x, y) => ({
 });
 
 /**
- * The spot a tap at a point changes: the nearest within half a tile, then the one drawn on top.
+ * The spot a tap at a point changes: the nearest within half a tile, or an object whose shape holds
+ * the point, then the one drawn on top.
  * @param {Track} track @param {number} x @param {number} y in tiles
  */
 export function spotAt(track, x, y) {
   let found;
-  let best = TAP_REACH;
+  let best = Infinity;
   for (const spot of liveSpots(track)) {
     const far = Math.hypot(spot.x - x, spot.y - y);
-    if (far < TAP_REACH && far <= best) [found, best] = [spot, far];
+    const held =
+      isObjectKind(kindOf(spot)) && toShape(shapeOf(spot.type), x - spot.x, y - spot.y).far <= 0;
+    if ((far < TAP_REACH || held) && far <= best) [found, best] = [spot, far];
   }
   return found;
 }
@@ -314,7 +326,7 @@ function padAt(track, mode, x, y) {
 /**
  * Tap a point of the table with a kind picked (spec 30-05): an empty one takes its smallest size,
  * a spot of the kind goes one size up and after the largest goes, and another kind's spot is
- * replaced. With no spot there, a boost pad's arrows take the pad off.
+ * replaced. A box's second size is the same box turned down, and one that may not lie so goes. With no spot there, a boost pad's arrows take the pad off.
  * @param {Track} track @param {Mode} mode @param {SpotKind} kind
  * @param {number} x @param {number} y in tiles
  * @returns {{ ok: true, track: Track } | { ok: false, reason: "full" | "line" | "road" }}
@@ -353,7 +365,13 @@ export function tapSpot(track, mode, kind, x, y) {
     kept.splice(hidden, 1);
   }
   const bar = spotBar(track, mode, next);
-  if (bar) return { ok: false, reason: bar };
+  if (bar) {
+    // A box that cannot be turned goes, as at the last tap (spec 39-03).
+    if (kind === "box" && hit && kindOf(hit) === kind) {
+      return { ok: true, track: withSpots(track, others) };
+    }
+    return { ok: false, reason: bar };
+  }
   return { ok: true, track: withSpots(track, [...kept, next]) };
 }
 
@@ -373,7 +391,8 @@ export function dragSpot(track, mode, spot, to) {
 }
 
 /**
- * The track after a piece edit: a pitcher or heap that now newly lies where none may is gone.
+ * The track after a piece edit: a pitcher, heap or object that now newly lies where none may is
+ * gone.
  * @param {Track} before @param {Track} after @param {Mode} mode
  * @returns {{ track: Track, removed: boolean }}
  */

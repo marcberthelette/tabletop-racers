@@ -30,14 +30,15 @@ const SAME_FLIPPED = "This piece looks the same flipped";
 const NO_STEPS = "Step by step cannot build split roads";
 const CLOSED = "Loop closed: ready to race";
 const NO_START = "No room for a start line here";
-const CLEAN = {
-  line: "No pitcher or cereal on the start or finish",
-  road: "A pitcher goes beside the road, not in the middle",
-};
+const ON_LINE = "Nothing on the start or finish";
+/** What a kind the road refuses is called. */
+const NAMES = { cup: "pitcher", mug: "mug", bowl: "bowl", plate: "plate", box: "box" };
+const inRoad = (/** @type {Pick} */ kind) =>
+  `A ${NAMES[/** @type {keyof typeof NAMES} */ (kind)]} goes beside the road, not in the middle`;
 const NO_MORE_SPOTS = "No more room for spills";
 /** The name beside the back arrow, for each tool the builder's screen holds (#485). */
 const TITLES = { manual: "Manual builder", gates: "Checkpoints", obstacles: "Obstacles" };
-export const UNCOVERED = "A pitcher or cereal in the way was removed";
+export const UNCOVERED = "Something in the way was removed";
 /** How long after a piece lands the next tap is ignored, so a double tap places one (spec 26-03). */
 const PLACE_PAUSE = 300;
 /** The palette shows 8 pieces, or 6 on a screen too low for 8 with 44 pixel buttons (spec 34-05). */
@@ -148,9 +149,11 @@ export function createEditors({
         if (changed && placed) used(placed);
       },
       noRoom: () => note(NO_ROOM),
-      spot: (result) => {
-        if (!result.ok)
-          return note(result.reason === "full" ? NO_MORE_SPOTS : CLEAN[result.reason]);
+      spot: (result, kind) => {
+        if (!result.ok) {
+          if (result.reason === "full") return note(NO_MORE_SPOTS);
+          return note(result.reason === "line" ? ON_LINE : inRoad(kind));
+        }
         step(result.track);
       },
     },

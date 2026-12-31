@@ -321,7 +321,10 @@ function drawing(track, world, mode) {
   const spills = spillsGroup(track, world);
   const lines = track.tiles.map((t) => lineSvg(t, world)).join("");
   const painted = spills ? clipped(track, spills) : "";
-  return `${tiles.join("")}${painted}${lines}${padsGroup(track, mode, world)}${thingsGroup(track, mode, world)}`;
+  // An object may overhang the table: a picture cuts it at the edge (spec 39-03).
+  const things = thingsGroup(track, mode, world);
+  const stood = things ? clipped(track, things) : "";
+  return `${tiles.join("")}${painted}${lines}${padsGroup(track, mode, world)}${stood}`;
 }
 
 /**
