@@ -42,6 +42,8 @@ const contrast = (/** @type {number} */ a, /** @type {number} */ b) => {
   return (high + 0.05) / (low + 0.05);
 };
 
+const LOOSE = /^spill-(honey|milk)-/;
+
 /** The files of a folder keep today's frame and rules. */
 function check(
   /** @type {string} */ folder,
@@ -53,7 +55,8 @@ function check(
   const label = `${folder}/${name}`;
   assertPlain(text, label);
   assert.ok(artSize(folder, name) <= limit, `${label}: ${artSize(folder, name)}`);
-  assert.equal(frame(text).viewBox, frame(like).viewBox, label);
+  // Classic's honey and milk have a wider frame than the themes' (spec 38-03).
+  if (!LOOSE.test(name)) assert.equal(frame(text).viewBox, frame(like).viewBox, label);
 }
 
 test("each world theme has today's files, sizes, frames and plain shapes", () => {
@@ -75,7 +78,7 @@ test("a world theme keeps where the road joins and where a spill lies", () => {
     const folder = `worlds/${theme}`;
     const { road } = info(theme);
     for (const name of artNames(WORLD)) {
-      if (name.startsWith("spill-")) {
+      if (name.startsWith("spill-") && !LOOSE.test(name)) {
         const outline = (/** @type {string} */ f) => elements(artText(f, name))[1].attributes.d;
         assert.equal(outline(folder), outline(WORLD), `${theme}/${name}`);
       }
