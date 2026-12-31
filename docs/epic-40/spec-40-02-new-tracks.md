@@ -1,0 +1,57 @@
+---
+type: spec
+status: Specified
+epic: "40"
+updated: 2026-12-31
+---
+# Spec 40-02: eight new built-in tracks
+
+**Status:** Specified — 2026-12-31
+**Epic:** [[epic-40]]
+**Pass:** later: changes something shipped
+**Deliverable:** the track data, and the game racing it
+**Guarded:** no
+
+## Outcome
+The eight built-in lap tracks are new, each showing one thing the game offers, each with obstacles.
+
+## Out of scope
+A to B (hidden today, left as it is), new pieces, the server, the reset.
+
+## Contract
+Needs: [[spec-40-01-server-built-ins]] (built-ins are known by id) and [[epic-39]] (the solid objects).
+- `TRACKS` in `src/game/tracks.js` keeps its shape `{ id, name, mode, track }`; `track` may now hold items, `open`, `boosts` and `spots`. The game identifies a built-in by `trackId`, not by its code.
+
+| id and name | Concept | Table | Holds |
+| --- | --- | --- | --- |
+| `short-loop` Short loop | First lap: simple | Small | narrow road, one or two objects |
+| `long-loop` Long loop | Speed | Large | long straights, boost pads |
+| `egg-cup` Egg cup | Wide road | Medium | wide pieces only |
+| `butter-dish` Butter dish | Narrow and wide | Medium | widenings and turns that join the two |
+| `jam-jar` Jam jar | Jumps | Medium | at least two jumps, otherwise simple |
+| `toast-rack` Toast rack | Crossroads | Medium | at least two crosses |
+| `cereal-bowl` Cereal bowl | Split ways | Large | at least one split and join |
+| `teapot` Teapot | Everything | Large | open table, spills, all the solid objects, random boosts |
+
+## Business rules
+- Every one passes `checkTrack`, and has at least one obstacle (a spot; a boost pad is none).
+- Every object passes `spotBar`; no retired spot type.
+- A computer car on Hard finishes each, from every place on the grid.
+- The tracks are fixed tiles and spots written in the file, never generated at load (A-032), so a later generator change moves nothing.
+
+## Decided by the agent
+- The nine names and ids stay; the order in the menu is the table's, easiest first.
+- The concepts and table sizes above.
+- Each starts from the generator, its seed in a comment, and is edited by hand where the generator cannot give the concept.
+- Best times and ghosts a phone holds for the old tracks are left where they are, unused. A saved copy of an old track stays the player's own.
+
+## Acceptance scenarios
+- **Valid.** Given each built-in, then it can be raced, holds what its row says and has an obstacle.
+- **Computer car.** Given each built-in, when Hard computer cars race from a full grid, then all finish.
+- **Race.** Given a built-in with objects, when finished, then its best time and ghost are kept under its id and shown again.
+- **Share.** Given a built-in's share link, when opened, then the game says "You already have <name>".
+
+## Definition of done
+- [ ] Each scenario passes as a test, written first
+- [ ] `docs/current/` says what changed
+- [ ] `make check` passes
