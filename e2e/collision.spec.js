@@ -106,7 +106,11 @@ test("with a computer car no time is saved, and the finish panel says so", async
   }
 });
 
-/** Run the player into the back of the computer car at 1 tile a second: the speed it is given. */
+/**
+ * Run the player into the back of the computer car at 1 tile a second: the speed it is given, and
+ * the steps its tyres stay loose. Read in the same call: a slow page runs its own idle steps
+ * between two calls.
+ */
 async function shove(page) {
   return page.evaluate(() => {
     const game = window.__game;
@@ -120,7 +124,7 @@ async function shove(page) {
     game.put(0, { x: x - 0.3 * fx, y: y - 0.3 * fy, ...pose });
     game.step(null);
     const other = game.computer()[0];
-    return other.vx * fx + other.vy * fy;
+    return { speed: other.vx * fx + other.vy * fy, skid: other.skid };
   });
 }
 
@@ -131,7 +135,7 @@ for (const [hits, least, most] of [
   test(`${hits} hits throw the computer car at the speed chosen`, async ({ page }) => {
     await withSettings(page, { opponents: 1, collision: true, hits });
     await race(page);
-    const given = await shove(page);
+    const { speed: given } = await shove(page);
     expect(given).toBeGreaterThan(least);
     expect(given).toBeLessThan(most);
   });
@@ -158,8 +162,8 @@ test("Hits is Normal at first, and Strong stays after a reload", async ({ page }
 test("Long skid loosens the computer car's tyres when it is knocked", async ({ page }) => {
   await withSettings(page, { opponents: 1, collision: true, skid: "long" });
   await race(page);
-  await shove(page);
-  expect(await page.evaluate(() => window.__game.computer()[0].skid)).toBeGreaterThan(40);
+  const { skid } = await shove(page);
+  expect(skid).toBeGreaterThan(40);
 });
 
 test("Skid is None at first, and Long stays after a reload", async ({ page }) => {
