@@ -1,0 +1,46 @@
+---
+type: spec
+status: Specified
+epic: "38"
+updated: 2026-12-31
+---
+# Spec 38-01: bigger juice cup
+
+**Status:** Specified — 2026-12-31
+**Epic:** [[epic-38]]
+**Pass:** later: changes something shipped
+**Deliverable:** the juice cup's size: its rule and its art
+**Guarded:** no
+
+## Outcome
+The juice cup on a track is 0.4 tile across, about 1¼ car lengths, instead of 0.24, on new and existing tracks.
+
+## Out of scope
+The decorative juice glass lying off the track, new cup artwork (today's is drawn bigger), and any other item's size.
+
+## Contract
+Stands alone. Provides: the cup's circle in `SPOT_TYPES` and `CUP_RADIUS` become 0.2. `cup.svg` of all 11 themes keeps its name; its view box becomes `-0.34 -0.34 0.68 0.68` (width and height 174.08) with every shape scaled by 5/3. `RULES_VERSION` goes up by one (additive for stored data: track codes, times and ghosts are read as before).
+
+## Business rules
+- Drawn size and solid size are the same, in every theme, in the race, the builder and track pictures.
+- Stored best times, ghosts and leaderboard entries are kept.
+- A cup still does nothing on a start or finish piece, and is not solid for a car already overlapping it until that car is clear.
+- The server is updated before the game is published (`make server`, then `make publish`).
+
+## Decided by the agent
+- Radius 0.2 tile, held once: `SPOT_TYPES` and `CUP_RADIUS` share the number.
+- Bounce stays as today's.
+- The obstacle generator keeps its distance of a cup from a narrow road's middle (0.25), which still leaves room to pass.
+- Computer cars steer round the bigger cup by the existing rule, onto the grass when they must.
+
+## Acceptance scenarios
+- **Hit.** Given a cup at a point, when a car drives past with its side 0.19 tile from the point, then it bounces off.
+- **Clear.** Given the same, when it passes with its side 0.21 tile away, then nothing happens.
+- **Same size drawn.** Given any theme, when a cup is shown, then it is 0.4 tile across.
+- **Computer car.** Given a cup on the middle of the road, when a computer car races, then it goes round and finishes.
+- **Old rules.** Given a phone on the previous rules version, when it sends a time, then it is refused and offered the update, as today.
+
+## Definition of done
+- [ ] Each scenario passes as a test, written first
+- [ ] `docs/current/driving.md` and `docs/current/look.md` say the new size
+- [ ] `make check` passes

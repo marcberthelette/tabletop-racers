@@ -1,0 +1,55 @@
+---
+type: spec
+status: Specified
+epic: "38"
+updated: 2026-12-31
+---
+# Spec 38-02: solid jump ramps and gate posts
+
+**Status:** Specified — 2026-12-31
+**Epic:** [[epic-38]]
+**Pass:** later: changes something shipped
+**Deliverable:** the driving rules for two solid things
+**Guarded:** no
+
+## Outcome
+A car cannot drive through a jump ramp's sides or raised end, or through a post of a checkpoint gate or of the finish line. It bounces off as off a cup.
+
+## Out of scope
+The gate's bar, the gap of a jump, new drawing or effects, and hit sounds.
+
+## Contract
+Stands alone. Takes the gates' lines (`src/game/gates.js`), `POST` (`src/game/gate-shape.js`) and `jumpParts` (`src/game/pieces.js`) as they are. No stored data changes; `RULES_VERSION` goes up by one. The server's run check is unchanged.
+
+## Business rules
+- A post is a circle at each foot of every gate and of the finish line, as wide as the drawn post (`POST`).
+- A ramp has a wall along each side, from its low end to its lip, and one across its raised end, drawn and solid at the same place.
+- A side wall holds from both sides: a car on a ramp cannot slide off it, a car beside it cannot get on.
+- The raised end pushes only a car whose middle is on the gap side. A car going up and off the lip is never stopped, at any speed, and a car landing on the far ramp is not thrown back.
+- A car on the road entering a ramp from its low end touches nothing.
+- A car in the air or falling touches neither. A car already overlapping one (back from a fall, on the grid) is not stopped by it until it is clear.
+- Player and computer cars are treated the same; in a live race each phone does its own car; ghosts touch nothing.
+- A hit does not change whether a gate or the line counts.
+- The server is updated before the game is published.
+
+## Decided by the agent
+- Walls stand 0.34 tile either side of the ramp's middle, which is where its sides are drawn.
+- A hit bounces as off a cup, with no extra speed loss and no skid.
+- A computer car held up for 3 seconds is put back as after a fall.
+- The builder's test drive is solid like a race.
+
+## Acceptance scenarios
+- **Post.** Given a gate, when a car drives into a post, then it bounces and does not pass through.
+- **Between posts.** Given a narrow road, when a car drives along its middle, then nothing happens and the gate counts.
+- **Finish post.** Given the finish line, when a car drives into one of its posts, then it bounces.
+- **Ramp side.** Given a jump, when a car drives at a ramp from beside it, then it bounces off.
+- **Raised end.** Given a car in the gap, when it drives at a ramp's raised end, then it bounces off.
+- **Jump.** Given a car at racing speed from the low end, when it reaches the lip, then it flies and lands on the far ramp as today.
+- **Slow.** Given a car below the take-off speed, when it drives off the lip, then it drops into the gap.
+- **Road under.** Given a road crossing through the gap, when a car drives along it, then it touches nothing.
+- **Computer.** Given a track with jumps and gates, when computer cars race, then each finishes.
+
+## Definition of done
+- [ ] Each scenario passes as a test, written first
+- [ ] `docs/current/driving.md` and `docs/current/racing.md` updated
+- [ ] `make check` passes

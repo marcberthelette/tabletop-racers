@@ -256,3 +256,5 @@ One entry per line: `A-N`, date, what, why, how to undo.
 - A-244 (2026-12-30): epic 37 is built on the session's `claude/` branch with one pull request (as A-229). Undo: revert the pull request.
 - A-245 (2026-12-30): a theme's lamps are held by their position in `top.svg`, not by the Classic lamp's rectangle. Why: each art style draws its own lamp shape. Undo: redraw the themed lamps as rectangles and compare sizes.
 
+- A-246 (2026-12-31): [[epic-38]] is four specs (cup, solid ramps and posts, spill art, spill tracks), each testable alone, and its review lands on the session's `claude/` branch (as A-229). Why: the ramps and posts are one set of driving rules. Undo: merge or split specs before building.
+- A-247 (2026-12-31): in [[spec-38-03-spill-art]] a Classic spill's outline may stray 0.15 tile from its circles, where [[spec-30-04-drawing]] allowed 0.02. Why: a natural edge cannot follow circles; the area that acts on a car is unchanged. Undo: tighten the number and redraw.
