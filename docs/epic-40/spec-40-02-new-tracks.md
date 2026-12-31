@@ -44,6 +44,7 @@ Needs: [[spec-40-01-server-built-ins]] (built-ins are known by id) and [[epic-39
 - The concepts and table sizes above.
 - Each starts from the generator, its seed in a comment, and is edited by hand where the generator cannot give the concept.
 - Best times and ghosts a phone holds for the old tracks are left where they are, unused. A saved copy of an old track stays the player's own.
+- `layersOf` in `src/main.js` compares the whole id, so a player's track on a built-in's road keeps its gates.
 
 ## Acceptance scenarios
 - **Valid.** Given each built-in, then it can be raced, holds what its row says and has an obstacle.
