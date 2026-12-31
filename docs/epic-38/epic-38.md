@@ -30,6 +30,7 @@ The request: the juice cup is too small, the honey and milk spill looks bad and 
 | 5 | Which themes first? | Classic only; the other 10 once the owner likes it |
 | 6 | What is contact on a ramp? | Sides and raised end solid, on from the low end only; a slow car may still drop off the lip |
 | 7 | Is the juice spill kept? | No, remove it altogether: it is milk with another look. What happens to juice already on saved tracks is open; specs 03 and 04 still name juice until then |
+| 8 | Which look for honey and milk? | Honey H6 (lighter and clearer), milk M7 (whiter, narrow edge) |
 
 ## Out of scope
 The new spill art in the other 10 themes (later, once Classic is liked), new crumbs or cereal art, contact with the gate's bar, and any change to how much a spill slows or slides a car.

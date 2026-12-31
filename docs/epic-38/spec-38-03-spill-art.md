@@ -13,7 +13,12 @@ updated: 2026-12-31
 **Guarded:** no
 
 ## Outcome
-Honey, milk and juice in the Classic theme look like spilled liquid, in the style the owner picks from the mock-ups: glossy splash (A), thick pool (B) or cartoon splat (C).
+Honey, milk and juice in the Classic theme look like spilled liquid. The owner picked the looks from the mock-ups:
+
+- **Honey** ([mock-up](mockup-honey.svg)): light and see-through, so the table and road show through; a thin darker rim, bright glints, a smooth rounded edge, a faint shadow, no splash drops.
+- **Milk** ([mock-up](mockup-milk.svg)): white, with a narrow see-through edge, one soft sheen, a few small drops around it, no shadow.
+
+The mock-ups fix the look, not the outline: each file follows its own type's circles.
 
 ## Out of scope
 The other 10 themes, crumbs, cereal, the cup, and how much or where a spill slows or slides a car.
