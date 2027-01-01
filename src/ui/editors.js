@@ -32,7 +32,14 @@ const CLOSED = "Loop closed: ready to race";
 const NO_START = "No room for a start line here";
 const ON_LINE = "Nothing on the start or finish";
 /** What a kind the road refuses is called. */
-const NAMES = { cup: "pitcher", mug: "mug", bowl: "bowl", plate: "plate", box: "box" };
+const NAMES = {
+  cup: "pitcher",
+  mug: "mug",
+  bowl: "bowl",
+  plate: "plate",
+  box: "box",
+  flatbox: "flat box",
+};
 const inRoad = (/** @type {Pick} */ kind) =>
   `A ${NAMES[/** @type {keyof typeof NAMES} */ (kind)]} goes beside the road, not in the middle`;
 const NO_MORE_SPOTS = "No more room for spills";

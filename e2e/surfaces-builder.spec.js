@@ -36,7 +36,7 @@ const PADDED = {
 };
 const line = LOOP.tiles.find((t) => t.type === "startFinish");
 /** The buttons of the obstacle screen, in their order (spec 39-03). */
-const KINDS = ["Honey", "Milk", "Cereal", "Pitcher", "Mug", "Bowl", "Plate", "Box"];
+const KINDS = ["Honey", "Milk", "Cereal", "Pitcher", "Mug", "Bowl", "Plate", "Box", "Flat box"];
 const cell = (page, tile) => page.locator(`#grid [data-x="${tile.x}"][data-y="${tile.y}"]`);
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const saved = (page) =>
@@ -340,4 +340,26 @@ test("a boost pad is on the card and in the race, and the car speeds up (spec 28
   );
   expect(state.boost).toBe(90);
   expect(state.speed).toBeGreaterThan(1);
+});
+
+test("objects: a flat box is placed with its spill, turned by a tap and raced", async ({
+  page,
+}) => {
+  const problems = await surfaces(page);
+  await tap(page, "Flat box");
+  await tapAt(page, 9.5, 3);
+  const box = layer(page, "flatbox");
+  await expect(box).toHaveCount(1);
+  await expect(layer(page, "cereal")).toHaveCount(10);
+  const first = await box.boundingBox();
+  expect(first.height).toBeGreaterThan(first.width);
+  await tapAt(page, 9.5, 3);
+  const next = await box.boundingBox();
+  expect(next.width).toBeGreaterThan(next.height);
+  await tapId(page, "#tool-back");
+  await tap(page, "Race");
+  await expect.poll(() => page.evaluate(() => window.__game.screen())).toBe("race");
+  const things = await page.evaluate(() => window.__game.scene().things);
+  expect(things).toHaveLength(11);
+  expect(problems).toEqual([]);
 });

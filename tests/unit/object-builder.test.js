@@ -105,3 +105,55 @@ test("a button's picture is the object's drawing cropped to its shape", () => {
     assert.ok(itemIconSvg(kind, BREAKFAST).includes(`viewBox="${view}"`), kind);
   }
 });
+
+// Spec 39-08: the flat cereal box and its spill.
+test("flat box: a tap places it open upwards, taps turn it, and after left it goes", () => {
+  let track = tap(LOOP, "flatbox", { x: 2.5, y: 2.5 });
+  const seen = [...types(track)];
+  assert.deepEqual(seen, ["flatbox-up"]);
+  for (let i = 0; i < 3; i++) {
+    track = tap(track, "flatbox", { x: 2.5, y: 2.5 });
+    seen.push(...types(track));
+  }
+  assert.equal(new Set(seen).size, seen.length);
+  assert.deepEqual(types(tap(track, "flatbox", { x: 2.5, y: 2.5 })), []);
+});
+
+test("flat box: the sides that may not lie are passed over", () => {
+  // A start piece just where the spill of a box open to the left would fall.
+  const track = { ...RUN, tiles: [{ ...RUN.tiles[0], y: 1 }] };
+  const at = { x: 2, y: 1.5 };
+  let next = tap(track, "flatbox", at);
+  const seen = [];
+  while (types(next).length && seen.length < 5) {
+    seen.push(...types(next));
+    next = tap(next, "flatbox", at);
+  }
+  assert.deepEqual(seen, ["flatbox-up", "flatbox-right", "flatbox-down"]);
+  // With up refused, the first tap takes the next side that may lie there.
+  assert.deepEqual(types(tap(track, "flatbox", { x: 0.5, y: 3.5 })), ["flatbox-right"]);
+});
+
+test("flat box: on the road it is refused with the reason for open upwards", () => {
+  assert.deepEqual(tapSpot(RUN, "aToB", "flatbox", 3.5, 3.5), { ok: false, reason: "road" });
+});
+
+test("flat box: a piece edit that puts a start under its spill removes it", () => {
+  const spot = /** @type {const} */ ({ type: "flatbox-left", x: 2.5, y: 3 });
+  const before = { ...RUN, tiles: [] };
+  const got = uncover({ ...before, spots: [spot] }, { ...RUN, spots: [spot] }, "aToB");
+  assert.equal(got.removed, true);
+});
+
+test("flat box: pictures take in the spill, and the button shows the box alone", () => {
+  assert.equal(thingFile({ kind: "flatbox", type: "flatbox-up", x: 0, y: 0 }), "object-flatbox-up");
+  const spot = /** @type {const} */ ({ type: "flatbox-up", x: 2, y: 3 });
+  const alone = { cols: 12, rows: 12, tiles: [{ ...RUN.tiles[1], x: 2, y: 7 }], spots: [spot] };
+  const svg = trackSvg(alone, BREAKFAST);
+  assert.ok(svg.includes('class="item-flatbox"') && svg.includes('class="item-cereal"'));
+  const top = Number(/viewBox="([^"]+)"/.exec(svg)?.[1].split(" ")[1]);
+  assert.ok(top <= 3 - 1.67 + 1e-9, String(top));
+  const icon = itemIconSvg("flatbox", BREAKFAST);
+  assert.ok(icon.includes('viewBox="-0.725 -1 1.45 2"'), icon.slice(0, 200));
+  assert.ok(!icon.includes('class="item-cereal"'));
+});
