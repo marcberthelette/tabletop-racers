@@ -2087,6 +2087,18 @@ body[data-update] .screen.full button.open-version {
   flex: none;
 }
 
+#room-code {
+  margin: 0;
+  text-align: center;
+}
+
+#room-code strong {
+  display: block;
+  font-size: min(9vw, 20vh);
+  letter-spacing: 0.15em;
+  line-height: 1.1;
+}
+
 #lobby-track {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

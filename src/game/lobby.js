@@ -24,7 +24,7 @@ import { TRACKS } from "./tracks.js";
  * @typedef {{
  *   id: string, key: string, name: string, ready: boolean, seen: number,
  *   finished: number | null, rate: number[], look: import("./cars.js").Look,
- *   suggestedAt: number | null, spectating: boolean, nameless: boolean, tracks: number,
+ *   suggestedAt: number | null, spectating: boolean, screen: boolean, nameless: boolean, tracks: number,
  *   surfaces: number, tournaments: number,
  * }} Member
  * A suggested map: who first suggested it, and the IDs of the members behind it.
@@ -462,6 +462,24 @@ function endRace(lobby, now, out) {
 /** Has everyone still in the race finished? @param {Lobby} lobby */
 const allFinished = (lobby) => racing(lobby).every((m) => m.finished !== null);
 
+/**
+ * The host is a racer whenever the room has one (issue 564). With none, it is the screen: a member
+ * who spectated while host, such as a TV. Answers false when there is neither.
+ * @param {Lobby} lobby
+ */
+function pickHost(lobby) {
+  const host = lobby.members.find((m) => m.id === lobby.host);
+  const next = racing(lobby)[0] ?? lobby.members.find((m) => m.screen);
+  if (!next) return false;
+  if (host && (!host.spectating || next === host)) return true;
+  lobby.host = next.id;
+  // The tracks held were the old host's.
+  lobby.legs = [];
+  // The host is behind no suggestion.
+  unback(lobby, next.id);
+  return true;
+}
+
 /** Take a member out (left or silent) and settle what that changes. @param {State} state @param {Lobby} lobby @param {Member} member @param {number} now @param {Out} out */
 function remove(state, lobby, member, now, out) {
   const before = suggested(lobby);
@@ -470,20 +488,14 @@ function remove(state, lobby, member, now, out) {
     close(state, lobby, now, out, null);
     return;
   }
-  const drivers = racing(lobby);
-  // Spectators cannot keep a lobby open (spec 15-08).
-  if (drivers.length === 0) {
+  // Spectators cannot keep a lobby open (spec 15-08), but a screen does (issue 564).
+  if (!pickHost(lobby)) {
     close(state, lobby, now, out, "empty");
     return;
   }
-  if (lobby.host === member.id) {
-    lobby.host = drivers[0].id;
-    // The tracks held were the old host's.
-    lobby.legs = [];
-  }
-  // Nobody who left, or who is now the host, is behind a suggestion.
+  const drivers = racing(lobby);
+  // Nobody who left is behind a suggestion.
   unback(lobby, member.id);
-  unback(lobby, lobby.host);
   tellSuggestions(out, lobby, before);
   if (lobby.phase === "room") settle(lobby);
   if (lobby.phase === "countdown" && drivers.length < 2) {
@@ -544,6 +556,7 @@ function create(state, from, m, now, random, { tracks, surfaces, tournaments }, 
         rate: [],
         suggestedAt: null,
         spectating: false,
+        screen: false,
         tracks,
         surfaces,
         tournaments,
@@ -603,10 +616,12 @@ function join(state, from, m, now, random, { tracks, surfaces, tournaments }, ou
     rate: [],
     suggestedAt: null,
     spectating: m.spectate === true,
+    screen: false,
     tracks,
     surfaces,
     tournaments,
   });
+  pickHost(lobby);
   tellAll(out, lobby);
   tellSuggestions(out, lobby, before);
 }
@@ -621,16 +636,20 @@ function setReady(lobby, member, m, now, out) {
 }
 
 /**
- * Watch, or race again (spec 15-08). The host always races. It does not count as activity, so it
- * never keeps an idle room open.
+ * Watch, or race again (spec 15-08). A host who watches hands the room to a racer (issue 564). It
+ * does not count as activity, so it never keeps an idle room open.
  * @param {Lobby} lobby @param {Member} member @param {any} m @param {Out} out
  */
 function setSpectating(lobby, member, m, out) {
-  if (lobby.phase !== "room" || lobby.host === member.id || started(lobby)) return;
+  if (lobby.phase !== "room" || started(lobby)) return;
   if (typeof m.on !== "boolean" || member.spectating === m.on) return;
+  const before = suggested(lobby);
+  member.screen = m.on && lobby.host === member.id;
   member.spectating = m.on;
   if (member.nameless) member.name = stranger(m.on);
   if (m.on) member.ready = false;
+  pickHost(lobby);
+  tellSuggestions(out, lobby, before);
   tellAll(out, lobby);
 }
 

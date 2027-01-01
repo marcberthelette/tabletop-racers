@@ -1103,9 +1103,75 @@ test("a spectator needs no ready: the race starts and lists the racers only", ()
   assert.deepEqual([...start.members].sort(), [idOf(w, code, "a"), idOf(w, code, "b")].sort());
 });
 
-test("the host cannot spectate", () => {
-  const { w } = room(2);
-  nothing(w.send("a", spectate(true)));
+// A screen that runs nothing (issue 564): the host spectates, and a racer takes the controls.
+const hostOf = (/** @type {any} */ w, /** @type {string} */ code) => lobbyOf(w, code).host;
+
+test("a host who spectates alone stays host until someone joins to race", () => {
+  const { w, code } = room(1);
+  w.send("a", spectate(true));
+  assert.equal(hostOf(w, code), idOf(w, code, "a"));
+  w.send("d", watch(code));
+  assert.equal(hostOf(w, code), idOf(w, code, "a"));
+  const out = w.send("b", join(code));
+  assert.equal(hostOf(w, code), idOf(w, code, "b"));
+  assert.equal(to(out, "a")[0].host, idOf(w, code, "b"));
+});
+
+test("a host who spectates gives the controls to the first racer in the room", () => {
+  const { w, code } = room(3);
+  const out = w.send("a", spectate(true));
+  assert.equal(to(out, "c")[0].host, idOf(w, code, "b"));
+  assert.equal(membersOf(out)[0].spectating, true);
+  w.send("c", ready(true));
+  const start = to(w.send("b", { type: "start" }), "a").find(
+    (/** @type {any} */ m) => m.type === "start",
+  );
+  assert.deepEqual([...start.members].sort(), [idOf(w, code, "b"), idOf(w, code, "c")].sort());
+  assert.equal(lobbyOf(w, code).racers.length, 2);
+});
+
+test("a watcher who turns racer takes the controls from a spectating host", () => {
+  const { w, code } = room(1);
+  w.send("a", spectate(true));
+  w.send("c", watch(code));
+  w.send("c", spectate(false));
+  assert.equal(hostOf(w, code), idOf(w, code, "c"));
+});
+
+test("the screen keeps the room open when every racer leaves, until it leaves itself", () => {
+  const { w, code } = room(2);
+  w.send("a", spectate(true));
+  w.send("b", { type: "leave" });
+  assert.equal(hostOf(w, code), idOf(w, code, "a"));
+  w.send("c", join(code, NAMES[2]));
+  assert.equal(hostOf(w, code), idOf(w, code, "c"));
+  w.send("c", { type: "leave" });
+  w.send("d", watch(code));
+  const out = w.send("a", { type: "leave" });
+  assert.deepEqual(to(out, "d"), [{ type: "closed", reason: "empty" }]);
+  assert.equal(lobbyOf(w, code), undefined);
+});
+
+test("when every racer leaves a race, the screen is back in the room", () => {
+  const { w, code } = room(3);
+  w.send("a", spectate(true));
+  w.send("c", ready(true));
+  const start = w.send("b", { type: "start" });
+  w.advance(to(start, "a").find((/** @type {any} */ m) => m.type === "start").at);
+  w.send("b", { type: "leave" });
+  const out = w.send("c", { type: "leave" });
+  assert.deepEqual(types(out, "a"), ["results", "state"]);
+  assert.equal(lobbyOf(w, code).phase, "room");
+  assert.equal(hostOf(w, code), idOf(w, code, "a"));
+});
+
+test("a screen that races again no longer keeps an empty room open", () => {
+  const { w, code } = room(1);
+  w.send("a", spectate(true));
+  w.send("a", spectate(false));
+  w.send("c", watch(code));
+  w.send("a", { type: "leave" });
+  assert.equal(lobbyOf(w, code), undefined);
 });
 
 test("spectate outside the room, or with on not a boolean, is ignored", () => {
