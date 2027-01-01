@@ -6,5 +6,6 @@ node_modules/
 *.egg-info/
 .env
 dist/
+dist-e2e/
 test-results/
 playwright-report/

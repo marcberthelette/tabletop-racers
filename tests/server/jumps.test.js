@@ -11,7 +11,7 @@ import { GAME, start } from "./helpers.js";
 
 const TRACK = GAP_ROAD_LAP;
 const CODE = String(writeCode(TRACK, "laps"));
-const PLAIN = String(writeCode((await import("../../src/game/tracks.js")).TRACKS[0].track, "laps"));
+const PLAIN = String(writeCode((await import("../old-tracks.js")).TRACKS[0].track, "laps"));
 const FP = fingerprintOfCode(CODE);
 const home = boxOf(TRACK);
 

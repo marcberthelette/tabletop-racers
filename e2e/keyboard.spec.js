@@ -1,7 +1,7 @@
 // Playing on a PC: a desktop browser with a mouse and no touch screen, set inside this file so the
 // Playwright configuration stays as it is (A-018). Both projects run these, WebKit included.
 import { expect, test } from "@playwright/test";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { autopilot } from "../tests/autopilot.js";
 import {
   frames,

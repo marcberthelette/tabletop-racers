@@ -7,7 +7,7 @@ import { bumpLive, createContacts, roomChoices } from "../../src/game/collision.
 import { gridPose } from "../../src/game/grid.js";
 import { DRAW_DELAY, STALE, createRemotes, progressOf } from "../../src/game/liverace.js";
 import { createRace } from "../../src/game/race.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 
 const car = makeCar();
 const { path } = createRace({ track: SHORT_LOOP, mode: "laps", laps: 1, car });

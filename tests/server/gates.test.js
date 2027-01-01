@@ -3,16 +3,16 @@
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
 import test from "node:test";
-import { BUILT_IN, fingerprintOfCode } from "../../server/boards.js";
+import { fingerprintOfCode } from "../../server/boards.js";
 import { openDatabase } from "../../server/db.js";
 import { boxOf, writeCode } from "../../src/game/code.js";
 import { writeSamples } from "../../src/game/ghost.js";
 import { withGates } from "../../src/game/gates.js";
 import { writeLayers } from "../../src/game/layers.js";
 import { checkTrack } from "../../src/game/track.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import { honest } from "../honest.js";
-import { newId, start } from "./helpers.js";
+import { BUILT_IN, newId, start } from "./helpers.js";
 
 const OPEN = { limits: { ipCalls: 100_000, ipNew: 1000, newPerDay: 1000 } };
 /** Short loop raced the other way round: a track no built-in track has. */
@@ -246,6 +246,6 @@ test("a format 9 database gains empty layers and loses nothing", (t) => {
   const db = openDatabase(file);
   const row = db.prepare("SELECT code, layers FROM tracks WHERE fingerprint = 'f'").get();
   assert.deepEqual({ ...row }, { code: "c", layers: "" });
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "11");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "12");
   db.close();
 });

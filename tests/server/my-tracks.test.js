@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fingerprintOfCode } from "../../server/boards.js";
 import { writeCode } from "../../src/game/code.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { start } from "./helpers.js";
 
 const OPEN = { limits: { ipCalls: 100_000, ipNew: 1000, newPerDay: 1000 } };

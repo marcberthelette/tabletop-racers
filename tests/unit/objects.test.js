@@ -9,7 +9,7 @@ import { createOpponents } from "../../src/game/opponents.js";
 import { borders } from "../../src/game/pieces.js";
 import { FALL_STEPS, createRace } from "../../src/game/race.js";
 import { checkTrack } from "../../src/game/track.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 /** @typedef {import("../../src/game/spots.js").Spot} Spot */

@@ -2,7 +2,7 @@
 // Editor opens a saved track to edit and a built-in one as an unsaved copy: spec 07-07).
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
-import { LONG_LOOP, SHORT_LOOP } from "../src/game/tracks.js";
+import { LONG_LOOP, SHORT_LOOP } from "../tests/old-tracks.js";
 import {
   drag,
   open,

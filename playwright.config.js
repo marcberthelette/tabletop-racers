@@ -24,9 +24,16 @@ export default defineConfig({
     { name: "iphone", use: { ...devices["iPhone 14"] } },
   ],
   webServer: [
+    // The game, its built-in tracks those the tests drive: see scripts/e2e-site.mjs.
     {
-      command: "node scripts/serve.mjs dist 4173",
+      command: "node scripts/e2e-site.mjs && node scripts/serve.mjs dist-e2e 4173",
       url: "http://127.0.0.1:4173",
+      reuseExistingServer: !process.env.CI,
+    },
+    // The game as built, for the tests of the built-in tracks themselves.
+    {
+      command: "node scripts/serve.mjs dist 4175",
+      url: "http://127.0.0.1:4175",
       reuseExistingServer: !process.env.CI,
     },
     // The game's own server, its database in memory, for the Sync tests (spec 09-01).
@@ -36,6 +43,7 @@ export default defineConfig({
       env: {
         PORT: "4174",
         TABLETOP_RACERS_DATA: ":memory:",
+        TABLETOP_RACERS_TRACKS: "tests/old-tracks.js",
         // Every test plays from one address: lift the per-address and daily limits for them.
         TABLETOP_RACERS_LIMITS: JSON.stringify({
           ipCalls: 1e6,

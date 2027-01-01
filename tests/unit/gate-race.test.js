@@ -10,7 +10,7 @@ import { createRemotes, progressOf } from "../../src/game/liverace.js";
 import { createOpponents } from "../../src/game/opponents.js";
 import { createRace, hud, nextGates } from "../../src/game/race.js";
 import { checkTrack } from "../../src/game/track.js";
-import { LONG_LOOP, SHORT_LOOP } from "../../src/game/tracks.js";
+import { LONG_LOOP, SHORT_LOOP } from "../old-tracks.js";
 import { autopilot, waypoints } from "../autopilot.js";
 import { SPLIT_LAP } from "../junctions.js";
 

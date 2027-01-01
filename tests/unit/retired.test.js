@@ -5,7 +5,7 @@ import test from "node:test";
 import { boxOf, writeCode } from "../../src/game/code.js";
 import { isRetiredId, trackId } from "../../src/game/layers.js";
 import { makeLink, readLink } from "../../src/game/link.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import {
   MAX_TRACKS,
   createAccount,
@@ -53,6 +53,7 @@ const tab = (/** @type {ReturnType<typeof memory>} */ store) =>
   createTracks(
     () => store,
     () => `r${++ids}`,
+    { builtIns: TRACKS },
   );
 
 test("an old track is listed as retired, without its old items and with its boost pad", () => {
@@ -154,6 +155,7 @@ test("owed tries, a frozen batch and unsent times for retired ids are dropped", 
     newName: () => "Goofy Taco",
     isName: () => true,
     passes: () => true,
+    builtIns: TRACKS,
   });
   assert.deepEqual(account.get().owed, { [`${CODE}:laps:3`]: 1 });
   assert.deepEqual(account.get().batch, {

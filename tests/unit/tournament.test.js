@@ -23,7 +23,7 @@ import {
   trackOfChoice,
 } from "../../src/game/tournament.js";
 import { writeCode } from "../../src/game/code.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import { checkTrack } from "../../src/game/track.js";
 
 const IDS = ["a", "b", "c", "d", "e", "f", "g", "h"];

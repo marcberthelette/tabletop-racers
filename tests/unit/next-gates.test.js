@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { TOY_CAR } from "../../src/game/cars.js";
 import { COUNTDOWN, createRace, nextGates } from "../../src/game/race.js";
-import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
+import { A_TO_B, SHORT_LOOP } from "../old-tracks.js";
 import { autopilot, waypoints } from "../autopilot.js";
 
 /** The piece of the first gate awaited, then of the line, or null. @param {any} r */

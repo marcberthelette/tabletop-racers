@@ -14,7 +14,7 @@ import {
 } from "../../src/game/opponents.js";
 import { COUNTDOWN, createRace } from "../../src/game/race.js";
 import { checkTrack } from "../../src/game/track.js";
-import { A_TO_B, SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { A_TO_B, SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import { autopilot } from "../autopilot.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */

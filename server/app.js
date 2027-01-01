@@ -9,7 +9,7 @@ import { racerKey, randomName, readName } from "../src/game/names.js";
 import { keptLook, strictLook } from "../src/game/cars.js";
 import { isPin, isStrongPin } from "../src/game/pin.js";
 import { LIMITS, createWindow, ipKeys } from "./abuse.js";
-import { BUILT_IN, createBoards, fingerprintOfCode } from "./boards.js";
+import { builtInsOf, createBoards, fingerprintOfCode } from "./boards.js";
 import { checkStored, createJudge, refuse } from "./check.js";
 import { MAX_CODE, readCode } from "../src/game/code.js";
 import {
@@ -27,6 +27,7 @@ import { RULES_VERSION } from "../src/game/rules.js";
 import { NO_FLAGS } from "./flags.js";
 import { failed, isLocked } from "./locks.js";
 import { COST, checkPin, createLimit, hashPin } from "./pin.js";
+import { TRACKS } from "../src/game/tracks.js";
 import { LIVE_PATH, createLive } from "./live.js";
 
 /** The largest body taken: anything over gets 413. */
@@ -173,9 +174,6 @@ const isTable = (table) =>
   table[1] >= 1 &&
   table[1] <= MAX_ROWS;
 
-/** @param {string} fingerprint */
-const isBuiltIn = (fingerprint) => BUILT_IN.some((b) => b.fingerprint === fingerprint);
-
 /** A layout's position: two whole numbers, each a grid cell. @param {unknown} at */
 const isPlace = (at) =>
   Array.isArray(at) && at.length === 2 && at.every((n) => Number.isInteger(n) && n >= 0 && n < 100);
@@ -195,7 +193,8 @@ const isPlace = (at) =>
  *   flagLog?: import("./flags.js").FlagLog,
  *   random?: () => number,
  *   live?: Partial<Parameters<typeof createLive>[0]>,
- * }} options
+ *   tracks?: typeof TRACKS,
+ * }} options `tracks` are the built-in ones
  */
 export function createApp({
   db,
@@ -205,15 +204,19 @@ export function createApp({
   limits = {},
   size = () => databaseBytes(db),
   log = () => {},
-  judge = createJudge(db),
+  tracks = TRACKS,
+  judge = createJudge(db, builtInsOf(tracks)),
   flagLog = NO_FLAGS,
   random = Math.random,
   live: liveOptions = {},
 }) {
   const max = { ...LIMITS, ...limits };
-  const boards = createBoards(db, now);
+  const builtIns = builtInsOf(tracks);
+  const builtInPrints = new Set(builtIns.map((b) => b.fingerprint));
+  const isBuiltIn = (/** @type {string} */ fingerprint) => builtInPrints.has(fingerprint);
+  const boards = createBoards(db, now, builtIns);
   // After the built-in rows exist and before the first cleanup (spec 20-01).
-  nameUnnamed(db, random);
+  nameUnnamed(db, random, builtIns);
   const names = createNames(db, random);
   const results = createResults(db);
   const sql = {

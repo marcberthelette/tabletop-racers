@@ -2,7 +2,7 @@
 // it backs up; a ghost's never do.
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { open, ready, race, skipCountdown, tapId } from "./helpers.js";
 import { fake, leaveAll, phone, tapMultiplayer } from "./lobby-helpers.js";
 

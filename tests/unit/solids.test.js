@@ -10,7 +10,7 @@ import { OPPONENT_LEVELS, createOpponents } from "../../src/game/opponents.js";
 import { createRace } from "../../src/game/race.js";
 import { solidsOf } from "../../src/game/solids.js";
 import { checkTrack } from "../../src/game/track.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { BARE_GAP_LAP, GAP_ROAD_LAP, STRAIGHT_JUMP } from "../jumps.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */

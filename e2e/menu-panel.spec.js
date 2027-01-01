@@ -1,7 +1,7 @@
 // The panels in the world's look (spec 07-01): the finish panel beside the car, the dialogs, and
 // the Race screen (spec 19-02), which took the menu card's place.
 import { expect, test } from "@playwright/test";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { TEST_WORLD } from "../tests/worlds.js";
 import {
   open,

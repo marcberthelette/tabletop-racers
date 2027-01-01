@@ -11,8 +11,6 @@ import { readSamples, shiftSamples } from "../src/game/ghost.js";
 import { BUILT_IN } from "./boards.js";
 import { createResults } from "./results.js";
 
-const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, { ...b, at: boxOf(b.track) }]));
-
 /**
  * @typedef {{ track: string, mode: string, laps: number, time: number, ghost: string | null,
  *   at: [number, number] | null, table?: [number, number] | null }} Sent
@@ -34,10 +32,13 @@ function inPlace(samples, at, home) {
  * The judge of a run: null for a track that is neither built in nor published (nothing to check it
  * against), or the verdict of the game's light check. A published track is read from its code, as
  * a built-in one is from the game's list. The reasons are `mode`, `tiles` and `length`, and `laps`.
- * @param {import("node:sqlite").DatabaseSync} db
+ * @param {import("node:sqlite").DatabaseSync} db @param {typeof BUILT_IN} [builtIns]
  * @returns {Judge}
  */
-export function createJudge(db) {
+export function createJudge(db, builtIns = BUILT_IN) {
+  const BY_FINGERPRINT = new Map(
+    builtIns.map((b) => [b.fingerprint, { ...b, at: boxOf(b.track) }]),
+  );
   // Read at every run: an author may remove a gate at any time (spec 36-03).
   const published = db.prepare(
     "SELECT code, layers FROM tracks WHERE fingerprint = ? AND code IS NOT NULL AND published IS NOT NULL",

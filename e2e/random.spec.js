@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
-import { TRACKS } from "../src/game/tracks.js";
+import { TRACKS } from "../tests/old-tracks.js";
 import { autopilot } from "../tests/autopilot.js";
 import { open, race, tapId } from "./helpers.js";
 

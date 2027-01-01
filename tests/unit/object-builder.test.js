@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dragSpot, spotAt, tapSpot, uncover } from "../../src/game/builder.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { thingFile } from "../../src/render/items.js";
 import { itemIconSvg, trackSvg } from "../../src/render/tiles.js";

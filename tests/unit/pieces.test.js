@@ -5,7 +5,7 @@ import { emptyTrack, flip, place, remove, sameTiles, turn, move } from "../../sr
 import { MAX_CODE, boxOf, readCode, writeCode } from "../../src/game/code.js";
 import { borders, centre, footprint, ports } from "../../src/game/pieces.js";
 import { checkTrack, readTrack, writeTrack } from "../../src/game/track.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { WIDE_LAP, mirrored, turned } from "../wide.js";
 
 /** @typedef {import("../../src/game/track.js").Tile} Tile */

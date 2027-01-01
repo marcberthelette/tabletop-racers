@@ -4,12 +4,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { BUILT_IN, fingerprintOfCode } from "../../server/boards.js";
+import { fingerprintOfCode } from "../../server/boards.js";
 import { openDatabase } from "../../server/db.js";
 import { ADJECTIVES, NOUNS } from "../../src/game/names.js";
 import { writeCode } from "../../src/game/code.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
-import { PIN, newId, start } from "./helpers.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
+import { BUILT_IN, PIN, newId, start } from "./helpers.js";
 import { DatabaseSync } from "node:sqlite";
 
 const SHORT = fingerprintOfCode(writeCode(SHORT_LOOP, "laps"));
@@ -291,7 +291,7 @@ test("a database of format 2 is moved up to the current format: times get ghost 
   `);
   old.close();
   const db = openDatabase(dir);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "11");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "12");
   const rows = db.prepare("SELECT entry, place FROM results").all();
   assert.equal(rows.length, 2);
   assert.equal(new Set(rows.map((r) => r.entry)).size, 2);

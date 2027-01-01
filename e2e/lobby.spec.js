@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test";
 import { ADJECTIVES, NOUNS, makeName } from "../src/game/names.js";
 import { writeCode } from "../src/game/code.js";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { tapId, hold, pickCard } from "./helpers.js";
 import {
   API,

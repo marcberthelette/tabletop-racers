@@ -14,7 +14,7 @@ import {
   freeName as drawFreeName,
   readTrackName,
 } from "./game/track-names.js";
-import { boxOf, readCode, writeCode } from "./game/code.js";
+import { boxOf, readCode } from "./game/code.js";
 import { isFaster, readGhost, shiftSamples, writeGhost, writeSamples } from "./game/ghost.js";
 import { isWide } from "./game/pieces.js";
 import {
@@ -41,7 +41,7 @@ import {
   writeLayers,
 } from "./game/layers.js";
 import { ghostPasses } from "./game/check.js";
-import { TRACKS } from "./game/tracks.js";
+import { REDRAWN_IDS, TRACKS } from "./game/tracks.js";
 import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES, readStyle } from "./game/cars.js";
 
 /** @typedef {import("./game/track.js").Track} Track */
@@ -251,12 +251,21 @@ const formatOf = (track) => {
  * @typedef {{ ok: true, id: string, code: string | null, same: boolean, cleared?: true, gone?: true } | { ok: false, reason: Refusal } | { ok: false, reason: "exists", name: string }} SaveResult
  */
 
-/** The built-in tracks with their codes, worked out once. */
-const BUILT_IN = TRACKS.map((t) => ({
-  ...t,
-  code: /** @type {string} */ (writeCode(t.track, t.mode)),
-  at: boxOf(t.track),
-}));
+/** @type {WeakMap<typeof TRACKS, ReturnType<typeof codedOf>>} */
+const coded = new WeakMap();
+/** @param {typeof TRACKS} tracks */
+const codedOf = (tracks) =>
+  tracks.map((t) => ({
+    ...t,
+    code: /** @type {string} */ (trackId(t.track, t.mode)),
+    at: boxOf(t.track),
+  }));
+/** The built-in tracks with their ids, worked out once. @param {typeof TRACKS} tracks */
+function withCodes(tracks) {
+  let list = coded.get(tracks);
+  if (!list) coded.set(tracks, (list = codedOf(tracks)));
+  return list;
+}
 
 /**
  * A track's mode from its tiles, for an entry saved before the mode was sure (format 1).
@@ -535,17 +544,21 @@ const randomId = () => Date.now().toString(36) + Math.random().toString(36).slic
  * two tabs saving the same track leave the last save.
  * @param {() => TrackStore} open gives the storage; it may throw, as browsers do when storage is off
  * @param {() => string} [newId] a new track's id
- * @param {{ isPublished?: (code: string) => boolean, random?: () => number }} [options]
+ * @param {{ isPublished?: (code: string) => boolean, random?: () => number,
+ *   builtIns?: typeof TRACKS }} [options]
  *   `isPublished` is the phone's old published mark, `random` draws a name in place of a taken one
  */
 export function createTracks(
   open,
   newId = randomId,
-  { isPublished = () => false, random = Math.random } = {},
+  { isPublished = () => false, random = Math.random, builtIns = TRACKS } = {},
 ) {
   /** @param {TrackStore} store */
   const read = (store) => scan(store, isPublished);
-  const builtInNames = TRACKS.map((t) => nameKey(t.name));
+  const BUILT_IN = withCodes(builtIns);
+  const builtInNames = BUILT_IN.map((t) => nameKey(t.name));
+  // Times kept under such an id alone were driven on the track it had before (spec 40-02).
+  const redrawn = builtIns === TRACKS ? REDRAWN_IDS : [];
   /** @param {Refusal} reason @returns {SaveResult} */
   const refuse = (reason) => ({ ok: false, reason });
 
@@ -1034,7 +1047,12 @@ export function createTracks(
         const store = open();
         const { tracks } = read(store);
         /** Old track ids (`short-loop`, `saved-<id>`) and where their times go. @type {Map<string, { code: string, at: { x: number, y: number } }>} */
-        const where = new Map(BUILT_IN.map((t) => [t.id, { code: t.code, at: t.at }]));
+        const where = new Map(
+          BUILT_IN.filter((t) => !redrawn.includes(t.id)).map((t) => [
+            t.id,
+            { code: t.code, at: t.at },
+          ]),
+        );
         for (const t of tracks) {
           if (t.code) where.set(`saved-${t.id}`, { code: t.code, at: boxOf(t.track) });
         }
@@ -1484,9 +1502,13 @@ const isPending = (p) =>
  * name are made the first time and sent only once Sync is on.
  * @param {() => TrackStore} open gives the storage; it may throw
  * @param {{ newId: () => string, newName: () => string, isName: (name: string) => boolean,
- *   passes?: typeof ghostPasses }} make `passes` says whether a ghost passes a track's gates
+ *   passes?: typeof ghostPasses, builtIns?: typeof TRACKS }} make `passes` says whether a ghost
+ *   passes a track's gates
  */
-export function createAccount(open, { newId, newName, isName, passes: check = ghostPasses }) {
+export function createAccount(
+  open,
+  { newId, newName, isName, passes: check = ghostPasses, builtIns = TRACKS },
+) {
   /** Made once per page, so a phone whose storage is off keeps one ID while it is open. */
   /** @type {Account | null} */
   let fallback = null;
@@ -1554,7 +1576,7 @@ export function createAccount(open, { newId, newName, isName, passes: check = gh
    */
   const passes = (store, run, saved, ghost) => {
     const [code, , laps] = run.split(":");
-    const read = saved ?? BUILT_IN.find((t) => t.code === code) ?? readTrackId(code);
+    const read = saved ?? withCodes(builtIns).find((t) => t.code === code) ?? readTrackId(code);
     // A code this game cannot read is left to the server.
     if ("ok" in read && !read.ok) return true;
     const held = /** @type {{ track: Track, mode: Mode }} */ (read);

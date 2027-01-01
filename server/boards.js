@@ -1,8 +1,7 @@
 // The leaderboard of the built-in tracks (spec 09-02): who is on a board and in what order, a
 // player's own rank, and one board entry's ghost. Only a valid run is an entry (spec 09-07). The top 10 is cached for 10 seconds; a player's own rank never is.
 import { createHash } from "node:crypto";
-import { writeCode } from "../src/game/code.js";
-import { plainCode, surfacesOf } from "../src/game/layers.js";
+import { plainCode, surfacesOf, trackId } from "../src/game/layers.js";
 import { TRACKS } from "../src/game/tracks.js";
 
 /** How long a board's top 10 is kept before it is read again. */
@@ -17,20 +16,26 @@ const SHOWN = 10;
 /** The fingerprint of a track: the SHA-256 of its code in URL-safe base64. @param {string} code */
 export const fingerprintOfCode = (code) => createHash("sha256").update(code).digest("base64url");
 
-/** The built-in tracks and the fingerprint of each one's code, made from `src/game/tracks.js`. */
-export const BUILT_IN = TRACKS.map((t) => {
-  const code = writeCode(t.track, t.mode);
-  if (code === null) throw new Error(`the built-in track ${t.name} has no code`);
-  return {
-    id: t.id,
-    name: t.name,
-    code,
-    mode: t.mode,
-    track: t.track,
-    fingerprint: fingerprintOfCode(code),
-  };
-});
-const BY_FINGERPRINT = new Map(BUILT_IN.map((b) => [b.fingerprint, b]));
+/**
+ * The built-in tracks as the server knows them: `code` is the track's id (spec 40-01), its code and
+ * its surfaces when it has any, and the fingerprint is that id's.
+ * @param {typeof TRACKS} tracks
+ */
+export const builtInsOf = (tracks) =>
+  tracks.map((t) => {
+    const code = trackId(t.track, t.mode);
+    if (code === null) throw new Error(`the built-in track ${t.name} has no code`);
+    return {
+      id: t.id,
+      name: t.name,
+      code,
+      mode: t.mode,
+      track: t.track,
+      fingerprint: fingerprintOfCode(code),
+    };
+  });
+/** Those of `src/game/tracks.js`. */
+export const BUILT_IN = builtInsOf(TRACKS);
 
 /**
  * `tries` is null for a time with no count on record, such as an imported best.
@@ -58,10 +63,6 @@ export const codeFields = (stored) => {
   return { code: plainCode(id), ...(surfaces !== "" && { surfaces }) };
 };
 
-/** A built-in keeps its own name, which the game knows. @param {string} fingerprint @param {unknown} name */
-const nameOf = (fingerprint, name) =>
-  BY_FINGERPRINT.has(fingerprint) || typeof name !== "string" ? null : name;
-
 /** A stored ghost as the calls answer it. @param {Record<string, unknown> | undefined} row */
 const ghostOf = (row) =>
   row
@@ -74,8 +75,43 @@ const ghostOf = (row) =>
       }
     : null;
 
-/** @param {import("node:sqlite").DatabaseSync} db @param {() => number} now */
-export function createBoards(db, now) {
+/**
+ * Take the author, name and gates from the rows of built-in tracks a player published before the
+ * server knew them (spec 40-01). A name with other versions stays theirs, at the newest of them.
+ * @param {import("node:sqlite").DatabaseSync} db @param {ReturnType<typeof builtInsOf>} builtIns
+ */
+function disown(db, builtIns) {
+  const row = db.prepare("SELECT id, named FROM tracks WHERE fingerprint = ?");
+  const clear = db.prepare(
+    "UPDATE tracks SET author = NULL, named = NULL, layers = '' WHERE id = ?",
+  );
+  const current = db.prepare("SELECT id FROM names WHERE id = ? AND current = ?");
+  const newest = db.prepare(
+    "SELECT id FROM tracks WHERE named = ? ORDER BY published DESC, id DESC LIMIT 1",
+  );
+  const move = db.prepare("UPDATE names SET current = ? WHERE id = ?");
+  const free = db.prepare("DELETE FROM names WHERE id = ?");
+  for (const b of builtIns) {
+    const found = row.get(b.fingerprint);
+    if (!found) continue;
+    clear.run(found.id);
+    if (found.named === null || !current.get(found.named, found.id)) continue;
+    const next = newest.get(found.named);
+    if (next) move.run(next.id, found.named);
+    else free.run(found.named);
+  }
+}
+
+/**
+ * @param {import("node:sqlite").DatabaseSync} db @param {() => number} now
+ * @param {ReturnType<typeof builtInsOf>} [builtIns]
+ */
+export function createBoards(db, now, builtIns = BUILT_IN) {
+  const BY_FINGERPRINT = new Map(builtIns.map((b) => [b.fingerprint, b]));
+  /** A built-in keeps its own name, which the game knows. */
+  const nameOf = (/** @type {string} */ fingerprint, /** @type {unknown} */ name) =>
+    BY_FINGERPRINT.has(fingerprint) || typeof name !== "string" ? null : name;
+
   // The built-in tracks are rows of the tracks table, published, with their code and no author: a
   // row made earlier from a run's fingerprint gains its code.
   const at = now();
@@ -84,7 +120,15 @@ export function createBoards(db, now) {
       ON CONFLICT (fingerprint) DO UPDATE SET code = excluded.code,
         published = coalesce(tracks.published, excluded.published)`,
   );
-  for (const b of BUILT_IN) known.run(b.fingerprint, b.code, b.mode, at, at);
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    for (const b of builtIns) known.run(b.fingerprint, b.code, b.mode, at, at);
+    disown(db, builtIns);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 
   // A board reads the results with a time and a ghost on a track and laps.
   const FROM = `FROM results r

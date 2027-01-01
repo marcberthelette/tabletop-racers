@@ -2,14 +2,14 @@
 import { withGates } from "../../src/game/gates.js";
 import { writeLayers } from "../../src/game/layers.js";
 import { checkTrack } from "../../src/game/track.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { writeCode } from "../../src/game/code.js";
 import { handle, newLobby, seen, tick } from "../../src/game/lobby.js";
 import { ADJECTIVES, NOUNS, makeName } from "../../src/game/names.js";
 import { mulberry32 } from "../../src/game/rng.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 
 const CODES = TRACKS.filter((t) => t.mode === "laps").map(
   (t) => /** @type {string} */ (writeCode(t.track, t.mode)),

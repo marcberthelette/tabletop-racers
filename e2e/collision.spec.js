@@ -1,7 +1,7 @@
 // Collision against the computer (spec 23-02).
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { autopilot } from "../tests/autopilot.js";
 import { open, race, ready, tapId } from "./helpers.js";
 

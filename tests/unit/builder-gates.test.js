@@ -13,7 +13,7 @@ import {
 } from "../../src/game/builder.js";
 import { gatesOf } from "../../src/game/gates.js";
 import { writeLayers } from "../../src/game/layers.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import { SPLIT_LAP } from "../junctions.js";
 
 /** @typedef {typeof SHORT_LOOP} Track */

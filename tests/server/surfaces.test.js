@@ -7,7 +7,7 @@ import { boxOf, writeCode } from "../../src/game/code.js";
 import { writeSamples } from "../../src/game/ghost.js";
 import { surfacesOf, trackId, writeLayers } from "../../src/game/layers.js";
 import { checkTrack } from "../../src/game/track.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import { honest } from "../honest.js";
 import { start } from "./helpers.js";
 

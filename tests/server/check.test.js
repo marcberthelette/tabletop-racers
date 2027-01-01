@@ -9,9 +9,9 @@ import { createJudge } from "../../server/check.js";
 import { boxOf, writeCode } from "../../src/game/code.js";
 import { ADJECTIVES, NOUNS } from "../../src/game/names.js";
 import { EVERY, FIELDS, shiftSamples, writeSamples } from "../../src/game/ghost.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import { honest } from "../honest.js";
-import { CHEAP, PIN, newId } from "./helpers.js";
+import { BUILT_IN, CHEAP, PIN, newId } from "./helpers.js";
 
 const SHORT = fingerprintOfCode(writeCode(SHORT_LOOP, "laps"));
 const OPEN = { limits: { ipCalls: 100_000, ipNew: 1000, newPerDay: 1000 } };
@@ -53,6 +53,7 @@ async function real(t) {
     pepper: Buffer.alloc(32, 7),
     cost: CHEAP,
     flagLog,
+    tracks: TRACKS,
     ...OPEN,
   });
   await new Promise((done) => app.listen(0, "127.0.0.1", () => done(undefined)));
@@ -290,7 +291,7 @@ test("a run with no ghost stays off the board and is not logged", async (t) => {
 
 test("every built-in track has a judge, A to B included; a wrong mode is refused", async (t) => {
   const s = await real(t);
-  const judge = createJudge(s.db);
+  const judge = createJudge(s.db, BUILT_IN);
   for (const b of TRACKS) {
     const run = honest(b, 1, 13);
     const code = writeCode(b.track, b.mode);

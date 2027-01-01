@@ -3,7 +3,7 @@
 import { TILES_HIGH } from "../src/game/camera.js";
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { autopilot } from "../tests/autopilot.js";
 import { drawnOf } from "../tests/car-look.js";
 import { pickLaps, tapId } from "./helpers.js";

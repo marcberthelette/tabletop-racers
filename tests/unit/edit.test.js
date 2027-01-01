@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { changeSize, emptyTrack, place, resize, sameEdit } from "../../src/game/builder.js";
 import { tableSize } from "../../src/game/track.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import { createEdit } from "../../src/ui/edit.js";
 
 const start = () => place(emptyTrack(), 2, 2, "startFinish");

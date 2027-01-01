@@ -5,7 +5,7 @@ import { readCode, writeCode } from "../../src/game/code.js";
 import { readLink } from "../../src/game/link.js";
 import { borders, canFlip, footprint, isStartFinish, ports } from "../../src/game/pieces.js";
 import { checkTrack, readTrack, writeTrack } from "../../src/game/track.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { wideStartLoop as loop } from "../wide.js";
 
 /** @typedef {import("../../src/game/track.js").Tile} Tile */

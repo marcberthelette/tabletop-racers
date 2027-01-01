@@ -5,7 +5,7 @@ import test from "node:test";
 import { fingerprintOfCode } from "../../server/boards.js";
 import { writeCode } from "../../src/game/code.js";
 import { readTrackName } from "../../src/game/track-names.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import { run, start } from "./helpers.js";
 
 const OPEN = { limits: { ipCalls: 100_000, ipNew: 1000, newPerDay: 1000 } };

@@ -5,7 +5,7 @@ import { trackId, writeLayers } from "../src/game/layers.js";
 import { TRACK_COLOURS } from "../src/game/spill-tracks.js";
 import { makeLink } from "../src/game/link.js";
 import { checkTrack } from "../src/game/track.js";
-import { TRACKS } from "../src/game/tracks.js";
+import { TRACKS } from "../tests/old-tracks.js";
 import { createTracks } from "../src/storage.js";
 import { hold, pick, race, ready, skipCountdown, tap, tapId, toRace, wait } from "./helpers.js";
 

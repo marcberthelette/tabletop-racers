@@ -5,7 +5,7 @@ import { readCode, writeCode } from "../src/game/code.js";
 import { gridPose } from "../src/game/grid.js";
 import { createRace } from "../src/game/race.js";
 import { makeCar } from "../src/game/cars.js";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { tapId } from "./helpers.js";
 import {
   fake,

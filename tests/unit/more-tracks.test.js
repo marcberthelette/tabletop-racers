@@ -10,7 +10,7 @@ import { TRACKS } from "../../src/game/tracks.js";
 const loops = TRACKS.filter((t) => t.mode === "laps");
 const NEW = ["egg-cup", "butter-dish", "jam-jar", "toast-rack", "cereal-bowl", "teapot"];
 
-test("the built-in list: the two old loops, six new ones by length, then A to B", () => {
+test("the built-in list: eight lap tracks, easiest first, then A to B", () => {
   assert.deepEqual(
     TRACKS.map((t) => t.id),
     ["short-loop", "long-loop", ...NEW, "a-to-b"],
@@ -31,7 +31,7 @@ test("the built-in list: the two old loops, six new ones by length, then A to B"
   );
 });
 
-test("six valid loops: each passes the laps check, and no two of the eight have the same tiles", () => {
+test("eight valid loops: each passes the laps check, and no two of the eight have the same tiles", () => {
   assert.equal(loops.length, 8);
   for (const t of loops) assert.ok(checkTrack(t.track, "laps").ok, t.name);
   for (let i = 0; i < loops.length; i++) {
@@ -39,19 +39,6 @@ test("six valid loops: each passes the laps check, and no two of the eight have 
       assert.ok(!sameTiles(loops[i].track, loops[j].track), `${loops[i].name} / ${loops[j].name}`);
     }
   }
-});
-
-test("the six are generator-sized: two short, two medium, two long, shortest first", () => {
-  const sizes = NEW.map((id) => TRACKS.find((t) => t.id === id)?.track.tiles.length ?? 0);
-  assert.deepEqual(
-    sizes.map((n) => (n <= 22 ? "short" : n <= 31 ? "medium" : "long")),
-    ["short", "short", "medium", "medium", "long", "long"],
-  );
-  assert.deepEqual(
-    sizes,
-    [...sizes].sort((a, b) => a - b),
-  );
-  assert.ok(sizes.every((n) => n >= 16 && n <= 40));
 });
 
 test("pick rule: one of the list, never the last pick, and every other track can come out", () => {
@@ -77,20 +64,23 @@ test("pick rule: a number out of range is clamped and still gives a track", () =
   assert.equal(pickTrack(loops.slice(0, 1), "short-loop", 0.5), loops[0], "a list of one repeats");
 });
 
-test("fixed tiles: the six are written in tracks.js, not made by the generator when the game loads", () => {
+test("fixed tiles: the eight are written in tracks.js, not made by the generator when the game loads", () => {
   const source = readFileSync(new URL("../../src/game/tracks.js", import.meta.url), "utf8");
   assert.ok(!/generate/.test(source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")));
   // A change to these tiles would change the track's best times: this fails so it is deliberate.
   const hashes = {
-    "egg-cup": "03b2a2137d8c",
-    "butter-dish": "771080e3bbd3",
-    "jam-jar": "9318930642e1",
-    "toast-rack": "f96e9f114f10",
-    "cereal-bowl": "becdf828e6ba",
-    teapot: "1d20c2949e3e",
+    "short-loop": "07180a449f40",
+    "long-loop": "36afcb683364",
+    "egg-cup": "153d99ea581e",
+    "butter-dish": "46d097c15646",
+    "jam-jar": "e09d6deabfbc",
+    "toast-rack": "be5cc170f10a",
+    "cereal-bowl": "960c9c2b4f7a",
+    teapot: "a1a4315777c6",
   };
   for (const [id, hash] of Object.entries(hashes)) {
-    const tiles = JSON.stringify(TRACKS.find((t) => t.id === id)?.track.tiles);
+    const track = TRACKS.find((t) => t.id === id)?.track;
+    const tiles = JSON.stringify([track?.tiles, track?.spots]);
     assert.equal(createHash("sha256").update(tiles).digest("hex").slice(0, 12), hash, id);
   }
 });

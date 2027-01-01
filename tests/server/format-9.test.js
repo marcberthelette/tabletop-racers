@@ -3,12 +3,12 @@
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
 import test from "node:test";
-import { BUILT_IN, createBoards } from "../../server/boards.js";
+import { createBoards } from "../../server/boards.js";
 import { cleanup, DAY } from "../../server/cleanup.js";
 import { nameUnnamed, openDatabase } from "../../server/db.js";
 import { readTrackName } from "../../src/game/track-names.js";
 import { mulberry32 } from "../../src/game/rng.js";
-import { fingerprintOf, newId, start } from "./helpers.js";
+import { BUILT_IN, fingerprintOf, newId, start } from "./helpers.js";
 
 const NOW = Date.UTC(2026, 11, 23);
 const SHORT = BUILT_IN[0].fingerprint;
@@ -72,8 +72,8 @@ const names = (db) =>
 test("the move gives each published track a different name and loses nothing", (t) => {
   const { file, id } = formatEight(t);
   const db = openDatabase(file);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "11");
-  assert.equal(nameUnnamed(db, mulberry32(1)), 2);
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "12");
+  assert.equal(nameUnnamed(db, mulberry32(1), BUILT_IN), 2);
   const [builtIn, one, two] = names(db);
   assert.equal(builtIn.name, null);
   for (const row of [one, two]) {
@@ -90,11 +90,11 @@ test("the move gives each published track a different name and loses nothing", (
 test("run twice, no name changes", (t) => {
   const { file } = formatEight(t);
   const db = openDatabase(file);
-  nameUnnamed(db, mulberry32(1));
+  nameUnnamed(db, mulberry32(1), BUILT_IN);
   const before = names(db);
   db.close();
   const again = openDatabase(file);
-  assert.equal(nameUnnamed(again, mulberry32(2)), 0);
+  assert.equal(nameUnnamed(again, mulberry32(2), BUILT_IN), 0);
   assert.deepEqual(names(again), before);
   again.close();
 });
@@ -115,7 +115,7 @@ test("an author who opts out leaves the name with no author", async (t) => {
       "INSERT INTO tracks (fingerprint, code, mode, published, author, seen) VALUES (?, 'c', 'laps', 1, ?, 1)",
     )
     .run(fingerprintOf("mine"), me.id);
-  assert.equal(nameUnnamed(s.db, mulberry32(3)), 1);
+  assert.equal(nameUnnamed(s.db, mulberry32(3), BUILT_IN), 1);
   const { status } = await s.call("DELETE", `/players/${me.id}`, { token: me.token });
   assert.equal(status, 204);
   const row = s.db.prepare("SELECT name, author FROM names").get();
@@ -125,7 +125,7 @@ test("an author who opts out leaves the name with no author", async (t) => {
 
 test("the cleanup keeps an author with no times, and only an author", () => {
   const db = openDatabase(":memory:");
-  createBoards(db, () => NOW);
+  createBoards(db, () => NOW, BUILT_IN);
   const player = db.prepare(
     "INSERT INTO players (id, name, name_key, created, active) VALUES (?, ?, ?, ?, ?)",
   );

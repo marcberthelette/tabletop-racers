@@ -3,7 +3,7 @@ import test from "node:test";
 import WebSocket from "ws";
 import { writeCode } from "../../src/game/code.js";
 import { mulberry32 } from "../../src/game/rng.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import { WIDE_LAP } from "../wide.js";
 import { GAME, start } from "./helpers.js";
 

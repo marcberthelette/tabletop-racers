@@ -4,7 +4,7 @@ import { writeCode } from "../src/game/code.js";
 import { withGates } from "../src/game/gates.js";
 import { writeLayers } from "../src/game/layers.js";
 import { checkTrack } from "../src/game/track.js";
-import { lay } from "../src/game/tracks.js";
+import { lay } from "../tests/old-tracks.js";
 import { autopilot } from "../tests/autopilot.js";
 import { hold, open, race, ready, skipCountdown, tap, tapId } from "./helpers.js";
 

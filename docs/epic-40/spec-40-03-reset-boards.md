@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "40"
 updated: 2026-12-31
 ---
 # Spec 40-03: reset the leaderboard
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2026-12-31
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-40]]
 **Pass:** first: builds something not shipped yet
@@ -57,6 +57,6 @@ Needs: [[spec-40-02-new-tracks]] gives `RETIRED_CODES` in `src/game/tracks.js`, 
 - **Twice.** Given it has run, when run again, then it reports nothing deleted.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says what changed
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` says what changed
+- [x] `make check` passes

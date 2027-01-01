@@ -2,7 +2,7 @@
 // laps, and Start or Ready and Leave are never cut off.
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { tapId } from "./helpers.js";
 import { SIZES, expectFits } from "./layout.js";
 import {

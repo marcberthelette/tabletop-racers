@@ -7,7 +7,7 @@ import { createObjects } from "../../src/game/objects.js";
 import { createOpponents } from "../../src/game/opponents.js";
 import { spotBar } from "../../src/game/placing.js";
 import { SPOT_TYPES } from "../../src/game/spots.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { OBJECTS, partlyOnRoad } from "../objects.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */

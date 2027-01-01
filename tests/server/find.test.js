@@ -1,8 +1,7 @@
 // Spec 17-01: the list of published tracks, most tried first, and their authors' names.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BUILT_IN } from "../../server/boards.js";
-import { fingerprintOf, start } from "./helpers.js";
+import { BUILT_IN, fingerprintOf, start } from "./helpers.js";
 
 const OPEN = { limits: { ipCalls: 100_000, ipNew: 1000, newPerDay: 1000 } };
 

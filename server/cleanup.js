@@ -2,7 +2,8 @@
 // 12 months, a claimed name with no run after 7 days (owner answer #34), and locks on names that
 // have had no failure for a week. Run at start and then hourly. Deleting a player deletes their
 // token hashes and runs with them (foreign keys), and frees the name. An author of a published track
-// is not removed for having no time (spec 20-01), so Delete my times costs no one their tracks.
+// is not removed for having no time (spec 20-01), so Delete my times costs no one their tracks,
+// and neither is one whose times the owner's reset took (spec 40-03).
 import { FORGET } from "./locks.js";
 
 export const DAY = 24 * 60 * 60 * 1000;
@@ -20,7 +21,7 @@ const UNUSED = 7 * DAY;
 export function cleanup(db, now) {
   const unused = db
     .prepare(
-      `DELETE FROM players WHERE created <= ? AND NOT EXISTS
+      `DELETE FROM players WHERE created <= ? AND kept IS NULL AND NOT EXISTS
         (SELECT 1 FROM results WHERE results.player = players.id AND results.time IS NOT NULL)
         AND id NOT IN (SELECT author FROM names WHERE author IS NOT NULL)
         AND id NOT IN

@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "40"
 updated: 2026-12-31
 ---
 # Spec 40-02: eight new built-in tracks
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2026-12-31
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-40]]
 **Pass:** later: changes something shipped
@@ -54,6 +54,8 @@ Needs: [[spec-40-01-server-built-ins]] (built-ins are known by id) and [[epic-39
 - "Has an obstacle" is for the eight lap tracks, not A to B.
 - `fixed()` in `src/game/tracks.js` takes each track's table size.
 - The pull request shows a picture of each track.
+- Short loop holds a mug and a cereal box; Long loop's honey and pads were placed by hand. Toast rack is laid by hand (the generator adds one crossroads at most). A piece's tile may be mirrored, written `"flip"`.
+- A time saved under a built-in's id alone (from before track codes) is left where it is for the redrawn tracks, not moved to the new layout.
 - Best times and ghosts a phone holds for the old tracks are left where they are, unused. A saved copy of an old track stays the player's own.
 - `layersOf` in `src/main.js` compares the whole id, so a player's track on a built-in's road keeps its gates.
 
@@ -70,6 +72,6 @@ Needs: [[spec-40-01-server-built-ins]] (built-ins are known by id) and [[epic-39
 - **Share.** Given a built-in's share link, when opened, then the game says "You already have <name>".
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says what changed
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` says what changed
+- [x] `make check` passes

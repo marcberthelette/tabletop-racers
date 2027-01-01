@@ -4,7 +4,7 @@ import { TOY_CAR } from "../../src/game/cars.js";
 import { createDrive } from "../../src/game/drive.js";
 import { createRace } from "../../src/game/race.js";
 import { RULES_VERSION } from "../../src/game/rules.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 import { BREAKFAST } from "../../src/game/worlds.js";
 import { drifter, oneGate } from "../drifter.js";
 

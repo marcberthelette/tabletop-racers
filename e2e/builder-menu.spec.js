@@ -1,6 +1,6 @@
 // The builder menu, the manual builder's palette and the checkpoint, obstacle, Tiles and Generate
 // screens (epic 34).
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { expect, test } from "@playwright/test";
 import { expectFits, SIZES } from "./layout.js";
 import { BARE_GAP_LAP } from "../tests/jumps.js";

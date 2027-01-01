@@ -7,7 +7,7 @@ import { createDrive, surfaceUnder } from "../../src/game/drive.js";
 import { readTrackId, surfacesOf, trackId } from "../../src/game/layers.js";
 import { createOpponents } from "../../src/game/opponents.js";
 import { isLine } from "../../src/game/track.js";
-import { SHORT_LOOP, TRACKS } from "../../src/game/tracks.js";
+import { SHORT_LOOP, TRACKS } from "../old-tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 

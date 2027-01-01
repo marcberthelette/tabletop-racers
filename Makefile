@@ -76,4 +76,11 @@ reset-player:
 	@command -v docker >/dev/null || { echo "Docker is not installed: see docs/current/server.md" >&2; exit 1; }
 	docker compose exec -T server node server/reset-player.js "$(PLAYER)"
 
-.PHONY: setup-tools setup lint format types unit build budget e2e e2e-android e2e-iphone deps-scan quality check start server publish reset-player
+# The owner's command (spec 40-03): empty every leaderboard and drop the old built-in tracks, on
+# the machine that runs the server; players and their tracks stay. Without CONFIRM=yes it only says
+# what it would delete. Never run by CI or an agent.
+reset-boards:
+	@command -v docker >/dev/null || { echo "Docker is not installed: see docs/current/server.md" >&2; exit 1; }
+	docker compose exec -T server node server/reset-boards.js $(if $(filter yes,$(CONFIRM)),--confirm)
+
+.PHONY: setup-tools setup lint format types unit build budget e2e e2e-android e2e-iphone deps-scan quality check start server publish reset-player reset-boards

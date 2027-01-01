@@ -1,4 +1,5 @@
 // Editing a tile track. Pure: every edit returns a new track.
+import { replacementOf } from "./tracks.js";
 import { gatesOf, roadGateLine, roadGates, everyRouteGated, withGates } from "./gates.js";
 import { surfacesOf, trackId, writeLayers } from "./layers.js";
 import { roadPoint } from "./objects.js";
@@ -468,9 +469,10 @@ export function readBuilt(data) {
 }
 
 /**
- * The saved or built-in track a reference points to, or null when it is gone.
+ * The saved or built-in track a reference points to, or null when it is gone. A reference to a
+ * built-in that has been redrawn (spec 40-02) points to the new one of the same name.
  * @template {{ id: string }} S
- * @template {{ code: string | null }} B
+ * @template {{ id: string, code: string | null }} B
  * @param {BuiltRef | null} ref @param {readonly S[]} saved @param {readonly B[]} builtIn
  * @returns {{ saved: S } | { builtIn: B } | null}
  */
@@ -480,6 +482,7 @@ export function findBuilt(ref, saved, builtIn) {
     const found = saved.find((t) => t.id === ref.id);
     return found ? { saved: found } : null;
   }
-  const found = builtIn.find((t) => t.code === ref.code);
+  const id = replacementOf(ref.code);
+  const found = builtIn.find((t) => t.code === ref.code) ?? builtIn.find((t) => t.id === id);
   return found ? { builtIn: found } : null;
 }

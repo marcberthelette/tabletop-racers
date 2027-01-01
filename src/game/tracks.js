@@ -1,7 +1,7 @@
 // The built-in tracks, each laid along a route of moves from its start tile, so it is valid by
 // construction: every tile opens towards the one before and the one after.
 
-import { edges } from "./track.js";
+import { TABLES, edges } from "./track.js";
 
 /** @typedef {import("./track.js").Track} Track */
 /** @typedef {import("./track.js").Tile} Tile */
@@ -64,214 +64,387 @@ export function lay(cols, rows, start, route, mode) {
   return { cols, rows, tiles };
 }
 
-/** A rectangle, clockwise, starting westwards along the bottom. */
-export const SHORT_LOOP = lay(8, 5, { x: 3, y: 4 }, "WWWNNNNEEEEEEESSSSWWWW", "laps");
-/** Longer, with a U-bend in the top: twice the corners. */
-export const LONG_LOOP = lay(12, 8, { x: 6, y: 7 }, "WWWWWNNNNNNEEESSSEEENNNEEESSSSSSWWWW", "laps");
 /** Up, over and down to a finish at the far side. */
 export const A_TO_B = lay(12, 8, { x: 1, y: 6 }, "EEENNNNNEEESSSEEESS", "aToB");
 
 /**
- * Fixed tiles, from the generator of spec 10-01 at the seed in each comment. They are written out
- * here so a later change to the generator never changes them or their best times (A-032).
- * @param {[number, number, TileType, import("./track.js").Rotation][]} tiles
+ * A lap track written out: fixed tiles and spots (specs 40-02 and A-032), mostly from the generator
+ * at the seed in each comment, so a later change to the generator never changes them or their best
+ * times.
+ * @param {import("./track.js").TableSize} table
+ * @param {[number, number, TileType, import("./track.js").Rotation, ("boost" | "flip")?][]} tiles
+ *   `flip` mirrors the piece, `boost` is a pad on it
+ * @param {{ open?: true, boosts?: true,
+ *   spots: [import("./spots.js").SpotName, number, number][] }} extras
  * @returns {Track}
  */
-const fixed = (tiles) => ({
-  cols: 12,
-  rows: 8,
-  tiles: tiles.map(([x, y, type, rotation]) => ({ x, y, type, rotation })),
+const fixed = (table, tiles, { spots, ...switches }) => ({
+  cols: TABLES[table][0],
+  rows: TABLES[table][1],
+  ...switches,
+  tiles: tiles.map(([x, y, type, rotation, extra]) => ({
+    x,
+    y,
+    type,
+    rotation,
+    ...(extra === "boost" && { item: extra }),
+    ...(extra === "flip" && { flip: true }),
+  })),
+  spots: spots.map(([type, x, y]) => ({ type, x, y })),
 });
 
-/** Egg cup: seed 51, 18 tiles. */
-const EGG_CUP = fixed([
-  [2, 0, "curve", 0],
-  [3, 0, "straight", 90],
-  [4, 0, "straight", 90],
-  [5, 0, "startFinish", 90],
-  [6, 0, "straight", 90],
-  [7, 0, "curve", 90],
-  [2, 1, "straight", 0],
-  [7, 1, "straight", 0],
-  [2, 2, "straight", 0],
-  [7, 2, "straight", 0],
-  [2, 3, "curve", 270],
-  [3, 3, "curve", 90],
-  [4, 3, "curve", 0],
-  [5, 3, "straight", 90],
-  [6, 3, "straight", 90],
-  [7, 3, "curve", 180],
-  [3, 4, "curve", 270],
-  [4, 4, "curve", 180],
-]);
+/** Short loop: first lap, narrow road. Seed 50; spots from seed 39. */
+export const SHORT_LOOP = fixed(
+  "small",
+  [
+    [0, 0, "curve", 0],
+    [1, 0, "straight", 90],
+    [2, 0, "straight", 90],
+    [3, 0, "straight", 90],
+    [4, 0, "straight", 90],
+    [5, 0, "curve", 90],
+    [5, 1, "curve", 270],
+    [6, 1, "curve", 90],
+    [6, 2, "straight", 0],
+    [6, 3, "curve", 180],
+    [5, 3, "straight", 90],
+    [4, 3, "straight", 90],
+    [3, 3, "startFinish", 90],
+    [2, 3, "straight", 90],
+    [1, 3, "straight", 90],
+    [0, 3, "curve", 270],
+    [0, 2, "straight", 0],
+    [0, 1, "straight", 0],
+  ],
+  {
+    spots: [
+      ["mug", 3.5, 2.5],
+      ["box-across", 6, 5],
+    ],
+  },
+);
 
-/** Butter dish: seed 13, 22 tiles. */
-const BUTTER_DISH = fixed([
-  [1, 0, "curve", 0],
-  [2, 0, "straight", 90],
-  [3, 0, "straight", 90],
-  [4, 0, "straight", 90],
-  [5, 0, "straight", 90],
-  [6, 0, "straight", 90],
-  [7, 0, "curve", 90],
-  [0, 1, "curve", 0],
-  [1, 1, "curve", 180],
-  [7, 1, "straight", 0],
-  [0, 2, "straight", 0],
-  [7, 2, "straight", 0],
-  [0, 3, "straight", 0],
-  [7, 3, "straight", 0],
-  [0, 4, "curve", 270],
-  [1, 4, "straight", 90],
-  [2, 4, "straight", 90],
-  [3, 4, "startFinish", 90],
-  [4, 4, "straight", 90],
-  [5, 4, "straight", 90],
-  [6, 4, "straight", 90],
-  [7, 4, "curve", 180],
-]);
+/** Long loop: speed, long straights and boost pads. Seed 76, centred; the pads and the honey by hand. */
+export const LONG_LOOP = fixed(
+  "large",
+  [
+    [0, 3, "curve", 0],
+    [1, 3, "straight", 90],
+    [2, 3, "straight", 90],
+    [3, 3, "straight", 90],
+    [4, 3, "straight", 90],
+    [5, 3, "straight", 90],
+    [6, 3, "straight", 90],
+    [7, 3, "startFinish", 90],
+    [8, 3, "straight", 90],
+    [9, 3, "straight", 90, "boost"],
+    [10, 3, "straight", 90],
+    [11, 3, "straight", 90],
+    [12, 3, "straight", 90],
+    [13, 3, "straight", 90],
+    [14, 3, "curve", 180],
+    [14, 2, "curve", 0],
+    [15, 2, "curve", 90],
+    [15, 3, "straight", 0],
+    [15, 4, "straight", 0],
+    [15, 5, "straight", 0],
+    [15, 6, "curve", 180],
+    [14, 6, "straight", 90],
+    [13, 6, "straight", 90],
+    [12, 6, "straight", 90, "boost"],
+    [11, 6, "straight", 90],
+    [10, 6, "straight", 90],
+    [9, 6, "straight", 90],
+    [8, 6, "curve", 270],
+    [8, 5, "curve", 90],
+    [7, 5, "curve", 0],
+    [7, 6, "curve", 180],
+    [6, 6, "straight", 90],
+    [5, 6, "straight", 90],
+    [4, 6, "straight", 90, "boost"],
+    [3, 6, "straight", 90],
+    [2, 6, "straight", 90],
+    [1, 6, "straight", 90],
+    [0, 6, "curve", 270],
+    [0, 5, "straight", 0],
+    [0, 4, "straight", 0],
+  ],
+  {
+    spots: [
+      ["honey-m", 7, 6.5],
+      ["plate", 7, 2],
+    ],
+  },
+);
 
-/** Jam jar: seed 43, 26 tiles. */
-const JAM_JAR = fixed([
-  [1, 0, "curve", 0],
-  [2, 0, "straight", 90],
-  [3, 0, "curve", 90],
-  [4, 0, "curve", 0],
-  [5, 0, "straight", 90],
-  [6, 0, "straight", 90],
-  [7, 0, "straight", 90],
-  [8, 0, "straight", 90],
-  [9, 0, "straight", 90],
-  [10, 0, "curve", 90],
-  [1, 1, "straight", 0],
-  [3, 1, "curve", 270],
-  [4, 1, "curve", 180],
-  [10, 1, "straight", 0],
-  [1, 2, "straight", 0],
-  [10, 2, "straight", 0],
-  [1, 3, "curve", 270],
-  [2, 3, "straight", 90],
-  [3, 3, "straight", 90],
-  [4, 3, "straight", 90],
-  [5, 3, "startFinish", 90],
-  [6, 3, "straight", 90],
-  [7, 3, "straight", 90],
-  [8, 3, "straight", 90],
-  [9, 3, "straight", 90],
-  [10, 3, "curve", 180],
-]);
+/** Egg cup: wide road. Seed 3; spots from seed 7, the milk moved onto the table. */
+const EGG_CUP = fixed(
+  "medium",
+  [
+    [4, 0, "wideCurve", 0],
+    [6, 0, "wideStraight", 90],
+    [7, 0, "wideStraight", 90],
+    [8, 0, "wideStartFinish", 90],
+    [9, 0, "wideStraight", 90],
+    [10, 0, "wideCurve", 90],
+    [10, 2, "wideStraight", 0],
+    [10, 3, "wideStraight", 0],
+    [10, 4, "wideCurve", 180],
+    [9, 4, "wideStraight", 90],
+    [8, 4, "wideStraight", 90],
+    [6, 4, "wideCurve", 0],
+    [6, 6, "wideCurve", 180],
+    [5, 6, "wideStraight", 90],
+    [4, 6, "wideStraight", 90],
+    [2, 6, "wideCurve", 270],
+    [2, 5, "wideStraight", 0],
+    [2, 4, "wideStraight", 0],
+    [2, 2, "wideCurve", 0],
+    [4, 2, "wideCurve", 180],
+  ],
+  {
+    spots: [
+      ["bowl", 6.5, 5],
+      ["milk-l", 6, 7],
+    ],
+  },
+);
 
-/** Toast rack: seed 29, 28 tiles. */
-const TOAST_RACK = fixed([
-  [2, 0, "curve", 0],
-  [3, 0, "curve", 90],
-  [4, 0, "curve", 0],
-  [5, 0, "curve", 90],
-  [1, 1, "curve", 0],
-  [2, 1, "curve", 180],
-  [3, 1, "curve", 270],
-  [4, 1, "curve", 180],
-  [5, 1, "curve", 270],
-  [6, 1, "straight", 90],
-  [7, 1, "curve", 90],
-  [1, 2, "straight", 0],
-  [7, 2, "straight", 0],
-  [1, 3, "straight", 0],
-  [4, 3, "curve", 0],
-  [5, 3, "curve", 90],
-  [7, 3, "startFinish", 0],
-  [1, 4, "curve", 270],
-  [2, 4, "straight", 90],
-  [3, 4, "curve", 90],
-  [4, 4, "straight", 0],
-  [5, 4, "straight", 0],
-  [6, 4, "curve", 0],
-  [7, 4, "curve", 180],
-  [3, 5, "curve", 270],
-  [4, 5, "curve", 180],
-  [5, 5, "curve", 270],
-  [6, 5, "curve", 180],
-]);
+/** Butter dish: narrow and wide. Seed 34; spots from seed 1. */
+const BUTTER_DISH = fixed(
+  "medium",
+  [
+    [8, 2, "innerTurn", 270],
+    [10, 2, "straight", 90],
+    [11, 2, "curve", 90],
+    [11, 3, "straight", 0],
+    [11, 4, "straight", 0],
+    [11, 5, "startFinish", 0],
+    [11, 6, "straight", 0],
+    [11, 7, "curve", 180],
+    [10, 7, "straight", 90],
+    [8, 6, "widen", 270],
+    [7, 6, "wideStraight", 90],
+    [6, 6, "wideStraight", 90],
+    [5, 6, "wideStraight", 90],
+    [4, 6, "wideStraight", 90],
+    [2, 6, "wideCurve", 270],
+    [2, 5, "wideStraight", 0],
+    [2, 4, "wideStraight", 0],
+    [2, 2, "outerTurn", 270, "flip"],
+    [4, 2, "straight", 90],
+    [5, 2, "curve", 180],
+    [5, 1, "straight", 0],
+    [5, 0, "curve", 0],
+    [6, 0, "widen", 90],
+    [8, 0, "wideCurve", 90],
+  ],
+  {
+    spots: [
+      ["mug", 10, 1],
+      ["honey-s", 9, 3],
+    ],
+  },
+);
 
-/** Cereal bowl: seed 30, 32 tiles. */
-const CEREAL_BOWL = fixed([
-  [1, 0, "curve", 0],
-  [2, 0, "straight", 90],
-  [3, 0, "straight", 90],
-  [4, 0, "straight", 90],
-  [5, 0, "straight", 90],
-  [6, 0, "startFinish", 90],
-  [7, 0, "straight", 90],
-  [8, 0, "straight", 90],
-  [9, 0, "straight", 90],
-  [10, 0, "curve", 90],
-  [1, 1, "straight", 0],
-  [10, 1, "straight", 0],
-  [1, 2, "straight", 0],
-  [10, 2, "straight", 0],
-  [0, 3, "curve", 0],
-  [1, 3, "curve", 180],
-  [10, 3, "straight", 0],
-  [0, 4, "curve", 270],
-  [1, 4, "curve", 90],
-  [10, 4, "straight", 0],
-  [1, 5, "curve", 270],
-  [2, 5, "straight", 90],
-  [3, 5, "straight", 90],
-  [4, 5, "straight", 90],
-  [5, 5, "straight", 90],
-  [6, 5, "straight", 90],
-  [7, 5, "straight", 90],
-  [8, 5, "curve", 90],
-  [9, 5, "curve", 0],
-  [10, 5, "curve", 180],
-  [8, 6, "curve", 270],
-  [9, 6, "curve", 180],
-]);
+/** Jam jar: two jumps. Seed 10, a second jump with `addJump` at seed 1; spot from seed 3. */
+const JAM_JAR = fixed(
+  "medium",
+  [
+    [2, 1, "curve", 0],
+    [3, 1, "straight", 90],
+    [4, 1, "straight", 90],
+    [5, 1, "startFinish", 90],
+    [6, 1, "straight", 90],
+    [7, 1, "straight", 90],
+    [8, 1, "curve", 90],
+    [8, 2, "straight", 0],
+    [8, 3, "curve", 270],
+    [9, 3, "curve", 90],
+    [9, 4, "curve", 180],
+    [8, 4, "curve", 0],
+    [8, 5, "straight", 0],
+    [8, 6, "straight", 0],
+    [8, 7, "curve", 180],
+    [7, 7, "straight", 90],
+    [3, 7, "straight", 90],
+    [2, 7, "curve", 270],
+    [2, 6, "straight", 0],
+    [2, 2, "straight", 0],
+    [2, 3, "jump", 0],
+    [4, 7, "jump", 90],
+  ],
+  {
+    spots: [["bowl", 7.5, 2.5]],
+  },
+);
 
-/** Teapot: seed 58, 40 tiles. */
-const TEAPOT = fixed([
-  [3, 0, "curve", 0],
-  [4, 0, "curve", 90],
-  [5, 0, "curve", 0],
-  [6, 0, "straight", 90],
-  [7, 0, "straight", 90],
-  [8, 0, "startFinish", 90],
-  [9, 0, "straight", 90],
-  [10, 0, "curve", 90],
-  [1, 1, "curve", 0],
-  [2, 1, "straight", 90],
-  [3, 1, "curve", 180],
-  [4, 1, "curve", 270],
-  [5, 1, "curve", 180],
-  [10, 1, "straight", 0],
-  [1, 2, "curve", 270],
-  [2, 2, "straight", 90],
-  [3, 2, "straight", 90],
-  [4, 2, "curve", 90],
-  [8, 2, "curve", 0],
-  [9, 2, "curve", 90],
-  [10, 2, "straight", 0],
-  [2, 3, "curve", 0],
-  [3, 3, "straight", 90],
-  [4, 3, "curve", 180],
-  [5, 3, "curve", 0],
-  [6, 3, "curve", 90],
-  [8, 3, "straight", 0],
-  [9, 3, "straight", 0],
-  [10, 3, "straight", 0],
-  [2, 4, "curve", 270],
-  [3, 4, "straight", 90],
-  [4, 4, "straight", 90],
-  [5, 4, "curve", 180],
-  [6, 4, "curve", 270],
-  [7, 4, "curve", 90],
-  [8, 4, "straight", 0],
-  [9, 4, "curve", 270],
-  [10, 4, "curve", 180],
-  [7, 5, "curve", 270],
-  [8, 5, "curve", 180],
-]);
+/** Toast rack: two crossroads, by hand; spots from seed 1. */
+const TOAST_RACK = fixed(
+  "medium",
+  [
+    [2, 3, "startFinish", 90],
+    [3, 3, "straight", 90],
+    [4, 3, "cross", 0],
+    [5, 3, "straight", 90],
+    [6, 3, "straight", 90],
+    [7, 3, "cross", 0],
+    [8, 3, "straight", 90],
+    [9, 3, "straight", 90],
+    [10, 3, "curve", 180],
+    [10, 2, "straight", 0],
+    [10, 1, "curve", 90],
+    [9, 1, "straight", 90],
+    [8, 1, "straight", 90],
+    [7, 1, "curve", 0],
+    [7, 2, "straight", 0],
+    [7, 4, "straight", 0],
+    [7, 5, "curve", 180],
+    [6, 5, "straight", 90],
+    [5, 5, "straight", 90],
+    [4, 5, "curve", 270],
+    [4, 4, "straight", 0],
+    [4, 2, "straight", 0],
+    [4, 1, "curve", 90],
+    [3, 1, "straight", 90],
+    [2, 1, "straight", 90],
+    [1, 1, "curve", 0],
+    [1, 2, "straight", 0],
+    [1, 3, "curve", 270],
+  ],
+  {
+    spots: [
+      ["box-across", 10.5, 1],
+      ["cereal-s", 5.5, 3],
+    ],
+  },
+);
+
+/** Cereal bowl: split ways. Seed 4; spots from seed 1. */
+const CEREAL_BOWL = fixed(
+  "large",
+  [
+    [3, 0, "curve", 0],
+    [4, 0, "straight", 90],
+    [5, 0, "curve", 90],
+    [5, 1, "curve", 270],
+    [6, 1, "straight", 90],
+    [7, 1, "curve", 180],
+    [7, 0, "curve", 0],
+    [8, 0, "straight", 90],
+    [9, 0, "straight", 90],
+    [10, 0, "straight", 90],
+    [11, 0, "startFinish", 90],
+    [12, 0, "straight", 90],
+    [13, 0, "straight", 90],
+    [14, 0, "curve", 90],
+    [14, 1, "straight", 0],
+    [14, 2, "straight", 0],
+    [14, 3, "straight", 0],
+    [14, 4, "straight", 0],
+    [14, 5, "curve", 180],
+    [13, 5, "straight", 90],
+    [12, 5, "straight", 90],
+    [11, 5, "curve", 0],
+    [11, 6, "curve", 180],
+    [10, 6, "curve", 0],
+    [10, 7, "curve", 180],
+    [9, 7, "curve", 270],
+    [9, 6, "curve", 90],
+    [8, 6, "curve", 270],
+    [8, 5, "curve", 90],
+    [7, 5, "straight", 90],
+    [6, 5, "junction", 270],
+    [5, 5, "straight", 90],
+    [4, 5, "straight", 90],
+    [3, 5, "straight", 90],
+    [2, 5, "curve", 270],
+    [2, 4, "junction", 180, "flip"],
+    [2, 3, "straight", 0],
+    [2, 2, "straight", 0],
+    [2, 1, "curve", 0],
+    [3, 1, "curve", 180],
+    [6, 4, "curve", 90],
+    [5, 4, "straight", 90],
+    [4, 4, "straight", 90],
+    [3, 4, "straight", 90],
+  ],
+  {
+    spots: [
+      ["cup", 13, 6.5],
+      ["cereal-l", 6.5, 6.5],
+    ],
+  },
+);
+
+/** Teapot: everything: open table, random boosts, spills and every solid object. Seed 9; spots from seed 54. */
+const TEAPOT = fixed(
+  "large",
+  [
+    [6, 0, "outerTurn", 270, "flip"],
+    [8, 0, "straight", 90],
+    [9, 0, "curve", 90],
+    [9, 1, "straight", 0],
+    [9, 2, "straight", 0],
+    [9, 3, "straight", 0],
+    [9, 4, "straight", 0],
+    [9, 5, "curve", 180],
+    [8, 5, "straight", 90],
+    [7, 5, "curve", 0],
+    [7, 6, "curve", 270],
+    [8, 6, "straight", 90],
+    [9, 6, "curve", 90],
+    [9, 7, "straight", 0],
+    [9, 8, "curve", 180],
+    [8, 8, "straight", 90],
+    [6, 8, "widen", 270, "flip"],
+    [5, 8, "wideStraight", 90],
+    [4, 8, "wideStraight", 90],
+    [3, 8, "wideStraight", 90],
+    [2, 8, "wideStraight", 90],
+    [0, 8, "innerTurn", 180, "flip"],
+    [1, 7, "straight", 0],
+    [1, 6, "straight", 0],
+    [1, 5, "straight", 0],
+    [1, 4, "startFinish", 0],
+    [1, 3, "straight", 0],
+    [1, 2, "straight", 0],
+    [1, 1, "curve", 0],
+    [2, 1, "straight", 90],
+    [3, 1, "curve", 90],
+    [3, 2, "straight", 0],
+    [3, 3, "curve", 270],
+    [4, 2, "widen", 90, "flip"],
+    [6, 2, "wideCurve", 180],
+  ],
+  {
+    open: true,
+    boosts: true,
+    spots: [
+      ["box-across", 2.5, 0.5],
+      ["bowl", 0.5, 1],
+      ["cereal-s", 3, 1],
+      ["milk-s", 7, 1],
+      ["milk-m", 8.5, 1],
+      ["honey-s", 10.5, 1.5],
+      ["milk-m", 2.5, 2.5],
+      ["honey-s", 4, 2.5],
+      ["box-down", 1, 3],
+      ["mug", 7.5, 3.5],
+      ["honey-m", 9, 3.5],
+      ["cereal-l", 7.5, 5],
+      ["cereal-s", 1, 5.5],
+      ["milk-s", 2.5, 5.5],
+      ["milk-l", 2.5, 7],
+      ["cup", 8.5, 7.5],
+      ["milk-l", 5.5, 8.5],
+      ["milk-m", 1.5, 9],
+      ["cereal-s", 8, 9],
+      ["plate", 10.5, 9],
+      ["cereal-l", 4, 9.5],
+    ],
+  },
+);
 
 /** @type {{ id: string, name: string, mode: Mode, track: Track }[]} */
 export const TRACKS = [
@@ -285,3 +458,31 @@ export const TRACKS = [
   { id: "teapot", name: "Teapot", mode: "laps", track: TEAPOT },
   { id: "a-to-b", name: "A to B", mode: "aToB", track: A_TO_B },
 ];
+
+/**
+ * The codes of the eight lap tracks before spec 40-02, in the order of `TRACKS`: a phone that last
+ * raced or built one is shown the new track of the same name, and the reset (spec 40-03) deletes
+ * their boards.
+ */
+export const RETIRED_CODES = [
+  "T1LIFDECAgAICA",
+  "T1KKHFGAIAIIEEIIAIA",
+  "T1EGFDAIIGmCA",
+  "T1FIFDEAQEAGQQ",
+  "T1DKEEDAEEAGkQQ",
+  "T1CHGGDElpZBJShY",
+  "T1DLHGAAgCaQAJpCA",
+  "T1FKGHAIChQplgoUKGlg",
+];
+
+/**
+ * The ids of the built-in tracks whose layout spec 40-02 replaced: every lap track.
+ */
+export const REDRAWN_IDS = TRACKS.filter((t) => t.mode === "laps").map((t) => t.id);
+
+/**
+ * The id of the built-in track that took the place of a retired code, or null: what shows it is the
+ * new track of the same name.
+ * @param {string} code
+ */
+export const replacementOf = (code) => REDRAWN_IDS[RETIRED_CODES.indexOf(code)] ?? null;

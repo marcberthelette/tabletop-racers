@@ -12,7 +12,7 @@ import { EVERY, FIELDS } from "../../src/game/ghost.js";
 import { TOY_CAR } from "../../src/game/cars.js";
 import { createRecorder } from "../../src/game/ghost.js";
 import { createRace } from "../../src/game/race.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { drifter, oneGate } from "../drifter.js";
 import { honest } from "../honest.js";
 

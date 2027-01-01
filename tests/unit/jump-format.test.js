@@ -7,7 +7,7 @@ import { readLayers, writeLayers } from "../../src/game/layers.js";
 import { readLink } from "../../src/game/link.js";
 import { borders, footprint, jumpParts, ports, sizeOf } from "../../src/game/pieces.js";
 import { checkTrack, readTrack, writeTrack } from "../../src/game/track.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 import { BARE_GAP_LAP, GAP_ROAD_LAP, WIDE_START_JUMP_LAP } from "../jumps.js";
 import { WIDE_LAP } from "../wide.js";
 

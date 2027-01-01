@@ -12,7 +12,7 @@ import {
   turn,
 } from "../../src/game/builder.js";
 import { checkTrack } from "../../src/game/track.js";
-import { A_TO_B, SHORT_LOOP } from "../../src/game/tracks.js";
+import { A_TO_B, SHORT_LOOP } from "../old-tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 

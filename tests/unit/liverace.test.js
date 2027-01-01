@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRace } from "../../src/game/race.js";
 import { makeCar } from "../../src/game/cars.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 import {
   looksOf,
   DRAW_DELAY,

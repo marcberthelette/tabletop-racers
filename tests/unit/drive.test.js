@@ -5,7 +5,7 @@ import { TOY_CAR } from "../../src/game/cars.js";
 import { OFF_ROAD, createDrive, offTable, onRoad, startPose } from "../../src/game/drive.js";
 import { mulberry32 } from "../../src/game/rng.js";
 import { checkTrack } from "../../src/game/track.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 

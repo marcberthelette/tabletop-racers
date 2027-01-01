@@ -5,7 +5,7 @@ import { TOY_CAR } from "../../src/game/cars.js";
 import { createDrive, surfaceUnder } from "../../src/game/drive.js";
 import { createOpponents } from "../../src/game/opponents.js";
 import { isLine } from "../../src/game/track.js";
-import { TRACKS } from "../../src/game/tracks.js";
+import { TRACKS } from "../old-tracks.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 /** @typedef {import("../../src/game/spots.js").SpotName} SpotName */

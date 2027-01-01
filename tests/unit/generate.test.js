@@ -5,7 +5,7 @@ import { emptyTrack, sameTiles } from "../../src/game/builder.js";
 import { generateLap, roadLength } from "../../src/game/generate.js";
 import { footprint, isStartFinish, isWide } from "../../src/game/pieces.js";
 import { TABLES, checkTrack } from "../../src/game/track.js";
-import { SHORT_LOOP } from "../../src/game/tracks.js";
+import { SHORT_LOOP } from "../old-tracks.js";
 
 const SEEDS = Array.from({ length: 1000 }, (_, i) => i + 1);
 const BANDS = /** @type {const} */ ({ small: [14, 21], medium: [22, 29], long: [30, 40] });

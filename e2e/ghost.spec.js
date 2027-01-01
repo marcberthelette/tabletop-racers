@@ -1,7 +1,7 @@
 // The ghost of the best run: a see-through car that replays it (spec 04-01).
 import { expect, test } from "@playwright/test";
 import { writeCode } from "../src/game/code.js";
-import { SHORT_LOOP } from "../src/game/tracks.js";
+import { SHORT_LOOP } from "../tests/old-tracks.js";
 import { autopilot } from "../tests/autopilot.js";
 import { KITCHEN, open, race, tap, wait, pick, ready, toBuilder } from "./helpers.js";
 

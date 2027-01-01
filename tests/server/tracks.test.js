@@ -6,10 +6,9 @@ import { rmSync } from "node:fs";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { RULES_VERSION } from "../../src/game/rules.js";
-import { BUILT_IN } from "../../server/boards.js";
 import { cleanup, DAY } from "../../server/cleanup.js";
 import { openDatabase } from "../../server/db.js";
-import { fingerprintOf, newId, run, start } from "./helpers.js";
+import { BUILT_IN, fingerprintOf, newId, run, start } from "./helpers.js";
 
 const SEND = "11111111-1111-4111-8111-111111111111";
 const OWN = fingerprintOf("my own track");
@@ -48,7 +47,7 @@ test("a database of format 5 moves up to the current format and loses no time, g
   `);
   old.close();
   const db = openDatabase(file);
-  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "11");
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value, "12");
   const results = db
     .prepare(
       `SELECT t.fingerprint, r.laps, r.layer, r.time, r.saved, r.entry, r.place, r.tries
