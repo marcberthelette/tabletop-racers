@@ -8,7 +8,7 @@ import { createOpponents } from "../../src/game/opponents.js";
 import { spotBar } from "../../src/game/placing.js";
 import { SPOT_TYPES } from "../../src/game/spots.js";
 import { TRACKS } from "../old-tracks.js";
-import { OBJECTS, partlyOnRoad } from "../objects.js";
+import { FLAT_BOXES, OBJECTS, partlyOnRoad } from "../objects.js";
 
 /** @typedef {import("../../src/game/track.js").Track} Track */
 /** @typedef {import("../../src/game/spots.js").SpotName} SpotName */
@@ -32,7 +32,7 @@ const bar = (/** @type {SpotName} */ type, /** @type {number} */ x, /** @type {n
 
 test("the five types are appended, so no index moves", () => {
   assert.deepEqual(
-    SPOT_TYPES.slice(13).map((t) => [t.type, t.kind, t.circles?.[0][2] ?? t.box]),
+    SPOT_TYPES.slice(13, 19).map((t) => [t.type, t.kind, t.circles?.[0][2] ?? t.box]),
     [
       ["cup", "cup", 0.55],
       ["mug", "mug", 0.3],
@@ -128,7 +128,10 @@ function bumped(/** @type {SpotName} */ type, /** @type {number} */ air = 0) {
   };
   const car = {
     state: /** @type {any} */ (state),
-    push: () => void (nose ??= state.y - TOY_CAR.length / 2),
+    // A loop hit on the way pushes too, but moves no car.
+    push: (/** @type {any} */ by) => {
+      if (by.dx || by.dy) nose ??= state.y - TOY_CAR.length / 2;
+    },
   };
   for (let i = 0; i < 180 && nose === null; i++) {
     objects.step([car]);
@@ -144,6 +147,10 @@ test("solid: a car bounces off each object at the edge of its shape, and flies o
     ["plate", 0.95],
     ["box-across", 0.225],
     ["box-down", 0.725],
+    ["flatbox-up", 1],
+    ["flatbox-right", 0.725],
+    ["flatbox-down", 1],
+    ["flatbox-left", 0.725],
   ])) {
     const nose = /** @type {number} */ (bumped(type));
     assert.ok(Math.abs(nose - (2 + half)) < 0.02, `${type} ${nose}`);
@@ -158,7 +165,7 @@ test("an object is listed with its kind and type, and is solid even on a start p
   ]);
 });
 
-for (const type of OBJECTS) {
+for (const type of [...OBJECTS, ...FLAT_BOXES]) {
   test(`computer: a ${type} partly on each built-in loop is passed on Hard`, () => {
     for (const t of TRACKS.filter((t) => t.mode === "laps")) {
       const spots = partlyOnRoad(t.track, type);

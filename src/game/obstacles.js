@@ -29,7 +29,7 @@ const BETWEEN = 0.5;
 /** How often a solid may stand partly on the road; else off it while there is room. */
 const ON_ROAD = 0.25;
 /** The kinds that stand solid. */
-const SOLIDS = /** @type {const} */ (["cup", ...OBJECT_KINDS]);
+const SOLIDS = /** @type {const} */ (["cup", ...OBJECT_KINDS.filter((k) => k !== "flatbox")]);
 /** The road kept clear after the start/finish piece, and before it, where the grid stands. */
 const AFTER = 2;
 const BEFORE = 1;

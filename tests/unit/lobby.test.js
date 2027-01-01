@@ -1712,3 +1712,18 @@ test("a built-in with objects is known by its id: a player's same road keeps its
   assert.equal(to(send({ surfaces, layers: gates }), "a")[0].reason, "bad_track");
   assert.equal(to(send({ layers: gates }), "a")[0].type, "state");
 });
+
+// The flat cereal box (spec 39-06): level 6.
+test("surfaces: a game from before the flat box cannot be given or join a track with one", () => {
+  const w = world();
+  const send = (/** @type {string} */ key, /** @type {unknown} */ message, level = 0) =>
+    w.send(key, message, w.now, level);
+  const flat = surfacesOf(
+    String(writeLayers({ ...SHORT_LOOP, spots: [{ type: "flatbox-up", x: 1, y: 1 }] }, "laps")),
+  );
+  assert.ok(flat);
+  assert.deepEqual(to(send("x", create({ surfaces: flat }), 5), "x"), refused);
+  const code = codeOf(send("a", create({ surfaces: flat }), 6));
+  assert.deepEqual(send("b", join(code), 5).outdated, ["b"]);
+  assert.deepEqual(send("c", join(code), 6).outdated, []);
+});

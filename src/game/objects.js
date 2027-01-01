@@ -8,7 +8,7 @@ import { BOUNCE, circles } from "./collision.js";
 import { STEP, offTable } from "./drive.js";
 import { borders, centre, footprint, isBend, jumpParts, kerbs, lane, spaced } from "./pieces.js";
 import { shapeOf, toShape } from "./shapes.js";
-import { SPOT_TYPES, isObjectKind } from "./spots.js";
+import { SPOT_TYPES, isObjectKind, spillOf } from "./spots.js";
 import { FALL_STEPS } from "./race.js";
 import { isLine } from "./track.js";
 
@@ -176,6 +176,12 @@ function laid(track, mode) {
   for (const { type, x, y } of track.spots ?? []) {
     const kind = KINDS.get(type);
     if (isObjectKind(kind)) things.push({ kind, type, x, y });
+    // A flat box's spill: loops as a heap's, those off the table or on a start piece left out.
+    for (const loop of spillOf({ type, x, y })) {
+      if (!offTable(track, loop.x, loop.y) && !onLine(track, mode, loop.x, loop.y)) {
+        things.push({ kind: "cereal", ...loop });
+      }
+    }
     if (type !== "cup" && type !== "cereal-s" && type !== "cereal-l") continue;
     if (onLine(track, mode, x, y)) continue;
     if (type === "cup") things.push({ kind: "cup", x, y });

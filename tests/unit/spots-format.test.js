@@ -70,6 +70,10 @@ test("the spot types keep their order, each a kind with circles or a box", () =>
       "plate",
       "box-across",
       "box-down",
+      "flatbox-up",
+      "flatbox-right",
+      "flatbox-down",
+      "flatbox-left",
     ],
   );
   const width = (/** @type {string} */ type) => {
@@ -197,7 +201,7 @@ test("one spelling: order, repeats, too many and out of range are bad", () => {
   }
   assert.equal(read(`P1${spot(13, 23, 15)}`).ok, true);
   assert.equal(read(`P1${spot(18, 0, 0)}`).ok, true);
-  assert.deepEqual(read(`P1${spot(19, 0, 0)}`), newer);
+  assert.deepEqual(read(`P1${spot(23, 0, 0)}`), newer);
   assert.deepEqual(read(`P1${spot(0, 0, 0)}A`), bad);
   assert.deepEqual(read("O1BB"), bad);
   assert.deepEqual(read(`P1${two[0]}.O1B`), bad);
