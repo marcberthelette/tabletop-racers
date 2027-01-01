@@ -1,12 +1,12 @@
 ---
 type: epic
-status: In progress
+status: Complete
 epic: "39"
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Epic 39: solid objects around the track
 
-**Status:** In progress — 2026-12-31
+**Status:** Complete — 2027-01-01
 **Epic review:** done 2026-12-31
 **Kind:** Feature
 
