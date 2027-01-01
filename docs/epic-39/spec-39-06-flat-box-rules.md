@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "39"
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Spec 39-06: the flat cereal box, the rules
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2027-01-01
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
@@ -73,6 +73,9 @@ Provides: [[spec-39-07-flat-box-art]], [[spec-39-08-flat-box-builder]] and [[spe
 - **Old phone.** Given a lobby member on level 5, when the track has a flat box, then the track is refused.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says what changed
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` says what changed
+- [x] `make check` passes
+
+## Status notes
+- `make quality` and the Android browser tests were run while building; the iPhone browser tests run only in CI, which gates the merge.

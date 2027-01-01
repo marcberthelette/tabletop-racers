@@ -6,12 +6,12 @@ import { TOY_CAR } from "../../src/game/cars.js";
 import { generateLap } from "../../src/game/generate.js";
 import { trackId } from "../../src/game/layers.js";
 import { generateSpots } from "../../src/game/obstacles.js";
-import { createObjects, roadLine, roadPoint } from "../../src/game/objects.js";
+import { LOOP_RADIUS, createObjects, roadLine, roadPoint } from "../../src/game/objects.js";
 import { createOpponents } from "../../src/game/opponents.js";
 import { footprint, isStartFinish, jumpParts } from "../../src/game/pieces.js";
 import { spotBar } from "../../src/game/placing.js";
 import { between, shapeOf, toShape } from "../../src/game/shapes.js";
-import { MAX_SPOTS, SPOT_TYPES, isObjectKind } from "../../src/game/spots.js";
+import { MAX_SPOTS, SPOT_TYPES, isObjectKind, spillOf } from "../../src/game/spots.js";
 import { checkTrack, placesOf } from "../../src/game/track.js";
 import { TRACKS } from "../old-tracks.js";
 
@@ -178,7 +178,7 @@ test("the start and the two cells after it, and the one before, are clear", () =
   }
 });
 
-test("more is more, and all eight kinds appear", () => {
+test("more is more, and all nine kinds appear", () => {
   const sum = AMOUNTS.map((amount) =>
     ALL.reduce((n, t, i) => n + (generateSpots(i, t, amount).spots?.length ?? 0), 0),
   );
@@ -188,7 +188,7 @@ test("more is more, and all eight kinds appear", () => {
       (s) => SPOT_TYPES.find((k) => k.type === s.type)?.kind,
     ),
   );
-  assert.equal(kinds.size, 8);
+  assert.equal(kinds.size, 9);
 });
 
 test("same seed, same spots; the spots there are replaced by a different set", () => {
@@ -272,4 +272,39 @@ test("computer: every built-in loop with generated layouts is finished on Hard",
       assert.ok(finishes(out), `${name} seed ${seed}: ${JSON.stringify(out.spots)}`);
     }
   }
+});
+
+// Spec 39-09: the flat cereal box and its spill.
+test("flat box: laid on some layouts, at most one, with its whole spill clear", () => {
+  let laid = 0;
+  made.forEach((track, seed) => {
+    const spots = generateSpots(seed, track, "many").spots ?? [];
+    const boxes = spots.filter((s) => s.type.startsWith("flatbox"));
+    assert.ok(boxes.length <= 1, `seed ${seed}`);
+    if (!boxes.length) return;
+    laid += 1;
+    const [box] = boxes;
+    const at = `seed ${seed}: ${box.type} at ${box.x},${box.y}`;
+    assert.equal(spotBar(track, "laps", box), null, at);
+    const check = checkTrack(track, "laps");
+    assert.ok(check.ok);
+    for (const loop of spillOf(box)) {
+      assert.ok(loop.x > 0 && loop.x < track.cols && loop.y > 0 && loop.y < track.rows, at);
+      for (const c of footprint(check.path[0])) {
+        assert.ok(fromCell(c, loop.x, loop.y, LOOP_RADIUS) > 0, `${at}: a loop on the start`);
+      }
+      for (const other of spots.filter((s) => s !== box)) {
+        const type = SPOT_TYPES.find((t) => t.type === other.type);
+        if (solid(other)) {
+          const { far } = toShape(shapeOf(other.type), loop.x - other.x, loop.y - other.y);
+          assert.ok(far >= LOOP_RADIUS - 1e-9, `${at}: ${other.type} on the spill`);
+        }
+        for (const [dx, dy, r] of solid(other) ? [] : (type?.circles ?? [])) {
+          const apart = Math.hypot(loop.x - other.x - dx, loop.y - other.y - dy);
+          assert.ok(apart >= r + LOOP_RADIUS - 1e-9, `${at}: ${other.type} in the spill`);
+        }
+      }
+    }
+  });
+  assert.ok(laid > 20, `${laid} of ${made.length}`);
 });

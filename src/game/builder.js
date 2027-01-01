@@ -327,7 +327,9 @@ function padAt(track, mode, x, y) {
 /**
  * Tap a point of the table with a kind picked (spec 30-05): an empty one takes its smallest size,
  * a spot of the kind goes one size up and after the largest goes, and another kind's spot is
- * replaced. A box's second size is the same box turned down, and one that may not lie so goes. With no spot there, a boost pad's arrows take the pad off.
+ * replaced. A box's second size is the same box turned down, and one that may not lie so goes. A
+ * flat box takes the first side it may open to, and at each tap the next, after the last it goes
+ * (spec 39-08). With no spot there, a boost pad's arrows take the pad off.
  * @param {Track} track @param {Mode} mode @param {SpotKind} kind
  * @param {number} x @param {number} y in tiles
  * @returns {{ ok: true, track: Track } | { ok: false, reason: "full" | "line" | "road" }}
@@ -335,9 +337,8 @@ function padAt(track, mode, x, y) {
 export function tapSpot(track, mode, kind, x, y) {
   const spots = track.spots ?? [];
   const hit = spotAt(track, x, y);
-  const smallest = /** @type {typeof SPOT_TYPES[number]} */ (
-    SPOT_TYPES.find((t) => t.kind === kind)
-  ).type;
+  const sizes = SPOT_TYPES.filter((t) => t.kind === kind).map((t) => t.type);
+  const smallest = sizes[0];
   if (!hit) {
     const pad = padAt(track, mode, x, y);
     if (pad) {
@@ -365,10 +366,13 @@ export function tapSpot(track, mode, kind, x, y) {
     if (hidden < 0) return { ok: false, reason: "full" };
     kept.splice(hidden, 1);
   }
+  // A flat box passes over the sides it may not open to.
+  const turned = kind === "flatbox" ? sizes.slice(sizes.indexOf(next.type)) : [next.type];
+  next.type = turned.find((type) => !spotBar(track, mode, { ...next, type })) ?? next.type;
   const bar = spotBar(track, mode, next);
   if (bar) {
     // A box that cannot be turned goes, as at the last tap (spec 39-03).
-    if (kind === "box" && hit && kindOf(hit) === kind) {
+    if ((kind === "box" || kind === "flatbox") && hit && kindOf(hit) === kind) {
       return { ok: true, track: withSpots(track, others) };
     }
     return { ok: false, reason: bar };

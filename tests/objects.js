@@ -23,7 +23,7 @@ function reaches(/** @type {Track} */ track, /** @type {any} */ spot) {
 
 /**
  * Allowed places for a type where its shape lies partly on a loop's road, spread round it.
- * @param {Track} track @param {(typeof OBJECTS)[number]} type
+ * @param {Track} track @param {import("../src/game/spots.js").SpotName} type
  */
 export function partlyOnRoad(track, type) {
   const found = [];
@@ -36,3 +36,11 @@ export function partlyOnRoad(track, type) {
   const step = Math.max(1, Math.floor(found.length / PLACES));
   return found.filter((_, i) => i % step === 0).slice(0, PLACES);
 }
+
+/** The flat cereal box of spec 39-06, open to each side. */
+export const FLAT_BOXES = /** @type {const} */ ([
+  "flatbox-up",
+  "flatbox-right",
+  "flatbox-down",
+  "flatbox-left",
+]);

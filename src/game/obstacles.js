@@ -1,13 +1,13 @@
 // Obstacles laid at random on and beside a track's course (specs 33-03 and 39-04): the solid
 // objects, mostly off the road, then spills and cereal heaps, leaving the start clear, the ramps of
 // a jump free and a narrow road passable. Pure: the seed comes in as an argument.
-import { roadLine } from "./objects.js";
+import { LOOP_RADIUS, roadLine } from "./objects.js";
 import { below, shuffled } from "./extras.js";
 import { footprint, jumpParts } from "./pieces.js";
 import { spotBar } from "./placing.js";
 import { mulberry32 } from "./rng.js";
 import { between, shapeOf, toShape } from "./shapes.js";
-import { MAX_SPOTS, OBJECT_KINDS, SPOT_TYPES, cleanSpots } from "./spots.js";
+import { MAX_SPOTS, OBJECT_KINDS, SPOT_TYPES, cleanSpots, spillOf } from "./spots.js";
 import { checkTrack, placesOf } from "./track.js";
 
 /**
@@ -30,6 +30,13 @@ const BETWEEN = 0.5;
 const ON_ROAD = 0.25;
 /** The kinds that stand solid. */
 const SOLIDS = /** @type {const} */ (["cup", ...OBJECT_KINDS]);
+/** The sides a flat box opens to, each with its way (spec 39-09). */
+const OPENINGS = /** @type {const} */ ([
+  ["flatbox-up", 0, -1],
+  ["flatbox-right", 1, 0],
+  ["flatbox-down", 0, 1],
+  ["flatbox-left", -1, 0],
+]);
 /** The road kept clear after the start/finish piece, and before it, where the grid stands. */
 const AFTER = 2;
 const BEFORE = 1;
@@ -165,8 +172,32 @@ export function generateSpots(seed, track, amount) {
     // Nor is a pitcher's middle on the road as laid, which a wide piece's outline may miss.
     const middle = (/** @type {Sample} */ p) => Math.hypot(p.x - spot.x, p.y - spot.y);
     if (type === "cup" && road.some((p) => middle(p) < p.half)) return null;
+    // A flat box's spill too is on the table, off the start and its stretch of road.
+    const spilled = spillOf(spot).every(
+      ({ x, y }) =>
+        x > 0 &&
+        x < track.cols &&
+        y > 0 &&
+        y < track.rows &&
+        squares.every((c) => fromCell(x, y, c) > LOOP_RADIUS) &&
+        near.every((p) => Math.hypot(p.x - x, p.y - y) >= LOOP_RADIUS + p.half),
+    );
+    if (!spilled) return null;
     return { on: road.some((p) => room(p) < p.half) };
   };
+  /** The openings of a flat box on a point, the one towards the road's nearest point first. */
+  const facing = (/** @type {{ x: number, y: number }} */ at) => {
+    const far = (/** @type {Sample} */ p) => Math.hypot(p.x - at.x, p.y - at.y);
+    const to = road.reduce((best, p) => (far(p) < far(best) ? p : best));
+    const towards = (/** @type {typeof OPENINGS[number]} */ [, x, y]) =>
+      x * (to.x - at.x) + y * (to.y - at.y);
+    return [...OPENINGS].sort((a, b) => towards(b) - towards(a)).map(([type]) => type);
+  };
+  /** Whether a spot's shape keeps out of another's spill. */
+  const outOfSpill = (/** @type {Spot} */ spot, /** @type {Spot} */ spilled) =>
+    spillOf(spilled).every(
+      (l) => toShape(shapeOf(spot.type), l.x - spot.x, l.y - spot.y).far >= LOOP_RADIUS,
+    );
   /** What a check said of a type on a point, asked once. @template T @param {(type: Spot["type"], point: typeof points[number]) => T} check */
   const once = (check) => {
     /** @type {Map<string, Map<object, T>>} */
@@ -200,18 +231,32 @@ export function generateSpots(seed, track, amount) {
     while (spots.length < solids) {
       const onToo = random() < ON_ROAD;
       let placed = null;
-      for (const { type } of drawn(random, SOLIDS)) {
-        const free = (/** @type {typeof points[number]} */ p) => {
-          const found = standing(type, p);
+      // One flat box a layout at most.
+      const kinds = spots.some((s) => spillOf(s).length)
+        ? SOLIDS.filter((k) => k !== "flatbox")
+        : SOLIDS;
+      for (const { type, kind } of drawn(random, kinds)) {
+        const free = (/** @type {Spot["type"]} */ as, /** @type {typeof points[number]} */ p) => {
+          const found = standing(as, p);
+          const spot = { type: as, x: p.x, y: p.y };
           return (
             found !== null &&
             (onToo || !found.on) &&
-            spots.every((o) => between(shapeOf(type), p, shapeOf(o.type), o) >= BETWEEN)
+            spots.every(
+              (o) =>
+                between(shapeOf(as), p, shapeOf(o.type), o) >= BETWEEN &&
+                outOfSpill(o, spot) &&
+                outOfSpill(spot, o),
+            )
           );
         };
-        const point = open.find(free);
+        // A flat box takes any side that fits a point, the one towards the road first.
+        const sides = (/** @type {typeof points[number]} */ p) =>
+          kind === "flatbox" ? facing(p) : [type];
+        const point = open.find((p) => sides(p).some((as) => free(as, p)));
         if (!point) continue;
-        placed = { type, x: point.x, y: point.y };
+        const as = /** @type {Spot["type"]} */ (sides(point).find((t) => free(t, point)));
+        placed = { type: as, x: point.x, y: point.y };
         break;
       }
       if (!placed) break;
@@ -231,7 +276,11 @@ export function generateSpots(seed, track, amount) {
       /** @type {Spot | typeof points[number]} */ p,
     ) =>
       (type.circles ?? []).every(([dx, dy, r]) =>
-        objects.every((o) => toShape(shapeOf(o.type), p.x + dx - o.x, p.y + dy - o.y).far >= r),
+        objects.every(
+          (o) =>
+            toShape(shapeOf(o.type), p.x + dx - o.x, p.y + dy - o.y).far >= r &&
+            spillOf(o).every((l) => Math.hypot(l.x - p.x - dx, l.y - p.y - dy) >= r + LOOP_RADIUS),
+        ),
       );
     let open = shuffled(random, points);
     while (spots.length < Math.min(wanted, MAX_SPOTS - objects.length)) {

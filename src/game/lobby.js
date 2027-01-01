@@ -5,7 +5,15 @@
 import { DEFAULT_LOOK, PATTERNS, PRIMARIES, SECONDARIES, isThemed, keptLook } from "./cars.js";
 import { readCode } from "./code.js";
 import { HIT_STRENGTHS, SKID_STEPS } from "./collision.js";
-import { hasObjects, readLayers, sizeOfLayers, sizeTrack, surfacesOf, trackId } from "./layers.js";
+import {
+  hasFlatBoxes,
+  hasObjects,
+  readLayers,
+  sizeOfLayers,
+  sizeTrack,
+  surfacesOf,
+  trackId,
+} from "./layers.js";
 import { readName } from "./names.js";
 import { GRID_ORDERS, RACE_COUNTS, addRace, gridFor, newStandings } from "./tournament.js";
 import { TRACKS } from "./tracks.js";
@@ -184,11 +192,12 @@ const readsCode = (tracks, code) => Number(code[1]) <= Math.max(2, tracks);
  * The version of the item set a game must read to race these surfaces, as its `hello.surfaces`
  * says: 0 none, 2 a speed boost pad (spec 28-02), 3 an open table, random boosts or spots
  * (spec 30-07), 4 a table that is not Medium (spec 34-02), 5 a mug, bowl, plate or cereal box
- * (spec 39-01). Level 1 was the retired spills and objects.
+ * (spec 39-01), 6 a flat cereal box (spec 39-06). Level 1 was the retired spills and objects.
  * @param {{ surfaces: string }} held surfaces that have read
  */
 function itemsLevel({ surfaces }) {
   if (surfaces === "") return 0;
+  if (hasFlatBoxes(surfaces)) return 6;
   if (hasObjects(surfaces)) return 5;
   if (sizeOfLayers(surfaces) !== "medium") return 4;
   return /(^|\.)[OP]1/.test(surfaces) ? 3 : 2;

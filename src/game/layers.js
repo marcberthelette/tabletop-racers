@@ -70,10 +70,18 @@ export const surfacesOf = (layers) =>
 /** The index of the first type of the objects of spec 39-01. */
 const FIRST_OBJECT = spotIndex("mug");
 /** Whether surfaces that have read name an object a game of before spec 39-01 does not know. */
-export const hasObjects = (/** @type {string} */ surfaces) =>
-  (section(surfaces, "P").slice(2).match(/.{3}/g) ?? []).some(
-    (spot) => B.indexOf(spot[0]) >= FIRST_OBJECT,
+export const hasObjects = (/** @type {string} */ surfaces) => hasSpotFrom(surfaces, FIRST_OBJECT);
+/** The index of the first flat cereal box (spec 39-06). */
+const FIRST_FLAT_BOX = spotIndex("flatbox-up");
+/** Whether surfaces that have read name a flat box, which a game of before it does not know. */
+export const hasFlatBoxes = (/** @type {string} */ surfaces) =>
+  hasSpotFrom(surfaces, FIRST_FLAT_BOX);
+/** @param {string} surfaces @param {number} first an index in `SPOT_TYPES` */
+function hasSpotFrom(surfaces, first) {
+  return (section(surfaces, "P").slice(2).match(/.{3}/g) ?? []).some(
+    (spot) => B.indexOf(spot[0]) >= first,
   );
+}
 /** The "G1" section of a layers string alone, or "": what of it is not identity (spec 36-01). @param {string} layers */
 export const routeOf = (layers) => section(layers, "G");
 /**

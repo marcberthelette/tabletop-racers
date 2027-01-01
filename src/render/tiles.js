@@ -7,7 +7,7 @@ import { TOY_CAR } from "../game/cars.js";
 import { GATE_SHAPE, LEAN, POST, gateShape } from "../game/gate-shape.js";
 import { createObjects, edgeLoops } from "../game/objects.js";
 import { kerbs, sizeOf, spaced } from "../game/pieces.js";
-import { SPOT_TYPES, liveSpots } from "../game/spots.js";
+import { SPOT_TYPES, liveSpots, spillOf } from "../game/spots.js";
 import { BREAKFAST } from "../game/worlds.js";
 import { artNested, lineFile } from "./art.js";
 import { padsOf, spillsOf, thingFile } from "./items.js";
@@ -189,11 +189,13 @@ export function gatesSvg(marks, track, world) {
 /**
  * The cups and heaps of the spots, without an open table's edges.
  * @param {import("../game/track.js").Track} track @param {import("../game/track.js").Mode} mode
- * @param {import("../game/worlds.js").World} world
+ * @param {import("../game/worlds.js").World} world @param {boolean} [loops] false for the things
+ *   alone, without a heap's or a spill's loops
  */
-const thingsGroup = (track, mode, world) =>
+const thingsGroup = (track, mode, world, loops = true) =>
   createObjects({ ...track, open: false }, mode, TOY_CAR)
     .objects()
+    .filter((t) => loops || t.kind !== "cereal")
     .map((t) => group(t.kind, [itemSvg(world, thingFile(t), t.x, t.y)]))
     .join("");
 
@@ -239,7 +241,9 @@ export function spotSvg(type, world) {
   const sizes = [0, 1].map((i) => Math.max(...bounds.map((b) => b[i + 2])) + past - lows[i]);
   const one = { cols: 1, rows: 1, tiles: [], spots: [{ type, x: 0, y: 0 }] };
   const view = [...lows, ...sizes].map((v) => +v.toFixed(3)).join(" ");
-  return `<svg viewBox="${view}" aria-hidden="true">${spillsGroup(one, world)}${thingsGroup(one, "laps", world)}</svg>`;
+  // A flat box alone, without its spill; a heap is its loops.
+  const loops = !/^flatbox-/.test(type);
+  return `<svg viewBox="${view}" aria-hidden="true">${spillsGroup(one, world)}${thingsGroup(one, "laps", world, loops)}</svg>`;
 }
 
 /**
@@ -293,7 +297,9 @@ function cropOf(track) {
   const box = boxOf(track);
   let [left, top, right, bottom] = [box.x, box.y, box.x + box.cols, box.y + box.rows];
   for (const spot of liveSpots(track)) {
-    for (const [low, high, far, deep] of boundsOf(spot.type)) {
+    // A flat box's spill is part of the picture (spec 39-08).
+    const spill = spillOf(spot).map(({ x, y }) => [x - spot.x, y - spot.y, x - spot.x, y - spot.y]);
+    for (const [low, high, far, deep] of [...boundsOf(spot.type), ...spill]) {
       left = Math.min(left, Math.max(0, spot.x + low));
       top = Math.min(top, Math.max(0, spot.y + high));
       right = Math.max(right, Math.min(track.cols, spot.x + far));

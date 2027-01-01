@@ -3,7 +3,7 @@ import { onRoad } from "./drive.js";
 import { onLine } from "./objects.js";
 import { centre, footprint, jumpParts, ports } from "./pieces.js";
 import { shapeOf, spanOn, toShape } from "./shapes.js";
-import { SPOT_TYPES, isObjectKind } from "./spots.js";
+import { SPOT_TYPES, isObjectKind, spillOf } from "./spots.js";
 import { isLine } from "./track.js";
 
 /**
@@ -88,7 +88,8 @@ function overLine(/** @type {Track} */ track, /** @type {import("./spots.js").Sp
 /**
  * Why a spot may not lie where it is, on a track that can be raced or not: its shape, or for cereal
  * its middle, reaches a start or finish piece (`line`), or it stands in the road (`road`): an object
- * past the middle of a road, a pitcher with its middle on one. Else null.
+ * past the middle of a road, a pitcher with its middle on one. A flat box's spill may not reach a
+ * start or finish piece either, but may lie on the road. Else null.
  * @param {Track} track @param {import("./track.js").Mode} mode
  * @param {import("./spots.js").Spot} spot
  * @returns {"line" | "road" | null}
@@ -98,6 +99,7 @@ export function spotBar(track, mode, spot) {
   if (kind === "cereal") return onLine(track, mode, spot.x, spot.y) ? "line" : null;
   if (kind !== "cup" && !isObjectKind(kind)) return null;
   if (overLine(track, spot)) return "line";
+  if (spillOf(spot).some((p) => onLine(track, mode, p.x, p.y))) return "line";
   if (kind === "cup") return onRoad(track, spot.x, spot.y) ? "road" : null;
   return overRoad(track, spot) ? "road" : null;
 }
