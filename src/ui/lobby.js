@@ -191,6 +191,9 @@ export function createLobbyScreen(options) {
     // Once its first race has started, who races is settled.
     const settledRacers = Boolean(tournament && !tournament.done && tournament.standings.length);
     byId("lobby-code-big").textContent = /** @type {string} */ (state.code);
+    // A spectator's screen may be a TV that the others read the code from (issue 564).
+    byId("room-code").hidden = !me?.spectating;
+    byId("room-code-letters").textContent = /** @type {string} */ (state.code);
     panel.update({
       track: /** @type {string} */ (state.track),
       layers: typeof state.layers === "string" ? state.layers : "",
