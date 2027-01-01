@@ -2,7 +2,7 @@
 type: spec
 status: Complete
 epic: "40"
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Spec 40-02: eight new built-in tracks
 
@@ -75,3 +75,8 @@ Needs: [[spec-40-01-server-built-ins]] (built-ins are known by id) and [[epic-39
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/` says what changed
 - [x] `make check` passes
+
+## Status notes
+Checked live on 2027-01-01, build 504ddf1:
+- The best time and ghost of Short loop came back after a reload, a phone that last raced the old Short loop was shown the new one, and its share link said "You already have Short loop": by the agent, in an emulated Android on the live site.
+- The tracks on a real phone: confirmed by the owner.

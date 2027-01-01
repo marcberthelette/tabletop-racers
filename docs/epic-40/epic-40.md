@@ -1,12 +1,12 @@
 ---
 type: epic
-status: Specified
+status: Complete
 epic: "40"
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Epic 40: new built-in tracks
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2027-01-01
 **Kind:** Feature
 
 ## Goal
