@@ -2,7 +2,7 @@
 type: spec
 status: Complete
 epic: "40"
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Spec 40-01: built-in tracks with objects, on the server
 
@@ -45,3 +45,8 @@ Provides: [[spec-40-02-new-tracks]] builds on this.
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/` says what changed
 - [x] `make check` passes
+
+## Status notes
+Checked live on 2027-01-01, build 504ddf1:
+- A two-phone lobby on Teapot raced with its objects on both: by the agent, in an emulated Android on the live site.
+- A time on a new track shows on its board: confirmed by the owner.

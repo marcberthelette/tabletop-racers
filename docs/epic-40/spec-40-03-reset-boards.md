@@ -2,7 +2,7 @@
 type: spec
 status: Complete
 epic: "40"
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Spec 40-03: reset the leaderboard
 
@@ -60,3 +60,7 @@ Needs: [[spec-40-02-new-tracks]] gives `RETIRED_CODES` in `src/game/tracks.js`, 
 - [x] Each scenario passes as a test, written first
 - [x] `docs/current/` says what changed
 - [x] `make check` passes
+
+## Status notes
+Checked live on 2027-01-01, build 504ddf1:
+- After the reset, name and PIN still work: confirmed by the owner.
