@@ -471,8 +471,8 @@ function remove(state, lobby, member, now, out) {
     return;
   }
   const drivers = racing(lobby);
-  // Spectators cannot keep a lobby open (spec 15-08).
-  if (drivers.length === 0) {
+  // Spectators cannot keep a lobby open (spec 15-08), but a spectating host does (issue 564).
+  if (drivers.length === 0 && lobby.host === member.id) {
     close(state, lobby, now, out, "empty");
     return;
   }
@@ -621,12 +621,12 @@ function setReady(lobby, member, m, now, out) {
 }
 
 /**
- * Watch, or race again (spec 15-08). The host always races. It does not count as activity, so it
- * never keeps an idle room open.
+ * Watch, or race again (spec 15-08), the host too: a TV can run the room (issue 564). It does not
+ * count as activity, so it never keeps an idle room open.
  * @param {Lobby} lobby @param {Member} member @param {any} m @param {Out} out
  */
 function setSpectating(lobby, member, m, out) {
-  if (lobby.phase !== "room" || lobby.host === member.id || started(lobby)) return;
+  if (lobby.phase !== "room" || started(lobby)) return;
   if (typeof m.on !== "boolean" || member.spectating === m.on) return;
   member.spectating = m.on;
   if (member.nameless) member.name = stranger(m.on);

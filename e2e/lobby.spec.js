@@ -634,7 +634,6 @@ test("spectate: the row says Spectating, Start does not wait, and Race goes back
   const a = await host(browser, testInfo);
   const b = await guest(browser, testInfo, a.code);
   const c = await guest(browser, testInfo, a.code);
-  await expect(a.page.locator("#lobby-spectate")).toBeHidden();
   expect((await c.locator("#lobby-spectate").boundingBox()).height).toBeGreaterThanOrEqual(44);
   await tapId(c, "#lobby-spectate");
   await expect(c.locator("#lobby-spectate")).toHaveText("Race");
@@ -655,6 +654,26 @@ test("spectate: with only spectators beside the host it waits for someone to rac
   await tapId(b, "#lobby-spectate");
   await expect(a.page.locator("#lobby-line")).toHaveText("Waiting for someone to race");
   await expect(a.page.locator("#lobby-start")).toBeDisabled();
+});
+
+test("the host spectates: a screen that runs the room and starts the others' race", async ({
+  browser,
+}, testInfo) => {
+  const a = await host(browser, testInfo);
+  await tapId(a.page, "#lobby-spectate");
+  await expect(a.page.locator("#lobby-spectate")).toHaveText("Race");
+  const first = a.page.locator("#lobby-members li").nth(0);
+  await expect(first).toContainText("Host");
+  await expect(first).toContainText("Spectating");
+  const b = await guest(browser, testInfo, a.code);
+  const c = await guest(browser, testInfo, a.code);
+  await ready(b);
+  await ready(c);
+  await expect(a.page.locator("#lobby-ready")).toBeHidden();
+  await tapId(a.page, "#lobby-start");
+  await expect.poll(() => a.page.evaluate(() => window.__game.screen())).toBe("race");
+  await expect(a.page.locator("#hud")).toBeHidden();
+  await expect.poll(() => b.evaluate(() => window.__game.screen())).toBe("race");
 });
 
 test("watch only: Join opens a spectator room with no Ready, and is off the next time", async ({

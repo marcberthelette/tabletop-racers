@@ -1103,9 +1103,51 @@ test("a spectator needs no ready: the race starts and lists the racers only", ()
   assert.deepEqual([...start.members].sort(), [idOf(w, code, "a"), idOf(w, code, "b")].sort());
 });
 
-test("the host cannot spectate", () => {
+test("the host can spectate: stays host, and starts a race it is not in", () => {
+  const { w, code } = room(3);
+  const out = w.send("a", spectate(true));
+  assert.equal(to(out, "b")[0].host, idOf(w, code, "a"));
+  assert.equal(membersOf(out)[0].spectating, true);
+  const start = to(w.send("a", { type: "start" }), "a").find(
+    (/** @type {any} */ m) => m.type === "start",
+  );
+  assert.deepEqual([...start.members].sort(), [idOf(w, code, "b"), idOf(w, code, "c")].sort());
+});
+
+test("a spectating host still needs two racers", () => {
   const { w } = room(2);
-  nothing(w.send("a", spectate(true)));
+  w.send("a", spectate(true));
+  assert.deepEqual(to(w.send("a", { type: "start" }), "a"), [{ type: "refused", reason: "alone" }]);
+});
+
+test("a room stays open for a spectating host with no racer, until the host leaves", () => {
+  const { w, code } = room(1);
+  w.send("a", spectate(true));
+  w.send("b", join(code));
+  w.send("b", { type: "leave" });
+  assert.equal(lobbyOf(w, code).host, idOf(w, code, "a"));
+  w.send("c", watch(code));
+  const out = w.send("a", { type: "leave" });
+  assert.deepEqual(to(out, "c"), [{ type: "closed", reason: "empty" }]);
+  assert.equal(lobbyOf(w, code), undefined);
+});
+
+test("when every racer leaves a race, a spectating host is back in the room", () => {
+  const { w, code } = room(3);
+  w.send("a", spectate(true));
+  const start = w.send("a", { type: "start" });
+  w.advance(to(start, "a").find((/** @type {any} */ m) => m.type === "start").at);
+  w.send("b", { type: "leave" });
+  const out = w.send("c", { type: "leave" });
+  assert.deepEqual(types(out, "a"), ["results", "state"]);
+  assert.equal(lobbyOf(w, code).phase, "room");
+});
+
+test("a spectating host who leaves is followed by a racer", () => {
+  const { w, code } = room(2);
+  w.send("a", spectate(true));
+  w.send("a", { type: "leave" });
+  assert.equal(lobbyOf(w, code).host, idOf(w, code, "b"));
 });
 
 test("spectate outside the room, or with on not a boolean, is ignored", () => {
