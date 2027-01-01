@@ -21,7 +21,7 @@ Start from the latest default branch.
 6. **The epic says `**Epic review:** done <date>`.** If its issues still lack `ready` and that review is merged, do step 5 only. Otherwise compare each spec with the review commit (`git log -S'**Epic review:** done' --format=%H -1 -- <epic file>`), ignoring status lines and Definition of done ticks, and count new specs. No change: say it was already reviewed and ask before running again.
 
 ## 2. Hold
-Create or continue branch `review/epic-NN`. Remove `ready` from the epic's open issues that are not `built`, `blocked` or `in-progress`, so nothing is built during the review: `gh api -X DELETE repos/{owner}/{repo}/issues/{n}/labels/ready`. Say which.
+Create or continue branch `review/epic-NN`. Remove `ready` from the epic's open issues that are not `built` or `in-progress`, `blocked` ones included (an owner's answer would restart them), so nothing is built during the review: `gh api -X DELETE repos/{owner}/{repo}/issues/{n}/labels/ready`. Say which.
 
 ## 3. Review and ask
 1. Start one new agent with the Agent tool, `subagent_type: general-purpose`, `model: opus`. Never `fork`. Its prompt is the fenced prompt of `docs/epic-review.md` with `<NN>` filled in and nothing else. If you cannot start one, stop and tell the owner to paste the prompt into a new Opus session.
@@ -36,7 +36,7 @@ Create or continue branch `review/epic-NN`. Remove `ready` from the epic's open 
 3. Merge (squash) only when `check` and `guard` are green and there is no `guarded` label. Running this skill is the owner asking. Otherwise leave it open, say why and stop: after the owner merges, `/review-epic NN` releases the issues.
 
 ## 5. Release
-Only once the review is on the default branch. Add `ready` to the epic's open `feature` issues whose body links one of its specs and that are not `built`, `blocked` or `in-progress`. A spec with no issue yet goes through `/design-review`, which files it with `ready`.
+Only once the review is on the default branch. Add `ready` to the epic's open `feature` issues whose body links one of its specs and that are not `built` or `in-progress` (a `blocked` one stays blocked). A spec with no issue yet goes through `/design-review`, which files it with `ready`.
 
 Finish with the findings, the pull request and whether it merged, and which issues are `ready`.
 

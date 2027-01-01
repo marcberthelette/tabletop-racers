@@ -36,7 +36,7 @@ GUARDRAILS = [
     (r"^(Makefile|\.golangci\.yml|\.pre-commit-config\.yaml|\.gitleaks[^/]*)$", "guardrails: check configuration"),
     (r"^scripts/(common\.mk|(docs_only|install-tools|openapi_check|wait-checks|github-setup|cloud-setup)\.sh|template_check\.py)$", "guardrails: check configuration"),
     (r"(^|/)tests?/gates/", "guardrails: gate tests"),
-    (r"(^\.claude/|(^|/)(CLAUDE|AGENTS)\.md$|^docs/shared/|^docs/(design|epic)-review\.md$)", "guardrails: the agent's own limits"),
+    (r"(^\.claude/|(^|/)(CLAUDE|AGENTS)\.md$|^docs/shared/|^docs/(design|epic|code)-review\.md$)", "guardrails: the agent's own limits"),
     (r"^docs/decisions/owner\.md$", "guardrails: owner decisions"),
 ]
 DEFAULT_PATHS = [
@@ -189,7 +189,7 @@ def self_test() -> None:
     for path in (
         ".github/workflows/x.yml", "Makefile", "scripts/common.mk", "pyproject.toml", ".golangci.yml",
         "frontend/package.json", "backend/tests/gates/test_auth.py", "backend/test/gates/auth_test.go",
-        ".claude/skills/a/SKILL.md", "CLAUDE.md", "docs/shared/agent-rules.md", "docs/epic-review.md", "docs/decisions/owner.md",
+        ".claude/skills/a/SKILL.md", "CLAUDE.md", "docs/shared/agent-rules.md", "docs/epic-review.md", "docs/code-review.md", "docs/decisions/owner.md",
         "infra/main.tf", "backend/Dockerfile", "backend/internal/core/auth.go",
         "src/app/session_store.py", ".env.example", "src/app/billing/plan.py",
     ):  # fmt: skip
