@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "39"
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Spec 39-09: Generate obstacles lays the flat box
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2027-01-01
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
@@ -49,6 +49,9 @@ Needs: [[spec-39-06-flat-box-rules]] (types, `spotBar`, the loops). Stands witho
 - **Computer car.** Given every built-in loop with generated layouts over 25 seeds, when a computer car on Hard races, then it finishes.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says what changed
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` says what changed
+- [x] `make check` passes
+
+## Status notes
+- `make quality` and the Android browser tests were run while building; the iPhone browser tests run only in CI, which gates the merge.

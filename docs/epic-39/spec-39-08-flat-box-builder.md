@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "39"
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Spec 39-08: the flat cereal box in the builder and the race
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2027-01-01
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: medium
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
@@ -53,6 +53,9 @@ Needs: [[spec-39-06-flat-box-rules]] (types, `spotBar`, the loops) and [[spec-39
 - **Small phone.** Given 568 by 320, when the Obstacles screen is open, then all buttons are on screen.
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says what changed
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` says what changed
+- [x] `make check` passes
+
+## Status notes
+- `make quality` and the Android browser tests were run while building; the iPhone browser tests run only in CI, which gates the merge.

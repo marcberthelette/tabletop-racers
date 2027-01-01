@@ -1,12 +1,12 @@
 ---
 type: spec
-status: Specified
+status: Complete
 epic: "39"
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Spec 39-07: flat cereal box drawings
 
-**Status:** Specified — 2026-12-31
+**Status:** Complete — 2027-01-01
 **Reviewed:** 2026-12-31 · Model: Sonnet · Effort: medium · Size: small
 **Epic:** [[epic-39]]
 **Pass:** first: builds something not shipped yet
@@ -48,6 +48,9 @@ Needs: the types and shapes of [[spec-39-06-flat-box-rules]]. Provides: [[spec-3
 - **To scale.** Given a drawing, when measured, then its body matches the box within 0.01 tile (pixel theme: within one of its squares).
 
 ## Definition of done
-- [ ] Each scenario passes as a test, written first
-- [ ] `docs/current/` says what changed
-- [ ] `make check` passes
+- [x] Each scenario passes as a test, written first
+- [x] `docs/current/` says what changed
+- [x] `make check` passes
+
+## Status notes
+- `make quality` and the Android browser tests were run while building; the iPhone browser tests run only in CI, which gates the merge.
