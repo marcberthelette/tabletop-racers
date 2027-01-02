@@ -237,8 +237,15 @@ test("New claims the name, turns Sync on, sends the guest's bests, and shows the
   await expect(page.locator("#create")).toBeHidden();
   await expect(page.locator("#account-name")).toHaveText(name);
   await expect(page.locator('[data-sync="sync"]')).toHaveAttribute("aria-pressed", "true");
+  // With Sync on the game also reads the chosen track's ghost (spec 18-02) and record (spec 19-02),
+  // about a second later, so whether they are already here depends on how fast the test runs.
+  const background = /^\/api\/v1\/(players\/[^/]+\/ghosts|boards)\//;
   await expect
-    .poll(() => calls.map((c) => `${c.method} ${c.path.split("/")[3]}`))
+    .poll(() =>
+      calls
+        .filter((c) => !(c.method === "GET" && background.test(c.path)))
+        .map((c) => `${c.method} ${c.path.split("/")[3]}`),
+    )
     .toEqual(["PUT players", "GET version", "POST runs"]);
   expect(calls[0].body).toEqual({
     name,
