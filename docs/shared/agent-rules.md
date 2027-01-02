@@ -19,6 +19,7 @@ Every spec names its pass. **First:** it builds something not shipped yet (shipp
 >
 > During implementation, if a question meets this rule, mark the issue `blocked`, comment why, and move to the next independent issue.
 
+- Every comment you write on an issue or pull request starts with `<!-- agent -->`, so it is not taken for the owner's. A question that blocks an issue, or says what an answer still lacks, starts with `<!-- agent --><!-- question -->`; add `blocked` first and post it second.
 - With no issue to mark, park that part, say why, and continue with what does not depend on it.
 - A new runtime dependency meets the rule. A pinned development or CI tool does not.
 - Migrations, schema, data model and indexes are yours to decide until the first release.
@@ -39,6 +40,7 @@ The owner names the lane: "I have a new bug", "a new tweak" or "a new epic" (des
 - **Anything else** is an epic (new behaviour, a new ability, or a bigger bug): design it first with `/design-epic`, which reviews its specs and ends in `ready` issues. Nothing is built in that session: the owner says when (a scheduled `/work-issue` is their standing go).
 - A bug or tweak is designed in a few lines on its issue: what changes and how to check it. A spec and a review only when the owner asks, and then it is worked after the spec passed.
 - A bug or tweak raised during a design session is filed with neither `ready` nor `in-progress`: change no code until the owner says.
+- Code written for an issue is reviewed by a fresh agent before it merges, a fix made in a chat session included: step 11 of the `work-issue` skill.
 - One problem, one issue: two bugs are two issues. Search for an existing one first.
 - This holds mid-conversation too: a second thing the owner mentions gets its own record before you touch it.
 - No extra record is needed for writing the record itself (`/design-epic`, `/design-review`, `/add-idea`, `/close-epic`) or for further commits on an open pull request that already has one.
@@ -65,6 +67,7 @@ A pull request is `guarded` when it touches any of these:
 - **Security:** authentication, permissions, secrets, encryption or personal data.
 - **Money:** anything that costs or charges money, including paid services, hosting and payments.
 - **The guardrails:** CI workflows, check configuration, these rules, skills, `CLAUDE.md` and `docs/decisions/owner.md`.
+- **Unreviewed code:** on a pull request with code that closes an issue, a review finding left unfixed, a committed secret, a review that could not run or changed something, or code pushed after the review (fixes to its findings, docs only and clean merges of `main` aside). The merge conditions are under "Merge" in the `work-issue` skill.
 
 The spec's `Guarded` line says at design time whether to expect it; the guard and the change itself decide. Label your pull request `guarded` yourself when it meets one, whether or not a check did. When in doubt, label it. Never split a change to avoid the label.
 
@@ -72,7 +75,7 @@ The spec's `Guarded` line says at design time whether to expect it; the guard an
 - Be straight with the owner. When asked for feedback, say how it is: push back on an idea that is odd, badly defined, or contradicts an owner decision (name it). No automatic yes; no objections invented for show.
 - Report faithfully. If a check failed or a step was skipped, say so with the output.
 - Say "unconfirmed" when you cannot verify a fact; prefer the official source.
-- Spend usage carefully: read only what the task needs, search before dumping files, use subagents only for work that is truly parallel.
+- Spend usage carefully: read only what the task needs, search before dumping files, use subagents only for work that is truly parallel, and for the reviews.
 - A red check on your own pull request is fixed there, never filed as a separate bug.
 - `feature` is new work; `bug` is something already shipped that is broken; `tweak` is something shipped that works but needs a small adjustment. Flag a mislabelled issue instead of working it. An issue with none of these labels is a draft.
 - When behaviour changes, update `docs/current/` and the API contract, not old specs or plans.
