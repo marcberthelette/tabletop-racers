@@ -100,8 +100,8 @@ test("a gate on every seam of a Large track costs at most 20% of the frames", as
   page,
   browserName,
 }) => {
-  // The owner's choice (spec 36-06): CI's WebKit draws without a graphics chip, where the gates'
-  // pixels alone cost more than the limit. Android, on the box's graphics card, holds it.
+  // The owner's choice (spec 36-06): CI's WebKit draws without a graphics chip, where it lost
+  // 13–24% of frames to the gates. It is measured on Android only, on the box's graphics card.
   test.skip(browserName === "webkit", "measured on Android only");
   await hold(page, "landscape");
   await page.goto(`/?test#t=${LINK}`);

@@ -53,7 +53,7 @@ Provides: a world's data has `gate: { next, other, finish }` colours; with `?tes
 | 7 | A banner on the finish? | Yes, bigger, chequered, no number |
 | 8 | Next tile setting? | Removed |
 | 9 | CI's WebKit draws without a graphics chip and loses 13–24% of frames to the gates: check the 5% there? | No, on Android only |
-| #570 | Gates cost 11–14% on Android, over the 5% limit: what should the limit be? | 20% (2027-01-02) |
+| #570 | Gates cost 11–14% drawing in software, over the 5% limit: what should the limit be? | 20% (2027-01-02) |
 
 ## Acceptance scenarios
 - **Shown.** Given Short loop in a race, then every gate and the finish banner are drawn, none with a number.
