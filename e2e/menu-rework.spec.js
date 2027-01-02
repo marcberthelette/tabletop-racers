@@ -286,7 +286,8 @@ test("the builder is loops only: no Laps or A to B row, and a saved A to B track
   await expect(page.locator("#grid")).toBeVisible();
   await expect(page.getByRole("button", { name: "A to B", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "Laps", exact: true })).toBeHidden();
-  await expect(page.locator("#problems")).not.toContainText("Route");
+  // No A to B problem. The line starts with the track's random name, which may hold any word.
+  await expect(page.locator("#problems")).toHaveText(/: ready to race$/);
   // Nothing was deleted, and nothing was changed.
   const kept = await page.evaluate(() => localStorage.getItem("tabletop-racers:track:r"));
   expect(JSON.parse(kept)).toMatchObject({ name: "Wobbly Jar", mode: "aToB" });

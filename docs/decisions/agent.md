@@ -1,6 +1,6 @@
 ---
 type: decisions
-updated: 2026-12-31
+updated: 2027-01-02
 ---
 # Agent decisions
 
@@ -278,3 +278,4 @@ One entry per line: `A-N`, date, what, why, how to undo.
 - A-265 (2027-01-01): the flat cereal box (specs 39-06 to 39-09) is built on the session's `claude/` branch with one pull request, as A-256. Why: one code pull request at a time, and the four are of one epic. Undo: revert the pull request.
 - A-266 (2027-01-01): solid things on the table are drawn and collide at true scale, from a 1.75 in car being 0.32 tile long (1 tile is about 5.5 in), and a later vehicle takes its own real length on the same scale ([[epic-39]]). Why: the owner's answer to question 4. Undo: change the sizes of the shapes and their drawings.
 - A-267 (2027-01-01): issue 564: a host who spectates hands the room to the first racer, as the owner chose; that screen is host only while nobody races and keeps the room open, and a race still needs two racers. A spectator's room shows the code large. This replaces A-123's "a spectator cannot host", as the owner asked to host from a TV. Why: family game night. Undo: refuse `spectate` from the host again in `src/game/lobby.js`.
+- A-268 (2027-01-02): owner's answer, issue 570. Question: gates cost 11–14% of frames in software on a track with a gate on every seam; raise the limit of [[spec-36-06-gate-drawing]] to 20% or keep 5% and rework the posts? Answer: "Raise limit to 20%". Undo: set `GATE_COST` in `e2e/gate-drawing.spec.js` back to 0.05.

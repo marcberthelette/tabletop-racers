@@ -2,7 +2,7 @@
 type: spec
 status: Complete
 epic: "36"
-updated: 2026-12-30
+updated: 2027-01-02
 ---
 # Spec 36-06: gates in the race
 
@@ -30,7 +30,7 @@ Provides: a world's data has `gate: { next, other, finish }` colours; with `?tes
 - The next gate is orange and every other blue; the finish is white, and orange when `nextGates` says `finish`. Every place in `gates` is orange, so two are on a split road. While the car falls none is.
 - Colours follow the player's race only and change in the step the gate counts.
 - No number or word is on a gate.
-- Gates are drawn with the scene; a race only re-tints them. With a gate on every seam of a Large track, frames drawn in 2 seconds are at least 95% of those with the gates hidden, in the same test run. The test runs on Android only (question 9).
+- Gates are drawn with the scene; a race only re-tints them. With a gate on every seam of a Large track, frames drawn in 2 seconds are at least 80% of those with the gates hidden, in the same test run. The test runs on Android only (question 9).
 
 ## Decided by the agent
 - Orange is `0xffb224`, blue `0x4aa3df`, the finish white.
@@ -53,6 +53,7 @@ Provides: a world's data has `gate: { next, other, finish }` colours; with `?tes
 | 7 | A banner on the finish? | Yes, bigger, chequered, no number |
 | 8 | Next tile setting? | Removed |
 | 9 | CI's WebKit draws without a graphics chip and loses 13–24% of frames to the gates: check the 5% there? | No, on Android only |
+| #570 | Gates cost 11–14% drawing in software, over the 5% limit: what should the limit be? | 20% (2027-01-02) |
 
 ## Acceptance scenarios
 - **Shown.** Given Short loop in a race, then every gate and the finish banner are drawn, none with a number.

@@ -93,12 +93,15 @@ const drawn = (page, shown) =>
 // and a phone's graphics chip is not measured. At one pixel a point the gates' own cost shows.
 test.use({ deviceScaleFactor: 1 });
 
-test("a gate on every seam of a Large track costs at most 5% of the frames", async ({
+/** The most frames the gates may cost, as a share (spec 36-06, raised by the owner in issue 570). */
+const GATE_COST = 0.2;
+
+test("a gate on every seam of a Large track costs at most 20% of the frames", async ({
   page,
   browserName,
 }) => {
-  // The owner's choice (spec 36-06): CI's WebKit draws without a graphics chip, where the gates'
-  // pixels alone cost more than the limit. Android, on the box's graphics card, holds it.
+  // The owner's choice (spec 36-06): CI's WebKit draws without a graphics chip, where it lost
+  // 13–24% of frames to the gates. It is measured on Android only, on the box's graphics card.
   test.skip(browserName === "webkit", "measured on Android only");
   await hold(page, "landscape");
   await page.goto(`/?test#t=${LINK}`);
@@ -114,5 +117,5 @@ test("a gate on every seam of a Large track costs at most 5% of the frames", asy
     best.hidden = Math.max(best.hidden, await drawn(page, false));
     best.shown = Math.max(best.shown, await drawn(page, true));
   }
-  expect(best.shown).toBeGreaterThanOrEqual(best.hidden * 0.95);
+  expect(best.shown).toBeGreaterThanOrEqual(best.hidden * (1 - GATE_COST));
 });
